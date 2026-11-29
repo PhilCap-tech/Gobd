@@ -7,6 +7,7 @@ import { JsonLd } from "@/components/json-ld";
 import { MarketingPixel } from "@/components/marketing-pixel";
 import { SensitiveQueryStrip } from "@/components/sensitive-query-strip";
 import { VercelAnalytics } from "@/components/vercel-analytics";
+import { VerweildauerBeacon } from "@/components/verweildauer-beacon";
 import { intakeGuestStartEnabled } from "@/lib/pricing-model";
 import { organizationJsonLd } from "@/lib/jsonld";
 import {
@@ -56,6 +57,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <ConsentBanner />
         {children}
         <VercelAnalytics />
+        <VerweildauerBeacon />
         <Suspense fallback={null}>
           <MarketingPixel />
         </Suspense>

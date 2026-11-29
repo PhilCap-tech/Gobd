@@ -8,7 +8,7 @@
  * counted as `mismatched`.
  */
 import { del, get, list } from "@vercel/blob";
-import { getAmpelStepsSheetsTab, getHomeCtaSheetsTab, getMeasureSheetsTab, getSchnellversionEventSheetsTab, isBlobConfigured, isSheetsConfigured } from "@/lib/env";
+import { getAmpelStepsSheetsTab, getHomeCtaSheetsTab, getMeasureSheetsTab, getSchnellversionEventSheetsTab, getVerweildauerSheetsTab, isBlobConfigured, isSheetsConfigured } from "@/lib/env";
 import { assertLiveWriteAllowed, automatedRunForbidsLiveWrites } from "@/lib/live-write-guard";
 import { measureDate } from "@/lib/measure-event";
 import {
@@ -19,6 +19,7 @@ import {
   markerAction,
   markerUnreadable,
   measureRetentionMode,
+  verweildauerRetentionExecuteEnabled,
   type MeasureCountTab,
   type MeasureRetentionMode,
 } from "@/lib/measure-retention";
@@ -68,7 +69,7 @@ export function measureRetentionLogLine(report: MeasureRetentionReport): string 
 }
 
 function tabsToRead(): MeasureCountTab[] {
-  const names = [getHomeCtaSheetsTab(), getMeasureSheetsTab(), getAmpelStepsSheetsTab(), getSchnellversionEventSheetsTab()];
+  const names = [getHomeCtaSheetsTab(), getMeasureSheetsTab(), getAmpelStepsSheetsTab(), getSchnellversionEventSheetsTab(), getVerweildauerSheetsTab()];
   const tabs: MeasureCountTab[] = [];
   for (const name of names) {
     if (isMeasureCountTab(name) && !tabs.includes(name)) tabs.push(name);
@@ -106,7 +107,9 @@ export async function runMeasureRetention(input: {
     report.testRows += plan.testRows;
     const tab = { due: plan.rows.length, deleted: 0 };
     report.tabs[sheet.title] = tab;
-    if (execute && plan.rows.length > 0 && !MEASURE_COUNT_ONLY_TABS.has(sheet.title)) {
+    // verweildauer: deleting needs its own switch on top of execute (#390).
+    const executeTab = execute && (sheet.title !== "verweildauer" || verweildauerRetentionExecuteEnabled());
+    if (executeTab && plan.rows.length > 0 && !MEASURE_COUNT_ONLY_TABS.has(sheet.title)) {
       const done = await io.deleteRows({
         title: sheet.title,
         sheetId: sheet.sheetId,

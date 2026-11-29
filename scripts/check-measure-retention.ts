@@ -113,6 +113,19 @@ assert.deepEqual(svVisit.rows, [4], "sv_visit uses column H and 24 months, not t
 assert.equal(svVisit.testRows, 0);
 assert.equal(svVisit.unparseable, 1);
 
+const verweil = countRowsToDelete({
+  tab: "verweildauer",
+  today: TODAY,
+  values: [
+    ["date", "source", "path_group", "dwell", "scroll"],
+    ["2024-11-22", "ads", "/", "<10s", "<25%"],
+    ["2026-05-22", "direct", "/", ">2min", ">75%"],
+    ["2026-05-23", "direct", "/", ">2min", ">75%"],
+  ],
+});
+assert.deepEqual(verweil.rows, [2, 3], "verweildauer uses the 6-month cutoff");
+assert.equal(verweil.testRows, 0);
+
 const hmac = "gobd/measure-claim/" + "a".repeat(64) + ".json";
 assert.equal(markerAction(hmac, JSON.stringify({ at: "2026-10-23" }), TODAY), "delete");
 assert.equal(markerAction(hmac, JSON.stringify({ at: "2026-11-01" }), TODAY), "keep");
@@ -193,6 +206,65 @@ assert.equal(blocked.deleted, false);
 assert.equal(deletes, 0);
 if (savedEvent === undefined) delete process.env.npm_lifecycle_event;
 else process.env.npm_lifecycle_event = savedEvent;
+
+// --- verweildauer: eigener Schalter, gleicher Abgleich vor dem Löschen (#390) ---
+const deletedTabs: string[] = [];
+const executeIo: MeasureRetentionIo = {
+  async sheets() {
+    return [
+      {
+        title: "messluecken",
+        sheetId: 3,
+        values: [
+          ["date", "metric", "n", "channel", "cohort"],
+          ["2020-01-01", "intake_start", "", "direct", "standard"],
+        ],
+      },
+      {
+        title: "verweildauer",
+        sheetId: 9,
+        values: [
+          ["date", "source", "path_group", "dwell", "scroll"],
+          ["2024-11-22", "ads", "/", "<10s", "<25%"],
+        ],
+      },
+    ];
+  },
+  async deleteRows(input) {
+    deletedTabs.push(input.title);
+    assert.ok(input.planned.length > 1, "Plan-Stand wird zum Abgleich übergeben");
+    return { deleted: input.rows.length, mismatched: 0 };
+  },
+  async markers() {
+    return [];
+  },
+  async deleteMarkers() {},
+};
+const savedEventExecute = process.env.npm_lifecycle_event;
+delete process.env.npm_lifecycle_event;
+delete process.env.VERWEILDAUER_RETENTION_EXECUTE_ENABLED;
+const executeWithoutSwitch = await runMeasureRetention({
+  now: new Date("2026-11-23T12:00:00.000Z"),
+  mode: "execute",
+  io: executeIo,
+});
+assert.deepEqual(deletedTabs, ["messluecken"], "execute mode without the verweildauer switch leaves that tab in place");
+assert.equal(executeWithoutSwitch.rows, 2, "due verweildauer rows are still counted");
+assert.deepEqual(executeWithoutSwitch.tabs.verweildauer, { due: 1, deleted: 0 });
+assert.equal(executeWithoutSwitch.deleted, true);
+deletedTabs.length = 0;
+process.env.VERWEILDAUER_RETENTION_EXECUTE_ENABLED = "true";
+const executeWithSwitch = await runMeasureRetention({
+  now: new Date("2026-11-23T12:00:00.000Z"),
+  mode: "execute",
+  io: executeIo,
+});
+assert.deepEqual(deletedTabs, ["messluecken", "verweildauer"], "the verweildauer switch allows deletion after Philip decides");
+assert.deepEqual(executeWithSwitch.tabs.verweildauer, { due: 1, deleted: 1 });
+assert.equal(executeWithSwitch.deleted, true);
+delete process.env.VERWEILDAUER_RETENTION_EXECUTE_ENABLED;
+if (savedEventExecute === undefined) delete process.env.npm_lifecycle_event;
+else process.env.npm_lifecycle_event = savedEventExecute;
 
 // --- Inhaltsabgleich direkt vor dem Löschen ---
 const planned = [["date", "metric"], ["2020-01-01", "a"], ["2020-01-02", "b"], ["2020-01-03", "c"]];
@@ -422,6 +494,11 @@ assert.equal(readdirSync(root).length, 0);
 const privacy = await import("node:fs").then((fs) => fs.readFileSync("content/legal/datenschutz-v3.md", "utf8"));
 assert.ok(privacy.includes("löschen ihn 30 Tage nach seiner Anlage."));
 assert.ok(privacy.includes("Die Zählwerte löschen wir 24 Monate nach dem jeweiligen Zähltag"));
+assert.ok(
+  privacy.includes(
+    "Die Zeilen der Verweildauer-Messung (Abschnitt 6) löschen wir sechs Monate nach dem jeweiligen Zähltag.",
+  ),
+);
 assert.ok(privacy.includes("spätestens nach 7 Tagen"));
 assert.ok(privacy.includes("Ihren Widerspruch prüfen wir und teilen Ihnen das Ergebnis mit. Unabhängig davon löschen wir jeden Messmarker 30 Tage nach seiner Anlage."));
 assert.equal(privacy.includes("zählen Ihre weiteren Schritte nicht mehr personenbezogen"), false);

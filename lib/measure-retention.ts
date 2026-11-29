@@ -19,6 +19,8 @@ export const MEASURE_COUNT_TABS = {
   ampel_steps: { dateIndex: 0, cohortIndex: null },
   // SV table: only sv_visit, date in column H, no cohort (arm=test is not a 7-day test row).
   schnellversion_49: { dateIndex: 7, eventIndex: 0, eventName: "sv_visit" },
+  // Philip decided 6 months on 29.11.2026, 13:01 Europe/Berlin.
+  verweildauer: { dateIndex: 0, cohortIndex: null, months: 6 },
 } as const;
 
 export type MeasureCountTab = keyof typeof MEASURE_COUNT_TABS;
@@ -38,6 +40,15 @@ export function measureRetentionMode(env: NodeJS.ProcessEnv = process.env): Meas
   if (!dry && !execute) return "off";
   if (dry) return "dry-run";
   return "execute";
+}
+
+/**
+ * Deleting verweildauer rows in execute mode requires this extra switch.
+ * Unset means the tab is only counted (dry-run for this tab). Philip
+ * decided 6 months; do not set this variable until execute is scheduled.
+ */
+export function verweildauerRetentionExecuteEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  return on(env.VERWEILDAUER_RETENTION_EXECUTE_ENABLED);
 }
 
 export function isMeasureCountTab(title: string): title is MeasureCountTab {
@@ -89,7 +100,8 @@ export function countRowsToDelete(input: { tab: MeasureCountTab; values: string[
   const eventName = "eventName" in rule ? rule.eventName : null;
   const eventIndex = "eventIndex" in rule ? rule.eventIndex : 0;
   const cohortIndex = "cohortIndex" in rule ? rule.cohortIndex : null;
-  const valueCutoff = shiftMonths(input.today, -MEASURE_ROW_MONTHS);
+  const months = "months" in rule ? rule.months : MEASURE_ROW_MONTHS;
+  const valueCutoff = shiftMonths(input.today, -months);
   const testCutoff = shiftDays(input.today, -MEASURE_TEST_DAYS);
   const rows: number[] = [];
   let testRows = 0;
