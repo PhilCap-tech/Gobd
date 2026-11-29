@@ -18,7 +18,13 @@ import {
   safeNextPath,
   SESSION_COOKIE,
 } from "@/lib/auth";
-import { renewLinkHeading, RENEW_LINK_LABEL } from "@/lib/expired-onboarding-link";
+import {
+  EXPIRED_LINK_DRAFT_LEAD,
+  EXPIRED_LINK_LEAD,
+  OLD_LINK_LEAD,
+  renewLinkHeading,
+  RENEW_LINK_LABEL,
+} from "@/lib/expired-onboarding-link";
 import { flushLeadNoticesForTests } from "@/lib/lead-notice";
 import {
   guestAnswersLikelyElsewhere,
@@ -140,6 +146,8 @@ async function main(): Promise<void> {
       assert.ok(html.includes(">Jetzt anmelden<"), "confirm button „Jetzt anmelden“");
       assert.ok(html.includes('method="post" action="/auth/verify"'), "button posts to /auth/verify");
       assert.ok(html.includes('name="next" value="/fragebogen"'), "next is kept");
+      assert.ok(html.includes('class="site-header"') && html.includes("<span>GoBD Verfahrensdoku</span>") && html.includes("<svg"), "confirm page has the inline logo header");
+      assert.ok(!/<nav/i.test(html), "confirm page header has no navigation");
     }
     assert.equal((await magicLinkState(token)).state, "valid", "GET leaves the token valid");
     await flushLeadNoticesForTests();
@@ -192,6 +200,11 @@ async function main(): Promise<void> {
     assert.equal(new URL(bad.headers.get("location") ?? "").searchParams.has("token"), false, "unknown token is not echoed");
     assert.equal(renewLinkHeading("expired"), "Dieser Anmeldelink ist abgelaufen");
     assert.equal(RENEW_LINK_LABEL, "Neuen Link senden");
+    for (const lead of [EXPIRED_LINK_LEAD, EXPIRED_LINK_DRAFT_LEAD, OLD_LINK_LEAD]) {
+      assert.ok(!lead.includes("Kein Problem"), "renew lead is neutral");
+      assert.ok(!lead.includes("abgelaufen"), "renew lead does not repeat the heading");
+    }
+    assert.ok(EXPIRED_LINK_LEAD.startsWith("Ein Anmeldelink gilt 24 Stunden und lässt sich einmal verwenden."), "renew lead wording");
     const renewPage = readFileSync("app/auth/abgelaufen/page.tsx", "utf8");
     assert.ok(renewPage.includes("RenewExpiredLinkButton") && renewPage.includes("submitLabel={RENEW_LINK_LABEL}"), "renew page offers „Neuen Link senden“");
     assert.ok(!/email=\{(link\.)?email\}/.test(renewPage), "renew page does not hand the address to the browser");
