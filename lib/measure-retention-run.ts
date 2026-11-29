@@ -13,6 +13,7 @@ import {
   markerAction,
   markerUnreadable,
   measureRetentionMode,
+  verweildauerRetentionExecuteEnabled,
   type MeasureCountTab,
   type MeasureRetentionMode,
 } from "@/lib/measure-retention";
@@ -76,7 +77,8 @@ export async function runMeasureRetention(input: {
     const plan = countRowsToDelete({ tab: sheet.title, values: sheet.values, today: report.date });
     report.rows += plan.rows.length;
     report.testRows += plan.testRows;
-    if (execute && plan.rows.length > 0) {
+    const executeTab = execute && (sheet.title !== "verweildauer" || verweildauerRetentionExecuteEnabled());
+    if (executeTab && plan.rows.length > 0) {
       await io.deleteRows(sheet.sheetId, [...plan.rows].sort((a, b) => b - a));
       report.deleted = true;
     }

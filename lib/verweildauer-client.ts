@@ -1,13 +1,13 @@
 /**
- * Browser helper for the cookieless dwell beacon. No cookies, no
- * localStorage, no fingerprint. The source class is kept only in
- * sessionStorage, in this tab, as the class string.
+ * Browser helper for the cookieless dwell measurement. No cookies, no
+ * localStorage, no sessionStorage, no fingerprint. The source class
+ * lives only in a module-level variable for this page load.
  */
+import { isMeasureTestReferrer, referrerHasExplicitTest, searchHasExplicitTest } from "@/lib/measure-test";
 import {
   classifyVerweildauerSource,
   dwellBand,
-  isVerweildauerSource,
-  normalizePath,
+  pathGroup,
   scrollBand,
   type VerweildauerFields,
   type VerweildauerSource,
@@ -15,8 +15,14 @@ import {
 
 export const VERWEILDAUER_URL = "/api/verweildauer";
 
-/** sessionStorage key. Value is only the source class, never a click id. */
-export const VERWEILDAUER_SOURCE_KEY = "gobd_quelle";
+/** sendBeacon always includes cookies on same-origin requests, so this measurement uses fetch only. */
+export const VERWEILDAUER_FETCH_INIT = {
+  method: "POST",
+  keepalive: true,
+  credentials: "omit",
+  referrerPolicy: "no-referrer",
+  headers: { "Content-Type": "application/json" },
+} as const;
 
 export type VerweildauerPageView = {
   path: string;
@@ -25,51 +31,39 @@ export type VerweildauerPageView = {
   sent: boolean;
 };
 
+/** Source class for this document load. Null until first classification. */
+let sourceForThisLoad: VerweildauerSource | null = null;
+
 export function isVerweildauerWebdriver(nav: { webdriver?: boolean | null } | null | undefined): boolean {
   return Boolean(nav && nav.webdriver);
 }
 
-export function readStoredSource(
-  storage: Pick<Storage, "getItem"> | null | undefined = typeof sessionStorage === "undefined" ? undefined : sessionStorage,
-): VerweildauerSource | null {
-  if (!storage) return null;
-  try {
-    const raw = storage.getItem(VERWEILDAUER_SOURCE_KEY);
-    return isVerweildauerSource(raw) ? raw : null;
-  } catch {
-    return null;
-  }
-}
-
-export function rememberSource(
-  source: VerweildauerSource,
-  storage: Pick<Storage, "setItem"> | null | undefined = typeof sessionStorage === "undefined" ? undefined : sessionStorage,
-): void {
-  if (!storage) return;
-  try {
-    storage.setItem(VERWEILDAUER_SOURCE_KEY, source);
-  } catch {
-    // Private mode may refuse sessionStorage. Classification still works per page.
-  }
-}
-
 /**
- * First-touch source for this tab. A stored class wins. Otherwise the
- * current query and referrer are classified and the class is stored.
+ * First-touch source for this page load, held only in module memory.
+ * A full reload or a new tab classifies again from referrer and params.
  */
-export function resolveTabSource(input: {
+export function resolvePageSource(input: {
   search?: string | null;
   referrer?: string | null;
-  storage?: Pick<Storage, "getItem" | "setItem"> | null;
 }): VerweildauerSource {
-  const stored = readStoredSource(input.storage);
-  if (stored) return stored;
-  const source = classifyVerweildauerSource({
+  if (sourceForThisLoad) return sourceForThisLoad;
+  sourceForThisLoad = classifyVerweildauerSource({
     search: input.search,
     referrer: input.referrer,
   });
-  rememberSource(source, input.storage);
-  return source;
+  return sourceForThisLoad;
+}
+
+/** Internal tests are dropped in the browser. Referrer and query never leave the device. */
+export function shouldSkipVerweildauerSend(input: {
+  search?: string | null;
+  referrer?: string | null;
+}): boolean {
+  return (
+    searchHasExplicitTest(input.search) ||
+    referrerHasExplicitTest(input.referrer) ||
+    isMeasureTestReferrer(input.referrer)
+  );
 }
 
 export function currentScrollDepth(win: {
@@ -95,34 +89,28 @@ export function buildVerweildauerPayload(input: {
     dwell: dwellBand(input.now - input.startedAt),
     scroll: scrollBand(input.maxScroll),
     source: input.source,
-    path: normalizePath(input.path),
+    path: pathGroup(input.path),
   };
 }
 
-/** Beacon first. fetch keepalive covers browsers that refuse the beacon. */
+/** fetch with credentials omitted and no-referrer. sendBeacon is not used. */
 export function sendVerweildauerBeacon(
   fields: VerweildauerFields,
-  nav: { sendBeacon?: (url: string, data: Blob) => boolean; webdriver?: boolean | null } | null | undefined = typeof navigator === "undefined" ? undefined : navigator,
+  nav: { webdriver?: boolean | null } | null | undefined = typeof navigator === "undefined" ? undefined : navigator,
   fetcher: typeof fetch | null | undefined = typeof fetch === "undefined" ? undefined : fetch,
 ): boolean {
   if (isVerweildauerWebdriver(nav)) return false;
   const payload = JSON.stringify(fields);
   try {
-    if (nav && typeof nav.sendBeacon === "function") {
-      const blob = new Blob([payload], { type: "application/json" });
-      if (nav.sendBeacon(VERWEILDAUER_URL, blob)) return true;
-    }
     if (typeof fetcher === "function") {
       void fetcher(VERWEILDAUER_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
+        ...VERWEILDAUER_FETCH_INIT,
         body: payload,
-        keepalive: true,
       }).catch(() => undefined);
       return true;
     }
   } catch {
-    // The page may still leave when the beacon cannot be sent.
+    // The page may still leave when the request cannot be sent.
   }
   return false;
 }
@@ -148,6 +136,7 @@ export function resetVerweildauerClientForTest(): void {
   releaseTimer = null;
   current = null;
   nowForTest = null;
+  sourceForThisLoad = null;
 }
 
 function flushView(source: VerweildauerSource, send: (fields: VerweildauerFields) => boolean): void {
@@ -168,13 +157,13 @@ function flushView(source: VerweildauerSource, send: (fields: VerweildauerFields
  * release, so React Strict Mode does not send a short extra beacon.
  */
 export function startVerweildauerView(path: string, scroll = 0): VerweildauerPageView {
+  const group = pathGroup(path);
   if (releaseTimer != null) {
     clearTimeout(releaseTimer);
     releaseTimer = null;
-    if (current && current.path === path && !current.sent) return current;
+    if (current && current.path === group && !current.sent) return current;
   }
-  const normalized = normalizePath(path);
-  current = { path: normalized, startedAt: now(), maxScroll: scroll, sent: false };
+  current = { path: group, startedAt: now(), maxScroll: scroll, sent: false };
   return current;
 }
 

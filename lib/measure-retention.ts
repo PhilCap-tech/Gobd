@@ -42,6 +42,15 @@ export function measureRetentionMode(env: NodeJS.ProcessEnv = process.env): Meas
   return "execute";
 }
 
+/**
+ * Deleting verweildauer rows in execute mode requires this extra switch.
+ * Unset means the tab is only counted (dry-run for this tab). Philip's
+ * period decision is still open; do not set the variable until then.
+ */
+export function verweildauerRetentionExecuteEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  return on(env.VERWEILDAUER_RETENTION_EXECUTE_ENABLED);
+}
+
 export function isMeasureCountTab(title: string): title is MeasureCountTab {
   return Object.prototype.hasOwnProperty.call(MEASURE_COUNT_TABS, title);
 }

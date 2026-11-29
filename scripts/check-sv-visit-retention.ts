@@ -223,22 +223,22 @@ async function main(): Promise<void> {
 
   const dse = readFileSync("content/legal/datenschutz-v3.md", "utf8").split("\n");
   assert.ok(
-    dse[64]?.startsWith(
+    dse[66]?.startsWith(
       "Statistik zur Schnellversion. Bei jedem Aufruf unserer Startseite zählen wir, auch ohne Ihre Einwilligung, wie oft die Startseite aufgerufen wird.",
     ),
-    "DSE Z. 65 beginnt mit dem freigegebenen NEU-Text",
+    "DSE Z. 67 beginnt mit dem freigegebenen NEU-Text",
   );
   assert.ok(
-    dse[64]?.includes(
+    dse[66]?.includes(
       "Haben Sie im Cookie-Banner „Marketing erlauben“ gewählt, zählen wir zusätzlich die Schritte in der Schnellversion",
     ),
-    "DSE Z. 65 behält den bisherigen Rest der Zeile",
+    "DSE Z. 67 behält den bisherigen Rest der Zeile",
   );
   assert.ok(
-    dse[185]?.includes(
-      "Die Zählwerte löschen wir 24 Monate nach dem jeweiligen Zähltag.<!-- if:schnellversion --> Das gilt auch für die Zählung der Startseitenaufrufe zur Schnellversion (Abschnitt 6).<!-- endif --> Daten aus internen Tests",
+    dse[187]?.includes(
+      "Die Zählwerte löschen wir 24 Monate nach dem jeweiligen Zähltag. Die Zeilen der Verweildauer-Messung (Abschnitt 6) löschen wir [Platzhalter: 14 Monate, Entscheidung Philip] nach dem jeweiligen Zähltag.<!-- if:schnellversion --> Das gilt auch für die Zählung der Startseitenaufrufe zur Schnellversion (Abschnitt 6).<!-- endif --> Daten aus internen Tests",
     ),
-    "DSE § 21 Z. 186 trägt den engen Zusatzsatz hinter der Flag-Marke",
+    "DSE § 21 Z. 188 trägt den Verweildauer-Satz vor und den engen Zusatzsatz hinter der Flag-Marke",
   );
 
   console.log("ok: Grenze 24 Monate, fehlendes Datum, Spalte H, arm=test 8 Tage, andere Ereignisse, Kauf-Fristen");

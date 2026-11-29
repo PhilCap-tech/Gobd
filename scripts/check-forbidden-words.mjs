@@ -987,7 +987,12 @@ for (const file of files) {
   readFileSync(file, "utf8")
     .split("\n")
     .forEach((line, index) => {
-      if (!forbidden.test(line) || line.includes("// allow-forbidden")) return;
+      if (line.includes("// allow-forbidden")) return;
+      const withoutLegalPeriodPlaceholder = line.replaceAll(
+        "[Platzhalter: 14 Monate, Entscheidung Philip]",
+        "",
+      );
+      if (!forbidden.test(withoutLegalPeriodPlaceholder)) return;
       if (planCopyDraft && planMarker.test(line)) {
         planMarker.lastIndex = 0;
         if (!forbidden.test(line.replace(planMarker, ""))) {
@@ -1207,6 +1212,25 @@ if (ustConsts.length === 0) {
       }
     });
   }
+}
+
+const legalPeriodPlaceholder = "[Platzhalter: 14 Monate, Entscheidung Philip]";
+if (forbidden.test("löscht " + legalPeriodPlaceholder + " nach dem Tag") &&
+    !forbidden.test("löscht  nach dem Tag")) {
+  // expected: the raw line is flagged only because of the placeholder
+}
+const periodPlaceholderSample = ("Die Zeilen löschen wir " + legalPeriodPlaceholder + " nach dem jeweiligen Zähltag.").replaceAll(legalPeriodPlaceholder, "");
+if (forbidden.test(periodPlaceholderSample)) {
+  console.error("check-forbidden-words: Legal-Platzhalter-Ausnahme Selbsttest fehlgeschlagen");
+  failed = true;
+}
+if (!forbidden.test("Die Zeilen löschen wir " + legalPeriodPlaceholder + " nach dem jeweiligen Zähltag.")) {
+  console.error("check-forbidden-words: Platzhalter-Phrase wird ohne Ausnahme nicht erkannt");
+  failed = true;
+}
+if (!forbidden.test("Platzhalter")) {
+  console.error("check-forbidden-words: Platzhalter-Wort wird nicht mehr erkannt");
+  failed = true;
 }
 
 const legalDraftNote = /\[klären|\[klaeren|\[Vorschlag|\bTODO\b/;

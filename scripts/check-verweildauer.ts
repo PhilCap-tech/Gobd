@@ -1,35 +1,36 @@
 /**
  * Prebuild: cookieless dwell bands per source stay free of cookies,
- * localStorage, click ids, IP and user ids. Bots are filtered.
+ * sessionStorage, localStorage, click ids, IP and user ids. Bots are filtered.
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { isAmpelBotUserAgent } from "@/lib/ampel-bot";
 import { getVerweildauerSheetsTab } from "@/lib/env";
-import { countRowsToDelete, MEASURE_COUNT_TABS, shiftMonths } from "@/lib/measure-retention";
+import { countRowsToDelete, MEASURE_COUNT_TABS, shiftMonths, verweildauerRetentionExecuteEnabled } from "@/lib/measure-retention";
 import {
   buildVerweildauerReport,
   classifyVerweildauerSource,
   dwellBand,
   hasAdsSignal,
   isoWeekFromBerlinDate,
+  isVerweildauerPathGroup,
   parseVerweildauerBody,
   pathGroup,
   scrollBand,
   VERWEILDAUER_COLUMNS,
+  VERWEILDAUER_PATH_GROUPS,
   VERWEILDAUER_RETENTION_MONTHS,
   verweildauerCells,
 } from "@/lib/verweildauer";
 import {
   buildVerweildauerPayload,
   isVerweildauerWebdriver,
-  readStoredSource,
-  rememberSource,
   resetVerweildauerClientForTest,
-  resolveTabSource,
+  resolvePageSource,
   sendVerweildauerBeacon,
-  VERWEILDAUER_SOURCE_KEY,
+  shouldSkipVerweildauerSend,
+  VERWEILDAUER_FETCH_INIT,
   VERWEILDAUER_URL,
 } from "@/lib/verweildauer-client";
 
@@ -194,39 +195,48 @@ const payload = buildVerweildauerPayload({
   path: "/fragen/was-ist-eine-tse?utm_medium=cpc",
 });
 ok(payload.dwell === "10-30s" && payload.scroll === "25-50%", "payload bands follow the mapping");
-ok(payload.path === "/fragen/was-ist-eine-tse", "payload path has no query");
+ok(payload.path === "/fragen", "payload path is the group, without slug or query");
+ok(payload.path !== "/fragen/was-ist-eine-tse", "the article slug never enters the payload");
+ok(isVerweildauerPathGroup(payload.path), "payload path is in the allowlist");
+ok(!isVerweildauerPathGroup("/fragen/was-ist-eine-tse"), "a slug is not an allowed group");
+ok(!isVerweildauerPathGroup("/blog/aufbewahrungsfristen-gobd"), "a blog slug is not an allowed group");
+ok(
+  parseVerweildauerBody({
+    dwell: "10-30s",
+    scroll: "50-75%",
+    source: "ads",
+    path: "/blog/aufbewahrungsfristen-gobd",
+  }) === null,
+  "the server rejects a slug that is not a path group",
+);
+ok(pathGroup("/blog/aufbewahrungsfristen-gobd?gclid=CLICK") === "/blog", "client grouping drops slug and query");
+ok((VERWEILDAUER_PATH_GROUPS as readonly string[]).includes("/blog"), "/blog is an allowed group");
 const payloadKeys = Object.keys(payload).sort();
 assert.deepEqual(payloadKeys, ["dwell", "path", "scroll", "source"], "payload has only the four fields");
 ok(!JSON.stringify(payload).toLowerCase().includes("ip"), "payload text has no ip");
 ok(!JSON.stringify(payload).toLowerCase().includes("user"), "payload text has no user id field");
 ok(!JSON.stringify(payload).includes("utm_"), "payload does not keep query params");
 
-const memory: Record<string, string> = {};
-const storage = {
-  getItem(key: string) {
-    return memory[key] ?? null;
-  },
-  setItem(key: string, value: string) {
-    memory[key] = value;
-  },
-};
-const first = resolveTabSource({
+resetVerweildauerClientForTest();
+const first = resolvePageSource({
   search: "?gclid=CLICK-ID-SECRET",
   referrer: "https://www.google.de/",
-  storage,
 });
 ok(first === "ads", "first touch with gclid is ads");
-ok(memory[VERWEILDAUER_SOURCE_KEY] === "ads", "sessionStorage keeps only the class string");
-ok(!Object.values(memory).some((value) => value.includes("CLICK")), "sessionStorage does not keep the click id");
-const later = resolveTabSource({
+const later = resolvePageSource({
   search: "",
   referrer: "https://www.gobd-doku-erstellen.de/ampel-check",
-  storage,
 });
-ok(later === "ads", "later pages in the tab keep the first-touch class");
-ok(readStoredSource(storage) === "ads", "stored class can be read back");
-rememberSource("direct", storage);
-ok(readStoredSource(storage) === "direct", "only a class string is stored");
+ok(later === "ads", "later pages in the same load keep the class in memory");
+resetVerweildauerClientForTest();
+const afterReload = resolvePageSource({
+  search: "",
+  referrer: "https://www.gobd-doku-erstellen.de/ampel-check",
+});
+ok(afterReload === "direct", "a new page load with a first-party referrer is direct");
+ok(shouldSkipVerweildauerSend({ search: "?gobd_test=1", referrer: "" }), "explicit test pages are not sent");
+ok(shouldSkipVerweildauerSend({ search: "", referrer: "https://mail.grokbot.com/" }), "grokbot referrer is not sent");
+ok(!shouldSkipVerweildauerSend({ search: "", referrer: "https://www.google.de/" }), "ordinary visits are sent");
 
 resetVerweildauerClientForTest();
 ok(isVerweildauerWebdriver({ webdriver: true }), "webdriver clients are filtered");
@@ -234,21 +244,33 @@ ok(!isVerweildauerWebdriver({ webdriver: false }), "ordinary browsers are not fi
 ok(!isVerweildauerWebdriver({}), "missing webdriver is not a bot");
 
 let sent = 0;
+let fetchInit: RequestInit | undefined;
 const blocked = sendVerweildauerBeacon(
   { dwell: "<10s", scroll: "<25%", source: "direct", path: "/" },
-  { webdriver: true, sendBeacon: () => ((sent += 1), true) },
+  { webdriver: true },
+  (async () => {
+    sent += 1;
+    return new Response(null, { status: 204 });
+  }) as typeof fetch,
 );
-ok(!blocked && sent === 0, "webdriver does not send a beacon");
+ok(!blocked && sent === 0, "webdriver does not send");
 const allowed = sendVerweildauerBeacon(
   { dwell: "<10s", scroll: "<25%", source: "direct", path: "/" },
-  { webdriver: false, sendBeacon: (url, data) => {
-    ok(url === VERWEILDAUER_URL, "beacon hits /api/verweildauer");
-    ok(data.type === "application/json", "beacon is JSON");
+  { webdriver: false },
+  ((url: string, init?: RequestInit) => {
+    ok(url === VERWEILDAUER_URL, "request hits /api/verweildauer");
+    fetchInit = init;
     sent += 1;
-    return true;
-  } },
+    return Promise.resolve(new Response(null, { status: 204 }));
+  }) as typeof fetch,
 );
-ok(allowed && sent === 1, "ordinary browser sends one beacon");
+ok(allowed && sent === 1, "ordinary browser sends one request");
+ok(fetchInit?.method === "POST", "the request is POST");
+ok(fetchInit?.credentials === "omit", "credentials are omitted");
+ok(fetchInit?.referrerPolicy === "no-referrer", "referrer policy is no-referrer");
+ok(fetchInit?.keepalive === true, "keepalive is set");
+ok(VERWEILDAUER_FETCH_INIT.credentials === "omit", "the shared init omits credentials");
+ok(VERWEILDAUER_FETCH_INIT.referrerPolicy === "no-referrer", "the shared init uses no-referrer");
 
 ok(isAmpelBotUserAgent("Mozilla/5.0 (compatible; Googlebot/2.1)"), "Googlebot is a bot");
 ok(isAmpelBotUserAgent("HeadlessChrome/120"), "HeadlessChrome is a bot");
@@ -303,16 +325,22 @@ const modules = [
 for (const file of modules) {
   const source = readFileSync(path.join(process.cwd(), file), "utf8");
   ok(!/\blocalStorage\s*[.\[=]/.test(source), `${file} does not call localStorage`);
+  ok(!/\bsessionStorage\s*[.\[=]/.test(source), `${file} does not call sessionStorage`);
   ok(!/document\.cookie\s*[.\[=]/.test(source) && !/document\.cookie\s*;/.test(source), `${file} does not use document.cookie`);
   ok(!/\bcookieStore\b/.test(source), `${file} does not use cookieStore`);
   ok(!/document\.cookie\s*=/.test(source), `${file} does not set a cookie`);
+  ok(!source.includes("gobd_quelle"), `${file} does not use gobd_quelle`);
 }
 
 const clientSource = readFileSync(path.join(process.cwd(), "lib/verweildauer-client.ts"), "utf8");
-ok(clientSource.includes("sessionStorage"), "the client may use sessionStorage for the class");
-ok(clientSource.includes("sendBeacon"), "the client sends a beacon");
+ok(!/\bsessionStorage\s*[.\[=]/.test(clientSource), "the client does not call sessionStorage");
+ok(!/\bsendBeacon\b/.test(clientSource) || clientSource.includes("sendBeacon is not used") || clientSource.includes("sendBeacon always includes cookies"), "sendBeacon is not called");
+ok(!clientSource.includes("navigator.sendBeacon"), "the client does not call sendBeacon");
+ok(clientSource.includes('credentials: "omit"'), "the client omits credentials");
+ok(clientSource.includes('referrerPolicy: "no-referrer"'), "the client uses no-referrer");
 ok(!/document\.cookie\s*[.\[=]/.test(clientSource), "the client does not touch cookies");
 ok(!/\blocalStorage\s*[.\[=]/.test(clientSource), "the client does not call localStorage");
+ok(!clientSource.includes("gobd_quelle"), "the client does not use gobd_quelle");
 
 const beacon = readFileSync(path.join(process.cwd(), "components/verweildauer-beacon.tsx"), "utf8");
 ok(beacon.includes("pagehide"), "the beacon listens for pagehide");
@@ -333,5 +361,11 @@ ok(/14 months is a proposal for Philip/i.test(retention), "the 14-month period i
 
 const run = readFileSync(path.join(process.cwd(), "lib/measure-retention-run.ts"), "utf8");
 ok(run.includes("getVerweildauerSheetsTab"), "the daily retention run includes the new tab");
+ok(run.includes("verweildauerRetentionExecuteEnabled"), "verweildauer deletion is behind its own switch");
+ok(verweildauerRetentionExecuteEnabled({} as NodeJS.ProcessEnv) === false, "unset VERWEILDAUER_RETENTION_EXECUTE_ENABLED means off");
+ok(
+  verweildauerRetentionExecuteEnabled({ VERWEILDAUER_RETENTION_EXECUTE_ENABLED: "true" } as unknown as NodeJS.ProcessEnv) === true,
+  "the switch can be turned on after Philip decides",
+);
 
 console.log("check-verweildauer: ok");

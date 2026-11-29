@@ -2,19 +2,20 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
-import { normalizePath, type VerweildauerSource } from "@/lib/verweildauer";
+import { pathGroup, type VerweildauerSource } from "@/lib/verweildauer";
 import {
   currentScrollDepth,
   flushVerweildauerView,
   isVerweildauerWebdriver,
   noteVerweildauerScroll,
   releaseVerweildauerView,
-  resolveTabSource,
+  resolvePageSource,
+  shouldSkipVerweildauerSend,
   startVerweildauerView,
 } from "@/lib/verweildauer-client";
 
-function tabSource(): VerweildauerSource {
-  return resolveTabSource({
+function pageSource(): VerweildauerSource {
+  return resolvePageSource({
     search: typeof window === "undefined" ? "" : window.location.search,
     referrer: typeof document === "undefined" ? "" : document.referrer,
   });
@@ -26,9 +27,10 @@ function noteScroll(): void {
 }
 
 /**
- * Cookieless page-view beacon. Runs without consent because it uses no
- * cookies, no localStorage and no fingerprint. One beacon per page view
- * on pagehide, a hidden tab, or a client-side route change.
+ * Cookieless page-view measurement. Runs without consent because it uses
+ * no cookies, no localStorage, no sessionStorage and no fingerprint.
+ * One request per page view on pagehide, a hidden tab, or a client-side
+ * route change. Source class lives only in page memory for this load.
  */
 export function VerweildauerBeacon() {
   const pathname = usePathname() || "/";
@@ -36,9 +38,17 @@ export function VerweildauerBeacon() {
   useEffect(() => {
     if (typeof window === "undefined") return;
     if (isVerweildauerWebdriver(navigator)) return;
+    if (
+      shouldSkipVerweildauerSend({
+        search: window.location.search,
+        referrer: document.referrer,
+      })
+    ) {
+      return;
+    }
 
-    const source = tabSource();
-    startVerweildauerView(normalizePath(pathname), currentScrollDepth(window));
+    const source = pageSource();
+    startVerweildauerView(pathGroup(pathname), currentScrollDepth(window));
     noteScroll();
 
     const onScroll = () => {
@@ -56,7 +66,7 @@ export function VerweildauerBeacon() {
     };
     const onPageShow = (event: PageTransitionEvent) => {
       if (!event.persisted) return;
-      startVerweildauerView(normalizePath(pathname), currentScrollDepth(window));
+      startVerweildauerView(pathGroup(pathname), currentScrollDepth(window));
     };
 
     window.addEventListener("scroll", onScroll, { passive: true });

@@ -123,6 +123,34 @@ const PATH_PREFIX_GROUPS: Array<[string, string]> = [
   ["/success", "/konto"],
 ];
 
+export const VERWEILDAUER_PATH_GROUPS = [
+  "/",
+  "/ampel-check",
+  "/fragebogen",
+  "/intake",
+  "/blog",
+  "/branchen",
+  "/fragen",
+  "/kassen-check",
+  "/schnellversion",
+  "/muster",
+  "/steuerberater",
+  "/faq",
+  "/readiness",
+  "/angebote",
+  "/recht",
+  "/konto",
+  "/other",
+] as const;
+
+export type VerweildauerPathGroup = (typeof VERWEILDAUER_PATH_GROUPS)[number];
+
+const PATH_GROUP_SET = new Set<string>(VERWEILDAUER_PATH_GROUPS);
+
+export function isVerweildauerPathGroup(value: unknown): value is VerweildauerPathGroup {
+  return typeof value === "string" && PATH_GROUP_SET.has(value);
+}
+
 export type VerweildauerFields = {
   dwell: VerweildauerDwell;
   scroll: VerweildauerScroll;
@@ -270,11 +298,11 @@ export function normalizePath(raw: string): string {
   return clean;
 }
 
-export function pathGroup(raw: string): string {
+export function pathGroup(raw: string): VerweildauerPathGroup {
   const path = normalizePath(raw);
-  if (path === "/" || path === "/other") return path;
+  if (path === "/") return "/";
   for (const [prefix, group] of PATH_PREFIX_GROUPS) {
-    if (path === prefix || path.startsWith(`${prefix}/`)) return group;
+    if (path === prefix || path.startsWith(`${prefix}/`)) return group as VerweildauerPathGroup;
   }
   return "/other";
 }
@@ -288,14 +316,14 @@ export function parseVerweildauerBody(parsed: unknown): VerweildauerFields | nul
   const keys = Object.keys(parsed);
   if (keys.length === 0 || keys.some((key) => !ALLOWED_BODY_KEYS.has(key))) return null;
   const record = parsed as Record<string, unknown>;
-  if (typeof record.path !== "string" || !record.path.trim().startsWith("/")) return null;
+  if (!isVerweildauerPathGroup(record.path)) return null;
   if (!DWELL_SET.has(String(record.dwell)) || !SCROLL_SET.has(String(record.scroll))) return null;
   if (!isVerweildauerSource(record.source)) return null;
   return {
     dwell: record.dwell as VerweildauerDwell,
     scroll: record.scroll as VerweildauerScroll,
     source: record.source,
-    path: normalizePath(record.path),
+    path: record.path,
   };
 }
 
@@ -311,7 +339,7 @@ export function parseVerweildauerRow(raw: string[]): VerweildauerRow | null {
   const scroll = cell(raw, 4);
   if (!DATE_ONLY.test(date) || date.includes("T") || date.includes(":")) return null;
   if (!isVerweildauerSource(source)) return null;
-  if (!group.startsWith("/") || group.includes("?") || group.includes("&") || group.includes("=")) return null;
+  if (!isVerweildauerPathGroup(group)) return null;
   if (!DWELL_SET.has(dwell) || !SCROLL_SET.has(scroll)) return null;
   return {
     date,
