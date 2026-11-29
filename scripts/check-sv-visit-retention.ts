@@ -236,7 +236,7 @@ async function main(): Promise<void> {
   );
   assert.ok(
     dse[187]?.includes(
-      "Die Zählwerte löschen wir 24 Monate nach dem jeweiligen Zähltag. Die Zeilen der Verweildauer-Messung (Abschnitt 6) löschen wir sechs Monate nach dem jeweiligen Zähltag.<!-- if:schnellversion --> Das gilt auch für die Zählung der Startseitenaufrufe zur Schnellversion (Abschnitt 6).<!-- endif --> Daten aus internen Tests",
+      "Die Zählwerte löschen wir 24 Monate nach dem jeweiligen Zähltag. Die Zeilen der Verweildauer-Messung (Abschnitt 6) löschen wir sechs Monate nach dem jeweiligen Zähltag.<!-- if:schnellversion --> Das gilt auch für die Zählung der Startseitenaufrufe zur Schnellversion (Abschnitt 6).<!-- endif --> Zählwerte unserer eigenen Statistik, die wir als interne Tests kennzeichnen (Abschnitt 6), löschen wir 7 Tage nach dem jeweiligen Zähltag.",
     ),
     "DSE § 21 Z. 188 trägt den Verweildauer-Satz vor und den engen Zusatzsatz hinter der Flag-Marke",
   );

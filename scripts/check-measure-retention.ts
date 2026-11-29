@@ -506,7 +506,9 @@ assert.ok(
     "Die Zeilen der Verweildauer-Messung (Abschnitt 6) löschen wir sechs Monate nach dem jeweiligen Zähltag.",
   ),
 );
-assert.ok(privacy.includes("spätestens nach 7 Tagen"));
+assert.ok(privacy.includes("als interne Tests gekennzeichnete Zählwerte 7 Tage nach dem jeweiligen Zähltag (Abschnitt 21)."));
+assert.ok(privacy.includes("die wir als interne Tests kennzeichnen (Abschnitt 6), löschen wir 7 Tage nach dem jeweiligen Zähltag."));
+assert.equal(privacy.includes("spätestens nach 7 Tagen"), false);
 assert.ok(privacy.includes("Ihren Widerspruch prüfen wir und teilen Ihnen das Ergebnis mit. Unabhängig davon löschen wir jeden Messmarker 30 Tage nach seiner Anlage."));
 assert.equal(privacy.includes("zählen Ihre weiteren Schritte nicht mehr personenbezogen"), false);
 const cookies = await import("node:fs").then((fs) => fs.readFileSync("content/legal/cookies-v3.md", "utf8"));
