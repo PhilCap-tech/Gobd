@@ -1,5 +1,8 @@
 "use client";
 
+import { IntakeFieldHelp } from "@/components/intake-field-help";
+import { fieldCopy, fieldHelpId } from "@/lib/intake-field-copy";
+
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
@@ -142,9 +145,12 @@ export function SchnellversionFunnel({
                 name="firma"
                 autoComplete="organization"
                 maxLength={120}
+                placeholder={fieldCopy("SV", "firma").placeholder}
+                aria-describedby={fieldHelpId("SV", "firma")}
                 value={draft.firma}
                 onChange={(event) => set("firma", event.target.value)}
               />
+              <IntakeFieldHelp id={fieldHelpId("SV", "firma")} text={fieldCopy("SV", "firma").help} />
             </label>
             <label className={styles.fld}>
               Rechtsform
@@ -230,9 +236,12 @@ export function SchnellversionFunnel({
                 <input
                   name="softwareFrei"
                   maxLength={80}
+                  placeholder={fieldCopy("SV", "softwareFrei").placeholder}
+                  aria-describedby={fieldHelpId("SV", "softwareFrei")}
                   value={draft.softwareFrei}
                   onChange={(event) => set("softwareFrei", event.target.value)}
                 />
+                <IntakeFieldHelp id={fieldHelpId("SV", "softwareFrei")} text={fieldCopy("SV", "softwareFrei").help} />
               </label>
             ) : null}
           </fieldset>

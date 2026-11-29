@@ -109,6 +109,8 @@ export type CatalogField = {
   required?: boolean;
   options?: string[];
   placeholder?: string;
+  /** Short line under the control, shown only in the form. Never a default answer. */
+  help?: string;
   min?: number;
   item?: Record<string, string | { type: string; options?: string[] }>;
 };

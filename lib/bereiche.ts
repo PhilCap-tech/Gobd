@@ -30,6 +30,8 @@ export type BereichField = {
   required?: boolean;
   options?: string[];
   placeholder?: string;
+  /** Short line under the control, shown only in the form. Never a default answer. */
+  help?: string;
 };
 
 export type BereichQuestion = {

@@ -2,6 +2,8 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { IntakeQuestionHint } from "@/components/intake-question-hint";
+import { IntakeFieldHelp } from "@/components/intake-field-help";
+import { fieldCopy, fieldHelpId } from "@/lib/intake-field-copy";
 import {
   af01StatutoryHint,
   fieldIsUnconfirmedSuggestion,
@@ -43,7 +45,6 @@ import {
   activityFollowupsFor,
   columnLabel,
   customerPrompt,
-  FIELD_PLACEHOLDERS,
   fieldLabel,
   MITARBEITENDE_OPTIONS,
   optionLabel,
@@ -307,6 +308,7 @@ function Dropdown({
 
 function FieldInput({
   id,
+  questionId,
   field,
   label,
   value,
@@ -314,12 +316,16 @@ function FieldInput({
   invalid = false,
 }: {
   id: string;
+  questionId: string;
   field: CatalogField;
   label: string;
   value: unknown;
   onChange: (next: unknown) => void;
   invalid?: boolean;
 }) {
+  const copy = fieldCopy(questionId, field.key, field);
+  const helpId = copy.help ? fieldHelpId(questionId, field.key) : undefined;
+
   if (field.key === "rechtsform") {
     return (
       <Dropdown id={id} options={RECHTSFORMEN} value={asText(value)} onChange={onChange} invalid={invalid} />
@@ -354,13 +360,17 @@ function FieldInput({
   }
   if (field.type === "textarea") {
     return (
-      <textarea
-        id={id}
-        placeholder={field.placeholder || FIELD_PLACEHOLDERS[field.key]}
-        aria-invalid={invalid || undefined}
-        value={listFieldDisplay(value)}
-        onChange={(event) => onChange(event.target.value)}
-      />
+      <>
+        <textarea
+          id={id}
+          placeholder={copy.placeholder}
+          aria-describedby={helpId}
+          aria-invalid={invalid || undefined}
+          value={listFieldDisplay(value)}
+          onChange={(event) => onChange(event.target.value)}
+        />
+        {copy.help ? <IntakeFieldHelp id={helpId!} text={copy.help} /> : null}
+      </>
     );
   }
   if (field.type === "date") {
@@ -415,13 +425,17 @@ function FieldInput({
   }
   if (field.type === "multi" || field.type === "multi_or_text") {
     return (
-      <textarea
-        id={id}
-        placeholder="Mehrere Angaben, eine pro Zeile oder durch Komma"
-        aria-invalid={invalid || undefined}
-        value={Array.isArray(value) ? value.join(", ") : asText(value)}
-        onChange={(event) => onChange(event.target.value)}
-      />
+      <>
+        <textarea
+          id={id}
+          placeholder={copy.placeholder || "Mehrere Angaben, eine pro Zeile oder durch Komma"}
+          aria-describedby={helpId}
+          aria-invalid={invalid || undefined}
+          value={Array.isArray(value) ? value.join(", ") : asText(value)}
+          onChange={(event) => onChange(event.target.value)}
+        />
+        {copy.help ? <IntakeFieldHelp id={helpId!} text={copy.help} /> : null}
+      </>
     );
   }
   if (field.type === "repeat") {
@@ -453,15 +467,16 @@ function FieldInput({
                   />
                 </div>
               ) : (
-                <input
+                <RepeatTextInput
                   key={column.key}
-                  aria-label={`${columnLabel(field.key, column.key)} ${index + 1}`}
-                  placeholder={columnLabel(field.key, column.key)}
+                  questionId={questionId}
+                  fieldKey={`${field.key}.${column.key}`}
+                  label={`${columnLabel(field.key, column.key)} ${index + 1}`}
                   value={asText(row[column.key])}
-                  onChange={(event) => {
-                    const copy = rows.map((item) => ({ ...item }));
-                    copy[index] = { ...copy[index], [column.key]: event.target.value };
-                    onChange(copy);
+                  onChange={(text) => {
+                    const next = rows.map((item) => ({ ...item }));
+                    next[index] = { ...next[index], [column.key]: text };
+                    onChange(next);
                   }}
                 />
               ),
@@ -491,13 +506,46 @@ function FieldInput({
     );
   }
   return (
-    <input
-      id={id}
-      placeholder={field.placeholder || FIELD_PLACEHOLDERS[field.key]}
-      aria-invalid={invalid || undefined}
-      value={asText(value)}
-      onChange={(event) => onChange(event.target.value)}
-    />
+    <>
+      <input
+        id={id}
+        placeholder={copy.placeholder}
+        aria-describedby={helpId}
+        aria-invalid={invalid || undefined}
+        value={asText(value)}
+        onChange={(event) => onChange(event.target.value)}
+      />
+      {copy.help ? <IntakeFieldHelp id={helpId!} text={copy.help} /> : null}
+    </>
+  );
+}
+
+function RepeatTextInput({
+  questionId,
+  fieldKey,
+  label,
+  value,
+  onChange,
+}: {
+  questionId: string;
+  fieldKey: string;
+  label: string;
+  value: string;
+  onChange: (next: string) => void;
+}) {
+  const copy = fieldCopy(questionId, fieldKey);
+  const helpId = copy.help ? fieldHelpId(questionId, fieldKey) : undefined;
+  return (
+    <>
+      <input
+        aria-label={label}
+        placeholder={copy.placeholder}
+        aria-describedby={helpId}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      />
+      {copy.help ? <IntakeFieldHelp id={helpId!} text={copy.help} /> : null}
+    </>
   );
 }
 
@@ -773,6 +821,7 @@ export function IntakeQuestionnaire({
                         ) : null}
                         <FieldInput
                           id={`${question.id}-${field.key}`}
+                          questionId={question.id}
                           field={field}
                           label={label}
                           value={values[field.key]}
@@ -810,12 +859,13 @@ export function IntakeQuestionnaire({
                     message={issueFor(issues, "A01", "branchenFreitext")?.message}
                   >
                     <label htmlFor="a01-taetigkeit-frei">Welche sonstige Tätigkeit?</label>
-                    <input
+                    <SpecialTextInput
                       id="a01-taetigkeit-frei"
-                      placeholder={FIELD_PLACEHOLDERS.branchenFreitext}
-                      aria-invalid={Boolean(issueFor(issues, "A01", "branchenFreitext")) || undefined}
+                      questionId="A01"
+                      fieldKey="branchenFreitext"
+                      invalid={Boolean(issueFor(issues, "A01", "branchenFreitext"))}
                       value={asText(values.branchenFreitext)}
-                      onChange={(event) => commitValue("A01", "branchenFreitext", event.target.value)}
+                      onChange={(value) => commitValue("A01", "branchenFreitext", value)}
                     />
                   </FieldShell>
                 ) : null}
@@ -826,12 +876,13 @@ export function IntakeQuestionnaire({
                     message={issueFor(issues, "A01", "rechtsformFreitext")?.message}
                   >
                     <label htmlFor="a01-rechtsform-frei">Welche Rechtsform genau?</label>
-                    <input
+                    <SpecialTextInput
                       id="a01-rechtsform-frei"
-                      placeholder={FIELD_PLACEHOLDERS.rechtsformFreitext}
-                      aria-invalid={Boolean(issueFor(issues, "A01", "rechtsformFreitext")) || undefined}
+                      questionId="A01"
+                      fieldKey="rechtsformFreitext"
+                      invalid={Boolean(issueFor(issues, "A01", "rechtsformFreitext"))}
                       value={asText(values.rechtsformFreitext)}
-                      onChange={(event) => commitValue("A01", "rechtsformFreitext", event.target.value)}
+                      onChange={(value) => commitValue("A01", "rechtsformFreitext", value)}
                     />
                   </FieldShell>
                 ) : null}
@@ -842,12 +893,13 @@ export function IntakeQuestionnaire({
                         {group.fields.map((field) => (
                           <div className="field" key={field.key}>
                             <label htmlFor={`a01-${field.key}`}>{field.label}</label>
-                            <input
+                            <SpecialTextInput
                               id={`a01-${field.key}`}
-                              placeholder={FIELD_PLACEHOLDERS[field.key]}
+                              questionId="A01"
+                              fieldKey={field.key}
                               value={asText(values[field.key])}
-                              onChange={(event) =>
-                                onChange(setCatalogValue(answers, "A01", field.key, event.target.value))
+                              onChange={(value) =>
+                                onChange(setCatalogValue(answers, "A01", field.key, value))
                               }
                             />
                             <FreitextAlert value={asText(values[field.key])} />
@@ -874,13 +926,14 @@ export function IntakeQuestionnaire({
                         beschrieben ist.
                       </p>
                     ) : null}
-                    <input
+                    <SpecialTextInput
                       id="a02-wo"
-                      placeholder={FIELD_PLACEHOLDERS.ausgeschlossenWo}
-                      aria-invalid={Boolean(issueFor(issues, "A02", "ausgeschlossenWo")) || undefined}
+                      questionId="A02"
+                      fieldKey="ausgeschlossenWo"
+                      invalid={Boolean(issueFor(issues, "A02", "ausgeschlossenWo"))}
                       value={asText(values.ausgeschlossenWo)}
-                      onChange={(event) =>
-                        onChange(setCatalogValue(answers, "A02", "ausgeschlossenWo", event.target.value))
+                      onChange={(value) =>
+                        onChange(setCatalogValue(answers, "A02", "ausgeschlossenWo", value))
                       }
                     />
                   </FieldShell>
@@ -891,6 +944,38 @@ export function IntakeQuestionnaire({
         )}
       </div>
     </section>
+  );
+}
+
+function SpecialTextInput({
+  id,
+  questionId,
+  fieldKey,
+  value,
+  onChange,
+  invalid = false,
+}: {
+  id: string;
+  questionId: string;
+  fieldKey: string;
+  value: string;
+  onChange: (next: string) => void;
+  invalid?: boolean;
+}) {
+  const copy = fieldCopy(questionId, fieldKey);
+  const helpId = copy.help ? fieldHelpId(questionId, fieldKey) : undefined;
+  return (
+    <>
+      <input
+        id={id}
+        placeholder={copy.placeholder}
+        aria-describedby={helpId}
+        aria-invalid={invalid || undefined}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      />
+      {copy.help ? <IntakeFieldHelp id={helpId!} text={copy.help} /> : null}
+    </>
   );
 }
 

@@ -1,3 +1,5 @@
+import { IntakeFieldHelp } from "@/components/intake-field-help";
+import { fieldCopy, fieldHelpId } from "@/lib/intake-field-copy";
 export type VersionChangeDraft = {
   validFrom: string;
   validTo: string;
@@ -58,12 +60,14 @@ export function VersionChangeFields({
           required={summaryRequired}
           placeholder={
             summaryRequired
-              ? "z. B. neue Buchhaltungskraft, Umstieg auf DATEV"
+              ? fieldCopy("version", "changeSummary").placeholder
               : "Erstfassung, falls leer"
           }
+          aria-describedby={fieldHelpId("version", "changeSummary")}
           value={value.changeSummary}
           onChange={(event) => patch({ changeSummary: event.target.value })}
         />
+        <IntakeFieldHelp id={fieldHelpId("version", "changeSummary")} text={fieldCopy("version", "changeSummary").help} />
       </div>
       <div className="field">
         <label htmlFor={whoId}>Wer</label>
@@ -71,10 +75,12 @@ export function VersionChangeFields({
           id={whoId}
           type="text"
           autoComplete="name"
-          placeholder="Name oder E-Mail"
+          placeholder={fieldCopy("version", "changedBy").placeholder}
+          aria-describedby={fieldHelpId("version", "changedBy")}
           value={value.changedBy}
           onChange={(event) => patch({ changedBy: event.target.value })}
         />
+        <IntakeFieldHelp id={fieldHelpId("version", "changedBy")} text={fieldCopy("version", "changedBy").help} />
       </div>
     </fieldset>
   );

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LoginForm } from "@/app/login/login-form";
 import { guestFlowLoginNext } from "@/lib/login-wait";
+import { applyDateSinceDefaults } from "@/lib/intake-field-copy";
 import {
   FRAGEBOGEN_PATH,
   parseQuestionnaireStepParams,
@@ -703,6 +704,11 @@ export function IntakeForm({
       cancelled = true;
     };
   }, [draftKey, focusModulId, initialStepId, localDraftKey, session.stripeSessionId]);
+  useEffect(() => {
+    if (!draftReady) return;
+    setAnswers((current) => applyDateSinceDefaults(current));
+    setChange((current) => (current.validFrom ? current : { ...current, validFrom: berlinTodayIso() }));
+  }, [draftReady]);
   useEffect(() => {
     if (!draftReady) return;
     const snapshot = JSON.stringify({ answers, step, change });
