@@ -305,7 +305,7 @@ export default function HomePage() {
           { href: "#bereiche", label: "Module" },
           { href: "#ablauf", label: "Ablauf" },
           { href: "#preise", label: "Preise" },
-          { href: "/readiness", label: "GoBD-Ampel mit PDF-Bericht" },
+          { href: "/ampel-check", label: "GoBD-Ampel mit PDF-Bericht" },
         ]}
       />
       <main>
@@ -807,7 +807,7 @@ export default function HomePage() {
               </p>
               <p className={styles.fine}>{READINESS_EFFORT_NOTE}</p>
               <div className={styles.ctas}>
-                <HomeCtaLink className={`btn ${styles.btnSec}`} cta="unsure_readiness" href="/readiness">
+                <HomeCtaLink className={`btn ${styles.btnSec}`} cta="unsure_readiness" href="/ampel-check">
                   {CTA_CHECK}
                 </HomeCtaLink>
               </div>

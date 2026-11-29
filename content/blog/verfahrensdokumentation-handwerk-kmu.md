@@ -9,7 +9,7 @@ secondaryKeywords:
   - "Verfahrensdokumentation Handwerk"
   - "Verfahrensdokumentation KMU"
   - "GoBD Handwerksbetrieb"
-ctaSoft: "/readiness"
+ctaSoft: "/ampel-check"
 ctaPrimary: "/checkout"
 status: "ready-for-publish"
 date: "2026-09-22"
@@ -92,7 +92,7 @@ Mit 2–15 Personen überlappen Rollen oft. Das ist zulässig, solange es dokume
 
 Vertretung kurz erwähnen: Was passiert bei Urlaub oder Krankheit? Ein Satz reicht oft.
 
-Unsicher, ob Ihr Scope schon greifbar ist? Machen Sie den kostenlosen [Readiness-Check](/readiness): kurze Fragen zu Branche, Software, Belegwegen und Verantwortlichen — ohne Kreditkarte.
+Unsicher, ob Ihr Scope schon greifbar ist? Machen Sie den kostenlosen [Readiness-Check](/ampel-check): kurze Fragen zu Branche, Software, Belegwegen und Verantwortlichen — ohne Kreditkarte.
 
 Zum Sortieren des Inhalts auf einer Seite: [Inhalt einer Verfahrensdokumentation — Mini-Gliederung für KMU](/resources/inhalt-verfahrensdokumentation) (PDF).
 

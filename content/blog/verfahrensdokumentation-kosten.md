@@ -8,7 +8,7 @@ primaryKeyword: "Verfahrensdokumentation Kosten"
 secondaryKeywords:
   - "Verfahrensdokumentation Jahreslizenz"
   - "Verfahrensdokumentation Beratung Kosten"
-ctaSoft: "/readiness"
+ctaSoft: "/ampel-check"
 ctaPrimary: "/"
 status: "ready-for-publish"
 date: "2026-10-08"
@@ -105,7 +105,7 @@ Nehmen Sie Ihre eigene Liste mit, nicht die Gliederung eines fremden Musters. Ei
 
 Offene Punkte gehören in eine Liste, nicht in einen geglätteten Satz. Zum Sortieren: [10 Offene Punkte vor der Prüfung](/resources/10-offene-punkte) (PDF) und [Inhalt einer Verfahrensdokumentation](/resources/inhalt-verfahrensdokumentation) (PDF).
 
-Unsicher, welche Themen bei Ihnen überhaupt anfallen, bevor Sie Aufwand schätzen? Machen Sie den kostenlosen [Readiness-Check](/readiness): kurze Fragen zu Branche, Software, Belegwegen und Verantwortlichen — ohne Kreditkarte.
+Unsicher, welche Themen bei Ihnen überhaupt anfallen, bevor Sie Aufwand schätzen? Machen Sie den kostenlosen [Readiness-Check](/ampel-check): kurze Fragen zu Branche, Software, Belegwegen und Verantwortlichen — ohne Kreditkarte.
 
 ## Verfahrensdokumentation online erstellen
 

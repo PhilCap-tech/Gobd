@@ -9,7 +9,7 @@ secondaryKeywords:
   - "Jahresübergabe Steuerberatung"
   - "Unterlagenpaket Jahresabschluss"
   - "Verfahrensdokumentation Jahresabschluss"
-ctaSoft: "/readiness"
+ctaSoft: "/ampel-check"
 ctaPrimary: "/"
 status: "ready-for-publish"
 date: "2026-10-12"
@@ -136,7 +136,7 @@ Ein Zugang der Kanzlei zu Ihrem Programm schreiben Sie mit Umfang: lesen, export
 
 Die Steuerberatung muss die Verfahrensdokumentation nicht von Null schreiben. Ein geordnetes Paket spart Rückfragen, ersetzt aber keine Beratung und keine Freigabe. Welchen Umfang der Abschluss hat und welche Unterlage dafür fehlt, klären Sie mit der Kanzlei. Dieser Artikel sagt nichts über das Ergebnis eines Abschlusses oder einer späteren Prüfung.
 
-Unsicher, ob Zeitraum, Systeme und die aktuelle Fassung schon greifbar sind? Machen Sie den kostenlosen [Readiness-Check](/readiness): kurze Fragen zu Branche, Software, Belegwegen und Verantwortlichen — ohne Kreditkarte.
+Unsicher, ob Zeitraum, Systeme und die aktuelle Fassung schon greifbar sind? Machen Sie den kostenlosen [Readiness-Check](/ampel-check): kurze Fragen zu Branche, Software, Belegwegen und Verantwortlichen — ohne Kreditkarte.
 
 ## Verfahrensdokumentation online erstellen
 

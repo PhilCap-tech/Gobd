@@ -9,7 +9,7 @@ secondaryKeywords:
   - "Verfahrensdokumentation Vorlage"
   - "Verfahrensdokumentation Einzelunternehmer"
   - "Verfahrensdokumentation Solo-Selbständige"
-ctaSoft: "/readiness"
+ctaSoft: "/ampel-check"
 ctaPrimary: "/"
 status: "ready-for-publish"
 date: "2026-10-11"
@@ -115,7 +115,7 @@ Keine Angestellten, kein Lager, kein Shop, keine Kasse: jeweils ein Satz, dann w
 
 Zum Gegenlesen: [Inhalt einer Verfahrensdokumentation](/resources/inhalt-verfahrensdokumentation) (PDF) und [10 Offene Punkte vor der Prüfung](/resources/10-offene-punkte) (PDF).
 
-Unsicher, ob Belegwege, Systeme und die Vertretung schon greifbar sind? Machen Sie den kostenlosen [Readiness-Check](/readiness): kurze Fragen zu Branche, Software, Belegwegen und Verantwortlichen — ohne Kreditkarte.
+Unsicher, ob Belegwege, Systeme und die Vertretung schon greifbar sind? Machen Sie den kostenlosen [Readiness-Check](/ampel-check): kurze Fragen zu Branche, Software, Belegwegen und Verantwortlichen — ohne Kreditkarte.
 
 ## Verfahrensdokumentation online erstellen
 

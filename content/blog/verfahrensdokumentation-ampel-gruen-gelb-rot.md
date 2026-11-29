@@ -80,7 +80,7 @@ Zum Gegenlesen eignen sich die [10 Offenen Punkte vor der Prüfung](/resources/1
 
 Wenn Sie Ihre Farbe nicht schätzen möchten: Die kostenlose [GoBD-Ampel](/ampel-check) stellt 10 Ja/Nein-Fragen, unter anderem zu Verfahrensdokumentation, Aktualisierung, Kasse, Aufbewahrung, Datenzugriff, internen Kontrollen, E-Rechnung und Belegfluss. Nach etwa zwei Minuten sehen Sie Grün, Gelb oder Rot mit Hinweisen für die nächsten Schritte. Fragen, die bei Ihnen nicht vorkommen, etwa zur Kasse oder zum Scannen, können Sie als nicht zutreffend markieren. Haben Sie eine grundlegende Frage mit Nein beantwortet, zeigt die Ampel höchstens Gelb. Die Ampel dient der Orientierung und ersetzt keine Steuerberatung.
 
-Einen breiteren Überblick zu Branche, Software und Belegwegen gibt der [Readiness-Check](/readiness) — ohne Kreditkarte.
+Einen breiteren Überblick zu Branche, Software und Belegwegen gibt der [Readiness-Check](/ampel-check) — ohne Kreditkarte.
 
 ## FAQ
 

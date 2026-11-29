@@ -9,7 +9,7 @@ secondaryKeywords:
   - "Verfahrensdokumentation Vorlage"
   - "Ausgangsrechnungen Verfahrensdokumentation"
   - "Storno Gutschrift Berichtigung"
-ctaSoft: "/readiness"
+ctaSoft: "/ampel-check"
 ctaPrimary: "/"
 status: "ready-for-publish"
 date: "2026-10-14"
@@ -101,7 +101,7 @@ Erfunden: Lea Holm, Einzelunternehmen Holm Elektro, Elektroinstallationen, ein G
 
 Zum Gegenlesen: [Inhalt einer Verfahrensdokumentation](/resources/inhalt-verfahrensdokumentation) (PDF) und [10 Offene Punkte vor der Prüfung](/resources/10-offene-punkte) (PDF).
 
-Unsicher, ob System, Nummernkreis und Korrekturweg schon greifbar sind? Machen Sie den kostenlosen [Readiness-Check](/readiness): kurze Fragen zu Branche, Software, Belegwegen und Verantwortlichen — ohne Kreditkarte.
+Unsicher, ob System, Nummernkreis und Korrekturweg schon greifbar sind? Machen Sie den kostenlosen [Readiness-Check](/ampel-check): kurze Fragen zu Branche, Software, Belegwegen und Verantwortlichen — ohne Kreditkarte.
 
 ## Verfahrensdokumentation online erstellen
 

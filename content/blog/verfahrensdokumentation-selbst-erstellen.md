@@ -9,7 +9,7 @@ secondaryKeywords:
   - "Verfahrensdokumentation DIY"
   - "Verfahrensdokumentation ohne Berater"
   - "GoBD Dokumentation selbst machen"
-ctaSoft: "/readiness"
+ctaSoft: "/ampel-check"
 ctaPrimary: "/checkout"
 status: "ready-for-publish"
 date: "2026-09-24"
@@ -83,7 +83,7 @@ Kurz erklären, was Sie beschrieben haben; um Rückfragen und Hinweise bitten. �
 
 Geschäftsleitung setzt in Kraft. Version, Datum, Ablageort. Später: [aktualisieren](/blog/verfahrensdokumentation-aktualisieren).
 
-Bevor Sie Stunden in die falsche Richtung investieren: kostenloser [Readiness-Check](/readiness) zu Branche, Software, Belegwegen und IT — ohne Kreditkarte.
+Bevor Sie Stunden in die falsche Richtung investieren: kostenloser [Readiness-Check](/ampel-check) zu Branche, Software, Belegwegen und IT — ohne Kreditkarte.
 
 Zum Sortieren des Inhalts auf einer Seite: [Inhalt einer Verfahrensdokumentation — Mini-Gliederung für KMU](/resources/inhalt-verfahrensdokumentation) (PDF).
 
