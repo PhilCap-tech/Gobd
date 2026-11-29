@@ -933,6 +933,7 @@ export function IntakeForm({
       changeSummary: change.changeSummary,
       changedBy: change.changedBy,
       validFromCleared: Boolean(change.validFromCleared),
+      validFromPastConfirmed: Boolean(change.validFromPastConfirmed),
     };
     const payloadKey = JSON.stringify(payload);
     if (submitIdRef.current?.payload !== payloadKey) {

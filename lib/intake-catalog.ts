@@ -1061,6 +1061,23 @@ function extraFieldIssues(id: string, entry: CatalogQuestionState): CatalogIssue
   return issues;
 }
 
+/**
+ * A04-Datum ist eine Tatsachenangabe: ohne Übernahme bleibt der offene Punkt,
+ * die Lückenprüfung blockiert nicht. I05 wird beim Abschluss gesetzt, solange
+ * das Feld nicht bewusst geleert wurde.
+ */
+function dateIssueSkipped(
+  question: CatalogQuestion,
+  field: CatalogField,
+  entry: CatalogQuestionState,
+): boolean {
+  if (question.id === "A04" && field.key === "gueltigAb") return true;
+  if (question.id === "I05" && field.key === "gueltigAb") {
+    return !entry.cleared?.includes(field.key);
+  }
+  return false;
+}
+
 function questionIssues(
   question: CatalogQuestion,
   entry: CatalogQuestionState | undefined,
@@ -1143,6 +1160,7 @@ function questionIssues(
     } else if (!keineKontrolle && !onlyUntouchedSuggestions(question.id, values, channels, scope)) {
       for (const field of question.fields) {
         if (pendingSuggestions.includes(field.key)) continue;
+        if (dateIssueSkipped(question, field, entry)) continue;
         if (!fieldReady(field, values[field.key])) issues.push(fieldIssue(question, field));
       }
     }
@@ -2900,6 +2918,7 @@ function summaryBits(
     if (question.id === "B01" && field.key === "systeme") return "";
     if (pending.has(field.key)) return "";
     if (!keepFiktiv && valueContainsFiktiv(shownValues[field.key])) return "";
+    if (field.type === "date" && !entry?.status) return "";
     const shown = displayFieldValue(field.key, shownValues[field.key]);
     if (!shown) return "";
     if (field.type === "enum" || field.key === "kasse" || field.key === "shop") {

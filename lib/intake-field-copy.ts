@@ -11,9 +11,14 @@ import { INTAKE_FIELD_COPY, type IntakeFieldCopy } from "@/lib/intake-field-copy
 
 export type { IntakeFieldCopy };
 
-/** Datumsfelder der Art „ab wann / seit wann / gültig ab“. */
+/** Datumsfelder der Art „ab wann / seit wann / gültig ab“ (Anzeige heute, ohne Schreiben beim Öffnen). */
 export const DATE_SINCE_FIELDS = [
   { questionId: "A04", fieldKey: "gueltigAb", label: "Seit wann läuft der beschriebene Ablauf so?" },
+  { questionId: "I05", fieldKey: "gueltigAb", label: "Ab wann gilt diese Fassung?" },
+] as const;
+
+/** Nur echte Gültigkeitsdaten: beim Abschluss auf das Abschlussdatum, wenn unberührt. Nicht A04. */
+export const DATE_SINCE_COMPLETION_FIELDS = [
   { questionId: "I05", fieldKey: "gueltigAb", label: "Ab wann gilt diese Fassung?" },
 ] as const;
 
@@ -221,9 +226,25 @@ export function isDateSinceField(questionId: string, fieldKey: string): boolean 
   return DATE_SINCE_FIELDS.some((field) => field.questionId === questionId && field.fieldKey === fieldKey);
 }
 
-/** Hinweis unter einem unberührten Datumsfeld (nur Anzeige, nicht gespeichert). */
+export function isDateSinceCompletionField(questionId: string, fieldKey: string): boolean {
+  return DATE_SINCE_COMPLETION_FIELDS.some(
+    (field) => field.questionId === questionId && field.fieldKey === fieldKey,
+  );
+}
+
+export function dateSinceHint(questionId: string, fieldKey: string): string {
+  return isDateSinceCompletionField(questionId, fieldKey)
+    ? DATE_SINCE_COMPLETION_HINT
+    : DATE_SINCE_SUGGESTION_HINT;
+}
+
+/** Hinweis unter I05 / Gültig ab, wenn das Abschlussdatum greift. */
 export const DATE_SINCE_COMPLETION_HINT =
-  "wird beim Abschluss auf das Abschlussdatum gesetzt, änderbar";
+  "Wird beim Abschluss auf das Abschlussdatum gesetzt und ist änderbar.";
+
+/** Hinweis unter A04: nur ein Vorschlag, kein automatisches Abschlussdatum. */
+export const DATE_SINCE_SUGGESTION_HINT =
+  "Vorschlag: heutiges Datum. Es wird nur gespeichert, wenn Sie es übernehmen oder selbst eintragen.";
 
 export function dateSinceIsCleared(answers: IntakeAnswers, questionId: string, fieldKey: string): boolean {
   const cleared = answers.katalog?.[questionId]?.cleared;
@@ -248,13 +269,15 @@ export function dateSinceDisplayValue(
 }
 
 /**
- * Setzt unberührte (leere, nicht bewusst gelöschte) Datumsfelder auf das
- * Abschlussdatum. Vorhandene Werte und bewusst geleerte Felder bleiben.
+ * Setzt unberührtes I05.gueltigAb auf das Abschlussdatum.
+ * A04 („Seit wann …“) bleibt unberührt: das ist eine Tatsachenangabe und
+ * wird nur gespeichert, wenn der Kunde das Datum übernimmt oder einträgt.
+ * Bewusst geleerte Felder und vorhandene Werte bleiben.
  * Nur beim Abschluss bzw. bei der endgültigen PDF-Erstellung aufrufen.
  */
 export function applyDateSinceAtCompletion(answers: IntakeAnswers, today = berlinTodayIso()): IntakeAnswers {
   let next = answers;
-  for (const { questionId, fieldKey } of DATE_SINCE_FIELDS) {
+  for (const { questionId, fieldKey } of DATE_SINCE_COMPLETION_FIELDS) {
     if (textOf(next.katalog?.[questionId]?.values?.[fieldKey])) continue;
     if (next.katalog?.[questionId]?.cleared?.includes(fieldKey)) continue;
     next = setCatalogValue(next, questionId, fieldKey, today);
