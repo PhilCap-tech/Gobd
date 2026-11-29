@@ -9,12 +9,15 @@ import { readFileSync } from "node:fs";
 import {
   allFieldCopyStrings,
   applyDateSinceAtCompletion,
+  DATE_SINCE_COMPLETION_HINT,
   DATE_SINCE_FIELDS,
   dateSinceDisplayValue,
   dateSinceIsCleared,
   fieldCopy,
   INTAKE_FIELD_COPY,
   listQuestionnaireFreeTextFields,
+  VALID_FROM_VERSION_REQUIRED_HINT,
+  validFromCompletionHint,
 } from "@/lib/intake-field-copy";
 import {
   CATALOG_STEPS,
@@ -208,12 +211,12 @@ function chapterText(answers: ReturnType<typeof ensureGesamt>): string {
 
 const completed = applyDateSinceAtCompletion(empty, today);
 ok(!completed.katalog?.A04?.values?.gueltigAb, "R1: A04 is not auto-set at completion");
-ok(completed.katalog?.I05?.values?.gueltigAb === today, "R1: I05 is set to the completion date when untouched");
+ok(!completed.katalog?.I05?.values?.gueltigAb, "R14: I05 is not set at completion when no status is set");
 
 const existingEmpty = ensureGesamt(emptyAnswers());
 const existingDone = applyDateSinceAtCompletion(existingEmpty, today);
 ok(!existingDone.katalog?.A04?.values?.gueltigAb, "existing empty draft keeps A04 empty at completion");
-ok(existingDone.katalog?.I05?.values?.gueltigAb === today, "existing empty draft gets I05 completion date");
+ok(!existingDone.katalog?.I05?.values?.gueltigAb, "R14: existing empty draft does not get I05 completion date without a status");
 ok(!existingEmpty.katalog?.I05?.values?.gueltigAb, "completion helper does not mutate the original draft");
 
 let clearedDraft = markCatalogFieldCleared(emptyAnswers(), "A04", "gueltigAb");
@@ -258,9 +261,15 @@ ok(chapterText(emptyDraftDone).includes(M01_BEGINN_SATZ), "empty draft still has
 
 const confirmedI05 = setCatalogStatus(ensureGesamt(emptyAnswers()), "I05", "bestaetigt");
 const finalizedI05 = applyDateSinceAtCompletion(confirmedI05, today);
-ok(finalizedI05.katalog?.I05?.values?.gueltigAb === today, "confirmed untouched I05 gets the completion date");
+ok(finalizedI05.katalog?.I05?.values?.gueltigAb === today, "R14: confirmed untouched I05 gets the completion date");
 ok(chapterText(finalizedI05).includes(todayDe), `completed I05 prints the German date ${todayDe}`);
 ok(!chapterText(finalizedI05).includes(today), "completed I05 does not print the raw ISO date");
+
+const plannedI05 = setCatalogStatus(ensureGesamt(emptyAnswers()), "I05", "geplant");
+ok(
+  applyDateSinceAtCompletion(plannedI05, today).katalog?.I05?.values?.gueltigAb === today,
+  "R14: I05 with a set status other than confirmed also gets the completion date",
+);
 
 const i05Step = CATALOG_STEPS.findIndex((step) => step.questions.some((question) => question.id === "I05"));
 const a04Step = CATALOG_STEPS.findIndex((step) => step.questions.some((question) => question.id === "A04"));
@@ -305,6 +314,22 @@ ok(
 ok(
   versionChangeDraftError({ ...blankChange, validFrom: today }, { requireSummary: false }) === "",
   "R5: today's validFrom needs no extra confirmation",
+);
+ok(
+  VALID_FROM_VERSION_REQUIRED_HINT === "Pflichtangabe ab Version 2: bitte übernehmen oder eintragen.",
+  "R13: version 2 Gültig-ab hint has the agreed wording",
+);
+ok(validFromCompletionHint(false) === DATE_SINCE_COMPLETION_HINT, "R13: version 1 keeps the completion-date hint");
+ok(validFromCompletionHint(true) === VALID_FROM_VERSION_REQUIRED_HINT, "R13: version 2 uses the required-field hint");
+const versionFieldsSource = readFileSync("components/version-change-fields.tsx", "utf8");
+ok(
+  versionFieldsSource.includes("summaryRequired={summaryRequired}") &&
+    versionFieldsSource.includes("validFromCompletionHint(summaryRequired)"),
+  "R13: ValidFromField receives summaryRequired and uses the matching hint",
+);
+ok(
+  versionChangeDraftError({ ...blankChange, validFromCleared: true }, { requireSummary: false }) === VALID_FROM_CLEARED_HINT,
+  "Q1: a cleared version 1 validFrom still blocks completion",
 );
 
 const draft = ensureGesamt(emptyAnswers());
