@@ -3,7 +3,7 @@
  * counts only. It does not include marker names.
  */
 import { del, get, list } from "@vercel/blob";
-import { getAmpelStepsSheetsTab, getHomeCtaSheetsTab, getMeasureSheetsTab, getSchnellversionEventSheetsTab, isBlobConfigured, isSheetsConfigured } from "@/lib/env";
+import { getAmpelStepsSheetsTab, getHomeCtaSheetsTab, getMeasureSheetsTab, getSchnellversionEventSheetsTab, getVerweildauerSheetsTab, isBlobConfigured, isSheetsConfigured } from "@/lib/env";
 import { assertLiveWriteAllowed, automatedRunForbidsLiveWrites } from "@/lib/live-write-guard";
 import { measureDate } from "@/lib/measure-event";
 import {
@@ -13,6 +13,7 @@ import {
   markerAction,
   markerUnreadable,
   measureRetentionMode,
+  verweildauerRetentionExecuteEnabled,
   type MeasureCountTab,
   type MeasureRetentionMode,
 } from "@/lib/measure-retention";
@@ -43,7 +44,7 @@ export function measureRetentionLogLine(report: MeasureRetentionReport): string 
 }
 
 function tabsToRead(): MeasureCountTab[] {
-  const names = [getHomeCtaSheetsTab(), getMeasureSheetsTab(), getAmpelStepsSheetsTab(), getSchnellversionEventSheetsTab()];
+  const names = [getHomeCtaSheetsTab(), getMeasureSheetsTab(), getAmpelStepsSheetsTab(), getSchnellversionEventSheetsTab(), getVerweildauerSheetsTab()];
   const tabs: MeasureCountTab[] = [];
   for (const name of names) {
     if (isMeasureCountTab(name) && !tabs.includes(name)) tabs.push(name);
@@ -76,7 +77,8 @@ export async function runMeasureRetention(input: {
     const plan = countRowsToDelete({ tab: sheet.title, values: sheet.values, today: report.date });
     report.rows += plan.rows.length;
     report.testRows += plan.testRows;
-    if (execute && plan.rows.length > 0) {
+    const executeTab = execute && (sheet.title !== "verweildauer" || verweildauerRetentionExecuteEnabled());
+    if (executeTab && plan.rows.length > 0) {
       await io.deleteRows(sheet.sheetId, [...plan.rows].sort((a, b) => b - a));
       report.deleted = true;
     }

@@ -987,7 +987,8 @@ for (const file of files) {
   readFileSync(file, "utf8")
     .split("\n")
     .forEach((line, index) => {
-      if (!forbidden.test(line) || line.includes("// allow-forbidden")) return;
+      if (line.includes("// allow-forbidden")) return;
+      if (!forbidden.test(line)) return;
       if (planCopyDraft && planMarker.test(line)) {
         planMarker.lastIndex = 0;
         if (!forbidden.test(line.replace(planMarker, ""))) {
@@ -1209,7 +1210,7 @@ if (ustConsts.length === 0) {
   }
 }
 
-const legalDraftNote = /\[klären|\[klaeren|\[Vorschlag|\bTODO\b/;
+const legalDraftNote = /\[klären|\[klaeren|\[Vorschlag|\bTODO\b|\[Platzhalter/;
 const flagMarkerComment = /<!--\s*(?:if:[a-z0-9-]+|endif)\s*-->/g;
 function legalDraftNoteHit(text) {
   const visible = text.replace(flagMarkerComment, "");
@@ -1220,6 +1221,8 @@ const legalDraftSamples = [
   ["Offen [klaeren]", true],
   ["[Vorschlag: anderer Satz]", true],
   ["TODO noch einsetzen", true],
+  ["[Platzhalter: 14 Monate, Entscheidung Philip]", true],
+  ["löschen wir sechs Monate nach dem jeweiligen Zähltag.", false],
   ["<!-- if:schnellversion -->Daneben<!-- endif -->", false],
   ["<!-- if:schnellversion-off -->bisher<!-- endif -->", false],
 ];
@@ -1237,7 +1240,7 @@ if (legalDraftFiles.length === 0) {
 for (const file of legalDraftFiles) {
   const raw = readFileSync(file, "utf8");
   if (!legalDraftNoteHit(raw)) continue;
-  console.error(`${file}: offener Vermerk [klären, [klaeren, [Vorschlag oder TODO`);
+  console.error(`${file}: offener Vermerk [klären, [klaeren, [Vorschlag, TODO oder [Platzhalter`);
   failed = true;
 }
 const legalDraftCounter = `${readFileSync(legalDraftFiles[0], "utf8")}\n[klären: Gegentest]\n`;
