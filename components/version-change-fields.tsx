@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { IntakeFieldHelp } from "@/components/intake-field-help";
-import { DATE_SINCE_COMPLETION_HINT, dateSinceDisplayValue, fieldCopy, fieldHelpId } from "@/lib/intake-field-copy";
+import { dateSinceDisplayValue, fieldCopy, fieldHelpId, validFromCompletionHint } from "@/lib/intake-field-copy";
 import { berlinTodayIso, isIsoDate, VALID_FROM_PAST_HINT } from "@/lib/versioning";
 export type VersionChangeDraft = {
   validFrom: string;
@@ -40,7 +40,7 @@ export function VersionChangeFields({
         Gültig ab darf in der Vergangenheit oder Zukunft liegen. Bleibt Gültig
         bis leer, endet die vorherige Fassung am Tag vor diesem Datum.
       </p>
-      <ValidFromField id={fromId} value={value} onPatch={patch} />
+      <ValidFromField id={fromId} value={value} onPatch={patch} summaryRequired={summaryRequired} />
       <div className="field">
         <label htmlFor={toId}>Gültig bis (optional)</label>
         <input
@@ -93,16 +93,19 @@ function ValidFromField({
   id,
   value,
   onPatch,
+  summaryRequired = false,
 }: {
   id: string;
   value: VersionChangeDraft;
   onPatch: (partial: Partial<VersionChangeDraft>) => void;
+  summaryRequired?: boolean;
 }) {
   const mounted = useClientReady();
   const cleared = Boolean(value.validFromCleared);
   const display = dateSinceDisplayValue(value.validFrom, cleared, mounted);
   const showHint = !value.validFrom && !cleared;
   const hintId = `${id}-datums-hinweis`;
+  const hint = validFromCompletionHint(summaryRequired);
   const past = isIsoDate(value.validFrom) && value.validFrom < berlinTodayIso();
   return (
     <div className="field">
@@ -121,7 +124,7 @@ function ValidFromField({
           );
         }}
       />
-      {showHint ? <p id={hintId} className="hint">{DATE_SINCE_COMPLETION_HINT}</p> : null}
+      {showHint ? <p id={hintId} className="hint">{hint}</p> : null}
       {showHint ? (
         <button type="button" className="btn ghost" onClick={() => onPatch({ validFrom: berlinTodayIso(), validFromCleared: false, validFromPastConfirmed: false })}>
           Übernehmen

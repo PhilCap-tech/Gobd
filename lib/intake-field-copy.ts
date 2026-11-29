@@ -238,9 +238,17 @@ export function dateSinceHint(questionId: string, fieldKey: string): string {
     : DATE_SINCE_SUGGESTION_HINT;
 }
 
-/** Hinweis unter I05 / Gültig ab, wenn das Abschlussdatum greift. */
+/** Hinweis unter I05 / Gültig ab, wenn das Abschlussdatum greift (Version 1). */
 export const DATE_SINCE_COMPLETION_HINT =
   "Wird beim Abschluss auf das Abschlussdatum gesetzt und ist änderbar.";
+
+/** Hinweis unter version.validFrom ab Version 2, wenn das Feld Pflicht ist. */
+export const VALID_FROM_VERSION_REQUIRED_HINT =
+  "Pflichtangabe ab Version 2: bitte übernehmen oder eintragen.";
+
+export function validFromCompletionHint(summaryRequired: boolean): string {
+  return summaryRequired ? VALID_FROM_VERSION_REQUIRED_HINT : DATE_SINCE_COMPLETION_HINT;
+}
 
 /** Hinweis unter A04: nur ein Vorschlag, kein automatisches Abschlussdatum. */
 export const DATE_SINCE_SUGGESTION_HINT =
@@ -269,7 +277,8 @@ export function dateSinceDisplayValue(
 }
 
 /**
- * Setzt unberührtes I05.gueltigAb auf das Abschlussdatum.
+ * Setzt unberührtes I05.gueltigAb auf das Abschlussdatum, aber nur wenn
+ * die Frage einen Status hat. Ohne Status wird kein Abschlussdatum gespeichert.
  * A04 („Seit wann …“) bleibt unberührt: das ist eine Tatsachenangabe und
  * wird nur gespeichert, wenn der Kunde das Datum übernimmt oder einträgt.
  * Bewusst geleerte Felder und vorhandene Werte bleiben.
@@ -280,6 +289,7 @@ export function applyDateSinceAtCompletion(answers: IntakeAnswers, today = berli
   for (const { questionId, fieldKey } of DATE_SINCE_COMPLETION_FIELDS) {
     if (textOf(next.katalog?.[questionId]?.values?.[fieldKey])) continue;
     if (next.katalog?.[questionId]?.cleared?.includes(fieldKey)) continue;
+    if (!next.katalog?.[questionId]?.status) continue;
     next = setCatalogValue(next, questionId, fieldKey, today);
   }
   return next;
