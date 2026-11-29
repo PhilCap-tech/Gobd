@@ -169,3 +169,36 @@ export function markerAction(pathname: string, body: string, today: string): "ke
   const cutoff = shiftDays(today, -MEASURE_MARKER_DAYS);
   return day < cutoff ? "delete" : "keep";
 }
+
+function rowKey(cells: string[] | undefined): string | null {
+  if (!cells) return null;
+  const trimmed = cells.map((cell) => String(cell ?? "").trim());
+  while (trimmed.length > 0 && trimmed[trimmed.length - 1] === "") trimmed.pop();
+  return trimmed.length > 0 ? JSON.stringify(trimmed) : null;
+}
+
+/**
+ * Re-check right before deleting by row index: a planned 1-based row stays
+ * in the plan only when the fresh read still has the same cells at that
+ * index. Everything else is skipped and counted as a mismatch.
+ * Returns the confirmed rows highest first.
+ */
+export function confirmRowsToDelete(input: { rows: number[]; planned: string[][]; fresh: string[][] }): {
+  rows: number[];
+  mismatched: number;
+} {
+  const rows: number[] = [];
+  let mismatched = 0;
+  for (const row of new Set(input.rows)) {
+    if (!Number.isInteger(row) || row < 2) {
+      mismatched += 1;
+      continue;
+    }
+    const before = rowKey(input.planned[row - 1]);
+    const now = rowKey(input.fresh[row - 1]);
+    if (before !== null && before === now) rows.push(row);
+    else mismatched += 1;
+  }
+  rows.sort((a, b) => b - a);
+  return { rows, mismatched };
+}

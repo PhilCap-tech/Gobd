@@ -8,6 +8,7 @@
 import { appendFileSync, readFileSync } from "node:fs";
 import { isSheetsConfigured } from "@/lib/env";
 import { automatedRunForbidsLiveWrites } from "@/lib/live-write-guard";
+import { confirmRowsToDelete } from "@/lib/measure-retention";
 import { createSheetsClient } from "@/lib/sheets-client";
 import { SV_EVENT_NAMES, type SvEventName, type SvEventRow } from "@/lib/schnellversion-events";
 import { svPreviewTestTarget } from "@/lib/schnellversion-data-env";
@@ -310,24 +311,40 @@ export async function listSvEventSheetValues(): Promise<string[][]> {
   }
 }
 
-/** Deletes 1-based sheet rows, highest index first. No-op without a configured sheet or in a check. */
-export async function deleteSvEventSheetRows(rows: number[]): Promise<void> {
-  if (rows.length === 0 || !sheetWritesAllowed() || automatedRunForbidsLiveWrites()) return;
+/**
+ * Deletes 1-based sheet rows, highest index first. No-op without a configured sheet or in a check.
+ * With `planned` (the snapshot the plan came from) the tab is read again right
+ * before the delete; rows whose cells changed are skipped and counted.
+ */
+export async function deleteSvEventSheetRows(
+  rows: number[],
+  planned?: string[][],
+): Promise<{ deleted: number; mismatched: number }> {
+  if (rows.length === 0 || !sheetWritesAllowed() || automatedRunForbidsLiveWrites()) return { deleted: 0, mismatched: 0 };
   const client = installed?.client ?? adaptSvSheetClient(createSheetsClient());
   const id = spreadsheetId();
   const meta = await client.get({ spreadsheetId: id });
   const sheetId = meta.data.sheets?.find((sheet) => sheet?.properties?.title === SV_EVENT_TAB)?.properties?.sheetId;
-  if (typeof sheetId !== "number") return;
+  if (typeof sheetId !== "number") return { deleted: 0, mismatched: 0 };
+  let target = [...rows].sort((a, b) => b - a);
+  let mismatched = 0;
+  if (planned) {
+    const fresh = await client.valuesGet({ spreadsheetId: id, range: `${SV_EVENT_TAB}!A:H` });
+    const freshValues = (fresh.data?.values ?? []).map((row) => (row ?? []).map((cell) => String(cell ?? "")));
+    const confirmed = confirmRowsToDelete({ rows: target, planned, fresh: freshValues });
+    target = confirmed.rows;
+    mismatched = confirmed.mismatched;
+  }
+  if (target.length === 0) return { deleted: 0, mismatched };
   await client.batchUpdate({
     spreadsheetId: id,
     requestBody: {
-      requests: [...rows]
-        .sort((a, b) => b - a)
-        .map((sheetRow) => ({
-          deleteDimension: {
-            range: { sheetId, dimension: "ROWS" as const, startIndex: sheetRow - 1, endIndex: sheetRow },
-          },
-        })),
+      requests: target.map((sheetRow) => ({
+        deleteDimension: {
+          range: { sheetId, dimension: "ROWS" as const, startIndex: sheetRow - 1, endIndex: sheetRow },
+        },
+      })),
     },
   });
+  return { deleted: target.length, mismatched };
 }

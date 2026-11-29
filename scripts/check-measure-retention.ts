@@ -12,21 +12,35 @@ import { claimMeasureOnce, setMeasureClaimRootForTest } from "@/lib/measure-clai
 import { recordIntakeStart, setMeasureNowForTest } from "@/lib/measure-record";
 import { installMeasureSheetClientForTest, type MeasureSheetClient } from "@/lib/measure-store";
 import { setMeasureVercelEnvForTest } from "@/lib/measure-test";
+import { readFileSync } from "node:fs";
 import {
+  acquireLoeschlaufLock,
+  LOESCHLAUF_LOCK_TTL_MS,
+  setLoeschlaufLockIoForTest,
+} from "@/lib/loeschlauf-lock";
+import {
+  confirmRowsToDelete,
   countRowsToDelete,
   markerAction,
   markerUnreadable,
+  MEASURE_COUNT_TABS,
   measureRetentionMode,
   shiftDays,
   shiftMonths,
 } from "@/lib/measure-retention";
 import {
+  MEASURE_COUNT_ONLY_TABS,
   measureRetentionLogLine,
   runMeasureRetention,
   type MeasureRetentionIo,
 } from "@/lib/measure-retention-run";
 
 const TODAY = "2026-11-23";
+
+function MEASURE_COUNT_TABS_HAS_COHORT(tab: "home_cta" | "ampel_steps" | "messluecken"): boolean {
+  const rule = MEASURE_COUNT_TABS[tab] as { cohortIndex?: number | null };
+  return typeof rule.cohortIndex === "number";
+}
 
 assert.equal(shiftDays(TODAY, -30), "2026-10-24");
 assert.equal(shiftDays(TODAY, -7), "2026-11-16");
@@ -136,6 +150,7 @@ const io: MeasureRetentionIo = {
   },
   async deleteRows() {
     deletes += 1;
+    return { deleted: 0, mismatched: 0 };
   },
   async markers() {
     return [
@@ -164,7 +179,10 @@ assert.equal(dry.unreadable, 1);
 assert.equal(dry.deleted, false);
 assert.equal(deletes, 0);
 const line = measureRetentionLogLine(dry);
-assert.match(line, /^date=2026-11-23 mode=dry-run markers=1 rows=2 test_rows=1 unreadable=1 deleted=0$/);
+assert.match(
+  line,
+  /^date=2026-11-23 mode=dry-run markers=1 rows=2 test_rows=1 unreadable=1 deleted=0 rows_deleted=0 mismatched=0 tabs=messluecken:2\/0,home_cta:0\/0$/,
+);
 assert.equal(line.includes(hmac), false);
 assert.equal(/[0-9a-f]{16,}/.test(line), false);
 
@@ -175,6 +193,194 @@ assert.equal(blocked.deleted, false);
 assert.equal(deletes, 0);
 if (savedEvent === undefined) delete process.env.npm_lifecycle_event;
 else process.env.npm_lifecycle_event = savedEvent;
+
+// --- Inhaltsabgleich direkt vor dem Löschen ---
+const planned = [["date", "metric"], ["2020-01-01", "a"], ["2020-01-02", "b"], ["2020-01-03", "c"]];
+assert.deepEqual(
+  confirmRowsToDelete({ rows: [2, 3, 4], planned, fresh: planned.map((row) => [...row]) }),
+  { rows: [4, 3, 2], mismatched: 0 },
+  "unveränderte Zeilen bleiben im Plan, von hinten",
+);
+// Fremdlauf hat Zeile 2 gelöscht: alles rutscht eine Zeile nach oben.
+const shifted = [planned[0], planned[2], planned[3], ["2026-11-20", "neu"]];
+assert.deepEqual(confirmRowsToDelete({ rows: [2, 3, 4], planned, fresh: shifted }), { rows: [], mismatched: 3 }, "verschobene Zeilen werden nicht gelöscht");
+assert.deepEqual(confirmRowsToDelete({ rows: [2, 4], planned, fresh: planned.slice(0, 3) }), { rows: [2], mismatched: 1 }, "fehlende Zeile zählt als Abweichung");
+assert.deepEqual(confirmRowsToDelete({ rows: [1], planned, fresh: planned }), { rows: [], mismatched: 1 }, "Kopfzeile nie");
+assert.deepEqual(
+  confirmRowsToDelete({ rows: [2], planned: [["h"], [" 2020-01-01 ", "a", ""]], fresh: [["h"], ["2020-01-01", "a"]] }),
+  { rows: [2], mismatched: 0 },
+  "Leerzeichen und leere Endzellen ändern den Abgleich nicht",
+);
+
+// --- sv_visit nur Zählung, Tab-Aufteilung, Abweichung im scharfen Lauf ---
+assert.equal(MEASURE_COUNT_ONLY_TABS.has("schnellversion_49"), true);
+const deleteCalls: Array<{ title: string; rows: number[] }> = [];
+const execIo: MeasureRetentionIo = {
+  async sheets() {
+    return [
+      {
+        title: "messluecken",
+        sheetId: 3,
+        values: [
+          ["date", "metric", "n", "channel", "cohort"],
+          ["2020-01-01", "intake_start", "", "direct", "standard"],
+          ["2026-11-01", "intake_start", "", "direct", "test"],
+          ["2026-11-20", "intake_start", "", "direct", "test"],
+        ],
+      },
+      {
+        title: "home_cta",
+        sheetId: 4,
+        values: [["date", "cta", "device"], ["2024-11-01", "home_view", "desktop"]],
+      },
+      {
+        title: "schnellversion_49",
+        sheetId: 5,
+        values: [
+          ["name", "arm", "variante", "branche_vorlage", "value", "step", "ziel", "day"],
+          ["sv_visit", "", "b", "", "0", "0", "", "2024-11-01"],
+        ],
+      },
+    ];
+  },
+  async deleteRows(input) {
+    deleteCalls.push({ title: input.title, rows: input.rows });
+    // home_cta: Zeile hat sich seit dem Plan geändert.
+    if (input.title === "home_cta") return { deleted: 0, mismatched: input.rows.length };
+    return { deleted: input.rows.length, mismatched: 0 };
+  },
+  async markers() {
+    return [];
+  },
+  async deleteMarkers() {
+    throw new Error("keine Marker fällig");
+  },
+};
+const lifecycle = process.env.npm_lifecycle_event;
+process.env.npm_lifecycle_event = "";
+const exec = await runMeasureRetention({ now: new Date("2026-11-23T12:00:00.000Z"), mode: "execute", io: execIo });
+if (lifecycle === undefined) delete process.env.npm_lifecycle_event;
+else process.env.npm_lifecycle_event = lifecycle;
+assert.deepEqual(
+  deleteCalls,
+  [
+    { title: "messluecken", rows: [3, 2] },
+    { title: "home_cta", rows: [2] },
+  ],
+  "schnellversion_49 wird vom allgemeinen Lauf nie gelöscht",
+);
+assert.deepEqual(exec.tabs, {
+  messluecken: { due: 2, deleted: 2 },
+  home_cta: { due: 1, deleted: 0 },
+  schnellversion_49: { due: 1, deleted: 0 },
+});
+assert.equal(exec.rowsDeleted, 2);
+assert.equal(exec.mismatched, 1);
+assert.equal(exec.deleted, true);
+const execLine = measureRetentionLogLine(exec);
+assert.match(execLine, / rows_deleted=2 mismatched=1 tabs=messluecken:2\/2,home_cta:1\/0,schnellversion_49:1\/0$/);
+assert.equal(execLine.includes("2024-11-01") || execLine.includes("home_view") || execLine.includes("sv_visit"), false, "Log ohne Zeileninhalt");
+
+// --- 7-Tage-Regel: nur wo Testzeilen erkennbar sind ---
+// home_cta und ampel_steps: Testverkehr wird gar nicht geschrieben (suppressesOldStat), keine Kohortenspalte.
+const homeOld = countRowsToDelete({ tab: "home_cta", today: TODAY, values: [["date", "cta", "device"], ["2026-11-01", "home_view", "desktop"]] });
+assert.deepEqual(homeOld.rows, [], "home_cta: kein erfundenes Testmerkmal, 24 Monate");
+const ampelOld = countRowsToDelete({
+  tab: "ampel_steps",
+  today: TODAY,
+  values: [["date", "event", "n", "status", "choice", "valid", "v", "device"], ["2026-11-01", "ampel_start", "", "", "", "", "", "desktop"]],
+});
+assert.deepEqual(ampelOld.rows, [], "ampel_steps: kein erfundenes Testmerkmal, 24 Monate");
+const homeRoute = readFileSync("app/api/home/cta/route.ts", "utf8");
+assert.match(homeRoute, /if \(test\) return empty\(204\);/, "home_cta schreibt keinen Testverkehr");
+const ampelRoute = readFileSync("app/api/ampel/step/route.ts", "utf8");
+assert.match(ampelRoute, /if \(!test\) await recordAmpelStep\(/, "ampel_steps schreibt keinen Testverkehr");
+assert.equal(MEASURE_COUNT_TABS_HAS_COHORT("home_cta"), false);
+assert.equal(MEASURE_COUNT_TABS_HAS_COHORT("ampel_steps"), false);
+assert.equal(MEASURE_COUNT_TABS_HAS_COHORT("messluecken"), true);
+
+// --- Sperre ---
+setLoeschlaufLockIoForTest(null);
+const t0 = new Date(Math.floor(Date.UTC(2026, 10, 29, 3, 15) / LOESCHLAUF_LOCK_TTL_MS) * LOESCHLAUF_LOCK_TTL_MS + 60_000);
+assert.equal(await acquireLoeschlaufLock(t0), "acquired");
+assert.equal(await acquireLoeschlaufLock(new Date(t0.getTime() + 1000)), "busy", "zweiter Aufruf im selben Fenster");
+const nextSlot = new Date(t0.getTime() + LOESCHLAUF_LOCK_TTL_MS - 30_000);
+assert.equal(await acquireLoeschlaufLock(nextSlot), "busy", "nächstes Fenster, Vorgänger jünger als TTL");
+assert.equal(await acquireLoeschlaufLock(new Date(t0.getTime() + 3 * LOESCHLAUF_LOCK_TTL_MS)), "acquired", "nach Ablauf der TTL wieder frei");
+setLoeschlaufLockIoForTest(null);
+const raced = await Promise.all([acquireLoeschlaufLock(t0), acquireLoeschlaufLock(t0), acquireLoeschlaufLock(t0)]);
+assert.equal(raced.filter((state) => state === "acquired").length, 1, "gleichzeitige Aufrufe: genau einer erhält die Sperre");
+setLoeschlaufLockIoForTest({
+  async create() {
+    return "created";
+  },
+  async read() {
+    return "{kaputt";
+  },
+});
+assert.equal(await acquireLoeschlaufLock(t0), "busy", "unlesbarer Vorgänger gilt als belegt");
+setLoeschlaufLockIoForTest(null);
+
+// --- SV-Purge: Abgleich vor dem Löschen, Abweichungen gezählt ---
+{
+  const { runScheduledSvPurge } = await import("@/lib/schnellversion-purge");
+  const svValues = [
+    ["name", "arm", "variante", "branche_vorlage", "value", "step", "ziel", "day"],
+    ["sv_visit", "", "b", "", "0", "0", "", "2024-01-01"],
+    ["sv_visit", "", "b", "", "0", "0", "", "2024-01-02"],
+  ];
+  const seen: Array<{ rows: number[]; planned: string[][] }> = [];
+  const sv = await runScheduledSvPurge(new Date("2026-11-23T12:00:00.000Z"), { SCHNELLVERSION_49_PURGE: "1" }, async () => [], {
+    visits: {
+      list: async () => svValues,
+      remove: async (rows, plannedValues) => {
+        seen.push({ rows, planned: plannedValues });
+        return { deleted: 1, mismatched: 1 };
+      },
+    },
+  });
+  assert.ok(sv);
+  assert.deepEqual(seen, [{ rows: [3, 2], planned: svValues }], "SV-Purge übergibt den Plan-Stand zum Abgleich");
+  assert.equal(sv.visitsDue, 2);
+  assert.equal(sv.visitsDeleted, 1);
+  assert.equal(sv.visitsMismatched, 1);
+}
+
+// --- Route: Doppelaufruf, Trockenlauf löscht auch die Zählung nicht ---
+const savedEnv = { ...process.env };
+process.env.CRON_SECRET = "check-measure-retention";
+process.env.MEASURE_RETENTION_EXECUTE_ENABLED = "true";
+delete process.env.MEASURE_RETENTION_DRY_RUN_ENABLED;
+delete process.env.RETENTION_DRY_RUN_ENABLED;
+delete process.env.RETENTION_EXECUTE_ENABLED;
+delete process.env.SCHNELLVERSION_49_PURGE;
+const logs: string[] = [];
+const info = console.info;
+console.info = (...args: unknown[]) => {
+  logs.push(args.map(String).join(" "));
+};
+try {
+  const { GET } = await import("@/app/api/cron/loeschlauf/route");
+  const call = (query = "") =>
+    GET(new Request(`http://localhost/api/cron/loeschlauf${query}`, { headers: { authorization: "Bearer check-measure-retention" } }));
+  const unauthorized = await GET(new Request("http://localhost/api/cron/loeschlauf"));
+  assert.equal(unauthorized.status, 401);
+  assert.equal(logs.length, 0, "ohne Bearer keine Sperre und kein Lauf");
+  const [first, second] = await Promise.all([call(), call()]);
+  assert.equal(first.status, 200);
+  assert.equal(second.status, 200);
+  assert.equal(logs.filter((entry) => entry.includes("Sperre aktiv")).length, 1, "zweiter gleichzeitiger Aufruf bricht ab");
+  assert.equal(logs.filter((entry) => entry.startsWith("[zaehlung-loeschung]")).length, 1, "nur ein Zählungs-Lauf");
+  logs.length = 0;
+  await call("?modus=trockenlauf");
+  const dryLine = logs.find((entry) => entry.startsWith("[zaehlung-loeschung]")) ?? "";
+  assert.match(dryLine, /mode=dry-run/, "?modus=trockenlauf zählt auch die Zählung nur");
+  assert.equal(logs.some((entry) => entry.includes("Sperre aktiv")), false, "Trockenlauf braucht keine Sperre");
+} finally {
+  console.info = info;
+  for (const key of Object.keys(process.env)) if (!(key in savedEnv)) delete process.env[key];
+  Object.assign(process.env, savedEnv);
+}
 
 delete process.env.MEASURE_HMAC_SECRET;
 const root = mkdtempSync(path.join(tmpdir(), "measure-hmac-"));
