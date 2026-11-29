@@ -99,6 +99,19 @@ assert.deepEqual(svVisit.rows, [4], "sv_visit uses column H and 24 months, not t
 assert.equal(svVisit.testRows, 0);
 assert.equal(svVisit.unparseable, 1);
 
+const verweil = countRowsToDelete({
+  tab: "verweildauer",
+  today: TODAY,
+  values: [
+    ["date", "source", "path_group", "dwell", "scroll"],
+    ["2024-11-22", "ads", "/", "<10s", "<25%"],
+    ["2025-09-22", "direct", "/", ">2min", ">75%"],
+    ["2025-09-23", "direct", "/", ">2min", ">75%"],
+  ],
+});
+assert.deepEqual(verweil.rows, [2, 3], "verweildauer uses the proposed 14-month cutoff");
+assert.equal(verweil.testRows, 0);
+
 const hmac = "gobd/measure-claim/" + "a".repeat(64) + ".json";
 assert.equal(markerAction(hmac, JSON.stringify({ at: "2026-10-23" }), TODAY), "delete");
 assert.equal(markerAction(hmac, JSON.stringify({ at: "2026-11-01" }), TODAY), "keep");

@@ -1,0 +1,337 @@
+/**
+ * Prebuild: cookieless dwell bands per source stay free of cookies,
+ * localStorage, click ids, IP and user ids. Bots are filtered.
+ */
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { isAmpelBotUserAgent } from "@/lib/ampel-bot";
+import { getVerweildauerSheetsTab } from "@/lib/env";
+import { countRowsToDelete, MEASURE_COUNT_TABS, shiftMonths } from "@/lib/measure-retention";
+import {
+  buildVerweildauerReport,
+  classifyVerweildauerSource,
+  dwellBand,
+  hasAdsSignal,
+  isoWeekFromBerlinDate,
+  parseVerweildauerBody,
+  pathGroup,
+  scrollBand,
+  VERWEILDAUER_COLUMNS,
+  VERWEILDAUER_RETENTION_MONTHS,
+  verweildauerCells,
+} from "@/lib/verweildauer";
+import {
+  buildVerweildauerPayload,
+  isVerweildauerWebdriver,
+  readStoredSource,
+  rememberSource,
+  resetVerweildauerClientForTest,
+  resolveTabSource,
+  sendVerweildauerBeacon,
+  VERWEILDAUER_SOURCE_KEY,
+  VERWEILDAUER_URL,
+} from "@/lib/verweildauer-client";
+
+function ok(condition: boolean, label: string): void {
+  assert.ok(condition, label);
+}
+
+ok(dwellBand(0) === "<10s", "0 ms is <10s");
+ok(dwellBand(9_999) === "<10s", "just under 10 s is <10s");
+ok(dwellBand(10_000) === "10-30s", "10 s starts 10-30s");
+ok(dwellBand(29_999) === "10-30s", "just under 30 s stays 10-30s");
+ok(dwellBand(30_000) === "30-120s", "30 s starts 30-120s");
+ok(dwellBand(119_999) === "30-120s", "just under 2 min stays 30-120s");
+ok(dwellBand(120_000) === ">2min", "2 min starts >2min");
+ok(dwellBand(600_000) === ">2min", "long dwell is >2min");
+
+ok(scrollBand(0) === "<25%", "0 % is <25%");
+ok(scrollBand(24.9) === "<25%", "just under 25 % is <25%");
+ok(scrollBand(25) === "25-50%", "25 % starts 25-50%");
+ok(scrollBand(49.9) === "25-50%", "just under 50 % stays 25-50%");
+ok(scrollBand(50) === "50-75%", "50 % starts 50-75%");
+ok(scrollBand(74.9) === "50-75%", "just under 75 % stays 50-75%");
+ok(scrollBand(75) === ">75%", "75 % starts >75%");
+ok(scrollBand(100) === ">75%", "full scroll is >75%");
+
+const ads = classifyVerweildauerSource({ search: "?gclid=CLICK-ID-SECRET", referrer: "https://www.google.de/search?q=gobd" });
+ok(ads === "ads", "gclid classifies as ads");
+ok(!JSON.stringify(ads).includes("CLICK"), "classified source does not contain the click id");
+ok(hasAdsSignal("?gclid=CLICK-ID-SECRET"), "gclid is an ads signal");
+ok(hasAdsSignal("?utm_medium=cpc"), "utm_medium=cpc is an ads signal");
+ok(hasAdsSignal("?utm_medium=paid"), "utm_medium=paid is an ads signal");
+ok(!hasAdsSignal("?utm_medium=email"), "utm_medium=email is not ads");
+ok(
+  classifyVerweildauerSource({ search: "?utm_medium=cpc&utm_source=google", referrer: "" }) === "ads",
+  "paid medium without referrer is ads",
+);
+ok(
+  classifyVerweildauerSource({ search: "", referrer: "https://www.google.de/search?q=gobd" }) === "organic_google",
+  "Google search referrer is organic_google",
+);
+ok(
+  classifyVerweildauerSource({ search: "", referrer: "https://www.google.com/" }) === "organic_google",
+  "google.com is organic_google",
+);
+ok(
+  classifyVerweildauerSource({ search: "", referrer: "https://www.bing.com/search?q=gobd" }) === "organic_bing",
+  "Bing referrer is organic_bing",
+);
+ok(
+  classifyVerweildauerSource({ search: "", referrer: "https://duckduckgo.com/?q=gobd" }) === "organic_ddg",
+  "DuckDuckGo referrer is organic_ddg",
+);
+ok(
+  classifyVerweildauerSource({ search: "", referrer: "https://news.example.com/artikel" }) === "referral",
+  "other external referrer is referral",
+);
+ok(
+  classifyVerweildauerSource({ search: "", referrer: "https://www.gobd-doku-erstellen.de/blog" }) === "direct",
+  "first-party referrer is not referral",
+);
+ok(classifyVerweildauerSource({ search: "", referrer: "" }) === "direct", "empty referrer and query is direct");
+ok(
+  classifyVerweildauerSource({ search: "?gclid=ABC", referrer: "https://www.google.de/" }) === "ads",
+  "ads wins over a Google referrer",
+);
+ok(
+  classifyVerweildauerSource({ search: "", referrer: "https://mail.google.com/mail" }) === "referral",
+  "Gmail is not organic search",
+);
+
+const classified = classifyVerweildauerSource({
+  search: "?gclid=CLICK-ID-SECRET&utm_source=google",
+  referrer: "https://www.google.de/search?q=secret-query",
+});
+const encoded = JSON.stringify({
+  source: classified,
+  path: pathGroup("/ampel-check?gclid=CLICK-ID-SECRET"),
+});
+ok(!encoded.toLowerCase().includes("gclid"), "path group and source never include gclid");
+ok(!encoded.includes("CLICK-ID-SECRET"), "click id is not stored");
+ok(!encoded.includes("secret-query"), "referrer URL is not stored");
+ok(!encoded.includes("google.de"), "referrer host is not stored");
+
+ok(pathGroup("/") === "/", "home path group");
+ok(pathGroup("/ampel-check?gclid=CLICK") === "/ampel-check", "ampel path drops the query");
+ok(pathGroup("/blog/verfahrensdokumentation-kasse") === "/blog", "blog posts share a group");
+ok(pathGroup("/auth/verify") === "/konto", "auth paths are grouped");
+ok(pathGroup("/datenschutz") === "/recht", "legal paths are grouped");
+ok(pathGroup("/unknown-page") === "/other", "unknown paths are /other");
+
+ok(isoWeekFromBerlinDate("2026-11-29").week === "2026-W48", "29.11.2026 is ISO week 48");
+ok(isoWeekFromBerlinDate("2026-11-29").from === "2026-11-23", "week 48 starts Monday 23.11.");
+ok(isoWeekFromBerlinDate("2026-11-29").to === "2026-11-29", "week 48 ends Sunday 29.11.");
+
+const report = buildVerweildauerReport(
+  [
+    { date: "2026-11-24", source: "ads", pathGroup: "/", dwell: "10-30s", scroll: "50-75%" },
+    { date: "2026-11-25", source: "ads", pathGroup: "/ampel-check", dwell: ">2min", scroll: ">75%" },
+    { date: "2026-11-25", source: "organic_google", pathGroup: "/", dwell: "<10s", scroll: "<25%" },
+  ],
+  { now: new Date("2026-11-29T12:00:00+01:00") },
+);
+ok(report.weeks.length === 1 && report.weeks[0]?.week === "2026-W48", "rows aggregate into the Berlin week");
+ok(report.weeks[0]?.sources.find((row) => row.source === "ads")?.total === 2, "ads count for the week");
+ok(report.weeks[0]?.sources.find((row) => row.source === "ads")?.dwell[">2min"] === 1, "dwell band counted");
+ok(report.weeks[0]?.sources.find((row) => row.source === "organic_google")?.scroll["<25%"] === 1, "scroll band counted");
+ok(report.weeks[0]?.total.total === 3, "week total is the sum");
+
+const accepted = parseVerweildauerBody({
+  dwell: "10-30s",
+  scroll: "50-75%",
+  source: "ads",
+  path: "/ampel-check",
+});
+ok(accepted?.source === "ads" && accepted.path === "/ampel-check", "valid body is accepted");
+ok(
+  parseVerweildauerBody({
+    dwell: "10-30s",
+    scroll: "50-75%",
+    source: "ads",
+    path: "/ampel-check",
+    ip: "1.2.3.4",
+  }) === null,
+  "body with an IP field is rejected",
+);
+ok(
+  parseVerweildauerBody({
+    dwell: "10-30s",
+    scroll: "50-75%",
+    source: "ads",
+    path: "/ampel-check",
+    userId: "u-1",
+  }) === null,
+  "body with a user id is rejected",
+);
+ok(
+  parseVerweildauerBody({
+    dwell: "10-30s",
+    scroll: "50-75%",
+    source: "ads",
+    path: "/ampel-check",
+    gclid: "CLICK",
+  }) === null,
+  "body with gclid is rejected",
+);
+ok(
+  parseVerweildauerBody({
+    dwell: "10-30s",
+    scroll: "50-75%",
+    source: "ads",
+    path: "/ampel-check",
+    referrer: "https://www.google.de/",
+  }) === null,
+  "body with a referrer is rejected",
+);
+
+const payload = buildVerweildauerPayload({
+  startedAt: 0,
+  now: 15_000,
+  maxScroll: 40,
+  source: "organic_bing",
+  path: "/fragen/was-ist-eine-tse?utm_medium=cpc",
+});
+ok(payload.dwell === "10-30s" && payload.scroll === "25-50%", "payload bands follow the mapping");
+ok(payload.path === "/fragen/was-ist-eine-tse", "payload path has no query");
+const payloadKeys = Object.keys(payload).sort();
+assert.deepEqual(payloadKeys, ["dwell", "path", "scroll", "source"], "payload has only the four fields");
+ok(!JSON.stringify(payload).toLowerCase().includes("ip"), "payload text has no ip");
+ok(!JSON.stringify(payload).toLowerCase().includes("user"), "payload text has no user id field");
+ok(!JSON.stringify(payload).includes("utm_"), "payload does not keep query params");
+
+const memory: Record<string, string> = {};
+const storage = {
+  getItem(key: string) {
+    return memory[key] ?? null;
+  },
+  setItem(key: string, value: string) {
+    memory[key] = value;
+  },
+};
+const first = resolveTabSource({
+  search: "?gclid=CLICK-ID-SECRET",
+  referrer: "https://www.google.de/",
+  storage,
+});
+ok(first === "ads", "first touch with gclid is ads");
+ok(memory[VERWEILDAUER_SOURCE_KEY] === "ads", "sessionStorage keeps only the class string");
+ok(!Object.values(memory).some((value) => value.includes("CLICK")), "sessionStorage does not keep the click id");
+const later = resolveTabSource({
+  search: "",
+  referrer: "https://www.gobd-doku-erstellen.de/ampel-check",
+  storage,
+});
+ok(later === "ads", "later pages in the tab keep the first-touch class");
+ok(readStoredSource(storage) === "ads", "stored class can be read back");
+rememberSource("direct", storage);
+ok(readStoredSource(storage) === "direct", "only a class string is stored");
+
+resetVerweildauerClientForTest();
+ok(isVerweildauerWebdriver({ webdriver: true }), "webdriver clients are filtered");
+ok(!isVerweildauerWebdriver({ webdriver: false }), "ordinary browsers are not filtered");
+ok(!isVerweildauerWebdriver({}), "missing webdriver is not a bot");
+
+let sent = 0;
+const blocked = sendVerweildauerBeacon(
+  { dwell: "<10s", scroll: "<25%", source: "direct", path: "/" },
+  { webdriver: true, sendBeacon: () => ((sent += 1), true) },
+);
+ok(!blocked && sent === 0, "webdriver does not send a beacon");
+const allowed = sendVerweildauerBeacon(
+  { dwell: "<10s", scroll: "<25%", source: "direct", path: "/" },
+  { webdriver: false, sendBeacon: (url, data) => {
+    ok(url === VERWEILDAUER_URL, "beacon hits /api/verweildauer");
+    ok(data.type === "application/json", "beacon is JSON");
+    sent += 1;
+    return true;
+  } },
+);
+ok(allowed && sent === 1, "ordinary browser sends one beacon");
+
+ok(isAmpelBotUserAgent("Mozilla/5.0 (compatible; Googlebot/2.1)"), "Googlebot is a bot");
+ok(isAmpelBotUserAgent("HeadlessChrome/120"), "HeadlessChrome is a bot");
+ok(isAmpelBotUserAgent("Playwright"), "Playwright UA is a bot");
+ok(!isAmpelBotUserAgent(""), "empty UA is not a bot");
+ok(!isAmpelBotUserAgent("Mozilla/5.0 (Linux; Android 13; Cubot X70) Chrome/120"), "Cubot phones are not bots");
+ok(!isAmpelBotUserAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0.0.0"), "ordinary Chrome is not a bot");
+
+const route = readFileSync(path.join(process.cwd(), "app/api/verweildauer/route.ts"), "utf8");
+ok(route.includes("isAmpelBotUserAgent"), "the route reuses the Ampel UA bot filter");
+ok(route.includes("recordVerweildauerRow"), "the route stores a verweildauer row");
+ok(!/console\.(log|info|debug)\([^)]*user-agent/i.test(route), "the route does not log the UA");
+ok(!/headers\.get\("x-forwarded-for"\)/.test(route) || route.includes("takeAmpelStepRate"), "IP is only used for the in-memory rate limit");
+ok(!route.includes("localStorage") && !route.includes("document.cookie"), "the route touches no browser storage");
+
+const store = readFileSync(path.join(process.cwd(), "lib/verweildauer-store.ts"), "utf8");
+ok(store.includes("liveMeasureWriteAllowed"), "sheet writes follow the existing production-only rule");
+ok(store.includes("getVerweildauerSheetsTab"), "the store uses the verweildauer tab helper");
+ok(getVerweildauerSheetsTab() === "verweildauer", "the tab is verweildauer and not an env var");
+
+ok(MEASURE_COUNT_TABS.verweildauer.months === 14, "retention tab uses 14 months");
+ok(VERWEILDAUER_RETENTION_MONTHS === 14, "proposed period is 14 months");
+ok(MEASURE_COUNT_TABS.verweildauer.dateIndex === 0, "date is the first column");
+const today = "2026-11-29";
+ok(shiftMonths(today, -VERWEILDAUER_RETENTION_MONTHS) === "2025-09-29", "14 months before 29.11.2026 is 29.09.2025");
+const due = countRowsToDelete({
+  tab: "verweildauer",
+  today,
+  values: [
+    [...VERWEILDAUER_COLUMNS],
+    ["2025-09-28", "ads", "/", "<10s", "<25%"],
+    ["2025-09-29", "ads", "/", "<10s", "<25%"],
+    ["2026-11-29", "direct", "/", ">2min", ">75%"],
+  ],
+});
+assert.deepEqual(due.rows, [2], "rows older than 14 months are due, the cutoff day is kept");
+assert.deepEqual(
+  verweildauerCells({ date: "2026-11-29", source: "ads", pathGroup: "/", dwell: "<10s", scroll: "<25%" }),
+  ["2026-11-29", "ads", "/", "<10s", "<25%"],
+  "stored cells are only the aggregatable fields",
+);
+
+const modules = [
+  "lib/verweildauer.ts",
+  "lib/verweildauer-client.ts",
+  "lib/verweildauer-store.ts",
+  "components/verweildauer-beacon.tsx",
+  "components/verweildauer-admin.tsx",
+  "app/api/verweildauer/route.ts",
+  "app/admin/verweildauer/page.tsx",
+];
+for (const file of modules) {
+  const source = readFileSync(path.join(process.cwd(), file), "utf8");
+  ok(!/\blocalStorage\s*[.\[=]/.test(source), `${file} does not call localStorage`);
+  ok(!/document\.cookie\s*[.\[=]/.test(source) && !/document\.cookie\s*;/.test(source), `${file} does not use document.cookie`);
+  ok(!/\bcookieStore\b/.test(source), `${file} does not use cookieStore`);
+  ok(!/document\.cookie\s*=/.test(source), `${file} does not set a cookie`);
+}
+
+const clientSource = readFileSync(path.join(process.cwd(), "lib/verweildauer-client.ts"), "utf8");
+ok(clientSource.includes("sessionStorage"), "the client may use sessionStorage for the class");
+ok(clientSource.includes("sendBeacon"), "the client sends a beacon");
+ok(!/document\.cookie\s*[.\[=]/.test(clientSource), "the client does not touch cookies");
+ok(!/\blocalStorage\s*[.\[=]/.test(clientSource), "the client does not call localStorage");
+
+const beacon = readFileSync(path.join(process.cwd(), "components/verweildauer-beacon.tsx"), "utf8");
+ok(beacon.includes("pagehide"), "the beacon listens for pagehide");
+ok(beacon.includes("visibilitychange"), "the beacon listens for visibilitychange");
+ok(!beacon.includes("hasMarketingConsent"), "the beacon is not gated on marketing consent");
+ok(!beacon.includes("gobd_consent"), "the beacon does not read the consent cookie");
+
+const layout = readFileSync(path.join(process.cwd(), "app/layout.tsx"), "utf8");
+ok(layout.includes("<VerweildauerBeacon />"), "the root layout mounts the beacon");
+
+const admin = readFileSync(path.join(process.cwd(), "app/admin/verweildauer/page.tsx"), "utf8");
+ok(admin.includes("isAmpelAdminEmail"), "the admin view uses the existing admin auth");
+ok(admin.includes("notFound()"), "unknown visitors see 404");
+
+const retention = readFileSync(path.join(process.cwd(), "lib/measure-retention.ts"), "utf8");
+ok(retention.includes("verweildauer:"), "the new tab is in MEASURE_COUNT_TABS");
+ok(/14 months is a proposal for Philip/i.test(retention), "the 14-month period is marked as Philip's decision");
+
+const run = readFileSync(path.join(process.cwd(), "lib/measure-retention-run.ts"), "utf8");
+ok(run.includes("getVerweildauerSheetsTab"), "the daily retention run includes the new tab");
+
+console.log("check-verweildauer: ok");

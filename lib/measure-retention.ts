@@ -19,6 +19,8 @@ export const MEASURE_COUNT_TABS = {
   ampel_steps: { dateIndex: 0, cohortIndex: null },
   // SV table: only sv_visit, date in column H, no cohort (arm=test is not a 7-day test row).
   schnellversion_49: { dateIndex: 7, eventIndex: 0, eventName: "sv_visit" },
+  // 14 months is a proposal for Philip, not a confirmed period, until he decides.
+  verweildauer: { dateIndex: 0, cohortIndex: null, months: 14 },
 } as const;
 
 export type MeasureCountTab = keyof typeof MEASURE_COUNT_TABS;
@@ -89,7 +91,8 @@ export function countRowsToDelete(input: { tab: MeasureCountTab; values: string[
   const eventName = "eventName" in rule ? rule.eventName : null;
   const eventIndex = "eventIndex" in rule ? rule.eventIndex : 0;
   const cohortIndex = "cohortIndex" in rule ? rule.cohortIndex : null;
-  const valueCutoff = shiftMonths(input.today, -MEASURE_ROW_MONTHS);
+  const months = "months" in rule ? rule.months : MEASURE_ROW_MONTHS;
+  const valueCutoff = shiftMonths(input.today, -months);
   const testCutoff = shiftDays(input.today, -MEASURE_TEST_DAYS);
   const rows: number[] = [];
   let testRows = 0;
