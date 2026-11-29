@@ -122,7 +122,7 @@ function AmpelProductOffer() {
         ))}
       </ul>
       <p className="actions">
-        <CampaignLink className="btn" href="/checkout">
+        <CampaignLink className="btn" href="/fragebogen">
           {AMPEL_V2_PRODUCT_OFFER.button}
         </CampaignLink>
       </p>
@@ -238,7 +238,7 @@ export function AmpelCheckV2({ ctaPrice, pricingV3 = false }: { ctaPrice?: strin
     const target = event.target instanceof Element ? event.target.closest("a") : null;
     if (!target) return;
     const href = target.getAttribute("href") ?? "";
-    if (href.startsWith("/checkout")) sendAmpelStep({ event: "ampel_product_click" });
+    if (href.startsWith("/fragebogen") || href.startsWith("/checkout")) sendAmpelStep({ event: "ampel_product_click" });
   }
 
   async function copyShare() {

@@ -108,9 +108,15 @@ export default async function CheckoutPage({
         ])}
       />
       <SiteHeader
-        backHref={partner ? "/steuerberater" : "/"}
-        backLabel={
-          partner ? "← Zurück für Steuerberater" : "← Zurück zur Landing"
+        backHref={partner ? "/steuerberater" : undefined}
+        backLabel={partner ? "← Zurück für Steuerberater" : undefined}
+        crumbs={
+          partner
+            ? undefined
+            : [
+                { name: "Startseite", href: "/" },
+                { name: "Dokumentation starten" },
+              ]
         }
       />
       <main className="wrap page">

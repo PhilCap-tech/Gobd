@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -59,7 +59,11 @@ export function KassenCheck() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const initial = decodeAmpelAnswers(searchParams.get("a") ?? "", KASSEN_QUESTIONS);
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState(() => {
+    const raw = Number(searchParams.get("q") ?? "");
+    if (Number.isInteger(raw) && raw >= 1 && raw <= KASSEN_QUESTIONS.length) return raw - 1;
+    return 0;
+  });
   const [answers, setAnswers] = useState<AmpelAnswerMap>(initial ?? {});
   const [showResult, setShowResult] = useState(Boolean(initial));
   const [email, setEmail] = useState("");
@@ -71,13 +75,35 @@ export function KassenCheck() {
   const refName = sanitizeAmpelRef(searchParams.get("ref") ?? "");
 
   const question = KASSEN_QUESTIONS[step];
+  const searchKey = searchParams.toString();
+  useEffect(() => {
+    const code = searchParams.get("a") ?? "";
+    const decoded = decodeAmpelAnswers(code, KASSEN_QUESTIONS);
+    const raw = Number(searchParams.get("q") ?? "");
+    const fromQuery =
+      Number.isInteger(raw) && raw >= 1 && raw <= KASSEN_QUESTIONS.length ? raw - 1 : null;
+    if (decoded) {
+      setShowResult(true);
+      return;
+    }
+    setShowResult(false);
+    if (fromQuery != null) setStep(fromQuery);
+    else setStep(0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only the query should drive this
+  }, [searchKey, searchParams]);
   const encoded = useMemo(() => encodeAmpelAnswers(answers, KASSEN_QUESTIONS), [answers]);
   const scored = encoded ? scoreKassen(answers) : null;
   const band = scored ? KASSEN_RESULTS[scored.light] : null;
 
+  function writeCheckUrl(internal: Record<string, string>, historyMode: "push" | "replace") {
+    const query = replaceCheckSearch(searchParams, { ref: refName, ...internal });
+    const href = query ? `${KASSEN_CHECK_PATH}?${query}` : KASSEN_CHECK_PATH;
+    if (historyMode === "push") router.push(href, { scroll: false });
+    else router.replace(href, { scroll: false });
+  }
+
   function remember(code: string) {
-    const query = replaceCheckSearch(searchParams, { a: code, ref: refName });
-    router.replace(query ? `${KASSEN_CHECK_PATH}?${query}` : KASSEN_CHECK_PATH);
+    writeCheckUrl({ a: code, q: "" }, "push");
   }
 
   function choose(answer: AmpelAnswer) {
@@ -85,7 +111,9 @@ export function KassenCheck() {
     const next = { ...answers, [question.id]: answer };
     setAnswers(next);
     if (step < KASSEN_QUESTIONS.length - 1) {
-      setStep(step + 1);
+      const nextStep = step + 1;
+      setStep(nextStep);
+      writeCheckUrl({ a: "", q: String(nextStep + 1) }, "push");
       return;
     }
     const code = encodeAmpelAnswers(next, KASSEN_QUESTIONS);
@@ -98,7 +126,9 @@ export function KassenCheck() {
   function editAnswers() {
     setMailError("");
     setShowResult(false);
-    setStep(Math.max(KASSEN_QUESTIONS.length - 1, 0));
+    const last = Math.max(KASSEN_QUESTIONS.length - 1, 0);
+    setStep(last);
+    writeCheckUrl({ a: "", q: String(last + 1) }, "push");
   }
 
   async function sendResult(event: FormEvent<HTMLFormElement>) {
@@ -275,7 +305,7 @@ export function KassenCheck() {
           </div>
           {step > 0 ? (
             <p className="actions">
-              <button type="button" className="btn ghost" onClick={() => setStep(step - 1)}>
+              <button type="button" className="btn ghost" onClick={() => { if (step > 0) router.back(); }}>
                 Zurück
               </button>
             </p>

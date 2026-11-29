@@ -106,7 +106,11 @@ export function AmpelCheck({ ctaPrice }: { ctaPrice?: string } = {}) {
   const searchParams = useSearchParams();
   const initial = decodeAmpelAnswers(searchParams.get("a") ?? "");
   const [mode, setMode] = useState<"questions" | "email" | "result">(initial ? "email" : "questions");
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState(() => {
+    const raw = Number(searchParams.get("q") ?? "");
+    if (Number.isInteger(raw) && raw >= 1 && raw <= AMPEL_QUESTIONS.length) return raw - 1;
+    return 0;
+  });
   const [answers, setAnswers] = useState<AmpelAnswerMap>(initial ?? {});
   const [refName, setRefName] = useState(sanitizeAmpelRef(searchParams.get("ref") ?? ""));
   const [email, setEmail] = useState("");
@@ -158,6 +162,23 @@ export function AmpelCheck({ ctaPrice }: { ctaPrice?: string } = {}) {
   const searchKey = searchParams.toString();
 
   useEffect(() => {
+    const code = searchParams.get("a") ?? "";
+    const decoded = decodeAmpelAnswers(code);
+    const raw = Number(searchParams.get("q") ?? "");
+    const fromQuery =
+      Number.isInteger(raw) && raw >= 1 && raw <= AMPEL_QUESTIONS.length ? raw - 1 : null;
+    if (decoded) {
+      setMode((current) => (current === "questions" ? "email" : current));
+      return;
+    }
+    setMode("questions");
+    if (fromQuery != null) setStep(fromQuery);
+    else setStep(0);
+    // searchParams is the source of truth for Back/Forward.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only the query should drive this
+  }, [searchKey, searchParams]);
+
+  useEffect(() => {
     const target = scrollTarget.current;
     if (!target) return;
     const node = target === "mail" ? mailRef.current : questionRef.current;
@@ -180,9 +201,15 @@ export function AmpelCheck({ ctaPrice }: { ctaPrice?: string } = {}) {
     return () => window.clearTimeout(timer);
   }, [mode, step, searchKey]);
 
+  function writeCheckUrl(internal: Record<string, string>, historyMode: "push" | "replace") {
+    const query = replaceCheckSearch(searchParams, { ref: refName, ...internal });
+    const href = query ? `${AMPEL_PATH}?${query}` : AMPEL_PATH;
+    if (historyMode === "push") router.push(href, { scroll: false });
+    else router.replace(href, { scroll: false });
+  }
+
   function rememberAnswers(code: string) {
-    const query = replaceCheckSearch(searchParams, { a: code, ref: refName });
-    router.replace(query ? `${AMPEL_PATH}?${query}` : AMPEL_PATH);
+    writeCheckUrl({ a: code, q: "" }, "push");
   }
 
   function choose(answer: AmpelAnswer) {
@@ -196,7 +223,9 @@ export function AmpelCheck({ ctaPrice }: { ctaPrice?: string } = {}) {
     setAnswers(next);
     if (step < AMPEL_QUESTIONS.length - 1) {
       scrollTarget.current = "question";
-      setStep(step + 1);
+      const nextStep = step + 1;
+      setStep(nextStep);
+      writeCheckUrl({ a: "", q: String(nextStep + 1) }, "push");
       return;
     }
     const code = encodeAmpelAnswers(next);
@@ -212,7 +241,9 @@ export function AmpelCheck({ ctaPrice }: { ctaPrice?: string } = {}) {
     setMailError("");
     scrollTarget.current = "question";
     setMode("questions");
-    setStep(Math.max(AMPEL_QUESTIONS.length - 1, 0));
+    const last = Math.max(AMPEL_QUESTIONS.length - 1, 0);
+    setStep(last);
+    writeCheckUrl({ a: "", q: String(last + 1) }, "push");
   }
 
   function restart() {
@@ -224,8 +255,7 @@ export function AmpelCheck({ ctaPrice }: { ctaPrice?: string } = {}) {
     setMailNotice("");
     setMailError("");
     setMarketing(false);
-    const query = replaceCheckSearch(searchParams, { a: "", ref: refName });
-    router.replace(query ? `${AMPEL_PATH}?${query}` : AMPEL_PATH);
+    writeCheckUrl({ a: "", q: "" }, "replace");
   }
 
   async function copyShare() {
@@ -455,7 +485,7 @@ export function AmpelCheck({ ctaPrice }: { ctaPrice?: string } = {}) {
                   className="btn ghost"
                   onClick={() => {
                     scrollTarget.current = "question";
-                    setStep(step - 1);
+                    if (step > 0) router.back();
                   }}
                 >
                   Zurück

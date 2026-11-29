@@ -24,7 +24,12 @@ export default async function BlogIndexPage() {
           { name: "Blog", path: "/blog" },
         ]}
       />
-      <SiteHeader backHref="/" backLabel="← Zurück zur Landing" />
+      <SiteHeader
+        crumbs={[
+          { name: "Startseite", href: "/" },
+          { name: "Blog" },
+        ]}
+      />
       <main className="wrap page blog">
         <p className="kicker">Ratgeber</p>
         <h1>Blog</h1>

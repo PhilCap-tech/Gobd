@@ -57,7 +57,7 @@ export function AmpelCta({ price = AMPEL_CTA.price }: { price?: string } = {}) {
       <p>{AMPEL_CTA.text}</p>
       <p className="ampel-price">{price}</p>
       <p className="actions">
-        <CampaignLink className="btn" href="/checkout">
+        <CampaignLink className="btn" href="/fragebogen">
           {AMPEL_CTA.button}
         </CampaignLink>
         <Link className="btn ghost" href="/#ablauf">

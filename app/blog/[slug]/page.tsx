@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CrumbJsonLd, JsonLd } from "@/components/json-ld";
+import { CalmDisclaimer } from "@/components/calm-disclaimer";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { BlogMarkdown } from "@/lib/blog-markdown";
@@ -9,6 +10,7 @@ import {
   formatBlogDate,
   getPublishedPost,
   listPublishedPosts,
+  splitBlogIntroDisclaimer,
 } from "@/lib/blog";
 import { articleJsonLd } from "@/lib/jsonld";
 import { canonicalUrl } from "@/lib/seo";
@@ -43,6 +45,7 @@ export default async function BlogArticlePage({
   const { slug } = await params;
   const post = await getPublishedPost(slug);
   if (!post) notFound();
+  const { body, disclaimerMarkdown } = splitBlogIntroDisclaimer(post.body);
 
   return (
     <>
@@ -62,14 +65,21 @@ export default async function BlogArticlePage({
           url: canonicalUrl(`/blog/${post.slug}`),
         })}
       />
-      <SiteHeader backHref="/blog" backLabel="← Zum Blog" />
+      <SiteHeader
+        crumbs={[
+          { name: "Startseite", href: "/" },
+          { name: "Blog", href: "/blog" },
+          { name: post.h1 },
+        ]}
+      />
       <main className="wrap page blog">
         <p className="kicker">Blog</p>
         <h1>{post.h1}</h1>
         {post.date ? (
           <p className="doc-meta">{formatBlogDate(post.date)}</p>
         ) : null}
-        <BlogMarkdown source={post.body} />
+        <BlogMarkdown source={body} />
+        {disclaimerMarkdown ? <CalmDisclaimer markdown={disclaimerMarkdown} /> : null}
         <p className="hint back-links">
           <Link href="/blog">Alle Artikel</Link>
         </p>

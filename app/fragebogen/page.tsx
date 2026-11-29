@@ -49,7 +49,12 @@ export default async function FragebogenPage({
   if (!email && guestStart) {
     return (
       <>
-        <SiteHeader backHref="/" backLabel="← Zur Landing" />
+        <SiteHeader
+          crumbs={[
+            { name: "Startseite", href: "/" },
+            { name: "Fragebogen" },
+          ]}
+        />
         <main className="wrap page">
           <h1>Fragebogen kostenlos starten</h1>
           <p className="lead">{GUEST_LEAD}</p>
@@ -60,6 +65,8 @@ export default async function FragebogenPage({
             stripeTestMode={isStripeTestMode()}
             prepayHref={FRAGEBOGEN_PAKET_PATH}
             guestMode
+            initialStepId={initialStepId}
+            focusModulId={focusModulId}
           />
         </main>
         <SiteFooter />
@@ -69,7 +76,12 @@ export default async function FragebogenPage({
   if (!email) {
     return (
       <>
-        <SiteHeader backHref="/" backLabel="← Zur Landing" />
+        <SiteHeader
+          crumbs={[
+            { name: "Startseite", href: "/" },
+            { name: "Fragebogen" },
+          ]}
+        />
         <main className="wrap page">
           <h1>Fragebogen kostenlos starten</h1>
           <p className="lead">

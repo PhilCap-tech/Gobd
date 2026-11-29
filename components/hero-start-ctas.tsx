@@ -18,7 +18,7 @@ export function HeroStartCtas({ extra }: { extra?: ReactNode }) {
   return (
     <div className={home.heroCtaStack}>
       <div className={home.ctas}>
-        <CampaignLink className="btn" cta="hero_checkout" href="/checkout">
+        <CampaignLink className="btn" cta="hero_checkout" href="/fragebogen">
           {CTA_START}
         </CampaignLink>
       </div>
