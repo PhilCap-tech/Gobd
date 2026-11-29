@@ -111,6 +111,7 @@ export const FRAGEN_SEITEN_NR: Record<string, number> = {
   "e-rechnung-aufbewahren": 58,
   "verfahrensdokumentation-fuer-kasse": 64,
   "offene-ladenkasse-tse": 65,
+  "was-ist-eine-tse": 66,
   "kasse-beim-finanzamt-melden": 67,
   "verfahrensdokumentation-betriebspruefung-vorlegen": 78,
   "verfahrensdokumentation-aktualisieren-wann": 84,
