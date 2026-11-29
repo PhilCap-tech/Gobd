@@ -285,28 +285,30 @@ ok(route.includes("recordVerweildauerRow"), "the route stores a verweildauer row
 ok(!/console\.(log|info|debug)\([^)]*user-agent/i.test(route), "the route does not log the UA");
 ok(!/headers\.get\("x-forwarded-for"\)/.test(route) || route.includes("takeAmpelStepRate"), "IP is only used for the in-memory rate limit");
 ok(!route.includes("localStorage") && !route.includes("document.cookie"), "the route touches no browser storage");
+ok(!route.includes("suppressesOldStat"), "the route does not use the Referer test branch");
+ok(!/headers\.get\(["']referer["']\)/.test(route), "the route does not read the Referer header");
 
 const store = readFileSync(path.join(process.cwd(), "lib/verweildauer-store.ts"), "utf8");
 ok(store.includes("liveMeasureWriteAllowed"), "sheet writes follow the existing production-only rule");
 ok(store.includes("getVerweildauerSheetsTab"), "the store uses the verweildauer tab helper");
 ok(getVerweildauerSheetsTab() === "verweildauer", "the tab is verweildauer and not an env var");
 
-ok(MEASURE_COUNT_TABS.verweildauer.months === 14, "retention tab uses 14 months");
-ok(VERWEILDAUER_RETENTION_MONTHS === 14, "proposed period is 14 months");
+ok(MEASURE_COUNT_TABS.verweildauer.months === 6, "retention tab uses 6 months");
+ok(VERWEILDAUER_RETENTION_MONTHS === 6, "period is 6 months");
 ok(MEASURE_COUNT_TABS.verweildauer.dateIndex === 0, "date is the first column");
 const today = "2026-11-29";
-ok(shiftMonths(today, -VERWEILDAUER_RETENTION_MONTHS) === "2025-09-29", "14 months before 29.11.2026 is 29.09.2025");
+ok(shiftMonths(today, -VERWEILDAUER_RETENTION_MONTHS) === "2026-05-29", "6 months before 29.11.2026 is 29.05.2026");
 const due = countRowsToDelete({
   tab: "verweildauer",
   today,
   values: [
     [...VERWEILDAUER_COLUMNS],
-    ["2025-09-28", "ads", "/", "<10s", "<25%"],
-    ["2025-09-29", "ads", "/", "<10s", "<25%"],
+    ["2026-05-28", "ads", "/", "<10s", "<25%"],
+    ["2026-05-29", "ads", "/", "<10s", "<25%"],
     ["2026-11-29", "direct", "/", ">2min", ">75%"],
   ],
 });
-assert.deepEqual(due.rows, [2], "rows older than 14 months are due, the cutoff day is kept");
+assert.deepEqual(due.rows, [2], "rows older than 6 months are due, the cutoff day is kept");
 assert.deepEqual(
   verweildauerCells({ date: "2026-11-29", source: "ads", pathGroup: "/", dwell: "<10s", scroll: "<25%" }),
   ["2026-11-29", "ads", "/", "<10s", "<25%"],
@@ -357,7 +359,7 @@ ok(admin.includes("notFound()"), "unknown visitors see 404");
 
 const retention = readFileSync(path.join(process.cwd(), "lib/measure-retention.ts"), "utf8");
 ok(retention.includes("verweildauer:"), "the new tab is in MEASURE_COUNT_TABS");
-ok(/14 months is a proposal for Philip/i.test(retention), "the 14-month period is marked as Philip's decision");
+ok(/Philip decided 6 months/i.test(retention), "the 6-month period is Philip's decision");
 
 const run = readFileSync(path.join(process.cwd(), "lib/measure-retention-run.ts"), "utf8");
 ok(run.includes("getVerweildauerSheetsTab"), "the daily retention run includes the new tab");
@@ -365,7 +367,7 @@ ok(run.includes("verweildauerRetentionExecuteEnabled"), "verweildauer deletion i
 ok(verweildauerRetentionExecuteEnabled({} as NodeJS.ProcessEnv) === false, "unset VERWEILDAUER_RETENTION_EXECUTE_ENABLED means off");
 ok(
   verweildauerRetentionExecuteEnabled({ VERWEILDAUER_RETENTION_EXECUTE_ENABLED: "true" } as unknown as NodeJS.ProcessEnv) === true,
-  "the switch can be turned on after Philip decides",
+  "the switch can be turned on when execute is scheduled",
 );
 
 console.log("check-verweildauer: ok");

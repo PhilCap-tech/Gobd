@@ -33,8 +33,8 @@ export const VERWEILDAUER_COLUMNS = ["date", "source", "path_group", "dwell", "s
 
 export const VERWEILDAUER_BODY_MAX_BYTES = 1024;
 
-/** Proposed retention. Philip decides whether 14 months stands. */
-export const VERWEILDAUER_RETENTION_MONTHS = 14;
+/** Philip decided 6 months on 29.11.2026, 13:01 Europe/Berlin. */
+export const VERWEILDAUER_RETENTION_MONTHS = 6;
 
 export const VERWEILDAUER_ADMIN_WEEKS = 12;
 

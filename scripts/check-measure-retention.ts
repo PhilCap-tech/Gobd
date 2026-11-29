@@ -105,11 +105,11 @@ const verweil = countRowsToDelete({
   values: [
     ["date", "source", "path_group", "dwell", "scroll"],
     ["2024-11-22", "ads", "/", "<10s", "<25%"],
-    ["2025-09-22", "direct", "/", ">2min", ">75%"],
-    ["2025-09-23", "direct", "/", ">2min", ">75%"],
+    ["2026-05-22", "direct", "/", ">2min", ">75%"],
+    ["2026-05-23", "direct", "/", ">2min", ">75%"],
   ],
 });
-assert.deepEqual(verweil.rows, [2, 3], "verweildauer uses the proposed 14-month cutoff");
+assert.deepEqual(verweil.rows, [2, 3], "verweildauer uses the 6-month cutoff");
 assert.equal(verweil.testRows, 0);
 
 const hmac = "gobd/measure-claim/" + "a".repeat(64) + ".json";
@@ -285,7 +285,7 @@ assert.ok(privacy.includes("löschen ihn 30 Tage nach seiner Anlage."));
 assert.ok(privacy.includes("Die Zählwerte löschen wir 24 Monate nach dem jeweiligen Zähltag"));
 assert.ok(
   privacy.includes(
-    "Die Zeilen der Verweildauer-Messung (Abschnitt 6) löschen wir [Platzhalter: 14 Monate, Entscheidung Philip] nach dem jeweiligen Zähltag.",
+    "Die Zeilen der Verweildauer-Messung (Abschnitt 6) löschen wir sechs Monate nach dem jeweiligen Zähltag.",
   ),
 );
 assert.ok(privacy.includes("spätestens nach 7 Tagen"));

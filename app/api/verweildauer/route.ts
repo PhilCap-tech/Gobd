@@ -1,7 +1,6 @@
 import { isAmpelBotUserAgent } from "@/lib/ampel-bot";
 import { readAmpelClientIp } from "@/lib/ampel-rate-limit";
 import { takeAmpelStepRate } from "@/lib/ampel-step-rate";
-import { suppressesOldStat } from "@/lib/measure-test";
 import {
   VERWEILDAUER_BODY_MAX_BYTES,
   parseVerweildauerBody,
@@ -68,14 +67,6 @@ export async function POST(request: Request): Promise<Response> {
 
   const client = readAmpelClientIp(request);
   if (!takeAmpelStepRate(client.ip)) return empty(429);
-
-  if (
-    suppressesOldStat({
-      referrer: request.headers.get("referer"),
-    })
-  ) {
-    return empty(204);
-  }
 
   try {
     await recordVerweildauerRow({
