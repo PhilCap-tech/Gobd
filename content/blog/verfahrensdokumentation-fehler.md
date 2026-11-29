@@ -9,7 +9,7 @@ secondaryKeywords:
   - "Fehler Verfahrensdokumentation"
   - "Verfahrensdokumentation Muster kopiert"
   - "Aufbewahrungsfristen Verfahrensdokumentation"
-ctaSoft: "/readiness"
+ctaSoft: "/ampel-check"
 ctaPrimary: "/"
 status: "ready-for-publish"
 date: "2026-10-07"
@@ -128,7 +128,7 @@ Streichen Sie, was nicht zu Ihnen gehört. Lassen Sie stehen, was Sie belegen k�
 
 Den Abgleich über die vier Teile hinweg macht die [Verfahrensdokumentation Checkliste](/blog/verfahrensdokumentation-checkliste). Sie ersetzt diese Fehlerliste nicht, und diese Fehlerliste ersetzt nicht den Überblick im Artikel [GoBD-Verfahrensdokumentation erstellen](/blog/gobd-verfahrensdokumentation-erstellen).
 
-Unsicher, ob Systeme, Belegwege und Verantwortliche schon greifbar sind? Machen Sie den kostenlosen [Readiness-Check](/readiness): kurze Fragen zu Branche, Software, Belegwegen und Verantwortlichen — ohne Kreditkarte.
+Unsicher, ob Systeme, Belegwege und Verantwortliche schon greifbar sind? Machen Sie den kostenlosen [Readiness-Check](/ampel-check): kurze Fragen zu Branche, Software, Belegwegen und Verantwortlichen — ohne Kreditkarte.
 
 ## Verfahrensdokumentation online erstellen
 

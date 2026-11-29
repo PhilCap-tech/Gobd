@@ -9,7 +9,7 @@ secondaryKeywords:
   - "Verfahrensdokumentation Zuständigkeiten"
   - "Vertretungsregelung Buchhaltung"
   - "Verfahrensdokumentation Mitarbeiterwechsel"
-ctaSoft: "/readiness"
+ctaSoft: "/ampel-check"
 ctaPrimary: "/"
 status: "ready-for-publish"
 date: "2026-10-16"
@@ -90,7 +90,7 @@ Wenn Sie die offenen Punkte vor einer Prüfung sortieren möchten, hilft die kos
 
 Im Werkzeug auf [gobd-doku-erstellen.de](/) werden für die Bereiche auch Verantwortliche und Vertretungen abgefragt; aus Ihren Angaben entsteht eine individuelle Verfahrensdokumentation als PDF mit einer Liste offener Punkte. Der Einstieg ist der kurze Betriebs-Check; die Module füllen Sie danach in Etappen aus. Der Zwischenstand wird gespeichert, offene Module erscheinen als To-dos in Ihrem Konto, und „Später ausfüllen“ ist möglich.
 
-Wo Sie heute stehen, zeigt der kostenlose [Readiness-Check](/readiness).
+Wo Sie heute stehen, zeigt der kostenlose [Readiness-Check](/ampel-check).
 
 ## Häufige Fragen
 

@@ -8,7 +8,7 @@ stand: 2026-11-11
 kurzantwort: "Betroffen ist, wer steuerlich relevante Bücher oder Aufzeichnungen führt und dafür ein DV-System nutzt, etwa ein Buchhaltungsprogramm, eine elektronische Kasse oder eine digitale Belegablage. Das gilt unabhängig von der Rechtsform, also für GmbH und UG ebenso wie für Einzelunternehmen, Freiberufler und Kleinunternehmer mit Aufzeichnungspflichten."
 interneLinks:
   - /ampel-check
-  - /readiness
+  - /ampel-check
   - /blog/verfahrensdokumentation-gmbh
   - /blog/gobd-verfahrensdokumentation-dienstleister-freiberufler
   - /verfahrensdokumentation-verein
@@ -50,7 +50,7 @@ Bucht die Steuerberatung, bleibt die Verantwortung trotzdem beim Unternehmen (Go
 
 ## Welche Bereiche bei Ihnen vorkommen
 
-Welche Themen Ihre Dokumentation typischerweise abdecken sollte, zeigt die kostenlose [GoBD-Ampel mit PDF-Bericht](/readiness) nach Branche, Rechtsform, Software und Belegwegen. Ob in Ihrem Fall besondere Pflichten gelten, klären Sie mit Ihrer Steuerberatung.
+Welche Themen Ihre Dokumentation typischerweise abdecken sollte, zeigt die kostenlose [GoBD-Ampel mit PDF-Bericht](/ampel-check) nach Branche, Rechtsform, Software und Belegwegen. Ob in Ihrem Fall besondere Pflichten gelten, klären Sie mit Ihrer Steuerberatung.
 
 Die kostenlose [GoBD-Ampel](/ampel-check) zeigt Ihnen in wenigen Fragen, ob Ihr Unternehmen die GoBD-Anforderungen erfüllt und wo noch offene Punkte liegen. Sie ist eine Orientierung und keine Steuerberatung.
 

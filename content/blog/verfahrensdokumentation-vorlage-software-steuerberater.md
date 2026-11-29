@@ -12,7 +12,7 @@ secondaryKeywords:
   - "Verfahrensdokumentation Software Vergleich"
   - "Verfahrensdokumentation Kosten Vergleich"
   - "Verfahrensdokumentation erstellen lassen"
-ctaSoft: "/readiness?utm_source=blog&utm_medium=article&utm_campaign=verfahrensdokumentation-vorlage-software-steuerberater"
+ctaSoft: "/ampel-check?utm_source=blog&utm_medium=article&utm_campaign=verfahrensdokumentation-vorlage-software-steuerberater"
 ctaPrimary: "/checkout"
 status: "ready-for-publish"
 quellen:
@@ -89,7 +89,7 @@ Branchenbeispiele zeigen, welche Abläufe typischerweise beschrieben werden: [Fr
 
 ## Wo stehen Sie? Kostenloser Readiness-Check
 
-Der [Readiness-Check](/readiness) zeigt in drei Schritten, welche Bereiche bei Ihnen vorkommen und welche Angaben Sie bereitlegen sollten — ohne Kreditkarte, keine Steuerberatung. Für einen breiteren Blick auf Ihre Buchführung gibt der [Ampel-Check](/ampel-check) eine erste Einschätzung in Grün, Gelb oder Rot, mit Quellen zu jeder Frage.
+Der [Readiness-Check](/ampel-check) zeigt in drei Schritten, welche Bereiche bei Ihnen vorkommen und welche Angaben Sie bereitlegen sollten — ohne Kreditkarte, keine Steuerberatung. Für einen breiteren Blick auf Ihre Buchführung gibt der [Ampel-Check](/ampel-check) eine erste Einschätzung in Grün, Gelb oder Rot, mit Quellen zu jeder Frage.
 
 ## Häufige Fragen
 

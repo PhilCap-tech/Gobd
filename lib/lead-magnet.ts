@@ -88,12 +88,12 @@ export type LeadMagnetCopy = {
   ctaLinkLabel: string;
   ctaAfter: string;
   disclaimer: string;
-  /** Absolute readiness URL embedded in the PDF link. */
+  /** Absolute Ampel URL embedded in the PDF link. */
   readinessAbsoluteUrl: string;
 };
 
 export function leadMagnetReadinessHref(): string {
-  return `/readiness?${LEAD_MAGNET_UTM}`;
+  return `/ampel-check?${LEAD_MAGNET_UTM}`;
 }
 
 /** Saved PDFs open later, so the link uses the canonical production origin. */
@@ -102,7 +102,7 @@ export function leadMagnetReadinessAbsoluteUrl(): string {
 }
 
 export function leadMagnetReadinessHrefFor(utm: string): string {
-  return `/readiness?${utm}`;
+  return `/ampel-check?${utm}`;
 }
 
 export function leadMagnetReadinessAbsoluteUrlFor(utm: string): string {

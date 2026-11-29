@@ -9,7 +9,7 @@ secondaryKeywords:
   - "Aufbewahrungsfrist Buchungsbelege 8 Jahre"
   - "Verfahrensdokumentation GoBD Pflicht"
   - "Aufbewahrungsfristen Verfahrensdokumentation"
-ctaSoft: "/readiness"
+ctaSoft: "/ampel-check"
 ctaPrimary: "/"
 status: "ready-for-publish"
 date: "2026-10-09"
@@ -84,7 +84,7 @@ Eine Buchung oder Aufzeichnung darf nicht so verändert werden, dass der ursprü
 
 Fragen zur Zuordnung: [Modul 16 Aufbewahrungsfristen und Löschung](/muster/modul/m16/fragebogen) (PDF). Ein fiktives Beispiel nur zur Gliederung: [Dienstleister](/muster/gesamt/dienstleister). Die Übersicht: [Muster](/muster). Zum Abhaken: [10 Offene Punkte vor der Prüfung](/resources/10-offene-punkte) (PDF). Zur Gliederung: [Inhalt einer Verfahrensdokumentation](/resources/inhalt-verfahrensdokumentation) (PDF).
 
-Unsicher, welche Unterlagenarten bei Ihnen vorkommen? Machen Sie den kostenlosen [Readiness-Check](/readiness): kurze Fragen zu Branche, Software, Belegwegen und Verantwortlichen — ohne Kreditkarte.
+Unsicher, welche Unterlagenarten bei Ihnen vorkommen? Machen Sie den kostenlosen [Readiness-Check](/ampel-check): kurze Fragen zu Branche, Software, Belegwegen und Verantwortlichen — ohne Kreditkarte.
 
 ## Verfahrensdokumentation online erstellen
 

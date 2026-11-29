@@ -27,7 +27,7 @@ export function HeroStartCtas({ extra }: { extra?: ReactNode }) {
           {AMPEL_BENEFIT_START}
           <span className={home.heroAmpelCardMore}>{AMPEL_BENEFIT_MORE}</span>.
         </p>
-        <HomeCtaLink className={`btn ${home.heroAmpelBtn}`} cta="hero_ampel" href="/readiness">
+        <HomeCtaLink className={`btn ${home.heroAmpelBtn}`} cta="hero_ampel" href="/ampel-check">
           {CTA_CHECK}
         </HomeCtaLink>
       </div>

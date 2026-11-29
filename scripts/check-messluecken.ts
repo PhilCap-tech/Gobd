@@ -319,9 +319,18 @@ async function main() {
   ok(parseAmpelStepBody({ event: "ampel_q_view", n: 1, channel: "ppc" }) === null, "an unknown channel is rejected");
   ok(parseAmpelStepBody({ event: "ampel_q_view", n: 1, signal: "bot" }) === null, "an unknown signal is rejected");
   ok(parseAmpelStepBody({ event: "ampel_q_answer", n: 1, answer: "ja" }) === null, "an answer value is still rejected");
-  assert.deepEqual(measureMetricFromAmpelStep({ event: "ampel_q_view", n: "1", status: "", choice: "", valid: "", v: "default" }), {
+  assert.equal(
+    measureMetricFromAmpelStep({ event: "ampel_q_view", n: "1", status: "", choice: "", valid: "", v: "default" }),
+    null,
+    "showing question 1 is not a start",
+  );
+  assert.deepEqual(measureMetricFromAmpelStep({ event: "ampel_q_answer", n: "1", status: "", choice: "", valid: "", v: "default" }), {
     metric: "ampel_start",
     n: "",
+  });
+  assert.deepEqual(measureMetricFromAmpelStep({ event: "ampel_q_answer", n: "2", status: "", choice: "", valid: "", v: "default" }), {
+    metric: "ampel_answer",
+    n: "2",
   });
   assert.equal(
     measureMetricFromAmpelStep({ event: "ampel_q_view", n: "2", status: "", choice: "", valid: "", v: "default" }),
@@ -399,6 +408,13 @@ async function main() {
     ),
   );
   ok(paidView.status === 204, "a question view is accepted");
+  const paidStart = await postAmpelStep(
+    post(
+      { event: "ampel_q_answer", n: 1, channel: "search_unklar" },
+      { referer: `https://www.gobd-doku-erstellen.de/ampel-check?gclid=${CLICK}`, "x-real-ip": "203.0.113.20" },
+    ),
+  );
+  ok(paidStart.status === 204, "the first answer is accepted as the start");
   const answer = await postAmpelStep(
     post(
       { event: "ampel_q_answer", n: 3, channel: "direct" },
@@ -426,7 +442,7 @@ async function main() {
   ok(rejected.status === 204, "a rejected submit is accepted by the beacon");
   const clientPaid = await postAmpelStep(
     post(
-      { event: "ampel_q_view", n: 1, channel: "paid" },
+      { event: "ampel_q_answer", n: 1, channel: "paid" },
       { referer: "https://www.gobd-doku-erstellen.de/ampel-check", "x-real-ip": "203.0.113.25" },
     ),
   );

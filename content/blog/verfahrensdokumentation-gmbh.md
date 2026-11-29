@@ -9,7 +9,7 @@ secondaryKeywords:
   - "Verfahrensdokumentation GmbH"
   - "Verfahrensdokumentation UG"
   - "Buchführungspflicht Geschäftsführer"
-ctaSoft: "/readiness"
+ctaSoft: "/ampel-check"
 ctaPrimary: "/"
 status: "ready-for-publish"
 date: "2026-10-13"
@@ -116,7 +116,7 @@ Haken Sie nur ab, was bei dieser Gesellschaft so steht.
 
 Zum Gegenlesen: [Inhalt einer Verfahrensdokumentation](/resources/inhalt-verfahrensdokumentation) (PDF) und [10 Offene Punkte vor der Prüfung](/resources/10-offene-punkte) (PDF).
 
-Unsicher, ob Geschäftsführer, Systeme und die Grenze zur Kanzlei schon greifbar sind? Machen Sie den kostenlosen [Readiness-Check](/readiness): kurze Fragen zu Branche, Software, Belegwegen und Verantwortlichen — ohne Kreditkarte.
+Unsicher, ob Geschäftsführer, Systeme und die Grenze zur Kanzlei schon greifbar sind? Machen Sie den kostenlosen [Readiness-Check](/ampel-check): kurze Fragen zu Branche, Software, Belegwegen und Verantwortlichen — ohne Kreditkarte.
 
 ## Verfahrensdokumentation online erstellen
 

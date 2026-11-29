@@ -8,7 +8,7 @@ stand: 2026-11-11
 kurzantwort: "Die Kosten hängen vom Weg ab: Selbst schreiben kostet vor allem eigene Zeit, eine Beratung wird nach Aufwand oder Pauschale abgerechnet, Software nach Einmalpreis oder Lizenz. Auf gobd-doku-erstellen.de kostet die Verfahrensdokumentation einmalig 99 € mit 30 Tagen Zugang oder 99 € plus 49 € pro Jahr für dauerhaften Zugang, jeweils netto zuzüglich Umsatzsteuer und je Firma."
 interneLinks:
   - /
-  - /readiness
+  - /ampel-check
   - /blog/verfahrensdokumentation-kosten
   - /blog/verfahrensdokumentation-vorlage-software-steuerberater
   - /fragen/verfahrensdokumentation-erstellen-einfach
@@ -59,7 +59,7 @@ Alle Preise verstehen sich netto zuzüglich Umsatzsteuer. Beide Pakete enthalten
 
 ## Bevor Sie sich entscheiden
 
-Welche Bereiche bei Ihnen überhaupt anfallen, zeigt die kostenlose [GoBD-Ampel mit PDF-Bericht](/readiness). Weitere Wege zur eigenen Verfahrensdokumentation vergleicht [Wo kann ich am einfachsten eine Verfahrensdokumentation erstellen?](/fragen/verfahrensdokumentation-erstellen-einfach).
+Welche Bereiche bei Ihnen überhaupt anfallen, zeigt die kostenlose [GoBD-Ampel mit PDF-Bericht](/ampel-check). Weitere Wege zur eigenen Verfahrensdokumentation vergleicht [Wo kann ich am einfachsten eine Verfahrensdokumentation erstellen?](/fragen/verfahrensdokumentation-erstellen-einfach).
 
 ## Weiterlesen
 

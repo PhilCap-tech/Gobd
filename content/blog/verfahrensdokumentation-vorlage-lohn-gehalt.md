@@ -12,7 +12,7 @@ secondaryKeywords:
   - "Verfahrensdokumentation Muster Lohn und Gehalt"
   - "Verfahrensdokumentation Lohnabrechnung"
   - "Verfahrensdokumentation Personal"
-ctaSoft: "/readiness"
+ctaSoft: "/ampel-check"
 ctaPrimary: "/"
 status: "ready-for-publish"
 quellen:
@@ -144,7 +144,7 @@ Zum Abgleich mit dem Rest der Dokumentation: [Inhalt einer Verfahrensdokumentati
 
 ## Wo stehen Sie?
 
-Der kostenlose [Readiness-Check](/readiness) zeigt Ihnen in kurzen Fragen zu Branche, Software, Belegwegen und Verantwortlichen, wo Ihr Betrieb heute steht. Er ist eine Orientierung und keine Steuerberatung.
+Der kostenlose [Readiness-Check](/ampel-check) zeigt Ihnen in kurzen Fragen zu Branche, Software, Belegwegen und Verantwortlichen, wo Ihr Betrieb heute steht. Er ist eine Orientierung und keine Steuerberatung.
 
 ## Verfahrensdokumentation online erstellen
 

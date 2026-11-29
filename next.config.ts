@@ -185,6 +185,10 @@ const nextConfig: NextConfig = {
       // Dauerhafte Weiterleitung, Status 301.
       { source: "/partner-angebot", destination: "/steuerberater", statusCode: 301 },
       { source: "/partner-danke", destination: "/steuerberater", statusCode: 301 },
+      // Public /readiness is the old Ampel CTA target. Keep the query string
+      // (utm, gclid passthrough only — nothing is stored). Do not match
+      // /readiness/* (success and API routes stay).
+      { source: "/readiness", destination: "/ampel-check", statusCode: 308 },
       ...branchenRedirects(),
     ];
   },

@@ -77,7 +77,7 @@ function toPost(fileName: string, raw: string): BlogPost {
     date,
     dateModified: articleDateModified(date, fields.dateModified, sourceFile),
     sourceFile,
-    ctaSoft: fields.ctaSoft || "/readiness",
+    ctaSoft: fields.ctaSoft || "/ampel-check",
     ctaPrimary: fields.ctaPrimary || "/",
     status: fields.status || "",
     body,

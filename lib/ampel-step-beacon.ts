@@ -30,8 +30,14 @@ function variantField(): { v: string } | Record<string, never> {
   return { v: variant };
 }
 
+/** Headless/webdriver clients must not send Ampel step or start counts. No new fields. */
+export function isAmpelWebdriverClient(nav: { webdriver?: boolean | null } | null | undefined): boolean {
+  return Boolean(nav && nav.webdriver);
+}
+
 /** Beacon first. fetch keepalive covers browsers that refuse the beacon. */
 export function sendAmpelStep(event: AmpelStepClientEvent): void {
+  if (isAmpelWebdriverClient(typeof navigator !== "undefined" ? navigator : undefined)) return;
   try {
     const payload = JSON.stringify({ ...event, ...variantField(), ...measurePageHints() });
     const url = "/api/ampel/step";
