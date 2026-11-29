@@ -49,7 +49,7 @@ async function main(): Promise<void> {
   const { withdrawKanzleiMarketing } = await import("../lib/kanzlei-unsubscribe");
   const { toKanzleiReadinessLead } = await import("../lib/kanzlei-lead");
   const { magicLinkUrl } = await import("../lib/auth");
-  const { GET: verify } = await import("../app/auth/verify/route");
+  const { openAndConfirmMagicLink: verify } = await import("./helpers/verify-login");
   type Lead = import("../lib/readiness").ReadinessLead;
 
   ok(automatedRunForbidsLiveWrites(), "the check runs with live writes forbidden");

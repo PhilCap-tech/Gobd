@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LoginForm } from "@/app/login/login-form";
+import { guestFlowLoginNext } from "@/lib/login-wait";
 import { FRAGEBOGEN_PATH } from "@/lib/fragebogen";
 import {
   GUEST_DEVICE_NOTICE,
@@ -1023,7 +1024,7 @@ export function IntakeForm({
 
       {guestMode && !packageLogin && guestSavePromptVisible(step, answers) ? (
         <LoginForm
-          next={FRAGEBOGEN_PATH}
+          next={guestFlowLoginNext(FRAGEBOGEN_PATH)}
           emailHint={GUEST_SAVE_HINT}
           emailNotice={PLAN_OFFER_OBJECTION_NOTICE}
         />
@@ -1031,7 +1032,7 @@ export function IntakeForm({
 
       {guestMode && packageLogin ? (
         <LoginForm
-          next={FRAGEBOGEN_PATH}
+          next={guestFlowLoginNext(FRAGEBOGEN_PATH)}
           emailHint={GUEST_PACKAGE_LOGIN}
           emailNotice={PLAN_OFFER_OBJECTION_NOTICE}
         />
