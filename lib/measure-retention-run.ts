@@ -1,6 +1,11 @@
 /**
  * Daily run for the existing counters. The log is the Berlin day and the
- * counts only. It does not include marker names.
+ * counts only. It does not include marker names or row contents.
+ *
+ * schnellversion_49 (sv_visit) is only counted here. Only the SV purge
+ * (lib/schnellversion-purge.ts) deletes those rows. Before each delete the
+ * target rows are read again; a row whose cells changed is skipped and
+ * counted as `mismatched`.
  */
 import { del, get, list } from "@vercel/blob";
 import { getAmpelStepsSheetsTab, getHomeCtaSheetsTab, getMeasureSheetsTab, getSchnellversionEventSheetsTab, getVerweildauerSheetsTab, isBlobConfigured, isSheetsConfigured } from "@/lib/env";
@@ -8,6 +13,7 @@ import { assertLiveWriteAllowed, automatedRunForbidsLiveWrites } from "@/lib/liv
 import { measureDate } from "@/lib/measure-event";
 import {
   MEASURE_MARKER_PREFIX,
+  confirmRowsToDelete,
   countRowsToDelete,
   isMeasureCountTab,
   markerAction,
@@ -28,19 +34,38 @@ export type MeasureRetentionReport = {
   /** Marker under the prefix whose date or body cannot be read. They stay. */
   unreadable: number;
   deleted: boolean;
+  /** Rows actually deleted (execute only). */
+  rowsDeleted: number;
+  /** Planned rows skipped because the re-read showed other cells. */
+  mismatched: number;
+  /** Per tab: due rows and deleted rows. Counts only. */
+  tabs: Partial<Record<MeasureCountTab, { due: number; deleted: number }>>;
 };
+
+/** Counted, never deleted by this run. The SV purge owns these rows. */
+export const MEASURE_COUNT_ONLY_TABS: ReadonlySet<MeasureCountTab> = new Set<MeasureCountTab>(["schnellversion_49"]);
 
 type SheetSnapshot = { title: MeasureCountTab; sheetId: number; values: string[][] };
 
 export type MeasureRetentionIo = {
   sheets: () => Promise<SheetSnapshot[]>;
-  deleteRows: (sheetId: number, rows: number[]) => Promise<void>;
+  /** Re-reads the tab, deletes only rows whose cells still match `planned`. */
+  deleteRows: (input: {
+    title: MeasureCountTab;
+    sheetId: number;
+    rows: number[];
+    planned: string[][];
+  }) => Promise<{ deleted: number; mismatched: number }>;
   markers: () => Promise<Array<{ pathname: string; body: string }>>;
   deleteMarkers: (pathnames: string[]) => Promise<void>;
 };
 
+/** `tabs=<tab>:<due>/<deleted>,…` in a fixed order. Counts only. */
 export function measureRetentionLogLine(report: MeasureRetentionReport): string {
-  return `date=${report.date} mode=${report.mode} markers=${report.markers} rows=${report.rows} test_rows=${report.testRows} unreadable=${report.unreadable} deleted=${report.deleted ? 1 : 0}`;
+  const tabs = (Object.keys(report.tabs) as MeasureCountTab[])
+    .map((tab) => `${tab}:${report.tabs[tab]?.due ?? 0}/${report.tabs[tab]?.deleted ?? 0}`)
+    .join(",");
+  return `date=${report.date} mode=${report.mode} markers=${report.markers} rows=${report.rows} test_rows=${report.testRows} unreadable=${report.unreadable} deleted=${report.deleted ? 1 : 0} rows_deleted=${report.rowsDeleted} mismatched=${report.mismatched} tabs=${tabs || "-"}`;
 }
 
 function tabsToRead(): MeasureCountTab[] {
@@ -67,6 +92,9 @@ export async function runMeasureRetention(input: {
     testRows: 0,
     unreadable: 0,
     deleted: false,
+    rowsDeleted: 0,
+    mismatched: 0,
+    tabs: {},
   };
   if (mode === "off") return report;
   const execute = mode === "execute" && !automatedRunForbidsLiveWrites();
@@ -77,10 +105,21 @@ export async function runMeasureRetention(input: {
     const plan = countRowsToDelete({ tab: sheet.title, values: sheet.values, today: report.date });
     report.rows += plan.rows.length;
     report.testRows += plan.testRows;
+    const tab = { due: plan.rows.length, deleted: 0 };
+    report.tabs[sheet.title] = tab;
+    // verweildauer: deleting needs its own switch on top of execute (#390).
     const executeTab = execute && (sheet.title !== "verweildauer" || verweildauerRetentionExecuteEnabled());
-    if (executeTab && plan.rows.length > 0) {
-      await io.deleteRows(sheet.sheetId, [...plan.rows].sort((a, b) => b - a));
-      report.deleted = true;
+    if (executeTab && plan.rows.length > 0 && !MEASURE_COUNT_ONLY_TABS.has(sheet.title)) {
+      const done = await io.deleteRows({
+        title: sheet.title,
+        sheetId: sheet.sheetId,
+        rows: [...plan.rows].sort((a, b) => b - a),
+        planned: sheet.values,
+      });
+      tab.deleted = done.deleted;
+      report.rowsDeleted += done.deleted;
+      report.mismatched += done.mismatched;
+      if (done.deleted > 0) report.deleted = true;
     }
   }
   const drop: string[] = [];
@@ -127,11 +166,17 @@ function defaultIo(): MeasureRetentionIo {
       }
       return snapshots;
     },
-    async deleteRows(sheetId, rows) {
+    async deleteRows({ title, sheetId, rows: planRows, planned }) {
       assertLiveWriteAllowed("sheets");
-      if (rows.length === 0) return;
+      if (MEASURE_COUNT_ONLY_TABS.has(title)) return { deleted: 0, mismatched: 0 };
+      if (planRows.length === 0) return { deleted: 0, mismatched: 0 };
       const id = process.env.GOOGLE_SHEETS_SPREADSHEET_ID?.trim() ?? "";
       const sheets = createSheetsClient();
+      // Same range as the plan read, right before the delete.
+      const fresh = await sheets.spreadsheets.values.get({ spreadsheetId: id, range: `${title}!A:H` });
+      const freshValues = (fresh.data.values ?? []).map((row) => (row ?? []).map((cell) => String(cell ?? "")));
+      const { rows, mismatched } = confirmRowsToDelete({ rows: planRows, planned, fresh: freshValues });
+      if (rows.length === 0) return { deleted: 0, mismatched };
       await sheets.spreadsheets.batchUpdate({
         spreadsheetId: id,
         requestBody: {
@@ -142,6 +187,7 @@ function defaultIo(): MeasureRetentionIo {
           })),
         },
       });
+      return { deleted: rows.length, mismatched };
     },
     async markers() {
       if (!isBlobConfigured() || automatedRunForbidsLiveWrites()) return [];
@@ -175,10 +221,16 @@ function defaultIo(): MeasureRetentionIo {
   };
 }
 
+/** `?modus=trockenlauf` on the cron: never execute; off stays off. */
+export function measureRetentionModeForCron(forcedDryRun: boolean, env: NodeJS.ProcessEnv = process.env): MeasureRetentionMode {
+  const mode = measureRetentionMode(env);
+  return forcedDryRun && mode !== "off" ? "dry-run" : mode;
+}
+
 /** Called from the daily cron. Failures are a name only. The customer job is unchanged. */
-export async function logMeasureRetention(now = new Date()): Promise<void> {
+export async function logMeasureRetention(now = new Date(), mode?: MeasureRetentionMode): Promise<void> {
   try {
-    const report = await runMeasureRetention({ now });
+    const report = await runMeasureRetention({ now, mode });
     console.info("[zaehlung-loeschung]", measureRetentionLogLine(report));
   } catch (error) {
     const name = error instanceof Error && error.name ? error.name : "Error";

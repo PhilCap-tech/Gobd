@@ -4,8 +4,8 @@
  * class, a path group, the dwell band and the scroll band. No IP, user
  * id, user-agent, click id, referrer URL or exact clock time.
  *
- * The 14-month retention is a proposal for Philip, not a confirmed
- * period, until he decides.
+ * Rows are deleted 6 months after the count day (Philip, 29.11.2026).
+ * Deleting needs VERWEILDAUER_RETENTION_EXECUTE_ENABLED on top of execute.
  */
 import { isFirstPartyHost } from "@/lib/measure-channel";
 import { measureDate } from "@/lib/measure-event";
