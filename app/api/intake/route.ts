@@ -148,6 +148,7 @@ type IntakeBody = {
   changeSummary?: unknown;
   changedBy?: unknown;
   validFromCleared?: unknown;
+  validFromPastConfirmed?: unknown;
   /** One id per submit, reused by every retry (UUID). */
   submitId?: string;
   /** Id of the open form page; closes its autosave after the commit. */
@@ -605,16 +606,18 @@ async function writeIntake(
   }
   const validFromCleared = body.validFromCleared === true;
   const submittedFrom = typeof body.validFrom === "string" ? body.validFrom.trim() : "";
+  if (submittedFrom && submittedFrom < berlinTodayIso() && body.validFromPastConfirmed !== true) {
+    return jsonError("Gültig ab liegt vor heute – bitte bestätigen oder ändern.", 400);
+  }
   const change = normalizeVersionChange(
     {
       ...body,
-      validFrom: submittedFrom || (validFromCleared ? "" : berlinTodayIso()),
+      validFrom: submittedFrom || (validFromCleared || version > 1 ? "" : berlinTodayIso()),
       validFromCleared,
     },
     {
       version,
       defaultChangedBy: identity.email,
-      allowEmptyValidFrom: validFromCleared,
     },
   );
   if ("error" in change) {

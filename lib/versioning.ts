@@ -237,16 +237,15 @@ export function normalizeVersionChange(
   let changeSummary =
     typeof input.changeSummary === "string" ? input.changeSummary : "";
   let changedBy = typeof input.changedBy === "string" ? input.changedBy : "";
-  const leaveEmpty = options.allowEmptyValidFrom === true || input.validFromCleared === true;
-
   if (!validFrom) {
-    if (leaveEmpty) {
-      validFrom = "";
-    } else if (requireMeta) {
-      return { error: "Gültig ab fehlt." };
-    } else {
-      validFrom = berlinTodayIso();
+    if (requireMeta || input.validFromCleared === true) {
+      return {
+        error: requireMeta
+          ? "Gültig ab fehlt."
+          : "Gültig ab fehlt. Bitte ein Datum übernehmen oder eintragen.",
+      };
     }
+    validFrom = berlinTodayIso();
   }
   if (validFrom && !isIsoDate(validFrom)) {
     return { error: "Gültig ab ist kein Datum (JJJJ-MM-TT)." };
@@ -278,6 +277,9 @@ export function normalizeVersionChange(
   return { validFrom, validTo, changeSummary, changedBy };
 }
 
+export const VALID_FROM_PAST_HINT = "Gültig ab liegt vor heute – bitte bestätigen oder ändern.";
+export const VALID_FROM_CLEARED_HINT = "Gültig ab fehlt. Bitte ein Datum übernehmen oder eintragen.";
+
 export function versionChangeDraftError(
   draft: {
     validFrom: string;
@@ -285,19 +287,27 @@ export function versionChangeDraftError(
     changeSummary: string;
     changedBy: string;
     validFromCleared?: boolean;
+    validFromPastConfirmed?: boolean;
   },
   options: { requireSummary: boolean },
 ): string {
-  const virtualFrom = draft.validFrom.trim() || (draft.validFromCleared ? "" : berlinTodayIso());
+  const from = draft.validFrom.trim();
+  if (draft.validFromCleared || (!from && options.requireSummary)) {
+    return options.requireSummary ? "Gültig ab fehlt." : VALID_FROM_CLEARED_HINT;
+  }
+  const virtualFrom = from || berlinTodayIso();
   const result = normalizeVersionChange(
-    { ...draft, validFrom: virtualFrom, validFromCleared: draft.validFromCleared },
+    { ...draft, validFrom: virtualFrom, validFromCleared: false },
     {
       version: options.requireSummary ? 2 : 1,
       defaultChangedBy: draft.changedBy,
-      allowEmptyValidFrom: Boolean(draft.validFromCleared),
     },
   );
-  return "error" in result ? result.error : "";
+  if ("error" in result) return result.error;
+  if (from && from < berlinTodayIso() && !draft.validFromPastConfirmed) {
+    return VALID_FROM_PAST_HINT;
+  }
+  return "";
 }
 
 function pdfPlain(value: string): string {

@@ -217,6 +217,7 @@ async function checkIntake() {
     ...firstBody,
     documentId,
     validFrom: "2026-10-08",
+    validFromPastConfirmed: true,
     changeSummary: "Korrektur der Ablage",
     changedBy: OTHER,
   };

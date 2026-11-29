@@ -5,12 +5,14 @@ import { IntakeQuestionHint } from "@/components/intake-question-hint";
 import { IntakeFieldHelp } from "@/components/intake-field-help";
 import { AngabenVorschlagBox, AngabenVorschlagProvider } from "@/components/angaben-vorschlag-box";
 import {
-  DATE_SINCE_COMPLETION_HINT,
   dateSinceDisplayValue,
+  dateSinceHint,
   fieldCopy,
   fieldHelpId,
+  isDateSinceCompletionField,
   isDateSinceField,
 } from "@/lib/intake-field-copy";
+import { berlinTodayIso } from "@/lib/versioning";
 import {
   af01StatutoryHint,
   fieldIsUnconfirmedSuggestion,
@@ -387,6 +389,8 @@ function FieldInput({
       return (
         <DateSinceInput
           id={id}
+          questionId={questionId}
+          fieldKey={field.key}
           stored={asText(value)}
           cleared={cleared}
           invalid={invalid}
@@ -550,12 +554,16 @@ function useClientReady() {
 
 function DateSinceInput({
   id,
+  questionId,
+  fieldKey,
   stored,
   cleared,
   invalid = false,
   onChange,
 }: {
   id: string;
+  questionId: string;
+  fieldKey: string;
   stored: string;
   cleared: boolean;
   invalid?: boolean;
@@ -563,16 +571,26 @@ function DateSinceInput({
 }) {
   const mounted = useClientReady();
   const display = dateSinceDisplayValue(stored, cleared, mounted);
+  const showHint = !stored && !cleared;
+  const hintId = `${id}-datums-hinweis`;
+  const hint = dateSinceHint(questionId, fieldKey);
+  const canAdopt = showHint && !isDateSinceCompletionField(questionId, fieldKey);
   return (
     <>
       <input
         id={id}
         type="date"
         aria-invalid={invalid || undefined}
+        aria-describedby={showHint ? hintId : undefined}
         value={display}
         onChange={(event) => onChange(event.target.value)}
       />
-      {!stored && !cleared ? <p className="hint">{DATE_SINCE_COMPLETION_HINT}</p> : null}
+      {showHint ? <p id={hintId} className="hint">{hint}</p> : null}
+      {canAdopt ? (
+        <button type="button" className="btn ghost" onClick={() => onChange(berlinTodayIso())}>
+          Übernehmen
+        </button>
+      ) : null}
     </>
   );
 }

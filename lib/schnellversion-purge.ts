@@ -33,7 +33,12 @@ const EMPTY_VISITS = {
 
 export type SvVisitPurgeIo = {
   list: () => Promise<string[][]>;
-  remove: (rows: number[]) => Promise<void>;
+  /**
+   * Deletes 1-based rows (highest first). `planned` is the snapshot the plan
+   * came from; the default store re-reads and skips rows whose cells changed.
+   * Without a result every given row counts as deleted.
+   */
+  remove: (rows: number[], planned: string[][]) => Promise<void | { deleted: number; mismatched: number }>;
 };
 
 export function schnellversionPurgeEnabled(env: FlagEnv = process.env): boolean {
@@ -65,6 +70,8 @@ export type SvPurgeResult = {
   visitsUnparseable: number;
   visitDayMin: string | null;
   visitDayMax: string | null;
+  /** Only set when the re-read before the delete skipped rows. */
+  visitsMismatched?: number;
   dryRun: boolean;
 };
 
@@ -106,7 +113,7 @@ async function defaultVisitIo(): Promise<SvVisitPurgeIo> {
   const store = await import("@/lib/schnellversion-store");
   return {
     list: () => store.listSvEventSheetValues(),
-    remove: (rows) => store.deleteSvEventSheetRows(rows),
+    remove: (rows, planned) => store.deleteSvEventSheetRows(rows, planned),
   };
 }
 
@@ -120,11 +127,19 @@ export async function runScheduledSvPurge(
   if (!schnellversionPurgeEnabled(env)) return null;
   const purchases = await runSvPurge(await list(), now, env, opts);
   const visitIo = opts.visits ?? (await defaultVisitIo());
-  const plan = planSvVisitPurge(await visitIo.list(), measureDate(now));
+  const values = await visitIo.list();
+  const plan = planSvVisitPurge(values, measureDate(now));
   const dryRun = Boolean(opts.dryRun) || !schnellversionPurgeEnabled(env);
   if (dryRun) {
     return { ...purchases, ...visitCounts(plan, 0), dryRun: true };
   }
-  if (plan.rows.length > 0) await visitIo.remove([...plan.rows].sort((a, b) => b - a));
-  return { ...purchases, ...visitCounts(plan, plan.rows.length), dryRun: false };
+  let visitsDeleted = 0;
+  let visitsMismatched = 0;
+  if (plan.rows.length > 0) {
+    const rows = [...plan.rows].sort((a, b) => b - a);
+    const done = await visitIo.remove(rows, values);
+    visitsDeleted = done ? done.deleted : rows.length;
+    visitsMismatched = done ? done.mismatched : 0;
+  }
+  return { ...purchases, ...visitCounts(plan, visitsDeleted), ...(visitsMismatched ? { visitsMismatched } : {}), dryRun: false };
 }

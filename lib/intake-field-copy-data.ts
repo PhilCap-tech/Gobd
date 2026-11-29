@@ -200,7 +200,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "AN10.turnus": {
-    placeholder: "z. B. wöchentlich, jeweils montags",
+    placeholder: "z. B. zum Jahresabschluss",
     help: "Gemeint ist, in welchem Abstand das in Ihrem Betrieb geschieht.",
   },
   "AN90.ausgenommen": {
@@ -252,7 +252,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wer eine Löschung freigibt.",
   },
   "AN96.ort": {
-    placeholder: "z. B. DATEV Unternehmen online, Ordner Eingangsrechnungen 2026",
+    placeholder: "z. B. DATEV Unternehmen online, Ordner Anlagen 2026",
     help: "Gemeint ist der konkrete Ablageort oder das System.",
   },
   "AR00.verantwortlich": {
@@ -284,7 +284,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist das Dateiformat, in dem die Unterlage vorliegt oder übergeben wird.",
   },
   "AR04.ort": {
-    placeholder: "z. B. DATEV Unternehmen online, Ordner Eingangsrechnungen 2026",
+    placeholder: "z. B. DATEV Unternehmen online, Ordner Ausgangsrechnungen 2026",
     help: "Gemeint ist der konkrete Ablageort oder das System.",
   },
   "AR92.details": {
@@ -516,7 +516,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wer eine Löschung freigibt.",
   },
   "BA96.ort": {
-    placeholder: "z. B. DATEV Unternehmen online, Ordner Eingangsrechnungen 2026",
+    placeholder: "z. B. DATEV Unternehmen online, Ordner Bank 2026",
     help: "Gemeint ist der konkrete Ablageort oder das System.",
   },
   "BS00.verantwortlich": {
@@ -816,11 +816,11 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wie lange der Anbieter die Daten vorhält und wie Sie selbst exportieren.",
   },
   "EC90.ausgenommen": {
-    placeholder: "z. B. der Onlineshop, beschrieben in einer eigenen Dokumentation",
+    placeholder: "z. B. die Ladenkasse, beschrieben im Bereich Kasse",
     help: "Gemeint ist, was nicht zu diesem Bereich gehört und wo das beschrieben ist.",
   },
   "EC90.umfang": {
-    placeholder: "z. B. beide Standorte, ohne den Online-Shop, der gesondert dokumentiert ist",
+    placeholder: "z. B. eigener Shop und Marktplatz, ohne Ladenkasse",
     help: "Gemeint ist, was dieser Bereich in Ihrem Betrieb umfasst.",
   },
   "EC91.schnittstellen": {
@@ -864,7 +864,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wer eine Löschung freigibt.",
   },
   "EC96.ort": {
-    placeholder: "z. B. DATEV Unternehmen online, Ordner Eingangsrechnungen 2026",
+    placeholder: "z. B. DATEV Unternehmen online, Ordner Onlineshop 2026",
     help: "Gemeint ist der konkrete Ablageort oder das System.",
   },
   "EK00.verantwortlich": {
@@ -1288,7 +1288,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wer eine Löschung freigibt.",
   },
   "KA96.ort": {
-    placeholder: "z. B. DATEV Unternehmen online, Ordner Eingangsrechnungen 2026",
+    placeholder: "z. B. DATEV Unternehmen online, Ordner Kasse 2026",
     help: "Gemeint ist der konkrete Ablageort oder das System.",
   },
   "KF01.kontrollen": {
@@ -1480,7 +1480,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wer eine Löschung freigibt.",
   },
   "LO96.ort": {
-    placeholder: "z. B. DATEV Unternehmen online, Ordner Eingangsrechnungen 2026",
+    placeholder: "z. B. DATEV Unternehmen online, Ordner Lohn 2026",
     help: "Gemeint ist der konkrete Ablageort oder das System.",
   },
   "PB00.verantwortlich": {
@@ -1516,7 +1516,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wie lange der beschriebene Zustand andauert.",
   },
   "PB04.ort": {
-    placeholder: "z. B. DATEV Unternehmen online, Ordner Eingangsrechnungen 2026",
+    placeholder: "z. B. Ordner Papieroriginale 2026 im Büroarchiv",
     help: "Gemeint ist der konkrete Ablageort oder das System.",
   },
   "PB05.regel": {
@@ -1641,7 +1641,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
   },
   "RT07.weg": {
     placeholder: "z. B. Rückzahlung über den Zahlungsdienstleister der Bestellung",
-    help: "Gemeint ist, auf welchem Weg die Daten weitergegeben werden.",
+    help: "Gemeint ist, auf welchem Weg der Betrag erstattet wird.",
   },
   "RT08.bestand": {
     placeholder: "z. B. Rückbuchung in den Bestand nach Prüfung der Ware",
@@ -1712,7 +1712,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wer eine Löschung freigibt.",
   },
   "RT96.ort": {
-    placeholder: "z. B. DATEV Unternehmen online, Ordner Eingangsrechnungen 2026",
+    placeholder: "z. B. DATEV Unternehmen online, Ordner Retouren 2026",
     help: "Gemeint ist der konkrete Ablageort oder das System.",
   },
   "SN01.konzept": {
@@ -1753,7 +1753,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
   },
   "SV01.anbieter": {
     placeholder: "z. B. der Hersteller des Programms oder ein Cloud-Anbieter",
-    help: "Gemeint sind Anbieter, Zahlungsarten und der Rhythmus der Auszahlung.",
+    help: "Gemeint ist der Hersteller oder Anbieter des Vorsystems.",
   },
   "SV01.name": {
     placeholder: "z. B. DATEV Unternehmen online",
@@ -1864,7 +1864,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wer eine Löschung freigibt.",
   },
   "SV96.ort": {
-    placeholder: "z. B. DATEV Unternehmen online, Ordner Eingangsrechnungen 2026",
+    placeholder: "z. B. DATEV Unternehmen online, Ordner Vorsystem 2026",
     help: "Gemeint ist der konkrete Ablageort oder das System.",
   },
   "SY01.umgebung": {
@@ -1888,7 +1888,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "SY06.ort": {
-    placeholder: "z. B. DATEV Unternehmen online, Ordner Eingangsrechnungen 2026",
+    placeholder: "z. B. PDF der Datenflussübersicht im Firmenordner 2026",
     help: "Gemeint ist der konkrete Ablageort oder das System.",
   },
   "SY92.details": {
@@ -2052,7 +2052,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wer eine Löschung freigibt.",
   },
   "VK96.ort": {
-    placeholder: "z. B. DATEV Unternehmen online, Ordner Eingangsrechnungen 2026",
+    placeholder: "z. B. DATEV Unternehmen online, Ordner Verkauf 2026",
     help: "Gemeint ist der konkrete Ablageort oder das System.",
   },
   "WW00.verantwortlich": {
@@ -2192,7 +2192,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wer eine Löschung freigibt.",
   },
   "WW96.ort": {
-    placeholder: "z. B. DATEV Unternehmen online, Ordner Eingangsrechnungen 2026",
+    placeholder: "z. B. DATEV Unternehmen online, Ordner Warenwirtschaft 2026",
     help: "Gemeint ist der konkrete Ablageort oder das System.",
   },
   "ZD01.anbieter": {
@@ -2332,12 +2332,12 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wer eine Löschung freigibt.",
   },
   "ZE96.ort": {
-    placeholder: "z. B. DATEV Unternehmen online, Ordner Eingangsrechnungen 2026",
+    placeholder: "z. B. DATEV Unternehmen online, Ordner Zeiterfassung 2026",
     help: "Gemeint ist der konkrete Ablageort oder das System.",
   },
   "ZR01.rollen": {
     placeholder: "z. B. Buchhaltungsprogramm: Buchhaltung bucht, Geschäftsleitung liest",
-    help: "Gemeint ist das Programm oder System, das Sie tatsächlich nutzen.",
+    help: "Gemeint ist, welche Rolle in welchem System welche Rechte hat.",
   },
   "ZR02.antrag": {
     placeholder: "z. B. Teamleitung",

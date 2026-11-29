@@ -19,11 +19,13 @@ import {
 import {
   CATALOG_STEPS,
   catalogOpenPoints,
+  catalogStepIssues,
   markCatalogFieldCleared,
   projectCatalogAnswers,
   setCatalogStatus,
   setCatalogValue,
 } from "@/lib/intake-catalog";
+import { VALID_FROM_CLEARED_HINT, VALID_FROM_PAST_HINT, versionChangeDraftError } from "@/lib/versioning";
 import { renderGesamtChapters } from "@/lib/gesamt-document";
 import { M01_BEGINN_SATZ } from "@/lib/intake-m01";
 import { ensureGesamt } from "@/lib/module/status";
@@ -91,6 +93,23 @@ ok(duHits.length === 0, `informal address in field copy: ${duHits.slice(0, 8).jo
 ok(stutter.length === 0, `stutter „Gemeint ist gemeint“: ${stutter.join(", ")}`);
 ok(genericPlaceholder.length === 0, `generic meta-placeholder: ${genericPlaceholder.join(", ")}`);
 ok(typoHits.length === 0, `typo Nachfassung: ${typoHits.join(", ")}`);
+
+const eingangsOrdner = fields
+  .filter((field) => {
+    const id = `${field.questionId}.${field.fieldKey}`;
+    if (id === "EK96.ort") return false;
+    return /Ordner Eingangsrechnungen 2026/.test(fieldCopy(field.questionId, field.fieldKey).placeholder);
+  })
+  .map((field) => `${field.questionId}.${field.fieldKey}`);
+ok(eingangsOrdner.length === 0, `Eingangsrechnungen-Ablage nur bei EK96: ${eingangsOrdner.join(", ")}`);
+ok(
+  /Eingangsrechnungen 2026/.test(fieldCopy("EK96", "ort").placeholder),
+  "EK96.ort keeps the incoming-invoice folder example",
+);
+ok(
+  fieldCopy("SV01", "anbieter").help === "Gemeint ist der Hersteller oder Anbieter des Vorsystems.",
+  "SV01.anbieter help matches the system provider, not payment terms",
+);
 
 const invoiceExample = fields
   .filter((field) => /rechnung@ihre-firma\.de, Ablage in DATEV/.test(fieldCopy(field.questionId, field.fieldKey).placeholder))
@@ -181,21 +200,21 @@ for (const { questionId, fieldKey } of DATE_SINCE_FIELDS) {
   ok(dateSinceDisplayValue("", false, false, today) === "", "unmounted display stays empty to avoid hydration mismatch");
 }
 
-const completed = applyDateSinceAtCompletion(empty, today);
-for (const { questionId, fieldKey } of DATE_SINCE_FIELDS) {
-  ok(
-    completed.katalog?.[questionId]?.values?.[fieldKey] === today,
-    `${questionId}.${fieldKey} is set to the completion date when untouched`,
-  );
+function chapterText(answers: ReturnType<typeof ensureGesamt>): string {
+  return renderGesamtChapters(answers, "")
+    .flatMap((chapter) => (Array.isArray(chapter.body) ? chapter.body : [chapter.body]))
+    .join("\n");
 }
 
-// Existing draft whose date fields were never touched (empty, no cleared marker).
+const completed = applyDateSinceAtCompletion(empty, today);
+ok(!completed.katalog?.A04?.values?.gueltigAb, "R1: A04 is not auto-set at completion");
+ok(completed.katalog?.I05?.values?.gueltigAb === today, "R1: I05 is set to the completion date when untouched");
+
 const existingEmpty = ensureGesamt(emptyAnswers());
-ok(
-  applyDateSinceAtCompletion(existingEmpty, today).katalog?.A04?.values?.gueltigAb === today,
-  "existing empty draft gets the completion date at completion, not on open",
-);
-ok(!existingEmpty.katalog?.A04?.values?.gueltigAb, "completion helper does not mutate the original draft");
+const existingDone = applyDateSinceAtCompletion(existingEmpty, today);
+ok(!existingDone.katalog?.A04?.values?.gueltigAb, "existing empty draft keeps A04 empty at completion");
+ok(existingDone.katalog?.I05?.values?.gueltigAb === today, "existing empty draft gets I05 completion date");
+ok(!existingEmpty.katalog?.I05?.values?.gueltigAb, "completion helper does not mutate the original draft");
 
 let clearedDraft = markCatalogFieldCleared(emptyAnswers(), "A04", "gueltigAb");
 clearedDraft = markCatalogFieldCleared(clearedDraft, "I05", "gueltigAb");
@@ -213,34 +232,79 @@ ok(afterKept.katalog?.I05?.values?.gueltigAb === "2021-07-15", "I05 keeps a save
 ok(applyDateSinceAtCompletion(afterKept, today) === afterKept, "applyDateSinceAtCompletion is a no-op when dates are set");
 
 const confirmedEmpty = setCatalogStatus(ensureGesamt(emptyAnswers()), "A04", "bestaetigt");
-const projectedEmpty = projectCatalogAnswers(confirmedEmpty);
 const openEmpty = catalogOpenPoints(confirmedEmpty);
-const chaptersEmpty = renderGesamtChapters(projectedEmpty, "");
-const generatedEmpty = [
-  JSON.stringify(confirmedEmpty.katalog ?? {}),
-  ...chaptersEmpty.flatMap((chapter) => (Array.isArray(chapter.body) ? chapter.body : [chapter.body])),
-  ...openEmpty.map((point) => `${point.id} ${point.text}`),
-].join("\n");
-ok(generatedEmpty.includes(M01_BEGINN_SATZ), "empty confirmed A04 keeps the no-backdating sentence");
+ok(chapterText(confirmedEmpty).includes(M01_BEGINN_SATZ), "empty confirmed A04 keeps the no-backdating sentence");
 ok(
   openEmpty.some((point) => point.id === "op-a04" && /Seit wann/.test(point.text)),
-  "OP for missing start date remains when the date was only a display prefill",
+  "R1: OP for missing start date remains when the date was only a display prefill",
 );
-ok(!generatedEmpty.includes(`offen. ${today}`), "empty draft does not print offen. plus ISO date");
-ok(!generatedEmpty.includes(`Gelebte Praxis. ${today}`), "display prefill does not appear as Gelebte Praxis plus ISO date");
-ok(!generatedEmpty.includes(today), "empty draft PDF does not contain the ISO completion date");
 
-const finalized = applyDateSinceAtCompletion(confirmedEmpty, today);
-const chaptersDone = renderGesamtChapters(finalized, "");
-const generatedDone = chaptersDone
-  .flatMap((chapter) => (Array.isArray(chapter.body) ? chapter.body : [chapter.body]))
-  .join("\n");
-ok(generatedDone.includes(todayDe), `completed document prints the German date ${todayDe}`);
-ok(!generatedDone.includes(today), "completed document does not print the raw ISO date");
-ok(!generatedDone.includes(M01_BEGINN_SATZ), "completion date replaces the missing-start sentence");
+const finalizedA04 = applyDateSinceAtCompletion(confirmedEmpty, today);
+ok(!finalizedA04.katalog?.A04?.values?.gueltigAb, "R1: confirmed untouched A04 is still empty after completion");
+ok(chapterText(finalizedA04).includes(M01_BEGINN_SATZ), "R1: completion does not invent a start date for A04");
 ok(
-  !catalogOpenPoints(finalized).some((point) => point.id === "op-a04"),
-  "completion date closes the missing-start open point only after completion",
+  catalogOpenPoints(finalizedA04).some((point) => point.id === "op-a04" && /Seit wann/.test(point.text)),
+  "R1: OP stays when A04 was not adopted or typed",
+);
+ok(!chapterText(finalizedA04).includes(`offen. ${todayDe}`), "R2: empty draft completion does not print offen. plus the German date");
+ok(!chapterText(finalizedA04).includes(`offen. ${today}`), "R2: no offen. plus ISO date");
+
+const emptyDraftDone = applyDateSinceAtCompletion(ensureGesamt(emptyAnswers()), today);
+ok(
+  !chapterText(emptyDraftDone).includes(`offen. ${todayDe}`) && !chapterText(emptyDraftDone).includes(`offen. ${today}`),
+  "R2: a date is not printed next to offen on an empty draft",
+);
+ok(chapterText(emptyDraftDone).includes(M01_BEGINN_SATZ), "empty draft still has the missing-start sentence after completion");
+
+const confirmedI05 = setCatalogStatus(ensureGesamt(emptyAnswers()), "I05", "bestaetigt");
+const finalizedI05 = applyDateSinceAtCompletion(confirmedI05, today);
+ok(finalizedI05.katalog?.I05?.values?.gueltigAb === today, "confirmed untouched I05 gets the completion date");
+ok(chapterText(finalizedI05).includes(todayDe), `completed I05 prints the German date ${todayDe}`);
+ok(!chapterText(finalizedI05).includes(today), "completed I05 does not print the raw ISO date");
+
+const i05Step = CATALOG_STEPS.findIndex((step) => step.questions.some((question) => question.id === "I05"));
+const a04Step = CATALOG_STEPS.findIndex((step) => step.questions.some((question) => question.id === "A04"));
+ok(i05Step >= 0 && a04Step >= 0, "A04 and I05 steps exist");
+ok(
+  !catalogStepIssues(i05Step, confirmedI05).some((issue) => issue.fieldKey === "gueltigAb" && /Datum/.test(issue.message)),
+  "R4: no fill-in hint for confirmed I05 when the completion date applies",
+);
+const confirmedI05Cleared = markCatalogFieldCleared(confirmedI05, "I05", "gueltigAb");
+ok(
+  catalogStepIssues(i05Step, confirmedI05Cleared).some((issue) => issue.fieldKey === "gueltigAb" && /Datum/.test(issue.message)),
+  "R4: a deliberately cleared I05 date remains a gap",
+);
+ok(
+  !catalogStepIssues(a04Step, confirmedEmpty).some((issue) => issue.fieldKey === "gueltigAb"),
+  "R1: untouched A04 date is not a blocking step issue",
+);
+
+const blankChange = { validFrom: "", validTo: "", changeSummary: "", changedBy: "a@example.com" };
+ok(versionChangeDraftError(blankChange, { requireSummary: false }) === "", "R3: version 1 untouched validFrom is filled at completion");
+ok(
+  versionChangeDraftError({ ...blankChange, validFromCleared: true }, { requireSummary: false }) === VALID_FROM_CLEARED_HINT,
+  "R3: version 1 cleared validFrom blocks completion",
+);
+ok(
+  versionChangeDraftError({ ...blankChange, changeSummary: "Änderung" }, { requireSummary: true }) === "Gültig ab fehlt.",
+  "R3: version 2 empty validFrom is required",
+);
+ok(
+  versionChangeDraftError({ ...blankChange, changeSummary: "Änderung", validFromCleared: true }, { requireSummary: true }) ===
+    "Gültig ab fehlt.",
+  "R3: version 2 cleared validFrom is required",
+);
+ok(
+  versionChangeDraftError({ ...blankChange, validFrom: "2020-01-15" }, { requireSummary: false }) === VALID_FROM_PAST_HINT,
+  "R5: a stored validFrom before today asks for confirmation",
+);
+ok(
+  versionChangeDraftError({ ...blankChange, validFrom: "2020-01-15", validFromPastConfirmed: true }, { requireSummary: false }) === "",
+  "R5: a confirmed past validFrom is accepted",
+);
+ok(
+  versionChangeDraftError({ ...blankChange, validFrom: today }, { requireSummary: false }) === "",
+  "R5: today's validFrom needs no extra confirmation",
 );
 
 const draft = ensureGesamt(emptyAnswers());

@@ -234,6 +234,7 @@ async function checkMatchingCheckout() {
     ...firstBody,
     documentId,
     validFrom: "2026-10-08",
+    validFromPastConfirmed: true,
     changeSummary: "Korrektur der Ablage",
     changedBy: BUYER,
   };

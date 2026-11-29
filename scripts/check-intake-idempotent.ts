@@ -191,6 +191,7 @@ async function main(): Promise<void> {
         entityId: ENTITY,
         answers,
         validFrom: "2026-10-26",
+        validFromPastConfirmed: true,
         changeSummary: "Idempotenz-Check",
         submitId,
         ...extra,

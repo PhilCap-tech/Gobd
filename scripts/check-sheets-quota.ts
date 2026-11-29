@@ -197,6 +197,7 @@ function revisionPost(submitId?: string) {
       entityId: ENT_TEAM,
       answers: answers(),
       validFrom: "2026-10-26",
+      validFromPastConfirmed: true,
       changeSummary: "Quota-Check",
       changedBy: BUYER,
       ...(submitId ? { submitId } : {}),

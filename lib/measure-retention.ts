@@ -19,6 +19,8 @@ export const MEASURE_COUNT_TABS = {
   ampel_steps: { dateIndex: 0, cohortIndex: null },
   // SV table: only sv_visit, date in column H, no cohort (arm=test is not a 7-day test row).
   schnellversion_49: { dateIndex: 7, eventIndex: 0, eventName: "sv_visit" },
+  // Philip decided 6 months on 29.11.2026, 13:01 Europe/Berlin.
+  verweildauer: { dateIndex: 0, cohortIndex: null, months: 6 },
 } as const;
 
 export type MeasureCountTab = keyof typeof MEASURE_COUNT_TABS;
@@ -38,6 +40,15 @@ export function measureRetentionMode(env: NodeJS.ProcessEnv = process.env): Meas
   if (!dry && !execute) return "off";
   if (dry) return "dry-run";
   return "execute";
+}
+
+/**
+ * Deleting verweildauer rows in execute mode requires this extra switch.
+ * Unset means the tab is only counted (dry-run for this tab). Philip
+ * decided 6 months; do not set this variable until execute is scheduled.
+ */
+export function verweildauerRetentionExecuteEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  return on(env.VERWEILDAUER_RETENTION_EXECUTE_ENABLED);
 }
 
 export function isMeasureCountTab(title: string): title is MeasureCountTab {
@@ -89,7 +100,8 @@ export function countRowsToDelete(input: { tab: MeasureCountTab; values: string[
   const eventName = "eventName" in rule ? rule.eventName : null;
   const eventIndex = "eventIndex" in rule ? rule.eventIndex : 0;
   const cohortIndex = "cohortIndex" in rule ? rule.cohortIndex : null;
-  const valueCutoff = shiftMonths(input.today, -MEASURE_ROW_MONTHS);
+  const months = "months" in rule ? rule.months : MEASURE_ROW_MONTHS;
+  const valueCutoff = shiftMonths(input.today, -months);
   const testCutoff = shiftDays(input.today, -MEASURE_TEST_DAYS);
   const rows: number[] = [];
   let testRows = 0;
@@ -168,4 +180,37 @@ export function markerAction(pathname: string, body: string, today: string): "ke
   if (!day) return "keep";
   const cutoff = shiftDays(today, -MEASURE_MARKER_DAYS);
   return day < cutoff ? "delete" : "keep";
+}
+
+function rowKey(cells: string[] | undefined): string | null {
+  if (!cells) return null;
+  const trimmed = cells.map((cell) => String(cell ?? "").trim());
+  while (trimmed.length > 0 && trimmed[trimmed.length - 1] === "") trimmed.pop();
+  return trimmed.length > 0 ? JSON.stringify(trimmed) : null;
+}
+
+/**
+ * Re-check right before deleting by row index: a planned 1-based row stays
+ * in the plan only when the fresh read still has the same cells at that
+ * index. Everything else is skipped and counted as a mismatch.
+ * Returns the confirmed rows highest first.
+ */
+export function confirmRowsToDelete(input: { rows: number[]; planned: string[][]; fresh: string[][] }): {
+  rows: number[];
+  mismatched: number;
+} {
+  const rows: number[] = [];
+  let mismatched = 0;
+  for (const row of new Set(input.rows)) {
+    if (!Number.isInteger(row) || row < 2) {
+      mismatched += 1;
+      continue;
+    }
+    const before = rowKey(input.planned[row - 1]);
+    const now = rowKey(input.fresh[row - 1]);
+    if (before !== null && before === now) rows.push(row);
+    else mismatched += 1;
+  }
+  rows.sort((a, b) => b - a);
+  return { rows, mismatched };
 }

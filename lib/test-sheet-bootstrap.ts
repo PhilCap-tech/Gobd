@@ -28,6 +28,7 @@ import {
   getHomeCtaSheetsTab,
   getLifecycleSheetsTab,
   getMeasureSheetsTab,
+  getVerweildauerSheetsTab,
   getMembershipsSheetsTab,
   getPlanFirmsSheetsTab,
   getPlansSheetsTab,
@@ -37,6 +38,7 @@ import {
 } from "@/lib/env";
 import { HOME_CTA_COLUMNS } from "@/lib/home-cta-event";
 import { MEASURE_COLUMNS } from "@/lib/measure-event";
+import { VERWEILDAUER_COLUMNS } from "@/lib/verweildauer";
 import { LIFECYCLE_SHEET_COLUMNS } from "@/lib/kuendigung-store";
 import { MEMBERSHIP_SHEET_COLUMNS } from "@/lib/memberships";
 import { PLAN_SHEET_COLUMNS } from "@/lib/plan";
@@ -66,6 +68,7 @@ export function testSheetTabs(): TestSheetTab[] {
     { title: getAmpelStepsSheetsTab(), header: AMPEL_STEP_COLUMNS, source: "lib/ampel-step-event.ts AMPEL_STEP_COLUMNS" },
     { title: getHomeCtaSheetsTab(), header: HOME_CTA_COLUMNS, source: "lib/home-cta-event.ts HOME_CTA_COLUMNS" },
     { title: getMeasureSheetsTab(), header: MEASURE_COLUMNS, source: "lib/measure-event.ts MEASURE_COLUMNS" },
+    { title: getVerweildauerSheetsTab(), header: VERWEILDAUER_COLUMNS, source: "lib/verweildauer.ts VERWEILDAUER_COLUMNS" },
   ];
 }
 

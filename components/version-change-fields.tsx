@@ -3,12 +3,14 @@
 import { useSyncExternalStore } from "react";
 import { IntakeFieldHelp } from "@/components/intake-field-help";
 import { DATE_SINCE_COMPLETION_HINT, dateSinceDisplayValue, fieldCopy, fieldHelpId } from "@/lib/intake-field-copy";
+import { berlinTodayIso, isIsoDate, VALID_FROM_PAST_HINT } from "@/lib/versioning";
 export type VersionChangeDraft = {
   validFrom: string;
   validTo: string;
   changeSummary: string;
   changedBy: string;
   validFromCleared?: boolean;
+  validFromPastConfirmed?: boolean;
 };
 
 export function VersionChangeFields({
@@ -99,19 +101,42 @@ function ValidFromField({
   const mounted = useClientReady();
   const cleared = Boolean(value.validFromCleared);
   const display = dateSinceDisplayValue(value.validFrom, cleared, mounted);
+  const showHint = !value.validFrom && !cleared;
+  const hintId = `${id}-datums-hinweis`;
+  const past = isIsoDate(value.validFrom) && value.validFrom < berlinTodayIso();
   return (
     <div className="field">
       <label htmlFor={id}>Gültig ab</label>
       <input
         id={id}
         type="date"
+        aria-describedby={showHint ? hintId : undefined}
         value={display}
         onChange={(event) => {
           const next = event.target.value;
-          onPatch(next ? { validFrom: next, validFromCleared: false } : { validFrom: "", validFromCleared: true });
+          onPatch(
+            next
+              ? { validFrom: next, validFromCleared: false, validFromPastConfirmed: false }
+              : { validFrom: "", validFromCleared: true, validFromPastConfirmed: false },
+          );
         }}
       />
-      {!value.validFrom && !cleared ? <p className="hint">{DATE_SINCE_COMPLETION_HINT}</p> : null}
+      {showHint ? <p id={hintId} className="hint">{DATE_SINCE_COMPLETION_HINT}</p> : null}
+      {showHint ? (
+        <button type="button" className="btn ghost" onClick={() => onPatch({ validFrom: berlinTodayIso(), validFromCleared: false, validFromPastConfirmed: false })}>
+          Übernehmen
+        </button>
+      ) : null}
+      {past ? (
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={Boolean(value.validFromPastConfirmed)}
+            onChange={(event) => onPatch({ validFromPastConfirmed: event.target.checked })}
+          />
+          <span>{VALID_FROM_PAST_HINT}</span>
+        </label>
+      ) : null}
     </div>
   );
 }
