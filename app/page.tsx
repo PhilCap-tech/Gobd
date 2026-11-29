@@ -298,7 +298,7 @@ export default function HomePage() {
       <JsonLd data={faqPageJsonLd(HOME_FAQ)} />
       <JsonLd data={productOfferJsonLd()} />
       <SiteHeader
-        ctaHref="/checkout"
+        ctaHref="/fragebogen"
         ctaLabel={V2 ? CTA_START : CTA_CREATE}
         links={[
           { href: "#muster", label: "Muster" },
@@ -372,7 +372,7 @@ export default function HomePage() {
               <CampaignLink className="btn" cta="hero_ampel" href={AMPEL_HERO_HREF}>
                 {HERO_PRIMARY}
               </CampaignLink>
-              <CampaignLink className={`btn ${styles.btnSec}`} cta="hero_checkout" href="/checkout">
+              <CampaignLink className={`btn ${styles.btnSec}`} cta="hero_checkout" href="/fragebogen">
                 {CTA_CREATE}
               </CampaignLink>
               <HomeCtaLink className={`btn ${styles.btnSec}`} cta="hero_muster" href="#muster">
@@ -661,7 +661,7 @@ export default function HomePage() {
                     ))}
                   </dl>
                   <p className={styles.d2Terms}>{card.terms}</p>
-                  <CampaignLink className="btn" cta="price_checkout" href="/checkout">
+                  <CampaignLink className="btn" cta="price_checkout" href="/fragebogen">
                     {CTA_START}
                   </CampaignLink>
                   <p className={styles.startMicro}>{CTA_START_MICRO}</p>
@@ -746,7 +746,7 @@ export default function HomePage() {
               }
               <div className={styles.ctas}>
                 <div className={styles.priceCta}>
-                  <CampaignLink className={`btn ${styles.btnOnDark}`} cta="price_checkout" href="/checkout">
+                  <CampaignLink className={`btn ${styles.btnOnDark}`} cta="price_checkout" href="/fragebogen">
                     {CTA_CREATE}
                   </CampaignLink>
                   <p className={styles.fine}>{PRICE_CTA_SUFFIX}</p>
@@ -846,7 +846,7 @@ export default function HomePage() {
             </p>
             <div className={styles.ctas}>
               <div className={styles.priceCta}>
-                <CampaignLink className={`btn ${styles.btnOnDark}`} cta="final_checkout" href="/checkout">
+                <CampaignLink className={`btn ${styles.btnOnDark}`} cta="final_checkout" href="/fragebogen">
                   {V2 ? CTA_START : CTA_CREATE_WITH_PRICE}
                 </CampaignLink>
                 <p className={styles.fine}>{V2 ? CTA_START_MICRO : PRICE_AFTER_MICRO}</p>
@@ -859,7 +859,7 @@ export default function HomePage() {
         </section>
       </main>
       <div className="sticky-cta">
-        <CampaignLink className="btn" cta="sticky_checkout" href="/checkout">
+        <CampaignLink className="btn" cta="sticky_checkout" href="/fragebogen">
           {V2 ? CTA_START : CTA_CREATE}
         </CampaignLink>
       </div>

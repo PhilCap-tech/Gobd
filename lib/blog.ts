@@ -122,3 +122,28 @@ export const getPublishedPost = cache(
     return posts.find((post) => post.slug === slug) ?? null;
   },
 );
+
+/** Intro-Hinweis als Blockzitat vor der ersten Zwischenüberschrift. */
+const BLOG_INTRO_DISCLAIMER =
+  /^> \*\*Keine Steuerberatung\.\*\* [^\n]*(?:\n> [^\n]*)*$/m;
+
+/**
+ * Hebt den Disclaimer-Kasten aus dem Artikelanfang, ohne den Wortlaut zu ändern.
+ * Fehlt ein solcher Kasten vor der ersten Zwischenüberschrift, bleibt der Text unverändert.
+ */
+export function splitBlogIntroDisclaimer(body: string): {
+  body: string;
+  disclaimerMarkdown: string;
+} {
+  const headingAt = body.search(/\n## /);
+  const intro = headingAt < 0 ? body : body.slice(0, headingAt);
+  const match = intro.match(BLOG_INTRO_DISCLAIMER);
+  if (!match || match.index == null) return { body, disclaimerMarkdown: "" };
+  const disclaimerMarkdown = match[0];
+  const next =
+    `${intro.slice(0, match.index)}${intro.slice(match.index + match[0].length)}${headingAt < 0 ? "" : body.slice(headingAt)}`;
+  return {
+    body: next.replace(/\n{3,}/g, "\n\n").replace(/^\n+/, "").trimEnd() + "\n",
+    disclaimerMarkdown,
+  };
+}

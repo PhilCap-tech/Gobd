@@ -109,7 +109,7 @@ export default async function ReadinessSuccessPage({
                     PDF herunterladen
                   </a>
                 )}
-                <Link className="btn" href="/checkout">
+                <Link className="btn" href="/fragebogen">
                   {CTA_CREATE_WITH_PRICE}
                 </Link>
               </div>

@@ -39,7 +39,7 @@ export function SchnellversionHeroCtas() {
       const link = (event.target as Element | null)?.closest("a");
       if (!link) return;
       const href = link.getAttribute("href") ?? "";
-      if (!href.startsWith("/checkout")) return;
+      if (!href.startsWith("/fragebogen") && !href.startsWith("/checkout")) return;
       if (!link.textContent?.includes(CTA_START)) return;
       const current = syncSvArm();
       if (!current) return;

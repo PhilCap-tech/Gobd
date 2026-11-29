@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { CampaignLink } from "@/components/campaign-link";
 import { Logo } from "@/components/logo";
+import { SiteBreadcrumb, type BreadcrumbItem } from "@/components/site-breadcrumb";
+import { FRAGEBOGEN_PATH } from "@/lib/fragebogen";
 
 type HeaderLink = {
   href: string;
@@ -21,26 +23,31 @@ type SiteHeaderProps = {
   ctaNote?: string;
   backHref?: string;
   backLabel?: string;
+  crumbs?: BreadcrumbItem[];
   links?: HeaderLink[];
 };
 
 export function SiteHeader({
-  ctaHref = "/checkout",
+  ctaHref = FRAGEBOGEN_PATH,
   ctaLabel = "Dokumentation erstellen",
   ctaNote,
   backHref,
   backLabel,
+  crumbs,
   links = DEFAULT_LINKS,
 }: SiteHeaderProps) {
+  const showCrumbs = Boolean(crumbs && crumbs.length > 0);
   return (
     <>
       <header className="site-header">
-        <div className="shell header-bar">
+        <div className={`shell header-bar${showCrumbs ? " header-bar-crumbs" : ""}`}>
           <Link className="logo" href="/">
             <Logo />
           </Link>
           <nav className="nav">
-            {backHref ? (
+            {showCrumbs ? (
+              <SiteBreadcrumb items={crumbs!} />
+            ) : backHref ? (
               <Link href={backHref}>{backLabel || "Zurück"}</Link>
             ) : (
               <>

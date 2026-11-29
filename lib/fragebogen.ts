@@ -67,3 +67,66 @@ export function fragebogenEntitiesForQuery<T extends { entityId: string }>(
 export const PAKET_H1 = "Ihre Angaben sind gespeichert. Wählen Sie Ihr Paket.";
 export const PAKET_INTRO =
   "Mit der Zahlung wird Ihre Verfahrensdokumentation als PDF erstellt. Bis dahin haben Sie nichts bezahlt.";
+
+/** Query-Wert für ?schritt=, z. B. step-BC oder step-M08. */
+export const QUESTIONNAIRE_SCHRITT_RE = /^step-[A-Za-z0-9]+$/;
+/** Query-Wert für ?modul=, z. B. m08. */
+export const QUESTIONNAIRE_MODUL_RE = /^m\d{2}$/;
+
+export type QuestionnaireStepParams = {
+  schritt: string;
+  modul: string;
+};
+
+function asSearchParams(source: string | URLSearchParams): URLSearchParams {
+  if (typeof source !== "string") return new URLSearchParams(source);
+  const trimmed = source.trim();
+  if (!trimmed) return new URLSearchParams();
+  if (/^https?:/i.test(trimmed)) return new URL(trimmed).searchParams;
+  const queryAt = trimmed.indexOf("?");
+  if (queryAt >= 0) return new URLSearchParams(trimmed.slice(queryAt + 1));
+  if (trimmed.startsWith("/")) return new URLSearchParams();
+  return new URLSearchParams(trimmed);
+}
+
+/** Liest ?schritt= und ?modul=. Ungültige Werte werden zu einem leeren String. */
+export function parseQuestionnaireStepParams(
+  source: string | URLSearchParams,
+): QuestionnaireStepParams {
+  const params = asSearchParams(source);
+  const schritt = (params.get("schritt") ?? "").trim();
+  const modul = (params.get("modul") ?? "").trim();
+  return {
+    schritt: QUESTIONNAIRE_SCHRITT_RE.test(schritt) ? schritt : "",
+    modul: QUESTIONNAIRE_MODUL_RE.test(modul) ? modul : "",
+  };
+}
+
+/** Schritt-Id (z. B. step-M08) in die Query-Paare für die Adresszeile. */
+export function stepToQuestionnaireParams(stepId: string | undefined | null): QuestionnaireStepParams {
+  const schritt = (stepId ?? "").trim();
+  if (!QUESTIONNAIRE_SCHRITT_RE.test(schritt)) return { schritt: "", modul: "" };
+  const modulMatch = /^step-M(\d{2})$/.exec(schritt);
+  return { schritt, modul: modulMatch ? `m${modulMatch[1]}` : "" };
+}
+
+/**
+ * Schreibt schritt/modul in die bestehende Query (entity_id und andere
+ * Parameter bleiben). Ungültige Werte werden entfernt.
+ */
+export function serializeQuestionnaireStepParams(
+  currentSearch: string | URLSearchParams,
+  next: QuestionnaireStepParams,
+  pathname = FRAGEBOGEN_PATH,
+): string {
+  const params = asSearchParams(currentSearch);
+  const schritt = next.schritt.trim();
+  const modul = next.modul.trim();
+  if (QUESTIONNAIRE_SCHRITT_RE.test(schritt)) params.set("schritt", schritt);
+  else params.delete("schritt");
+  if (QUESTIONNAIRE_MODUL_RE.test(modul)) params.set("modul", modul);
+  else params.delete("modul");
+  const query = params.toString();
+  return query ? `${pathname}?${query}` : pathname;
+}
+

@@ -312,7 +312,7 @@ async function main() {
     ok(/<HomeCtaLink\b[^>]*cta="hero_muster"/.test(home), "Muster stays off CampaignLink and still counts");
     ok(/<HomeCtaLink\b[^>]*cta="unsure_readiness"/.test(home), "the readiness CTA stays off CampaignLink and still counts");
     for (const id of ["hero_checkout", "price_checkout", "final_checkout", "sticky_checkout"]) {
-      ok(new RegExp(`<CampaignLink\\b[^>]*cta="${id}"[^>]*href="/checkout"`).test(home), `${id} stays a checkout CampaignLink`);
+      ok(new RegExp(`<CampaignLink\\b[^>]*cta="${id}"[^>]*href="/fragebogen"`).test(home), `${id} stays a start CampaignLink`);
     }
     ok(/<CampaignLink\b[^>]*className="btn hide-sm"[^>]*cta="header_checkout"[^>]*href=\{ctaHref\}/.test(header), "the header CTA keeps CampaignLink");
     ok(!home.includes("localStorage") && !home.includes("sessionStorage") && !header.includes("localStorage"), "the page and header still write nothing");

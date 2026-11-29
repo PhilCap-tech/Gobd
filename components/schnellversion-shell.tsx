@@ -8,7 +8,7 @@ export function SchnellversionShell({ children }: { children: ReactNode }) {
   return (
     <div className={`${home.page} kanzlei-home`}>
       <SiteHeader
-        ctaHref="/checkout"
+        ctaHref="/fragebogen"
         ctaLabel={CTA_START}
         links={[
           { href: "/#muster", label: "Muster" },

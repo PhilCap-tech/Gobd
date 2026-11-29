@@ -227,13 +227,14 @@ export function fragenBodyForMarkdown(body: string): string {
   return body.replace(/^(#{1,6}[ \t]+.+)\n(?!\n)/gm, "$1\n\n");
 }
 
-/** Disclaimer block, then the remainder of the article. */
-export function splitFragenDisclaimer(body: string): { lead: string; rest: string } {
+/** Text before the disclaimer, the disclaimer itself, then the remainder. */
+export function splitFragenDisclaimer(body: string): { lead: string; disclaimer: string; rest: string } {
   const at = body.indexOf(FRAGEN_DISCLAIMER);
   if (at < 0) fail("Disclaimer fehlt im Text");
   const end = at + FRAGEN_DISCLAIMER.length;
   return {
-    lead: body.slice(0, end).trim(),
+    lead: body.slice(0, at).trim(),
+    disclaimer: FRAGEN_DISCLAIMER,
     rest: body.slice(end).trim(),
   };
 }
