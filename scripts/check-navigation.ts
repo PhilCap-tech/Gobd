@@ -74,6 +74,8 @@ const roundTrips: Array<{ search: string; next: { schritt: string; modul: string
   { search: "entity_id=ent-1", next: { schritt: "step-M08", modul: "m08" } },
   { search: "?schritt=step-BC", next: { schritt: "step-A01", modul: "" } },
   { search: "schritt=old&modul=m01&keep=1", next: { schritt: "step-M02", modul: "m02" } },
+  { search: "gast=1", next: { schritt: "step-M01", modul: "m01" } },
+  { search: "gast=1&schritt=step-BC", next: { schritt: "step-M01", modul: "m01" } },
 ];
 
 for (const item of roundTrips) {
@@ -83,6 +85,10 @@ for (const item of roundTrips) {
   ok(href.startsWith(item.path ?? FRAGEBOGEN_PATH), `href stays on ${item.path ?? FRAGEBOGEN_PATH}: ${href}`);
   if (item.search.includes("entity_id=ent-1")) ok(href.includes("entity_id=ent-1"), "entity_id is kept");
   if (item.search.includes("keep=1")) ok(href.includes("keep=1"), "other query params are kept");
+  if (item.search.includes("gast=1")) {
+    ok(href.includes("gast=1"), `gast=1 is kept with schritt/modul: ${href}`);
+    ok(href.includes("schritt=") && href.includes("modul="), `schritt and modul coexist with gast: ${href}`);
+  }
 }
 
 ok(parseQuestionnaireStepParams("?schritt=../x&modul=nope").schritt === "", "invalid schritt is dropped");
@@ -90,6 +96,10 @@ ok(parseQuestionnaireStepParams("?schritt=../x&modul=nope").modul === "", "inval
 ok(parseQuestionnaireStepParams("?schritt=step-BC;drop&modul=m3").schritt === "", "malformed schritt is dropped");
 ok(parseQuestionnaireStepParams("schritt=step-MO&modul=m08").modul === "m08", "valid modul is kept");
 ok(serializeQuestionnaireStepParams("schritt=step-BC&modul=m08", { schritt: "", modul: "" }) === FRAGEBOGEN_PATH, "empty params drop the query");
+ok(
+  serializeQuestionnaireStepParams("gast=1&schritt=step-BC", { schritt: "", modul: "" }) === `${FRAGEBOGEN_PATH}?gast=1`,
+  "clearing schritt/modul keeps gast=1",
+);
 
 const fromStep = stepToQuestionnaireParams("step-M08");
 ok(fromStep.schritt === "step-M08" && fromStep.modul === "m08", "step-M08 serializes to modul m08");
@@ -100,9 +110,11 @@ const intake = readFileSync(path.join(root, "app/intake/intake-form.tsx"), "utf8
 ok(intake.includes("router.push(href, { scroll: false })"), "the questionnaire writes steps with router.push");
 ok(intake.includes("parseQuestionnaireStepParams"), "the questionnaire restores the step from the URL");
 ok(intake.includes("goToStep") && intake.includes("goBackStep"), "forward and back update the step URL");
+ok(intake.includes("guestFlowLoginNext") && intake.includes("guestQuestionnaireLoginNext"), "guest login next keeps schritt/modul and sets gast=1");
 
 const guest = readFileSync(path.join(root, "app/fragebogen/page.tsx"), "utf8");
 ok(guest.includes("initialStepId={initialStepId}"), "the guest start reads schritt from the URL");
 ok(guest.includes("focusModulId={focusModulId}"), "the guest start reads modul from the URL");
+ok(guest.includes("GuestElsewhereHint") && guest.includes('params.gast'), "the guest-elsewhere hint still reads ?gast=1");
 
 console.log("check-navigation: ok");

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { LOGIN_WAIT_POLL_MS, loginWaitShouldPoll } from "@/lib/login-wait";
 
 export function LoginForm({
   next,
@@ -9,6 +10,7 @@ export function LoginForm({
   initialSent = false,
   emailNotice = "",
   emailHint = "",
+  submitLabel = "",
 }: {
   next?: string | null;
   maskedEmail?: string;
@@ -19,6 +21,8 @@ export function LoginForm({
   emailNotice?: string;
   /** Kurzer Hilfetext am E-Mail-Feld (aria-describedby), nur wo explizit gesetzt. */
   emailHint?: string;
+  /** Eigene Beschriftung, z. B. „Neuen Link senden“ auf der Ablaufseite. */
+  submitLabel?: string;
 }) {
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
@@ -26,7 +30,7 @@ export function LoginForm({
   const [sent, setSent] = useState(initialSent);
   const destination = next || "/fragebogen";
   const buttonLabel =
-    resolveOwner && maskedEmail ? `Link an ${maskedEmail} senden` : "Anmeldelink senden";
+    resolveOwner && maskedEmail ? `Link an ${maskedEmail} senden` : submitLabel || "Anmeldelink senden";
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -66,27 +70,30 @@ export function LoginForm({
     }
   }
 
+  // Warte-Tab: prüft selbst, ob die Anmeldung in einem anderen Tab geklappt hat
+  // (gemeinsames Sitzungs-Cookie). Alle 5 s, höchstens 10 min, danach bei Fokus.
+  // Das Ziel (/fragebogen) übernimmt die Gast-Angaben dieses Browsers.
   useEffect(() => {
     if (!sent) return;
     const started = Date.now();
-    const limit = 20 * 60 * 1000;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let stopped = false;
+    let inFlight = false;
     const clear = () => {
       if (timer) clearTimeout(timer);
       timer = undefined;
     };
     const arm = () => {
       clear();
-      if (stopped || document.visibilityState !== "visible") return;
-      if (Date.now() - started >= limit) return;
-      timer = setTimeout(() => void tick(), 3000);
+      if (stopped) return;
+      if (!loginWaitShouldPoll({ startedAt: started, now: Date.now(), visible: document.visibilityState === "visible" })) return;
+      timer = setTimeout(() => void tick(), LOGIN_WAIT_POLL_MS);
     };
     async function tick() {
-      if (stopped || document.visibilityState !== "visible") return;
-      if (Date.now() - started >= limit) return;
+      if (stopped || inFlight) return;
+      inFlight = true;
       try {
-        const response = await fetch("/api/auth/session", { cache: "no-store" });
+        const response = await fetch("/api/auth/session", { cache: "no-store", credentials: "same-origin" });
         const data = (await response.json()) as { ok?: boolean };
         if (data.ok) {
           stopped = true;
@@ -95,18 +102,28 @@ export function LoginForm({
           return;
         }
       } catch {
-        // Der nächste sichtbare Takt fragt erneut.
+        // Der nächste Takt oder Fokus fragt erneut.
+      } finally {
+        inFlight = false;
       }
       arm();
     }
-    document.addEventListener("visibilitychange", arm);
+    const onReturn = () => {
+      if (stopped || document.visibilityState !== "visible") return;
+      clear();
+      void tick();
+    };
+    document.addEventListener("visibilitychange", onReturn);
+    window.addEventListener("focus", onReturn);
     void tick();
     return () => {
       stopped = true;
       clear();
-      document.removeEventListener("visibilitychange", arm);
+      document.removeEventListener("visibilitychange", onReturn);
+      window.removeEventListener("focus", onReturn);
     };
   }, [sent, destination]);
+
 
   return (
     <form className="card" method="post" action="/api/auth/magic-link" onSubmit={onSubmit}>
@@ -145,10 +162,11 @@ export function LoginForm({
       {sent && (
         <>
           <p className="banner">
-            Wenn ein Konto existiert, ist ein Link unterwegs. Er ist 20 Minuten gültig.
+            Wenn ein Konto existiert, ist ein Link unterwegs. Er ist 24 Stunden gültig und lässt sich einmal verwenden.
           </p>
-          <p className="banner">
-            Öffnen Sie den Link in diesem Browser. Diese Seite leitet Sie weiter, sobald die Anmeldung geklappt hat.
+          <p className="banner" role="status">
+            Öffnen Sie den Link am besten in diesem Browser. Diese Seite prüft selbst, ob die Anmeldung geklappt hat,
+            und leitet Sie dann weiter.
           </p>
         </>
       )}

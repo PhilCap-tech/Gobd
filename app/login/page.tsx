@@ -62,11 +62,11 @@ export default async function LoginPage({
         <p className="lead">
           {fields.explain
             ? LOGIN_FOR_ANSWERS_COPY
-            : "Magic Link an die Checkout-E-Mail. Kein Passwort."}
+            : "Geben Sie Ihre E-Mail-Adresse ein. Sie erhalten einen Anmeldelink, ein Passwort brauchen Sie nicht."}
         </p>
         {error === "invalid" && (
           <p className="error">
-            Der Link ist ungültig oder abgelaufen. Bitte einen neuen anfordern.
+            Dieser Anmeldelink lässt sich nicht mehr verwenden. Fordern Sie hier einfach einen neuen an.
           </p>
         )}
         {error === "send" && (

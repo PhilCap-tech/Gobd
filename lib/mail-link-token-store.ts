@@ -234,3 +234,30 @@ export async function loadMailLinkToken(
     return null;
   }
 }
+
+/** Store key of the single-use marker. Derived from the token, never the token itself. */
+function usedMarkerHash(token: string): string {
+  return mailLinkTokenHash(`used:${token}`);
+}
+
+function usableTokenShape(token: string): boolean {
+  return isOpaqueMailLinkToken(token) || /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token);
+}
+
+/** Ob der Anmeldelink bereits für einen Login verbraucht wurde. */
+export async function isMailLinkTokenUsed(token: string): Promise<boolean> {
+  if (!token || !usableTokenShape(token)) return false;
+  return (await mailLinkTokenStore().read(usedMarkerHash(token))) !== null;
+}
+
+/**
+ * Verbraucht den Link genau einmal. Create-only (Datei `wx`, Blob ohne Überschreiben):
+ * nur der erste Aufruf liefert true. Der Marker enthält weder Token noch Adresse.
+ */
+export async function claimMailLinkTokenUse(token: string, now = Date.now()): Promise<boolean> {
+  if (!token || !usableTokenShape(token)) return false;
+  const hash = usedMarkerHash(token);
+  const body = JSON.stringify({ purpose: "used", hash, usedAt: now });
+  if (body.includes(token)) return false;
+  return (await mailLinkTokenStore().write(hash, body)) === "created";
+}

@@ -11,6 +11,7 @@ import { createHmac } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { putIntakeDraft, readIntakeDraft, type DraftWriteIo } from "../app/api/intake/draft/route";
 import { GET as verifyMagicLink } from "../app/auth/verify/route";
+import { openAndConfirmMagicLink } from "./helpers/verify-login";
 import {
   SESSION_COOKIE,
   createMagicToken,
@@ -382,7 +383,7 @@ async function main() {
     ok(expiredLogin.status >= 300 && expiredLogin.status < 400, "expired magic link does not log in");
     ok(!expiredLogin.headers.getSetCookie().some((line) => line.startsWith(`${SESSION_COOKIE}=`)), "expired magic link sets no session");
 
-    const login = await verifyMagicLink(
+    const login = await openAndConfirmMagicLink(
       new Request(
         `http://localhost/auth/verify?token=${encodeURIComponent(token)}&next=${encodeURIComponent(next)}`,
       ),

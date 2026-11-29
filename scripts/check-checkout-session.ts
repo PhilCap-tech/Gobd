@@ -15,7 +15,7 @@ import { completeCheckoutHandoff } from "../app/api/auth/checkout-handoff/route"
 import { completeCheckoutGrant } from "../app/api/checkout/grant/route";
 import { putIntakeDraft, readIntakeDraft, type DraftWriteIo } from "../app/api/intake/draft/route";
 import { submitIntake, type IntakeIo } from "../app/api/intake/route";
-import { GET as verifyMagicLink } from "../app/auth/verify/route";
+import { openAndConfirmMagicLink } from "./helpers/verify-login";
 import {
   CHECKOUT_GRANT_COOKIE,
   SESSION_COOKIE,
@@ -221,7 +221,7 @@ async function checkMatchingCheckout() {
   ok(line.includes("Path=/"), "session cookie path is /");
   ok(line.includes(`Max-Age=${SESSION_MAX_AGE_SECONDS}`), "session cookie uses the 30-day max age");
 
-  const verify = await verifyMagicLink(
+  const verify = await openAndConfirmMagicLink(
     new Request(
       `http://localhost/auth/verify?token=${encodeURIComponent((await createMagicToken(BUYER)) ?? "")}&next=${encodeURIComponent("/account")}`,
     ),

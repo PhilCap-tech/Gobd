@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LoginForm } from "@/app/login/login-form";
+import { guestFlowLoginNext } from "@/lib/login-wait";
 import {
   FRAGEBOGEN_PATH,
   parseQuestionnaireStepParams,
@@ -221,6 +222,18 @@ function startAnswers(
   const start = withCatalogDraft(initial ?? emptyAnswers(), firm.name || company);
   const base = gesamtMode || isGesamt(start) ? ensureGesamt(start) : start;
   return prefillKnownFacts(base, firm);
+}
+
+
+/** Login-Ziel aus dem Gast-Fragebogen: behält ?schritt=/ ?modul= und setzt gast=1. */
+function guestQuestionnaireLoginNext(stepIndex: number): string {
+  const search = typeof window === "undefined" ? "" : window.location.search;
+  const href = serializeQuestionnaireStepParams(
+    search,
+    stepToQuestionnaireParams(CATALOG_STEPS[stepIndex]?.id),
+    FRAGEBOGEN_PATH,
+  );
+  return /(?:\?|&)gast=1(?:&|$)/.test(href) ? href : guestFlowLoginNext(href);
 }
 
 export function IntakeForm({
@@ -1074,7 +1087,7 @@ export function IntakeForm({
 
       {guestMode && !packageLogin && guestSavePromptVisible(step, answers) ? (
         <LoginForm
-          next={FRAGEBOGEN_PATH}
+          next={guestQuestionnaireLoginNext(step)}
           emailHint={GUEST_SAVE_HINT}
           emailNotice={PLAN_OFFER_OBJECTION_NOTICE}
         />
@@ -1082,7 +1095,7 @@ export function IntakeForm({
 
       {guestMode && packageLogin ? (
         <LoginForm
-          next={FRAGEBOGEN_PATH}
+          next={guestQuestionnaireLoginNext(step)}
           emailHint={GUEST_PACKAGE_LOGIN}
           emailNotice={PLAN_OFFER_OBJECTION_NOTICE}
         />

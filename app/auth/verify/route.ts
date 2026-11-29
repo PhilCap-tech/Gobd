@@ -3,11 +3,10 @@ import { buildVerifyInterstitial, VERIFY_INTERSTITIAL_HEADERS } from "@/lib/auth
 import { authCallIsScanner, classifyAuthUserAgent, type AuthUaClass } from "@/lib/auth-ua-class";
 import {
   applySessionCookie,
-  loginPath,
+  consumeMagicToken,
+  magicLinkState,
   mayIssueSessionCookie,
-  readExpiredMagicToken,
   safeNextPath,
-  verifyMagicToken,
 } from "@/lib/auth";
 import { lookupMailDedupe } from "@/lib/mail-dedupe";
 import { readMailLinkResendId } from "@/lib/mail-link-token-store";
@@ -16,7 +15,7 @@ import { ownerNoticeEmailHash, ownerNoticeMailKey, queueOwnerNotice } from "@/li
 
 export const runtime = "nodejs";
 
-type VerifyResult = "ok_first" | "ok_repeat" | "expired" | "invalid" | "scanner_skip";
+type VerifyResult = "ok_first" | "ok_repeat" | "expired" | "used" | "invalid" | "scanner_skip" | "confirm_page";
 type VerifyMethod = "GET" | "HEAD" | "POST";
 
 function pathOnly(value: string): string {
@@ -107,6 +106,19 @@ export async function POST(request: Request): Promise<NextResponse> {
   return handleAuthVerify(request, "POST");
 }
 
+function renewUrl(request: Request, token: string, next: string | null): URL {
+  const renew = new URL("/auth/abgelaufen", request.url);
+  if (token) renew.searchParams.set("token", token);
+  if (next) renew.searchParams.set("next", next);
+  return renew;
+}
+
+/**
+ * GET zeigt immer nur die Bestätigungsseite („Jetzt anmelden“). Der Link wird
+ * dabei weder verbraucht noch setzt er eine Sitzung, damit Link-Scanner
+ * (z. B. Microsoft 365) ihn nicht entwerten. Login, Verbrauch und
+ * Inhaber-Hinweis „Neues Konto“ passieren erst beim POST (Klick).
+ */
 async function handleAuthVerify(request: Request, method: VerifyMethod): Promise<NextResponse> {
   const url = new URL(request.url);
   const posted = method === "POST" ? await postedFields(request) : null;
@@ -125,25 +137,36 @@ async function handleAuthVerify(request: Request, method: VerifyMethod): Promise
       response = NextResponse.redirect(new URL("/login", request.url));
       return response;
     }
-    if (method !== "POST" && authCallIsScanner({ method, uaClass })) {
-      result = "scanner_skip";
-      scheduleMeasureWrite(() =>
-        recordAuthDailyCount({
-          metric: "verify_scanner",
-          referrerHeader,
-          gobdTest,
-        }),
-      );
+    if (method !== "POST") {
+      const scanner = authCallIsScanner({ method, uaClass });
+      if (scanner) {
+        scheduleMeasureWrite(() =>
+          recordAuthDailyCount({
+            metric: "verify_scanner",
+            referrerHeader,
+            gobdTest,
+          }),
+        );
+      }
       if (method === "HEAD") {
+        result = "scanner_skip";
         target = "/login";
         response = NextResponse.redirect(new URL("/login", request.url));
         return response;
       }
-      target = "/auth/verify";
-      response = new NextResponse(buildVerifyInterstitial({ token, next }), {
-        status: 200,
-        headers: VERIFY_INTERSTITIAL_HEADERS,
-      });
+      const state = await magicLinkState(token);
+      if (state.state === "valid") {
+        result = scanner ? "scanner_skip" : "confirm_page";
+        target = "/auth/verify";
+        response = new NextResponse(buildVerifyInterstitial({ token, next }), {
+          status: 200,
+          headers: VERIFY_INTERSTITIAL_HEADERS,
+        });
+        return response;
+      }
+      result = state.state;
+      target = "/auth/abgelaufen";
+      response = NextResponse.redirect(renewUrl(request, state.state === "invalid" ? "" : token, next));
       return response;
     }
     scheduleMeasureWrite(() =>
@@ -153,7 +176,8 @@ async function handleAuthVerify(request: Request, method: VerifyMethod): Promise
         gobdTest,
       }),
     );
-    const email = await verifyMagicToken(token);
+    const consumed = await consumeMagicToken(token);
+    const email = consumed.state === "valid" ? consumed.email : null;
     if (email && mayIssueSessionCookie({ channel: "magic", targetEmail: email })) {
       const login = await recordNewAccount({
         email,
@@ -161,7 +185,7 @@ async function handleAuthVerify(request: Request, method: VerifyMethod): Promise
         gobdTest: url.searchParams.get("gobd_test"),
       });
       target = pathOnly(next ?? "/account");
-      const redirect = NextResponse.redirect(new URL(next ?? "/account", request.url));
+      const redirect = NextResponse.redirect(new URL(next ?? "/account", request.url), 303);
       applySessionCookie(redirect, email);
       response = redirect;
       const noticeKey = ownerNoticeMailKey("account", ownerNoticeEmailHash(email));
@@ -181,21 +205,12 @@ async function handleAuthVerify(request: Request, method: VerifyMethod): Promise
       }
       return response;
     }
-    const expiredEmail = await readExpiredMagicToken(token);
-    if (expiredEmail) {
-      result = "expired";
-      target = "/auth/abgelaufen";
-      const expired = new URL("/auth/abgelaufen", request.url);
-      expired.searchParams.set("token", token);
-      if (next) expired.searchParams.set("next", next);
-      response = NextResponse.redirect(expired);
-      return response;
-    }
-    result = "invalid";
-    target = "/login";
-    const loginUrl = new URL(loginPath(next), request.url);
-    loginUrl.searchParams.set("error", "invalid");
-    response = NextResponse.redirect(loginUrl);
+    result = consumed.state === "valid" ? "invalid" : consumed.state;
+    target = "/auth/abgelaufen";
+    response = NextResponse.redirect(
+      renewUrl(request, consumed.state === "expired" || consumed.state === "used" ? token : "", next),
+      303,
+    );
     return response;
   } finally {
     logVerify({ result, method, uaClass, target, region: region() });
