@@ -1,10 +1,14 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
 import { IntakeFieldHelp } from "@/components/intake-field-help";
-import { fieldCopy, fieldHelpId } from "@/lib/intake-field-copy";
+import { DATE_SINCE_COMPLETION_HINT, dateSinceDisplayValue, fieldCopy, fieldHelpId } from "@/lib/intake-field-copy";
 export type VersionChangeDraft = {
   validFrom: string;
   validTo: string;
   changeSummary: string;
   changedBy: string;
+  validFromCleared?: boolean;
 };
 
 export function VersionChangeFields({
@@ -34,16 +38,7 @@ export function VersionChangeFields({
         Gültig ab darf in der Vergangenheit oder Zukunft liegen. Bleibt Gültig
         bis leer, endet die vorherige Fassung am Tag vor diesem Datum.
       </p>
-      <div className="field">
-        <label htmlFor={fromId}>Gültig ab</label>
-        <input
-          id={fromId}
-          type="date"
-          required
-          value={value.validFrom}
-          onChange={(event) => patch({ validFrom: event.target.value })}
-        />
-      </div>
+      <ValidFromField id={fromId} value={value} onPatch={patch} />
       <div className="field">
         <label htmlFor={toId}>Gültig bis (optional)</label>
         <input
@@ -83,5 +78,40 @@ export function VersionChangeFields({
         <IntakeFieldHelp id={fieldHelpId("version", "changedBy")} text={fieldCopy("version", "changedBy").help} />
       </div>
     </fieldset>
+  );
+}
+
+const subscribeNever = () => () => {};
+
+function useClientReady() {
+  return useSyncExternalStore(subscribeNever, () => true, () => false);
+}
+
+function ValidFromField({
+  id,
+  value,
+  onPatch,
+}: {
+  id: string;
+  value: VersionChangeDraft;
+  onPatch: (partial: Partial<VersionChangeDraft>) => void;
+}) {
+  const mounted = useClientReady();
+  const cleared = Boolean(value.validFromCleared);
+  const display = dateSinceDisplayValue(value.validFrom, cleared, mounted);
+  return (
+    <div className="field">
+      <label htmlFor={id}>Gültig ab</label>
+      <input
+        id={id}
+        type="date"
+        value={display}
+        onChange={(event) => {
+          const next = event.target.value;
+          onPatch(next ? { validFrom: next, validFromCleared: false } : { validFrom: "", validFromCleared: true });
+        }}
+      />
+      {!value.validFrom && !cleared ? <p className="hint">{DATE_SINCE_COMPLETION_HINT}</p> : null}
+    </div>
   );
 }

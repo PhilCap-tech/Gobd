@@ -73,7 +73,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
   },
   "A03.hinweis": {
     placeholder: "z. B. saisonaler Marktstand von April bis Oktober",
-    help: "Gemeint ist ein kurzer Hinweis zu weiteren Vorsystemen oder Besonderheiten, der in die Dokumentation aufgenommen werden soll.",
+    help: "Gemeint ist ein kurzer Hinweis zu weiteren Vorsystemen oder Besonderheiten.",
   },
   "AE00.verantwortlich": {
     placeholder: "z. B. Frau Muster, Buchhaltung",
@@ -84,11 +84,11 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wer bei Abwesenheit übernimmt.",
   },
   "AE01.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Testphase mit Beispieldaten, Freigabe durch die Geschäftsleitung, Eintrag im Änderungsverzeichnis",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "AE02.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Updates installiert der Anbieter, Prüfung der Funktionen durch die Buchhaltung",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "AE02.wer": {
@@ -96,7 +96,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist die Person oder Rolle, die das in Ihrem Betrieb übernimmt.",
   },
   "AE03.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Übernahme der Stammdaten und offenen Posten, Abgleich der Summen alt gegen neu",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "AE04.wer": {
@@ -104,35 +104,35 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist die Person oder Rolle, die das in Ihrem Betrieb übernimmt.",
   },
   "AE05.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Meldung an die zuständige Person, Übernahme in die nächste Fassung",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "AE06.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Änderungsverzeichnis mit Datum und Version, frühere Fassungen bleiben im Archiv",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "AE92.details": {
     placeholder: "z. B. monatlich durch die Buchhaltung, Vermerk im gemeinsamen Ordner",
-    help: "Gemeint ist gemeint sind Turnus, zuständige Person und der Nachweis je Kontrolle.",
+    help: "Gemeint sind Turnus, zuständige Person und der Nachweis je Kontrolle.",
   },
   "AF01.ablauf": {
-    placeholder: "z. B. Die Buchhaltung führt eine Fristenliste je Unterlagenart. Im Archiv des Buchhaltungsprogramms ist das Aufbewahrungsende hinterlegt. Gelöscht wird erst nach Freigabe durch die Geschäftsleitung.",
-    help: "Gemeint ist Ihr betrieblicher Ablauf: Wer ordnet eine Unterlage einer Frist zu, womit das festgehalten wird und wer vor dem Löschen prüft. Die gesetzlichen Fristen setzt das Tool selbst ein.", aligned: true,
+    placeholder: "z. B. Fristenliste je Unterlagenart, Aufbewahrungsende im Archiv, Löschung nach Freigabe",
+    help: "Gemeint ist, wie Sie Fristen zuordnen, wo das vermerkt ist und wer vor der Löschung freigibt.", aligned: true,
   },
   "AF02.pruefung": {
     placeholder: "z. B. technische Prüfung im Programm und Sichtprüfung durch die Buchhaltung",
     help: "Gemeint ist, wie geprüft wird.",
   },
   "AF03.wer": {
-    placeholder: "z. B. Frau Muster, Buchhaltung",
+    placeholder: "z. B. Frau Muster, Geschäftsleitung",
     help: "Gemeint ist die Person oder Rolle, die das in Ihrem Betrieb übernimmt.",
   },
   "AF04.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Löschung nach Freigabe im Archivprogramm, Löschprotokoll in der Fristenliste",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "AF05.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Sperrung der Daten statt Löschung bis zum Fristablauf, Hinweis an die betroffene Person",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "AN00.verantwortlich": {
@@ -144,7 +144,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wer bei Abwesenheit übernimmt.",
   },
   "AN01.system": {
-    placeholder: "z. B. DATEV Unternehmen online",
+    placeholder: "z. B. Anlagenbuchführung der Kanzlei oder eine Anlagenliste",
     help: "Gemeint ist das Programm oder System, das Sie tatsächlich nutzen.",
   },
   "AN01.wer": {
@@ -152,7 +152,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist die Person oder Rolle, die das in Ihrem Betrieb übernimmt.",
   },
   "AN02.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Entscheidung über Aktivierung oder Sofortabzug durch die Kanzlei nach Vorlage der Rechnung",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "AN02.wer": {
@@ -160,7 +160,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist die Person oder Rolle, die das in Ihrem Betrieb übernimmt.",
   },
   "AN03.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Kaufpreis zuzüglich Lieferung und Montage, abzüglich Skonto, Ermittlung durch die Kanzlei",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "AN04.standort": {
@@ -168,19 +168,19 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist der Sitz oder die Betriebsstätte.",
   },
   "AN05.methode": {
-    placeholder: "z. B. eine kurze Angabe zu „Methode (z. B. linear)“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. linear",
+    help: "Gemeint ist, nach welcher Methode Anlagen abgeschrieben werden.",
   },
   "AN05.wer": {
     placeholder: "z. B. Frau Muster, Buchhaltung",
     help: "Gemeint ist die Person oder Rolle, die das in Ihrem Betrieb übernimmt.",
   },
   "AN06.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Anzahlung auf ein eigenes Konto, Umbuchung bei Inbetriebnahme der Anlage",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "AN07.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Verkauf oder Verschrottung mit Vermerk im Anlagenverzeichnis und Freigabe durch die Geschäftsleitung",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "AN07.freigabe": {
@@ -192,11 +192,11 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist die Person oder Rolle, die das in Ihrem Betrieb übernimmt.",
   },
   "AN09.vertraege": {
-    placeholder: "z. B. eine kurze Angabe zu „Verträge und Ablage“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. Leasingvertrag Firmenwagen, Ablage im Vertragsordner",
+    help: "Gemeint ist, welche Leasing- oder Mietverträge es gibt und wo sie liegen.",
   },
   "AN10.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Abschreibungen aus dem Anlagenprogramm der Kanzlei, Übernahme in die Buchhaltung zum Jahresabschluss",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "AN10.turnus": {
@@ -212,20 +212,20 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, was dieser Bereich in Ihrem Betrieb umfasst.",
   },
   "AN91.schnittstellen": {
-    placeholder: "z. B. täglich von der Kasse in die Warenwirtschaft als CSV, anschließend in DATEV",
+    placeholder: "z. B. monatlicher Export als DATEV-Format an die Kanzlei",
     help: "Gemeint ist, von wo nach wo Daten fließen, in welchem Format und in welchem Abstand.",
   },
   "AN91.systeme": {
-    placeholder: "z. B. DATEV Unternehmen online und das Kassensystem",
-    help: "Gemeint ist gemeint sind die Programme oder Geräte, die für diesen Ablauf genutzt werden.",
+    placeholder: "z. B. DATEV Unternehmen online und die Anlagenbuchführung",
+    help: "Gemeint sind die Programme oder Geräte, die für diesen Ablauf genutzt werden.",
   },
   "AN92.details": {
     placeholder: "z. B. monatlich durch die Buchhaltung, Vermerk im gemeinsamen Ordner",
-    help: "Gemeint ist gemeint sind Turnus, zuständige Person und der Nachweis je Kontrolle.",
+    help: "Gemeint sind Turnus, zuständige Person und der Nachweis je Kontrolle.",
   },
   "AN93.format": {
-    placeholder: "z. B. PDF und XRechnung (XML)",
-    help: "Gemeint ist das Dateiformat, in dem die Unterlage vorliegt oder übergeben wird.",
+    placeholder: "z. B. DATEV-Format oder CSV aus dem Programm",
+    help: "Gemeint ist das maschinell auswertbare Format, in dem Daten bei einer Prüfung bereitgestellt werden.",
   },
   "AN94.doku": {
     placeholder: "z. B. Eintrag im Änderungsverzeichnis mit Datum, Person und Kurzbeschreibung",
@@ -236,7 +236,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wer die Freigabe erteilt.",
   },
   "AN95.nacherfassung": {
-    placeholder: "z. B. Nachtrag am nächsten Werktag mit Hinweis „Nachfassung nach Ausfall“",
+    placeholder: "z. B. Nachtrag am nächsten Werktag mit Hinweis „Nacherfassung nach Ausfall“",
     help: "Gemeint ist, wie nach einem Ausfall nacherfasst und das festgehalten wird.",
   },
   "AN95.notbetrieb": {
@@ -264,7 +264,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wer bei Abwesenheit übernimmt.",
   },
   "AR01.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Abschlagsrechnungen nach Baufortschritt, Verrechnung in der Schlussrechnung",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "AR02.bezeichnung": {
@@ -272,7 +272,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wie der Vorgang auf dem Beleg bezeichnet wird.",
   },
   "AR03.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Stornorechnung mit Bezug auf die Ursprungsrechnung, Freigabe durch die Geschäftsleitung",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "AR03.freigabe": {
@@ -289,31 +289,31 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
   },
   "AR92.details": {
     placeholder: "z. B. monatlich durch die Buchhaltung, Vermerk im gemeinsamen Ordner",
-    help: "Gemeint ist gemeint sind Turnus, zuständige Person und der Nachweis je Kontrolle.",
+    help: "Gemeint sind Turnus, zuständige Person und der Nachweis je Kontrolle.",
   },
   "AU01.dienstleister": {
-    placeholder: "z. B. eine kurze Angabe zu „Dienstleister und Aufgaben“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. Lohnbüro für die Lohnabrechnung, Scan-Dienstleister für Papierbelege",
+    help: "Gemeint ist, welche Dienstleister welche Aufgaben für Sie übernehmen.",
   },
   "AU02.dienstleister": {
-    placeholder: "z. B. eine kurze Angabe zu „Anbieter, Leistung, Speicherort“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. Cloud-Anbieter des Buchhaltungsprogramms, Speicherort Deutschland",
+    help: "Gemeint ist, welcher Anbieter welche Leistung erbringt und wo die Daten liegen.",
   },
   "AU03.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Belege monatlich über das Kanzleiportal, Rückgabe der Auswertungen per E-Mail",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "AU04.kontrolle": {
-    placeholder: "z. B. eine kurze Angabe zu „Kontrolle“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. monatliche Durchsicht der Auswertungen der Kanzlei",
+    help: "Gemeint ist, wie Sie die Arbeit der Dienstleister kontrollieren.",
   },
   "AU05.grenzen": {
-    placeholder: "z. B. eine kurze Angabe zu „Abgrenzung“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. Kanzlei bucht, Belegprüfung und Freigabe bleiben im Unternehmen",
+    help: "Gemeint ist, welche Aufgaben beim Dienstleister und welche im Unternehmen bleiben.",
   },
   "AU06.zugriff": {
-    placeholder: "z. B. eine kurze Angabe zu „Regelung“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. Export aller Daten bei Vertragsende, Lesezugang bis zum Ende der Aufbewahrungsfrist",
+    help: "Gemeint ist, wie der Datenzugriff während des Vertrags und danach geregelt ist.",
   },
   "AW01.elektronisch": {
     placeholder: "z. B. das Archiv in DATEV Unternehmen online",
@@ -324,24 +324,24 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wo Papierunterlagen aufbewahrt werden.",
   },
   "AW03.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Belegbild hängt an der Buchung, Verknüpfung über die Beleg-ID",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "AW04.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Ablage als PDF/A und XML, Lesbarkeit wird bei jedem Programmwechsel geprüft",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "AW05.details": {
     placeholder: "z. B. monatlich durch die Buchhaltung, Vermerk im gemeinsamen Ordner",
-    help: "Gemeint ist gemeint sind Turnus, zuständige Person und der Nachweis je Kontrolle.",
+    help: "Gemeint sind Turnus, zuständige Person und der Nachweis je Kontrolle.",
   },
   "AW06.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. E-Mails mit Belegcharakter werden mit Anhang ins Archiv übernommen",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "AW92.details": {
     placeholder: "z. B. monatlich durch die Buchhaltung, Vermerk im gemeinsamen Ordner",
-    help: "Gemeint ist gemeint sind Turnus, zuständige Person und der Nachweis je Kontrolle.",
+    help: "Gemeint sind Turnus, zuständige Person und der Nachweis je Kontrolle.",
   },
   "B01.hosting": {
     placeholder: "z. B. Anbieter-Cloud bei DATEV oder eigener Server im Büro",
@@ -380,7 +380,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, welche Datei oder welcher Beleg als Original gilt.", aligned: true,
   },
   "B04.originalJeWeg.belegweg": {
-    placeholder: "z. B. E-Mail an rechnung@ihre-firma.de",
+    placeholder: "z. B. E-Mail an rechnung@muster-gmbh.example",
     help: "Gemeint ist der Weg, auf dem der Beleg eingeht.",
   },
   "B04.originalJeWeg.originalBeschreibung": {
@@ -400,27 +400,27 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wer bei Abwesenheit übernimmt.",
   },
   "BA01.karten": {
-    placeholder: "z. B. eine kurze Angabe zu „Kreditkarten“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. eine Firmenkreditkarte der Geschäftsleitung",
+    help: "Gemeint ist, welche Firmenkreditkarten im Einsatz sind.",
   },
   "BA01.konten": {
-    placeholder: "z. B. eine kurze Angabe zu „Konten (Bank, Zweck)“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. Geschäftskonto bei der Hausbank, Tagesgeldkonto für Rücklagen",
+    help: "Gemeint ist, welche Bankkonten Sie geschäftlich führen und wofür.",
   },
   "BA02.sperre": {
-    placeholder: "z. B. eine kurze Angabe zu „Sperre bei Austritt“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. Sperre des Onlinebanking-Zugangs am letzten Arbeitstag",
+    help: "Gemeint ist, wie Zugänge bei einem Austritt gesperrt werden.",
   },
   "BA02.vollmachten": {
-    placeholder: "z. B. eine kurze Angabe zu „Vollmachten (Einzel- oder Gemeinschaftsvollmacht)“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. Geschäftsleitung Einzelvollmacht, Buchhaltung nur gemeinsam mit der Geschäftsleitung",
+    help: "Gemeint ist, wer einzeln oder nur gemeinsam über die Konten verfügen darf.",
   },
   "BA03.ablage": {
     placeholder: "z. B. DATEV Unternehmen online, Register Belege 2026",
     help: "Gemeint ist, wo die Unterlagen abgelegt werden.",
   },
   "BA04.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Zahlungsvorschlag im Buchhaltungsprogramm, Übergabe als SEPA-Datei an das Onlinebanking",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "BA04.wer": {
@@ -428,16 +428,16 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist die Person oder Rolle, die das in Ihrem Betrieb übernimmt.",
   },
   "BA05.limit": {
-    placeholder: "z. B. eine kurze Angabe zu „Limits“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. Vier-Augen-Prinzip ab 1.000 Euro",
+    help: "Gemeint ist, ab welchem Betrag eine Zahlung zusätzlich freigegeben werden muss.",
   },
   "BA05.wer": {
-    placeholder: "z. B. Frau Muster, Buchhaltung",
+    placeholder: "z. B. Frau Muster, Geschäftsleitung",
     help: "Gemeint ist die Person oder Rolle, die das in Ihrem Betrieb übernimmt.",
   },
   "BA06.ueberwachung": {
-    placeholder: "z. B. eine kurze Angabe zu „Überwachung“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. Liste der Lastschriftmandate, monatliche Prüfung durch die Buchhaltung",
+    help: "Gemeint ist, wie Lastschriften und Mandate überwacht werden.",
   },
   "BA06.wer": {
     placeholder: "z. B. Frau Muster, Buchhaltung",
@@ -456,11 +456,11 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wie und wohin Daten oder Belege übergeben werden.",
   },
   "BA09.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Kreditkartenabrechnung monatlich, zu jeder Position wird der Beleg zugeordnet",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "BA10.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. ungeklärte Zahlung auf ein Klärungskonto, Klärung innerhalb einer Woche durch die Buchhaltung",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "BA10.wer": {
@@ -476,20 +476,20 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, was dieser Bereich in Ihrem Betrieb umfasst.",
   },
   "BA91.schnittstellen": {
-    placeholder: "z. B. täglich von der Kasse in die Warenwirtschaft als CSV, anschließend in DATEV",
+    placeholder: "z. B. monatlicher Export als DATEV-Format an die Kanzlei",
     help: "Gemeint ist, von wo nach wo Daten fließen, in welchem Format und in welchem Abstand.",
   },
   "BA91.systeme": {
-    placeholder: "z. B. DATEV Unternehmen online und das Kassensystem",
-    help: "Gemeint ist gemeint sind die Programme oder Geräte, die für diesen Ablauf genutzt werden.",
+    placeholder: "z. B. DATEV Unternehmen online und das Onlinebanking",
+    help: "Gemeint sind die Programme oder Geräte, die für diesen Ablauf genutzt werden.",
   },
   "BA92.details": {
     placeholder: "z. B. monatlich durch die Buchhaltung, Vermerk im gemeinsamen Ordner",
-    help: "Gemeint ist gemeint sind Turnus, zuständige Person und der Nachweis je Kontrolle.",
+    help: "Gemeint sind Turnus, zuständige Person und der Nachweis je Kontrolle.",
   },
   "BA93.format": {
-    placeholder: "z. B. PDF und XRechnung (XML)",
-    help: "Gemeint ist das Dateiformat, in dem die Unterlage vorliegt oder übergeben wird.",
+    placeholder: "z. B. DATEV-Format oder CSV aus dem Programm",
+    help: "Gemeint ist das maschinell auswertbare Format, in dem Daten bei einer Prüfung bereitgestellt werden.",
   },
   "BA94.doku": {
     placeholder: "z. B. Eintrag im Änderungsverzeichnis mit Datum, Person und Kurzbeschreibung",
@@ -500,7 +500,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wer die Freigabe erteilt.",
   },
   "BA95.nacherfassung": {
-    placeholder: "z. B. Nachtrag am nächsten Werktag mit Hinweis „Nachfassung nach Ausfall“",
+    placeholder: "z. B. Nachtrag am nächsten Werktag mit Hinweis „Nacherfassung nach Ausfall“",
     help: "Gemeint ist, wie nach einem Ausfall nacherfasst und das festgehalten wird.",
   },
   "BA95.notbetrieb": {
@@ -529,14 +529,14 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
   },
   "BS01.vorgaenge": {
     placeholder: "z. B. Projekte, Mietverträge oder Fertigungsaufträge",
-    help: "Gemeint ist gemeint sind die typischen Vorgänge dieses Bereichs in Ihrem Betrieb.",
+    help: "Gemeint sind die typischen Vorgänge dieses Bereichs in Ihrem Betrieb.",
   },
   "BS02.systeme": {
-    placeholder: "z. B. DATEV Unternehmen online und das Kassensystem",
-    help: "Gemeint ist gemeint sind die Programme oder Geräte, die für diesen Ablauf genutzt werden.",
+    placeholder: "z. B. DATEV Unternehmen online und das Fachprogramm dieses Bereichs",
+    help: "Gemeint sind die Programme oder Geräte, die für diesen Ablauf genutzt werden.",
   },
   "BS03.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Aufmaß und Stunden auf der Baustelle per App, Übernahme in die Abrechnung am Wochenende",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "BS04.nachweise": {
@@ -544,7 +544,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, welcher Nachweis entsteht und wo er liegt.",
   },
   "BS05.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Abschlagsrechnungen je Bauabschnitt, Schlussrechnung nach Abnahme",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "BS06.regeln": {
@@ -565,7 +565,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
   },
   "BS92.details": {
     placeholder: "z. B. monatlich durch die Buchhaltung, Vermerk im gemeinsamen Ordner",
-    help: "Gemeint ist gemeint sind Turnus, zuständige Person und der Nachweis je Kontrolle.",
+    help: "Gemeint sind Turnus, zuständige Person und der Nachweis je Kontrolle.",
   },
   "BU00.verantwortlich": {
     placeholder: "z. B. Frau Muster, Buchhaltung",
@@ -592,7 +592,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, in welchem Abstand das in Ihrem Betrieb geschieht.",
   },
   "BU03.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Storno- und Korrekturbuchung mit Hinweis auf die ursprüngliche Buchung, Freigabe durch die Kanzlei",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "BU03.freigabe": {
@@ -613,14 +613,14 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
   },
   "BU06.arbeiten": {
     placeholder: "z. B. Abgrenzungen, Inventurübernahme und Rückstellungen durch die Kanzlei",
-    help: "Gemeint ist gemeint sind die Abschlussarbeiten, die in Ihrem Betrieb oder durch die Kanzlei erledigt werden.",
+    help: "Gemeint sind die Abschlussarbeiten, die in Ihrem Betrieb oder durch die Kanzlei erledigt werden.",
   },
   "BU06.wer": {
     placeholder: "z. B. Frau Muster, Buchhaltung",
     help: "Gemeint ist die Person oder Rolle, die das in Ihrem Betrieb übernimmt.",
   },
   "BU07.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Belege und Kontoauszüge bis zum 10. des Folgemonats über das Kanzleiportal",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "BU07.nachweis": {
@@ -629,18 +629,18 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
   },
   "BU92.details": {
     placeholder: "z. B. monatlich durch die Buchhaltung, Vermerk im gemeinsamen Ordner",
-    help: "Gemeint ist gemeint sind Turnus, zuständige Person und der Nachweis je Kontrolle.",
+    help: "Gemeint sind Turnus, zuständige Person und der Nachweis je Kontrolle.",
   },
   "C02.ausnahmen": {
     placeholder: "z. B. eine Urlaubsvertretung durch Herrn Muster",
     help: "Gemeint ist, welche Abweichungen vom üblichen Ablauf es gibt, etwa eine Vertretung oder besondere Eingänge.", aligned: true,
   },
   "C02.ort": {
-    placeholder: "z. B. gemeinsames Postfach rechnung@ihre-firma.de",
+    placeholder: "z. B. gemeinsames Postfach rechnung@muster-gmbh.example",
     help: "Gemeint ist, wo Eingänge angenommen und gesichtet werden.",
   },
   "C02.postfachOderPortal": {
-    placeholder: "z. B. das Postfach rechnung@ihre-firma.de",
+    placeholder: "z. B. das Postfach rechnung@muster-gmbh.example",
     help: "Gemeint ist das Postfach oder Portal, das regelmäßig auf Eingänge geprüft wird.",
   },
   "C02.turnus": {
@@ -725,7 +725,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
   },
   "E05.storno": {
     placeholder: "z. B. Stornorechnung mit eigener Nummer, die Ursprungsrechnung bleibt erhalten",
-    help: "Gemeint ist, wie eine Ausgangsrechnung berichtigt oder storniert wird, ohne die ursprüngliche Rechnung zu löschen.", aligned: true,
+    help: "Gemeint ist, wie eine Ausgangsrechnung berichtigt oder storniert wird.", aligned: true,
   },
   "E05.systeme": {
     placeholder: "z. B. DATEV Unternehmen online",
@@ -748,52 +748,52 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wer bei Abwesenheit übernimmt.",
   },
   "EC01.kanaele": {
-    placeholder: "z. B. eine kurze Angabe zu „Shops und Marktplätze“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. eigener Onlineshop und ein Marktplatz",
+    help: "Gemeint ist, über welche Shops und Marktplätze Sie verkaufen.",
   },
   "EC02.plugins": {
-    placeholder: "z. B. eine kurze Angabe zu „Plugins und Apps“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. Plugin für Rechnungen und Plugin für die Zahlungsabwicklung",
+    help: "Gemeint ist, welche Plugins oder Apps im Shop genutzt werden.",
   },
   "EC02.system": {
-    placeholder: "z. B. DATEV Unternehmen online",
+    placeholder: "z. B. Shopware, Shopify oder WooCommerce",
     help: "Gemeint ist das Programm oder System, das Sie tatsächlich nutzen.",
   },
   "EC03.anbieter": {
     placeholder: "z. B. PayPal, wöchentliche Auszahlung auf das Geschäftskonto",
-    help: "Gemeint ist gemeint sind Anbieter, Zahlungsarten und der Rhythmus der Auszahlung.",
+    help: "Gemeint sind Anbieter, Zahlungsarten und der Rhythmus der Auszahlung.",
   },
   "EC04.export": {
-    placeholder: "z. B. eine kurze Angabe zu „Export und Turnus“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. Bestellungen im Shop, monatlicher CSV-Export an die Kanzlei",
+    help: "Gemeint ist, wie und in welchem Turnus Bestelldaten exportiert werden.",
   },
   "EC04.ort": {
-    placeholder: "z. B. DATEV Unternehmen online, Ordner Eingangsrechnungen 2026",
+    placeholder: "z. B. im Shop-Backend, monatlicher Export im Archiv",
     help: "Gemeint ist der konkrete Ablageort oder das System.",
   },
   "EC05.pflege": {
-    placeholder: "z. B. eine kurze Angabe zu „Wer pflegt Steuersätze“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. Geschäftsleitung, Steuersätze je Land im Shop hinterlegt",
+    help: "Gemeint ist, wer die Steuersätze im Shop pflegt.",
   },
   "EC06.nummernkreis": {
-    placeholder: "z. B. eine kurze Angabe zu „Nummernkreis je Kanal“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. eigener Nummernkreis für den Shop und für den Marktplatz",
+    help: "Gemeint ist, welcher Nummernkreis je Verkaufskanal gilt.",
   },
   "EC06.rechnung": {
-    placeholder: "z. B. eine kurze Angabe zu „Rechnungserstellung“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. automatische Rechnung aus dem Shop bei Versand",
+    help: "Gemeint ist, wie Rechnungen zu den Bestellungen erstellt werden.",
   },
   "EC07.abruf": {
-    placeholder: "z. B. eine kurze Angabe zu „Abruf“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. monatlicher Download der Abrechnungen im Händlerportal",
+    help: "Gemeint ist, wie Abrechnungen der Plattform abgerufen werden.",
   },
   "EC07.turnus": {
     placeholder: "z. B. wöchentlich, jeweils montags",
     help: "Gemeint ist, in welchem Abstand das in Ihrem Betrieb geschieht.",
   },
   "EC08.konto": {
-    placeholder: "z. B. eine kurze Angabe zu „Verrechnungskonto in der FiBu“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. eigenes Verrechnungskonto je Plattform",
+    help: "Gemeint ist, über welches Verrechnungskonto die Plattform in der Buchhaltung geführt wird.",
   },
   "EC08.turnus": {
     placeholder: "z. B. wöchentlich, jeweils montags",
@@ -804,7 +804,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist die Person oder Rolle, die das in Ihrem Betrieb übernimmt.",
   },
   "EC09.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Gutscheinverkauf im Shop als eigener Vorgang, Einlösung mit Bezug auf die Gutscheinnummer",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "EC10.ablage": {
@@ -812,8 +812,8 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wo die Unterlagen abgelegt werden.",
   },
   "EC10.anbieterfrist": {
-    placeholder: "z. B. eine kurze Angabe zu „Wie lange hält der Anbieter die Daten vor“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. laut Anbieter 24 Monate, deshalb monatlicher eigener Export",
+    help: "Gemeint ist, wie lange der Anbieter die Daten vorhält und wie Sie selbst exportieren.",
   },
   "EC90.ausgenommen": {
     placeholder: "z. B. der Onlineshop, beschrieben in einer eigenen Dokumentation",
@@ -824,20 +824,20 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, was dieser Bereich in Ihrem Betrieb umfasst.",
   },
   "EC91.schnittstellen": {
-    placeholder: "z. B. täglich von der Kasse in die Warenwirtschaft als CSV, anschließend in DATEV",
+    placeholder: "z. B. monatlicher Export als DATEV-Format an die Kanzlei",
     help: "Gemeint ist, von wo nach wo Daten fließen, in welchem Format und in welchem Abstand.",
   },
   "EC91.systeme": {
-    placeholder: "z. B. DATEV Unternehmen online und das Kassensystem",
-    help: "Gemeint ist gemeint sind die Programme oder Geräte, die für diesen Ablauf genutzt werden.",
+    placeholder: "z. B. DATEV Unternehmen online und das Shop- oder Marktplatzsystem",
+    help: "Gemeint sind die Programme oder Geräte, die für diesen Ablauf genutzt werden.",
   },
   "EC92.details": {
     placeholder: "z. B. monatlich durch die Buchhaltung, Vermerk im gemeinsamen Ordner",
-    help: "Gemeint ist gemeint sind Turnus, zuständige Person und der Nachweis je Kontrolle.",
+    help: "Gemeint sind Turnus, zuständige Person und der Nachweis je Kontrolle.",
   },
   "EC93.format": {
-    placeholder: "z. B. PDF und XRechnung (XML)",
-    help: "Gemeint ist das Dateiformat, in dem die Unterlage vorliegt oder übergeben wird.",
+    placeholder: "z. B. DATEV-Format oder CSV aus dem Programm",
+    help: "Gemeint ist das maschinell auswertbare Format, in dem Daten bei einer Prüfung bereitgestellt werden.",
   },
   "EC94.doku": {
     placeholder: "z. B. Eintrag im Änderungsverzeichnis mit Datum, Person und Kurzbeschreibung",
@@ -848,7 +848,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wer die Freigabe erteilt.",
   },
   "EC95.nacherfassung": {
-    placeholder: "z. B. Nachtrag am nächsten Werktag mit Hinweis „Nachfassung nach Ausfall“",
+    placeholder: "z. B. Nachtrag am nächsten Werktag mit Hinweis „Nacherfassung nach Ausfall“",
     help: "Gemeint ist, wie nach einem Ausfall nacherfasst und das festgehalten wird.",
   },
   "EC95.notbetrieb": {
@@ -876,7 +876,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wer bei Abwesenheit übernimmt.",
   },
   "EK01.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Bedarf wird im Lager auf einer Bestellliste notiert und an den Einkauf gemeldet",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "EK01.wer": {
@@ -888,8 +888,8 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wer die Freigabe erteilt.",
   },
   "EK02.grenzen": {
-    placeholder: "z. B. eine kurze Angabe zu „Freigabegrenzen“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. bis 500 Euro ohne Freigabe, darüber Freigabe durch die Geschäftsleitung",
+    help: "Gemeint ist, ab welchem Betrag eine Bestellung freigegeben werden muss.",
   },
   "EK02.wer": {
     placeholder: "z. B. Frau Muster, Buchhaltung",
@@ -900,15 +900,15 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist das Programm oder System, das Sie tatsächlich nutzen.",
   },
   "EK04.abweichungen": {
-    placeholder: "z. B. eine kurze Angabe zu „Umgang mit Abweichungen“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. Rückfrage beim Lieferanten, Vermerk auf der Auftragsbestätigung",
+    help: "Gemeint ist, wie Sie mit Abweichungen zur Bestellung umgehen.",
   },
   "EK04.wer": {
     placeholder: "z. B. Frau Muster, Buchhaltung",
     help: "Gemeint ist die Person oder Rolle, die das in Ihrem Betrieb übernimmt.",
   },
   "EK05.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Lieferschein wird bei Annahme abgezeichnet und der Bestellung zugeordnet",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "EK05.wer": {
@@ -916,7 +916,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist die Person oder Rolle, die das in Ihrem Betrieb übernimmt.",
   },
   "EK06.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Abgleich von Bestellung, Lieferschein und Rechnung durch den Einkauf vor der Freigabe",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "EK06.wer": {
@@ -928,15 +928,15 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist die Person oder Rolle, die das in Ihrem Betrieb übernimmt.",
   },
   "EK08.vertraege": {
-    placeholder: "z. B. eine kurze Angabe zu „Verträge und Überwachung“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. Vertragsliste mit Laufzeit und Kündigungsfrist, Überwachung durch die Buchhaltung",
+    help: "Gemeint ist, welche Verträge Sie führen und wie Sie Fristen überwachen.",
   },
   "EK08.wer": {
     placeholder: "z. B. Frau Muster, Buchhaltung",
     help: "Gemeint ist die Person oder Rolle, die das in Ihrem Betrieb übernimmt.",
   },
   "EK09.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Anzahlung nach Freigabe durch die Geschäftsleitung, Verrechnung in der Schlussrechnung",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "EK09.freigabe": {
@@ -960,20 +960,20 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, was dieser Bereich in Ihrem Betrieb umfasst.",
   },
   "EK91.schnittstellen": {
-    placeholder: "z. B. täglich von der Kasse in die Warenwirtschaft als CSV, anschließend in DATEV",
+    placeholder: "z. B. monatlicher Export als DATEV-Format an die Kanzlei",
     help: "Gemeint ist, von wo nach wo Daten fließen, in welchem Format und in welchem Abstand.",
   },
   "EK91.systeme": {
-    placeholder: "z. B. DATEV Unternehmen online und das Kassensystem",
-    help: "Gemeint ist gemeint sind die Programme oder Geräte, die für diesen Ablauf genutzt werden.",
+    placeholder: "z. B. DATEV Unternehmen online und das Einkaufs- oder Bestellprogramm",
+    help: "Gemeint sind die Programme oder Geräte, die für diesen Ablauf genutzt werden.",
   },
   "EK92.details": {
     placeholder: "z. B. monatlich durch die Buchhaltung, Vermerk im gemeinsamen Ordner",
-    help: "Gemeint ist gemeint sind Turnus, zuständige Person und der Nachweis je Kontrolle.",
+    help: "Gemeint sind Turnus, zuständige Person und der Nachweis je Kontrolle.",
   },
   "EK93.format": {
-    placeholder: "z. B. PDF und XRechnung (XML)",
-    help: "Gemeint ist das Dateiformat, in dem die Unterlage vorliegt oder übergeben wird.",
+    placeholder: "z. B. DATEV-Format oder CSV aus dem Programm",
+    help: "Gemeint ist das maschinell auswertbare Format, in dem Daten bei einer Prüfung bereitgestellt werden.",
   },
   "EK94.doku": {
     placeholder: "z. B. Eintrag im Änderungsverzeichnis mit Datum, Person und Kurzbeschreibung",
@@ -984,7 +984,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wer die Freigabe erteilt.",
   },
   "EK95.nacherfassung": {
-    placeholder: "z. B. Nachtrag am nächsten Werktag mit Hinweis „Nachfassung nach Ausfall“",
+    placeholder: "z. B. Nachtrag am nächsten Werktag mit Hinweis „Nacherfassung nach Ausfall“",
     help: "Gemeint ist, wie nach einem Ausfall nacherfasst und das festgehalten wird.",
   },
   "EK95.notbetrieb": {
@@ -1012,7 +1012,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wer bei Abwesenheit übernimmt.",
   },
   "ER01.postfach": {
-    placeholder: "z. B. rechnung@ihre-firma.de",
+    placeholder: "z. B. rechnung@muster-gmbh.example",
     help: "Gemeint ist das Postfach oder Portal, das Sie dafür nutzen.",
   },
   "ER02.viewer": {
@@ -1024,11 +1024,11 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist das Programm oder System, das Sie tatsächlich nutzen.",
   },
   "ER04.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. XML-Datei unverändert im Archiv, Verknüpfung über die Beleg-ID an der Buchung",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "ER05.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. PDF-Rechnungen aus dem Postfach ins Archiv, E-Mail nur bei eigenem Belegcharakter aufbewahrt",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "ER06.original": {
@@ -1037,7 +1037,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
   },
   "ER92.details": {
     placeholder: "z. B. monatlich durch die Buchhaltung, Vermerk im gemeinsamen Ordner",
-    help: "Gemeint ist gemeint sind Turnus, zuständige Person und der Nachweis je Kontrolle.",
+    help: "Gemeint sind Turnus, zuständige Person und der Nachweis je Kontrolle.",
   },
   "F01.buchhaltung": {
     placeholder: "z. B. interne Buchhaltung, monatliche Übergabe an die Kanzlei",
@@ -1156,7 +1156,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wer die beschriebenen Abläufe geprüft hat.",
   },
   "I05.speicherortHistorie": {
-    placeholder: "z. B. im Kundenkonto auf gobd-doku-erstellen.de und als PDF im Firmenordner",
+    placeholder: "z. B. als PDF im Firmenordner und zusätzlich im Kundenkonto",
     help: "Gemeint ist, wo frühere Fassungen aufbewahrt bleiben.",
   },
   "KA00.verantwortlich": {
@@ -1172,7 +1172,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wie viele Kassen an welchen Standorten im Einsatz sind.",
   },
   "KA01.system": {
-    placeholder: "z. B. DATEV Unternehmen online",
+    placeholder: "z. B. orderbird, Vectron oder ein anderes Kassensystem",
     help: "Gemeint ist das Programm oder System, das Sie tatsächlich nutzen.",
   },
   "KA02.tse": {
@@ -1180,11 +1180,11 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist die Art der technischen Sicherheitseinrichtung, die an der Kasse genutzt wird.",
   },
   "KA04.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Kassenöffnung mit gezähltem Wechselgeld von 150 Euro, Anmeldung jeder Bedienung mit eigener Nummer",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "KA05.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Z-Bon nach Ladenschluss, Zählung durch die Schichtleitung, Differenz im Kassenbericht vermerkt",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "KA05.differenzen": {
@@ -1208,7 +1208,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wie besondere Kassenereignisse erfasst werden.",
   },
   "KA08.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Abschöpfung mit Quittung im Kassensystem, Einzahlung bei der Bank am nächsten Werktag",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "KA08.beleg": {
@@ -1236,8 +1236,8 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist die Person oder Rolle, die als Ansprechpartnerin oder Ansprechpartner genannt wird.",
   },
   "KA11.zugriff": {
-    placeholder: "z. B. eine kurze Angabe zu „Datenzugriff / Export“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. Export der Kassendaten (DSFinV-K) durch die Geschäftsleitung, Lesezugang am Kassenrechner",
+    help: "Gemeint ist, wer Kassendaten exportieren oder am Kassenrechner lesen darf.",
   },
   "KA90.ausgenommen": {
     placeholder: "z. B. der Onlineshop, beschrieben in einer eigenen Dokumentation",
@@ -1253,15 +1253,15 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
   },
   "KA91.systeme": {
     placeholder: "z. B. DATEV Unternehmen online und das Kassensystem",
-    help: "Gemeint ist gemeint sind die Programme oder Geräte, die für diesen Ablauf genutzt werden.",
+    help: "Gemeint sind die Programme oder Geräte, die für diesen Ablauf genutzt werden.",
   },
   "KA92.details": {
     placeholder: "z. B. monatlich durch die Buchhaltung, Vermerk im gemeinsamen Ordner",
-    help: "Gemeint ist gemeint sind Turnus, zuständige Person und der Nachweis je Kontrolle.",
+    help: "Gemeint sind Turnus, zuständige Person und der Nachweis je Kontrolle.",
   },
   "KA93.format": {
-    placeholder: "z. B. PDF und XRechnung (XML)",
-    help: "Gemeint ist das Dateiformat, in dem die Unterlage vorliegt oder übergeben wird.",
+    placeholder: "z. B. DATEV-Format oder CSV aus dem Programm (bei Kassen DSFinV-K)",
+    help: "Gemeint ist das maschinell auswertbare Format, in dem Daten bei einer Prüfung bereitgestellt werden.",
   },
   "KA94.doku": {
     placeholder: "z. B. Eintrag im Änderungsverzeichnis mit Datum, Person und Kurzbeschreibung",
@@ -1272,7 +1272,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wer die Freigabe erteilt.",
   },
   "KA95.nacherfassung": {
-    placeholder: "z. B. Nachtrag am nächsten Werktag mit Hinweis „Nachfassung nach Ausfall“",
+    placeholder: "z. B. Nachtrag am nächsten Werktag mit Hinweis „Nacherfassung nach Ausfall“",
     help: "Gemeint ist, wie nach einem Ausfall nacherfasst und das festgehalten wird.",
   },
   "KA95.notbetrieb": {
@@ -1293,14 +1293,14 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
   },
   "KF01.kontrollen": {
     placeholder: "z. B. Abgleich der offenen Posten und Stichprobe der Belege",
-    help: "Gemeint ist gemeint sind die Kontrollen, die in Ihrem Betrieb tatsächlich durchgeführt werden.",
+    help: "Gemeint sind die Kontrollen, die in Ihrem Betrieb tatsächlich durchgeführt werden.",
   },
   "KF02.kontrollen": {
     placeholder: "z. B. Abgleich der offenen Posten und Stichprobe der Belege",
-    help: "Gemeint ist gemeint sind die Kontrollen, die in Ihrem Betrieb tatsächlich durchgeführt werden.",
+    help: "Gemeint sind die Kontrollen, die in Ihrem Betrieb tatsächlich durchgeführt werden.",
   },
   "KF03.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Abweichung in der Klärungsliste, Korrektur durch die Buchhaltung, bei größeren Beträgen Meldung an die Geschäftsleitung",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "KF03.wer": {
@@ -1320,7 +1320,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist die Person oder Rolle, die das in Ihrem Betrieb übernimmt.",
   },
   "LE01.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Änderung wird als Nachtrag zum Auftrag erfasst und vom Kunden per E-Mail bestätigt",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "LE01.wer": {
@@ -1332,15 +1332,15 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wo die Unterlagen abgelegt werden.",
   },
   "LE03.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Abnahmeprotokoll mit Unterschrift des Kunden, Ablage beim Auftrag",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "LE04.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Wartungsverträge mit monatlicher Abrechnung, Rechnungslauf am Monatsersten",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "LE05.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Abgleich der Stundenzettel mit den gestellten Rechnungen am Monatsende",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "LE05.wer": {
@@ -1349,7 +1349,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
   },
   "LE92.details": {
     placeholder: "z. B. monatlich durch die Buchhaltung, Vermerk im gemeinsamen Ordner",
-    help: "Gemeint ist gemeint sind Turnus, zuständige Person und der Nachweis je Kontrolle.",
+    help: "Gemeint sind Turnus, zuständige Person und der Nachweis je Kontrolle.",
   },
   "LO00.verantwortlich": {
     placeholder: "z. B. Frau Muster, Buchhaltung",
@@ -1360,15 +1360,15 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wer bei Abwesenheit übernimmt.",
   },
   "LO01.system": {
-    placeholder: "z. B. DATEV Unternehmen online",
+    placeholder: "z. B. DATEV Lohn und Gehalt oder das Lohnprogramm der Kanzlei",
     help: "Gemeint ist das Programm oder System, das Sie tatsächlich nutzen.",
   },
   "LO01.termin": {
-    placeholder: "z. B. eine kurze Angabe zu „Abrechnungstermin“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. Abrechnung bis zum 25. des Monats",
+    help: "Gemeint ist, bis wann die Lohnabrechnung erstellt wird.",
   },
   "LO02.ort": {
-    placeholder: "z. B. DATEV Unternehmen online, Ordner Eingangsrechnungen 2026",
+    placeholder: "z. B. Postfach der Lohnbuchhaltung, Ordner Personal 2026",
     help: "Gemeint ist der konkrete Ablageort oder das System.",
   },
   "LO03.freigabe": {
@@ -1376,19 +1376,19 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wer die Freigabe erteilt.",
   },
   "LO03.meldet": {
-    placeholder: "z. B. eine kurze Angabe zu „Wer meldet“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. Geschäftsleitung meldet an die Lohnabrechnung",
+    help: "Gemeint ist, wer Personaländerungen an die Lohnabrechnung meldet.",
   },
   "LO03.weg": {
-    placeholder: "z. B. täglicher Export per Schnittstelle in die Finanzbuchhaltung",
+    placeholder: "z. B. Formular per E-Mail an das Lohnbüro",
     help: "Gemeint ist, auf welchem Weg die Daten weitergegeben werden.",
   },
   "LO04.frist": {
-    placeholder: "z. B. eine kurze Angabe zu „Frist“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. Stunden und Zuschläge bis zum 5. des Folgemonats",
+    help: "Gemeint ist, bis wann variable Lohnbestandteile übermittelt werden.",
   },
   "LO04.weg": {
-    placeholder: "z. B. täglicher Export per Schnittstelle in die Finanzbuchhaltung",
+    placeholder: "z. B. Stundenliste aus der Zeiterfassung per Kanzleiportal",
     help: "Gemeint ist, auf welchem Weg die Daten weitergegeben werden.",
   },
   "LO05.ablage": {
@@ -1396,12 +1396,12 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wo die Unterlagen abgelegt werden.",
   },
   "LO05.form": {
-    placeholder: "z. B. Originaldatei im Archiv und Papierordner für wenige Ausnahmen",
+    placeholder: "z. B. im Lohnprogramm der Kanzlei und als PDF im Archiv",
     help: "Gemeint ist, in welcher Form die Unterlagen aufbewahrt werden.",
   },
   "LO06.kontrolle": {
-    placeholder: "z. B. eine kurze Angabe zu „Kontrolle der Übermittlung“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. Übermittlungsprotokoll wird von der Kanzlei gesendet und abgelegt",
+    help: "Gemeint ist, wie Sie die Übermittlung der Lohndaten kontrollieren.",
   },
   "LO06.wer": {
     placeholder: "z. B. Frau Muster, Buchhaltung",
@@ -1412,8 +1412,8 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wie und wohin Daten oder Belege übergeben werden.",
   },
   "LO08.schutz": {
-    placeholder: "z. B. eine kurze Angabe zu „Schutz (z. B. eigene Rolle, Passwort)“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. eigene Rolle im Lohnprogramm, Zugang nur für Geschäftsleitung und Lohnbüro",
+    help: "Gemeint ist, wie der Zugang zu den Lohndaten beschränkt wird.",
   },
   "LO08.wer": {
     placeholder: "z. B. Frau Muster, Buchhaltung",
@@ -1424,7 +1424,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wer die Freigabe erteilt.",
   },
   "LO10.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Reisekosten über eine Abrechnungs-App mit Belegen, Prüfung und Übergabe an die Lohnabrechnung",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "LO11.ansprechpartner": {
@@ -1440,20 +1440,20 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, was dieser Bereich in Ihrem Betrieb umfasst.",
   },
   "LO91.schnittstellen": {
-    placeholder: "z. B. täglich von der Kasse in die Warenwirtschaft als CSV, anschließend in DATEV",
+    placeholder: "z. B. monatlicher Export als DATEV-Format an die Kanzlei",
     help: "Gemeint ist, von wo nach wo Daten fließen, in welchem Format und in welchem Abstand.",
   },
   "LO91.systeme": {
-    placeholder: "z. B. DATEV Unternehmen online und das Kassensystem",
-    help: "Gemeint ist gemeint sind die Programme oder Geräte, die für diesen Ablauf genutzt werden.",
+    placeholder: "z. B. DATEV Unternehmen online und das Lohnprogramm der Kanzlei",
+    help: "Gemeint sind die Programme oder Geräte, die für diesen Ablauf genutzt werden.",
   },
   "LO92.details": {
     placeholder: "z. B. monatlich durch die Buchhaltung, Vermerk im gemeinsamen Ordner",
-    help: "Gemeint ist gemeint sind Turnus, zuständige Person und der Nachweis je Kontrolle.",
+    help: "Gemeint sind Turnus, zuständige Person und der Nachweis je Kontrolle.",
   },
   "LO93.format": {
-    placeholder: "z. B. PDF und XRechnung (XML)",
-    help: "Gemeint ist das Dateiformat, in dem die Unterlage vorliegt oder übergeben wird.",
+    placeholder: "z. B. DATEV-Format oder CSV aus dem Programm",
+    help: "Gemeint ist das maschinell auswertbare Format, in dem Daten bei einer Prüfung bereitgestellt werden.",
   },
   "LO94.doku": {
     placeholder: "z. B. Eintrag im Änderungsverzeichnis mit Datum, Person und Kurzbeschreibung",
@@ -1464,7 +1464,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wer die Freigabe erteilt.",
   },
   "LO95.nacherfassung": {
-    placeholder: "z. B. Nachtrag am nächsten Werktag mit Hinweis „Nachfassung nach Ausfall“",
+    placeholder: "z. B. Nachtrag am nächsten Werktag mit Hinweis „Nacherfassung nach Ausfall“",
     help: "Gemeint ist, wie nach einem Ausfall nacherfasst und das festgehalten wird.",
   },
   "LO95.notbetrieb": {
@@ -1492,7 +1492,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wer bei Abwesenheit übernimmt.",
   },
   "PB01.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Scan am Tag des Eingangs mit dem Büroscanner, farbig, 300 dpi, Vorder- und Rückseite",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "PB01.geraet": {
@@ -1508,7 +1508,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist die Person oder Rolle, die das in Ihrem Betrieb übernimmt.",
   },
   "PB03.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Scan wird automatisch ins Archiv übertragen und mit Datum, Lieferant und Belegnummer abgelegt",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "PB04.dauer": {
@@ -1524,23 +1524,23 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist die Regelung, die in Ihrem Betrieb tatsächlich gilt.",
   },
   "PB06.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Foto mit der Scan-App am selben Tag, Papierbeleg wird im Büro abgegeben",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "PB92.details": {
     placeholder: "z. B. monatlich durch die Buchhaltung, Vermerk im gemeinsamen Ordner",
-    help: "Gemeint ist gemeint sind Turnus, zuständige Person und der Nachweis je Kontrolle.",
+    help: "Gemeint sind Turnus, zuständige Person und der Nachweis je Kontrolle.",
   },
   "PF01.wer": {
     placeholder: "z. B. Frau Muster, Buchhaltung",
     help: "Gemeint ist die Person oder Rolle, die das in Ihrem Betrieb übernimmt.",
   },
   "PF02.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Meldung per E-Mail an die für die Dokumentation zuständige Person",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "PF03.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Freigabevermerk mit Datum und Unterschrift der Geschäftsleitung",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "PZ00.ansprechpartner": {
@@ -1552,8 +1552,8 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wer bei Abwesenheit übernimmt.",
   },
   "PZ01.systeme": {
-    placeholder: "z. B. DATEV Unternehmen online und das Kassensystem",
-    help: "Gemeint ist gemeint sind die Programme oder Geräte, die für diesen Ablauf genutzt werden.",
+    placeholder: "z. B. DATEV Unternehmen online und das Fachprogramm dieses Bereichs",
+    help: "Gemeint sind die Programme oder Geräte, die für diesen Ablauf genutzt werden.",
   },
   "PZ02.wer": {
     placeholder: "z. B. Frau Muster, Buchhaltung",
@@ -1561,10 +1561,10 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
   },
   "PZ03.exporte": {
     placeholder: "z. B. DATEV-Format aus der Finanzbuchhaltung, CSV aus der Kasse, DSFinV-K bei Bedarf",
-    help: "Gemeint ist gemeint sind die Exportformate, die Sie tatsächlich bereitstellen können.",
+    help: "Gemeint sind die Exportformate, die Sie tatsächlich bereitstellen können.",
   },
   "PZ04.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Belege werden im Archiv über die Belegnummer gesucht und als PDF bereitgestellt",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "PZ05.ergebnis": {
@@ -1572,12 +1572,12 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist das Ergebnis der letzten praktischen Prüfung.",
   },
   "PZ06.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Lesezugang zum Altsystem bleibt erhalten, zusätzlich vollständiger Export im Archiv",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "PZ07.auswertungen": {
     placeholder: "z. B. Journal, Kontenblätter und Summen- und Saldenliste aus DATEV",
-    help: "Gemeint ist gemeint sind die Standardauswertungen, die Sie bereitstellen können.",
+    help: "Gemeint sind die Standardauswertungen, die Sie bereitstellen können.",
   },
   "RT00.verantwortlich": {
     placeholder: "z. B. Frau Muster, Buchhaltung",
@@ -1588,43 +1588,43 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wer bei Abwesenheit übernimmt.",
   },
   "RT01.kanaele": {
-    placeholder: "z. B. eine kurze Angabe zu „Wege und Erfassung“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. Rücksendung per Paket oder Rückgabe im Laden, Erfassung im Shop",
+    help: "Gemeint ist, auf welchen Wegen Retouren bei Ihnen eingehen und erfasst werden.",
   },
   "RT01.system": {
     placeholder: "z. B. DATEV Unternehmen online",
     help: "Gemeint ist das Programm oder System, das Sie tatsächlich nutzen.",
   },
   "RT02.quelle": {
-    placeholder: "z. B. eine kurze Angabe zu „Wo geregelt (z. B. AGB, Arbeitsanweisung)“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. Allgemeine Geschäftsbedingungen und Arbeitsanweisung Retouren",
+    help: "Gemeint ist, wo der Umgang mit Retouren geregelt ist.",
   },
   "RT02.regeln": {
     placeholder: "z. B. automatische Kontenvorschläge im Buchhaltungsprogramm, Prüfung durch die Buchhaltung",
     help: "Gemeint ist, welche Regeln oder Vorschläge genutzt werden und wer sie prüft.",
   },
   "RT03.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Annahme im Lager, Zuordnung über die Bestellnummer, Vermerk im Shop",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "RT03.zuordnung": {
-    placeholder: "z. B. eine kurze Angabe zu „Zuordnung über (z. B. Bestell- oder Rechnungsnummer)“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. über die Bestellnummer auf dem Retourenschein",
+    help: "Gemeint ist, worüber eine Retoure dem Ursprungsauftrag zugeordnet wird.",
   },
   "RT04.dokumentation": {
-    placeholder: "z. B. eine kurze Angabe zu „Wie wird die Entscheidung festgehalten“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. Vermerk im Shop mit Datum und Entscheidung",
+    help: "Gemeint ist, wie die Entscheidung zur Retoure festgehalten wird.",
   },
   "RT04.wer": {
     placeholder: "z. B. Frau Muster, Buchhaltung",
     help: "Gemeint ist die Person oder Rolle, die das in Ihrem Betrieb übernimmt.",
   },
   "RT05.bezug": {
-    placeholder: "z. B. eine kurze Angabe zu „Bezug auf die Ursprungsrechnung“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. Gutschrift nennt die Nummer der ursprünglichen Rechnung",
+    help: "Gemeint ist, wie die Gutschrift auf die ursprüngliche Rechnung verweist.",
   },
   "RT06.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Korrekturbeleg mit Bezug zur Ursprungsrechnung, Prüfung durch die Buchhaltung",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "RT06.wer": {
@@ -1636,19 +1636,19 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wer die Freigabe erteilt.",
   },
   "RT07.grenze": {
-    placeholder: "z. B. eine kurze Angabe zu „Wertgrenze für zusätzliche Freigabe“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. ab 200 Euro Freigabe durch die Geschäftsleitung",
+    help: "Gemeint ist, ab welchem Wert eine zusätzliche Freigabe nötig ist.",
   },
   "RT07.weg": {
-    placeholder: "z. B. täglicher Export per Schnittstelle in die Finanzbuchhaltung",
+    placeholder: "z. B. Rückzahlung über den Zahlungsdienstleister der Bestellung",
     help: "Gemeint ist, auf welchem Weg die Daten weitergegeben werden.",
   },
   "RT08.bestand": {
-    placeholder: "z. B. eine kurze Angabe zu „Bestandsbuchung“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. Rückbuchung in den Bestand nach Prüfung der Ware",
+    help: "Gemeint ist, wie die zurückgenommene Ware im Bestand gebucht wird.",
   },
   "RT09.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Rücksendung mit Rücklieferschein, Gutschrift des Lieferanten wird der Rücksendung zugeordnet",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "RT09.wer": {
@@ -1672,20 +1672,20 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, was dieser Bereich in Ihrem Betrieb umfasst.",
   },
   "RT91.schnittstellen": {
-    placeholder: "z. B. täglich von der Kasse in die Warenwirtschaft als CSV, anschließend in DATEV",
+    placeholder: "z. B. monatlicher Export als DATEV-Format an die Kanzlei",
     help: "Gemeint ist, von wo nach wo Daten fließen, in welchem Format und in welchem Abstand.",
   },
   "RT91.systeme": {
-    placeholder: "z. B. DATEV Unternehmen online und das Kassensystem",
-    help: "Gemeint ist gemeint sind die Programme oder Geräte, die für diesen Ablauf genutzt werden.",
+    placeholder: "z. B. DATEV Unternehmen online und das Shop- oder Warenwirtschaftsprogramm",
+    help: "Gemeint sind die Programme oder Geräte, die für diesen Ablauf genutzt werden.",
   },
   "RT92.details": {
     placeholder: "z. B. monatlich durch die Buchhaltung, Vermerk im gemeinsamen Ordner",
-    help: "Gemeint ist gemeint sind Turnus, zuständige Person und der Nachweis je Kontrolle.",
+    help: "Gemeint sind Turnus, zuständige Person und der Nachweis je Kontrolle.",
   },
   "RT93.format": {
-    placeholder: "z. B. PDF und XRechnung (XML)",
-    help: "Gemeint ist das Dateiformat, in dem die Unterlage vorliegt oder übergeben wird.",
+    placeholder: "z. B. DATEV-Format oder CSV aus dem Programm",
+    help: "Gemeint ist das maschinell auswertbare Format, in dem Daten bei einer Prüfung bereitgestellt werden.",
   },
   "RT94.doku": {
     placeholder: "z. B. Eintrag im Änderungsverzeichnis mit Datum, Person und Kurzbeschreibung",
@@ -1696,7 +1696,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wer die Freigabe erteilt.",
   },
   "RT95.nacherfassung": {
-    placeholder: "z. B. Nachtrag am nächsten Werktag mit Hinweis „Nachfassung nach Ausfall“",
+    placeholder: "z. B. Nachtrag am nächsten Werktag mit Hinweis „Nacherfassung nach Ausfall“",
     help: "Gemeint ist, wie nach einem Ausfall nacherfasst und das festgehalten wird.",
   },
   "RT95.notbetrieb": {
@@ -1716,24 +1716,24 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist der konkrete Ablageort oder das System.",
   },
   "SN01.konzept": {
-    placeholder: "z. B. eine kurze Angabe zu „Daten, Turnus, Ziel, Aufbewahrung“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. Buchhaltungsdaten täglich beim Anbieter, monatlich Kopie auf externen Datenträger, Aufbewahrung zwölf Monate",
+    help: "Gemeint ist, welche Daten Sie sichern, wie oft, wohin und wie lange die Sicherung aufbewahrt wird.",
   },
   "SN03.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Belege und Kasseneinnahmen werden während des Ausfalls in einer Papierliste erfasst",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "SN04.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Nacherfassung am nächsten Werktag mit Vermerk, Papierliste wird aufbewahrt",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "SN05.kontakte": {
-    placeholder: "z. B. eine kurze Angabe zu „Rolle oder Stelle (keine privaten Telefonnummern)“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. Geschäftsleitung, IT-Dienstleister, Hotline des Softwareanbieters",
+    help: "Gemeint ist, wen Sie im Notfall erreichen, ohne private Telefonnummern zu nennen.",
   },
   "SN92.details": {
     placeholder: "z. B. monatlich durch die Buchhaltung, Vermerk im gemeinsamen Ordner",
-    help: "Gemeint ist gemeint sind Turnus, zuständige Person und der Nachweis je Kontrolle.",
+    help: "Gemeint sind Turnus, zuständige Person und der Nachweis je Kontrolle.",
   },
   "SV.firma": {
     placeholder: "z. B. Muster GmbH",
@@ -1752,27 +1752,27 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wer bei Abwesenheit übernimmt.",
   },
   "SV01.anbieter": {
-    placeholder: "z. B. PayPal, wöchentliche Auszahlung auf das Geschäftskonto",
-    help: "Gemeint ist gemeint sind Anbieter, Zahlungsarten und der Rhythmus der Auszahlung.",
+    placeholder: "z. B. der Hersteller des Programms oder ein Cloud-Anbieter",
+    help: "Gemeint sind Anbieter, Zahlungsarten und der Rhythmus der Auszahlung.",
   },
   "SV01.name": {
     placeholder: "z. B. DATEV Unternehmen online",
     help: "Gemeint ist der Name des Systems, der Unterlage oder der Person.",
   },
   "SV01.zweck": {
-    placeholder: "z. B. eine kurze Angabe zu „Zweck“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. Zeiterfassung als Grundlage der Abrechnung",
+    help: "Gemeint ist, wofür das Vorsystem in Ihrem Betrieb genutzt wird.",
   },
   "SV02.rollen": {
-    placeholder: "z. B. eine kurze Angabe zu „Nutzer und Rollen“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. Mitarbeitende erfassen, Teamleitung gibt frei, Buchhaltung liest",
+    help: "Gemeint ist, wer das Vorsystem mit welchen Rechten nutzt.",
   },
   "SV03.daten": {
-    placeholder: "z. B. eine kurze Angabe zu „Daten“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. Stunden je Auftrag und Abrechnungsbeträge",
+    help: "Gemeint ist, welche Daten in dem Vorsystem entstehen.",
   },
   "SV04.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. manuelle Eingabe mit Pflichtfeldern, nächtlicher Import aus dem Shop",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "SV04.pruefung": {
@@ -1780,8 +1780,8 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wie geprüft wird.",
   },
   "SV05.stammdaten": {
-    placeholder: "z. B. eine kurze Angabe zu „Stammdaten“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. Preise und Steuerschlüssel, Pflege durch die Buchhaltung",
+    help: "Gemeint ist, welche Stammdaten gepflegt werden und durch wen.",
   },
   "SV05.wer": {
     placeholder: "z. B. Frau Muster, Buchhaltung",
@@ -1796,7 +1796,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wie und wohin Daten oder Belege übergeben werden.",
   },
   "SV07.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. monatlicher Abgleich der Summen im System mit den Konten in der Buchhaltung",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "SV07.wer": {
@@ -1812,7 +1812,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist die Person oder Rolle, die das in Ihrem Betrieb übernimmt.",
   },
   "SV10.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Altdaten des Vorgängerprogramms als Export im Archiv, Lesezugang bis zum Ende der Aufbewahrungsfrist",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "SV90.ausgenommen": {
@@ -1824,20 +1824,20 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, was dieser Bereich in Ihrem Betrieb umfasst.",
   },
   "SV91.schnittstellen": {
-    placeholder: "z. B. täglich von der Kasse in die Warenwirtschaft als CSV, anschließend in DATEV",
+    placeholder: "z. B. monatlicher Export als DATEV-Format an die Kanzlei",
     help: "Gemeint ist, von wo nach wo Daten fließen, in welchem Format und in welchem Abstand.",
   },
   "SV91.systeme": {
-    placeholder: "z. B. DATEV Unternehmen online und das Kassensystem",
-    help: "Gemeint ist gemeint sind die Programme oder Geräte, die für diesen Ablauf genutzt werden.",
+    placeholder: "z. B. DATEV Unternehmen online und das Fachprogramm dieses Bereichs",
+    help: "Gemeint sind die Programme oder Geräte, die für diesen Ablauf genutzt werden.",
   },
   "SV92.details": {
     placeholder: "z. B. monatlich durch die Buchhaltung, Vermerk im gemeinsamen Ordner",
-    help: "Gemeint ist gemeint sind Turnus, zuständige Person und der Nachweis je Kontrolle.",
+    help: "Gemeint sind Turnus, zuständige Person und der Nachweis je Kontrolle.",
   },
   "SV93.format": {
-    placeholder: "z. B. PDF und XRechnung (XML)",
-    help: "Gemeint ist das Dateiformat, in dem die Unterlage vorliegt oder übergeben wird.",
+    placeholder: "z. B. DATEV-Format oder CSV aus dem Programm",
+    help: "Gemeint ist das maschinell auswertbare Format, in dem Daten bei einer Prüfung bereitgestellt werden.",
   },
   "SV94.doku": {
     placeholder: "z. B. Eintrag im Änderungsverzeichnis mit Datum, Person und Kurzbeschreibung",
@@ -1848,7 +1848,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wer die Freigabe erteilt.",
   },
   "SV95.nacherfassung": {
-    placeholder: "z. B. Nachtrag am nächsten Werktag mit Hinweis „Nachfassung nach Ausfall“",
+    placeholder: "z. B. Nachtrag am nächsten Werktag mit Hinweis „Nacherfassung nach Ausfall“",
     help: "Gemeint ist, wie nach einem Ausfall nacherfasst und das festgehalten wird.",
   },
   "SV95.notbetrieb": {
@@ -1868,23 +1868,23 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist der konkrete Ablageort oder das System.",
   },
   "SY01.umgebung": {
-    placeholder: "z. B. eine kurze Angabe zu „Umgebung“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. Arbeitsplätze im Büro, Programme beim Anbieter in der Cloud",
+    help: "Gemeint ist, wo die Systeme betrieben werden, im Betrieb oder beim Anbieter.",
   },
   "SY02.schnittstellen": {
-    placeholder: "z. B. täglich von der Kasse in die Warenwirtschaft als CSV, anschließend in DATEV",
+    placeholder: "z. B. monatlicher Export als DATEV-Format an die Kanzlei",
     help: "Gemeint ist, von wo nach wo Daten fließen, in welchem Format und in welchem Abstand.",
   },
   "SY03.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Import der Kassendaten als CSV, Abgleich der Summen nach jedem Import",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "SY04.beschreibung": {
-    placeholder: "z. B. eine kurze Angabe zu „Beschreibung (Zweck, Ersteller, Änderung)“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. Excel-Tabelle zur Provisionsberechnung, erstellt von der Buchhaltung, Änderungen mit Datum vermerkt",
+    help: "Gemeint ist, wozu die Auswertung dient, wer sie erstellt und wie Änderungen festgehalten werden.",
   },
   "SY05.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Liste der Programmversionen mit Datum des Updates im gemeinsamen Ordner",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "SY06.ort": {
@@ -1893,10 +1893,10 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
   },
   "SY92.details": {
     placeholder: "z. B. monatlich durch die Buchhaltung, Vermerk im gemeinsamen Ordner",
-    help: "Gemeint ist gemeint sind Turnus, zuständige Person und der Nachweis je Kontrolle.",
+    help: "Gemeint sind Turnus, zuständige Person und der Nachweis je Kontrolle.",
   },
   "UO01.gesellschaften": {
-    placeholder: "z. B. Muster GmbH, Amtsgericht Berlin, HRB 12345",
+    placeholder: "z. B. Muster GmbH, Berlin",
     help: "Gemeint ist, welche Gesellschaften diese Dokumentation umfasst. Name und Rechtsform genügen.",
   },
   "UO01.standorte": {
@@ -1905,7 +1905,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
   },
   "UO02.taetigkeiten": {
     placeholder: "z. B. Handwerksleistungen und Verkauf von Material an Endkunden",
-    help: "Gemeint ist gemeint sind die Tätigkeiten und Umsatzarten Ihres Betriebs.",
+    help: "Gemeint sind die Tätigkeiten und Umsatzarten Ihres Betriebs.",
   },
   "UO03.zustaendigkeiten": {
     placeholder: "z. B. Geschäftsleitung: Frau Muster; Buchhaltung: Herr Muster",
@@ -1936,11 +1936,11 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wer bei Abwesenheit übernimmt.",
   },
   "VK01.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Angebot und Auftrag im Auftragsprogramm, Rechnung nach Lieferung aus demselben Programm",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "VK01.system": {
-    placeholder: "z. B. DATEV Unternehmen online",
+    placeholder: "z. B. ein Auftrags- oder Warenwirtschaftsprogramm",
     help: "Gemeint ist das Programm oder System, das Sie tatsächlich nutzen.",
   },
   "VK02.ablage": {
@@ -1964,15 +1964,15 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist die Person oder Rolle, die das in Ihrem Betrieb übernimmt.",
   },
   "VK05.kreise": {
-    placeholder: "z. B. eine kurze Angabe zu „Nummernkreise“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. ein Nummernkreis für Rechnungen und einer für Gutschriften",
+    help: "Gemeint ist, welche Nummernkreise für Rechnungen und Korrekturen gelten.",
   },
   "VK05.vergabe": {
-    placeholder: "z. B. eine kurze Angabe zu „Vergabe“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. automatisch und fortlaufend im Rechnungsprogramm",
+    help: "Gemeint ist, wie Rechnungsnummern vergeben werden.",
   },
   "VK06.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Rechnungsvorlage im Programm mit allen Pflichtangaben, Stichprobe durch die Buchhaltung",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "VK06.wer": {
@@ -1980,7 +1980,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist die Person oder Rolle, die das in Ihrem Betrieb übernimmt.",
   },
   "VK08.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Stornorechnung mit eigener Nummer und Bezug auf die Ursprungsrechnung, danach neue Rechnung",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "VK08.freigabe": {
@@ -2012,20 +2012,20 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, was dieser Bereich in Ihrem Betrieb umfasst.",
   },
   "VK91.schnittstellen": {
-    placeholder: "z. B. täglich von der Kasse in die Warenwirtschaft als CSV, anschließend in DATEV",
+    placeholder: "z. B. monatlicher Export als DATEV-Format an die Kanzlei",
     help: "Gemeint ist, von wo nach wo Daten fließen, in welchem Format und in welchem Abstand.",
   },
   "VK91.systeme": {
-    placeholder: "z. B. DATEV Unternehmen online und das Kassensystem",
-    help: "Gemeint ist gemeint sind die Programme oder Geräte, die für diesen Ablauf genutzt werden.",
+    placeholder: "z. B. DATEV Unternehmen online und das Auftrags- oder Rechnungsprogramm",
+    help: "Gemeint sind die Programme oder Geräte, die für diesen Ablauf genutzt werden.",
   },
   "VK92.details": {
     placeholder: "z. B. monatlich durch die Buchhaltung, Vermerk im gemeinsamen Ordner",
-    help: "Gemeint ist gemeint sind Turnus, zuständige Person und der Nachweis je Kontrolle.",
+    help: "Gemeint sind Turnus, zuständige Person und der Nachweis je Kontrolle.",
   },
   "VK93.format": {
-    placeholder: "z. B. PDF und XRechnung (XML)",
-    help: "Gemeint ist das Dateiformat, in dem die Unterlage vorliegt oder übergeben wird.",
+    placeholder: "z. B. DATEV-Format oder CSV aus dem Programm",
+    help: "Gemeint ist das maschinell auswertbare Format, in dem Daten bei einer Prüfung bereitgestellt werden.",
   },
   "VK94.doku": {
     placeholder: "z. B. Eintrag im Änderungsverzeichnis mit Datum, Person und Kurzbeschreibung",
@@ -2036,7 +2036,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wer die Freigabe erteilt.",
   },
   "VK95.nacherfassung": {
-    placeholder: "z. B. Nachtrag am nächsten Werktag mit Hinweis „Nachfassung nach Ausfall“",
+    placeholder: "z. B. Nachtrag am nächsten Werktag mit Hinweis „Nacherfassung nach Ausfall“",
     help: "Gemeint ist, wie nach einem Ausfall nacherfasst und das festgehalten wird.",
   },
   "VK95.notbetrieb": {
@@ -2064,8 +2064,8 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wer bei Abwesenheit übernimmt.",
   },
   "WW01.system": {
-    placeholder: "z. B. Name Ihres Warenwirtschaftsprogramms",
-    help: "Gemeint ist das Programm, in dem Sie Artikel und Bestände führen. Wenn Sie keines haben, nennen Sie, wo Bestände geführt werden.", aligned: true,
+    placeholder: "z. B. JTL-Wawi oder eine Bestandsliste in Excel",
+    help: "Gemeint ist das Programm oder die Liste, in der Sie Artikel und Bestände führen.", aligned: true,
   },
   "WW01.vorgaenge": {
     placeholder: "z. B. Wareneingang, Umlagerung, Verkauf über die Kasse, Inventur einmal jährlich",
@@ -2080,7 +2080,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist die Person oder Rolle, die das in Ihrem Betrieb übernimmt.",
   },
   "WW03.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Wareneingang im Lager gegen Lieferschein und Bestellung geprüft und in der Warenwirtschaft gebucht",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "WW03.wer": {
@@ -2088,7 +2088,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist die Person oder Rolle, die das in Ihrem Betrieb übernimmt.",
   },
   "WW04.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Verkauf bucht den Bestand über die Kasse ab, Eigenverbrauch wird monatlich in einer Liste erfasst",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "WW04.wer": {
@@ -2096,16 +2096,16 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist die Person oder Rolle, die das in Ihrem Betrieb übernimmt.",
   },
   "WW05.bewertung": {
-    placeholder: "z. B. eine kurze Angabe zu „Bewertungsverfahren (z. B. Durchschnitt, Einzelbewertung)“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. gewogener Durchschnitt",
+    help: "Gemeint ist, nach welchem Verfahren die Bestände bewertet werden.",
   },
   "WW06.lagerorte": {
-    placeholder: "z. B. eine kurze Angabe zu „Lagerorte“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. Hauptlager und Verkaufsraum",
+    help: "Gemeint ist, an welchen Orten Sie Ware lagern.",
   },
   "WW06.umlagerung": {
-    placeholder: "z. B. eine kurze Angabe zu „Buchung von Umlagerungen“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. Umlagerungsbuchung in der Warenwirtschaft mit Datum und Menge",
+    help: "Gemeint ist, wie Umlagerungen zwischen Lagerorten gebucht werden.",
   },
   "WW07.freigabe": {
     placeholder: "z. B. Frau Muster, Geschäftsleitung",
@@ -2116,19 +2116,19 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist die Person oder Rolle, die das in Ihrem Betrieb übernimmt.",
   },
   "WW08.stichtag": {
-    placeholder: "z. B. eine kurze Angabe zu „Stichtag oder Zeitraum“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. Stichtagsinventur zum 31.12.",
+    help: "Gemeint ist, zu welchem Stichtag oder in welchem Zeitraum inventarisiert wird.",
   },
   "WW08.wer": {
     placeholder: "z. B. Frau Muster, Buchhaltung",
     help: "Gemeint ist die Person oder Rolle, die das in Ihrem Betrieb übernimmt.",
   },
   "WW08.zaehllisten": {
-    placeholder: "z. B. eine kurze Angabe zu „Ablage der Zähllisten“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. unterschriebene Zähllisten im Jahresordner, Scan im Archiv",
+    help: "Gemeint ist, wo die Zähllisten der Inventur abgelegt werden.",
   },
   "WW09.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Nachzählung durch eine zweite Person, Freigabe der Differenz durch die Geschäftsleitung, Buchung durch die Kanzlei",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "WW09.freigabe": {
@@ -2152,20 +2152,20 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, was dieser Bereich in Ihrem Betrieb umfasst.",
   },
   "WW91.schnittstellen": {
-    placeholder: "z. B. täglich von der Kasse in die Warenwirtschaft als CSV, anschließend in DATEV",
+    placeholder: "z. B. monatlicher Export als DATEV-Format an die Kanzlei",
     help: "Gemeint ist, von wo nach wo Daten fließen, in welchem Format und in welchem Abstand.",
   },
   "WW91.systeme": {
-    placeholder: "z. B. DATEV Unternehmen online und das Kassensystem",
-    help: "Gemeint ist gemeint sind die Programme oder Geräte, die für diesen Ablauf genutzt werden.",
+    placeholder: "z. B. DATEV Unternehmen online und das Warenwirtschaftsprogramm",
+    help: "Gemeint sind die Programme oder Geräte, die für diesen Ablauf genutzt werden.",
   },
   "WW92.details": {
     placeholder: "z. B. monatlich durch die Buchhaltung, Vermerk im gemeinsamen Ordner",
-    help: "Gemeint ist gemeint sind Turnus, zuständige Person und der Nachweis je Kontrolle.",
+    help: "Gemeint sind Turnus, zuständige Person und der Nachweis je Kontrolle.",
   },
   "WW93.format": {
-    placeholder: "z. B. PDF und XRechnung (XML)",
-    help: "Gemeint ist das Dateiformat, in dem die Unterlage vorliegt oder übergeben wird.",
+    placeholder: "z. B. DATEV-Format oder CSV aus dem Programm",
+    help: "Gemeint ist das maschinell auswertbare Format, in dem Daten bei einer Prüfung bereitgestellt werden.",
   },
   "WW94.doku": {
     placeholder: "z. B. Eintrag im Änderungsverzeichnis mit Datum, Person und Kurzbeschreibung",
@@ -2176,7 +2176,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wer die Freigabe erteilt.",
   },
   "WW95.nacherfassung": {
-    placeholder: "z. B. Nachtrag am nächsten Werktag mit Hinweis „Nachfassung nach Ausfall“",
+    placeholder: "z. B. Nachtrag am nächsten Werktag mit Hinweis „Nacherfassung nach Ausfall“",
     help: "Gemeint ist, wie nach einem Ausfall nacherfasst und das festgehalten wird.",
   },
   "WW95.notbetrieb": {
@@ -2197,14 +2197,14 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
   },
   "ZD01.anbieter": {
     placeholder: "z. B. PayPal, wöchentliche Auszahlung auf das Geschäftskonto",
-    help: "Gemeint ist gemeint sind Anbieter, Zahlungsarten und der Rhythmus der Auszahlung.",
+    help: "Gemeint sind Anbieter, Zahlungsarten und der Rhythmus der Auszahlung.",
   },
   "ZD02.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. monatlicher Abruf der Abrechnung im Händlerportal, Ablage im Archiv, Buchung durch die Kanzlei",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "ZD03.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Erstattung über den Zahlungsdienstleister mit Bezug zur Bestellung, Rücklastschrift wird der Rechnung zugeordnet",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "ZD03.freigabe": {
@@ -2212,7 +2212,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wer die Freigabe erteilt.",
   },
   "ZD04.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. wöchentlicher Abgleich der offenen Posten mit dem Kontoauszug, Klärung durch die Buchhaltung",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "ZD04.turnus": {
@@ -2228,23 +2228,23 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wer bei Abwesenheit übernimmt.",
   },
   "ZE01.system": {
-    placeholder: "z. B. DATEV Unternehmen online",
+    placeholder: "z. B. eine Zeiterfassungs-App oder Stundenzettel in Excel",
     help: "Gemeint ist das Programm oder System, das Sie tatsächlich nutzen.",
   },
   "ZE02.kreis": {
-    placeholder: "z. B. eine kurze Angabe zu „Gruppen (z. B. alle, Minijobs, Aushilfen)“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. alle Beschäftigten einschließlich Minijobs",
+    help: "Gemeint ist, für welche Beschäftigten Arbeitszeit erfasst wird.",
   },
   "ZE03.frist": {
-    placeholder: "z. B. eine kurze Angabe zu „Bis wann (z. B. täglich)“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. täglich bis Arbeitsende",
+    help: "Gemeint ist, bis wann die Arbeitszeit spätestens erfasst sein muss.",
   },
   "ZE03.wer": {
     placeholder: "z. B. Frau Muster, Buchhaltung",
     help: "Gemeint ist die Person oder Rolle, die das in Ihrem Betrieb übernimmt.",
   },
   "ZE04.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Urlaubsantrag im Zeiterfassungsprogramm, Freigabe durch die Teamleitung",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "ZE04.freigabe": {
@@ -2256,15 +2256,15 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist die Person oder Rolle, die das in Ihrem Betrieb übernimmt.",
   },
   "ZE06.termin": {
-    placeholder: "z. B. eine kurze Angabe zu „Termin (z. B. 3. Werktag)“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. 3. Werktag des Folgemonats",
+    help: "Gemeint ist, bis zu welchem Termin die Zeiten übergeben werden.",
   },
   "ZE06.wer": {
     placeholder: "z. B. Frau Muster, Buchhaltung",
     help: "Gemeint ist die Person oder Rolle, die das in Ihrem Betrieb übernimmt.",
   },
   "ZE07.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Überstunden aus der Zeiterfassung, monatliche Auswertung durch die Personalabteilung",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "ZE07.freigabe": {
@@ -2272,7 +2272,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wer die Freigabe erteilt.",
   },
   "ZE08.format": {
-    placeholder: "z. B. PDF und XRechnung (XML)",
+    placeholder: "z. B. CSV-Export aus der Zeiterfassung",
     help: "Gemeint ist das Dateiformat, in dem die Unterlage vorliegt oder übergeben wird.",
   },
   "ZE08.uebergabe": {
@@ -2292,20 +2292,20 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, was dieser Bereich in Ihrem Betrieb umfasst.",
   },
   "ZE91.schnittstellen": {
-    placeholder: "z. B. täglich von der Kasse in die Warenwirtschaft als CSV, anschließend in DATEV",
+    placeholder: "z. B. monatlicher Export als DATEV-Format an die Kanzlei",
     help: "Gemeint ist, von wo nach wo Daten fließen, in welchem Format und in welchem Abstand.",
   },
   "ZE91.systeme": {
-    placeholder: "z. B. DATEV Unternehmen online und das Kassensystem",
-    help: "Gemeint ist gemeint sind die Programme oder Geräte, die für diesen Ablauf genutzt werden.",
+    placeholder: "z. B. DATEV Unternehmen online und das Zeiterfassungsprogramm",
+    help: "Gemeint sind die Programme oder Geräte, die für diesen Ablauf genutzt werden.",
   },
   "ZE92.details": {
     placeholder: "z. B. monatlich durch die Buchhaltung, Vermerk im gemeinsamen Ordner",
-    help: "Gemeint ist gemeint sind Turnus, zuständige Person und der Nachweis je Kontrolle.",
+    help: "Gemeint sind Turnus, zuständige Person und der Nachweis je Kontrolle.",
   },
   "ZE93.format": {
-    placeholder: "z. B. PDF und XRechnung (XML)",
-    help: "Gemeint ist das Dateiformat, in dem die Unterlage vorliegt oder übergeben wird.",
+    placeholder: "z. B. DATEV-Format oder CSV aus dem Programm",
+    help: "Gemeint ist das maschinell auswertbare Format, in dem Daten bei einer Prüfung bereitgestellt werden.",
   },
   "ZE94.doku": {
     placeholder: "z. B. Eintrag im Änderungsverzeichnis mit Datum, Person und Kurzbeschreibung",
@@ -2316,7 +2316,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wer die Freigabe erteilt.",
   },
   "ZE95.nacherfassung": {
-    placeholder: "z. B. Nachtrag am nächsten Werktag mit Hinweis „Nachfassung nach Ausfall“",
+    placeholder: "z. B. Nachtrag am nächsten Werktag mit Hinweis „Nacherfassung nach Ausfall“",
     help: "Gemeint ist, wie nach einem Ausfall nacherfasst und das festgehalten wird.",
   },
   "ZE95.notbetrieb": {
@@ -2336,31 +2336,31 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist der konkrete Ablageort oder das System.",
   },
   "ZR01.rollen": {
-    placeholder: "z. B. DATEV Unternehmen online",
+    placeholder: "z. B. Buchhaltungsprogramm: Buchhaltung bucht, Geschäftsleitung liest",
     help: "Gemeint ist das Programm oder System, das Sie tatsächlich nutzen.",
   },
   "ZR02.antrag": {
-    placeholder: "z. B. eine kurze Angabe zu „Antrag durch“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. Teamleitung",
+    help: "Gemeint ist, wer einen Zugang beantragt.",
   },
   "ZR02.genehmigung": {
-    placeholder: "z. B. eine kurze Angabe zu „Genehmigung durch“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. Geschäftsleitung",
+    help: "Gemeint ist, wer einen Zugang genehmigt.",
   },
   "ZR03.ablauf": {
-    placeholder: "z. B. Rechnungen kommen per E-Mail an rechnung@ihre-firma.de, Ablage in DATEV Unternehmen online",
+    placeholder: "z. B. Entzug aller Zugänge am letzten Arbeitstag nach Checkliste der Geschäftsleitung",
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "ZR05.auswertung": {
-    placeholder: "z. B. eine kurze Angabe zu „Auswertung durch“",
-    help: "Gemeint ist, was in Ihrem Betrieb zu dieser Angabe tatsächlich zutrifft.",
+    placeholder: "z. B. Geschäftsleitung, quartalsweise",
+    help: "Gemeint ist, wer die Zugriffsrechte prüft und in welchem Turnus.",
   },
   "ZR92.details": {
     placeholder: "z. B. monatlich durch die Buchhaltung, Vermerk im gemeinsamen Ordner",
-    help: "Gemeint ist gemeint sind Turnus, zuständige Person und der Nachweis je Kontrolle.",
+    help: "Gemeint sind Turnus, zuständige Person und der Nachweis je Kontrolle.",
   },
   "meta.reason": {
-    placeholder: "z. B. Dieser Vorgang kommt in unserem Betrieb nicht vor, weil wir keine Bargeldeinnahmen haben.",
+    placeholder: "z. B. Dieser Vorgang kommt in unserem Betrieb nicht vor, weil … (kurz begründen)",
     help: "Gemeint ist eine kurze Begründung, warum die Angabe entfällt oder noch offen ist.",
   },
   "meta.responsible": {
@@ -2372,7 +2372,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, was sich gegenüber der vorherigen Fassung geändert hat.", aligned: true,
   },
   "version.changedBy": {
-    placeholder: "z. B. Frau Muster oder buchhaltung@ihre-firma.de",
+    placeholder: "z. B. Frau Muster oder buchhaltung@muster-gmbh.example",
     help: "Gemeint ist, wer diese Änderung vorgenommen oder bestätigt hat.", aligned: true,
   },
 };

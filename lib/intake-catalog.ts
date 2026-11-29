@@ -1,4 +1,5 @@
 import catalogFile from "@/content/intake-catalog/INTAKE-CATALOG-MVP-v1.json";
+import { formatIsoDateDe, isIsoDate } from "@/lib/versioning";
 import {
   activityGaps,
   customerPrompt,
@@ -648,6 +649,11 @@ export function catalogFieldVisibleText(
 
 function asText(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
+}
+
+function formatCatalogDate(value: unknown): string {
+  const text = asText(value);
+  return isIsoDate(text) ? formatIsoDateDe(text) : text;
 }
 
 function asRows(value: unknown): Record<string, unknown>[] {
@@ -1395,6 +1401,22 @@ export function setCatalogValue(
   });
 }
 
+/** Marks a field as deliberately emptied, even if it never held a stored value. */
+export function markCatalogFieldCleared(
+  answers: IntakeAnswers,
+  id: string,
+  key: string,
+): IntakeAnswers {
+  const current = catalogState(answers)[id] ?? {};
+  const values = { ...(current.values ?? {}), [key]: "" };
+  const cleared = [...new Set([...(current.cleared ?? []), key])];
+  return touch(answers, id, {
+    ...withClearedPatch(current, cleared, values),
+    vorschlagOk: vorschlagOkAfterValueEdit(current, key, ""),
+    vorschlagRueckfrage: rueckfrageWithout(current.vorschlagRueckfrage, key),
+  });
+}
+
 function rueckfrageWithout(current: string[] | undefined, key: string): string[] | undefined {
   if (!Array.isArray(current)) return undefined;
   const next = current.filter((item) => item !== key);
@@ -1577,7 +1599,7 @@ export function projectCatalogAnswers(answers: IntakeAnswers): IntakeAnswers {
     }
   }
   if (live(state, "A04") && valuesOf(state, "A04").keineRueckdatierungBestaetigt === true) {
-    next.seitWann = asText(valuesOf(state, "A04").gueltigAb);
+    next.seitWann = formatCatalogDate(valuesOf(state, "A04").gueltigAb);
   }
   if (live(state, "B01")) {
     const values = valuesOf(state, "B01");
@@ -1771,11 +1793,11 @@ export function projectCatalogAnswers(answers: IntakeAnswers): IntakeAnswers {
   }
   if (live(state, "I04")) {
     next.bestaetigungName = asText(valuesOf(state, "I04").name);
-    next.bestaetigungDatum = asText(valuesOf(state, "I04").datum);
+    next.bestaetigungDatum = formatCatalogDate(valuesOf(state, "I04").datum);
   }
   if (live(state, "I05")) {
     const values = valuesOf(state, "I05");
-    const frame = [asText(values.gueltigAb), asText(values.speicherortHistorie)].filter(Boolean).join(" — ");
+    const frame = [formatCatalogDate(values.gueltigAb), asText(values.speicherortHistorie)].filter(Boolean).join(" — ");
     next.fassungsrahmen = [frame, next.fassungsrahmen].filter(Boolean).join(". ");
   }
   return next;
@@ -2849,7 +2871,9 @@ function displayFieldValue(fieldKey: string, value: unknown): string {
       .join(", ");
   }
   if (typeof value === "boolean") return value ? "ja" : "";
-  return optionLabel(fieldKey, asText(value));
+  const text = asText(value);
+  if (isIsoDate(text)) return formatIsoDateDe(text);
+  return optionLabel(fieldKey, text);
 }
 
 function summaryBits(

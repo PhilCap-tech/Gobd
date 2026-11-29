@@ -53,6 +53,7 @@ import { reopenIfActiveCheckout } from "@/lib/kuendigung-stripe";
 import { deliverLoginLinkReportingDuplicate } from "@/lib/login-mail";
 import type { SubmitLoginMail } from "@/lib/login-mail-shared";
 import { normalizeIntakeAnswers } from "@/lib/intake-present";
+import { applyDateSinceAtCompletion } from "@/lib/intake-field-copy";
 import { isTestEntity } from "@/lib/test-entities";
 import { queryIdsEqual } from "@/lib/query";
 import { intakeEntityBinding } from "@/lib/session-issue";
@@ -87,6 +88,7 @@ import {
   type SheetRow,
 } from "@/lib/types";
 import {
+  berlinTodayIso,
   normalizeVersionChange,
   toVersionPdfMeta,
   versionHistoryEntries,
@@ -145,6 +147,7 @@ type IntakeBody = {
   validTo?: unknown;
   changeSummary?: unknown;
   changedBy?: unknown;
+  validFromCleared?: unknown;
   /** One id per submit, reused by every retry (UUID). */
   submitId?: string;
   /** Id of the open form page; closes its autosave after the commit. */
@@ -588,7 +591,7 @@ async function writeIntake(
     return jsonError("Intake unvollständig.", 400);
   }
 
-  const answers = normalizeIntakeAnswers(body.answers);
+  const answers = applyDateSinceAtCompletion(normalizeIntakeAnswers(body.answers));
   const tooLong = freitextOverflows(answers)[0];
   if (tooLong) {
     return NextResponse.json(
@@ -600,10 +603,20 @@ async function writeIntake(
       { status: 400 },
     );
   }
-  const change = normalizeVersionChange(body, {
-    version,
-    defaultChangedBy: identity.email,
-  });
+  const validFromCleared = body.validFromCleared === true;
+  const submittedFrom = typeof body.validFrom === "string" ? body.validFrom.trim() : "";
+  const change = normalizeVersionChange(
+    {
+      ...body,
+      validFrom: submittedFrom || (validFromCleared ? "" : berlinTodayIso()),
+      validFromCleared,
+    },
+    {
+      version,
+      defaultChangedBy: identity.email,
+      allowEmptyValidFrom: validFromCleared,
+    },
+  );
   if ("error" in change) {
     return jsonError(change.error, 400);
   }

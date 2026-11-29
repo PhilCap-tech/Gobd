@@ -99,8 +99,10 @@ export function fieldCopyKey(questionId: string, fieldKey: string): string {
   return `${questionId}.${fieldKey}`;
 }
 
-export function fieldHelpId(questionId: string, fieldKey: string): string {
-  return `hilfe-${questionId}-${fieldKey}`.replace(/\./g, "-");
+export function fieldHelpId(questionId: string, fieldKey: string, suffix?: string | number): string {
+  const base = `hilfe-${questionId}-${fieldKey}`.replace(/\./g, "-");
+  if (suffix === undefined || suffix === "") return base;
+  return `${base}-${suffix}`;
 }
 
 export function fieldCopy(
@@ -109,8 +111,9 @@ export function fieldCopy(
   field?: Pick<CatalogField, "placeholder" | "label"> & { help?: string },
 ): IntakeFieldCopy {
   const stored = INTAKE_FIELD_COPY[fieldCopyKey(questionId, fieldKey)];
-  const placeholder = (field?.placeholder || stored?.placeholder || FIELD_PLACEHOLDERS[fieldKey] || "").trim();
-  const help = (field?.help || stored?.help || "").trim();
+  // Curated copy wins so a catalog fallback without „z. B.“ cannot appear in the UI.
+  const placeholder = (stored?.placeholder || field?.placeholder || FIELD_PLACEHOLDERS[fieldKey] || "").trim();
+  const help = (stored?.help || field?.help || "").trim();
   return {
     placeholder,
     help,
@@ -218,16 +221,45 @@ export function isDateSinceField(questionId: string, fieldKey: string): boolean 
   return DATE_SINCE_FIELDS.some((field) => field.questionId === questionId && field.fieldKey === fieldKey);
 }
 
-/** Setzt leere „gültig ab / seit wann“-Daten auf das Berliner Tagesdatum. Vorhandene Werte bleiben. */
-export function applyDateSinceDefaults(answers: IntakeAnswers, today = berlinTodayIso()): IntakeAnswers {
+/** Hinweis unter einem unberührten Datumsfeld (nur Anzeige, nicht gespeichert). */
+export const DATE_SINCE_COMPLETION_HINT =
+  "wird beim Abschluss auf das Abschlussdatum gesetzt, änderbar";
+
+export function dateSinceIsCleared(answers: IntakeAnswers, questionId: string, fieldKey: string): boolean {
+  const cleared = answers.katalog?.[questionId]?.cleared;
+  return Array.isArray(cleared) && cleared.includes(fieldKey);
+}
+
+/**
+ * Anzeigewert für „seit wann / gültig ab“. Ein leeres, nicht gelöschtes Feld
+ * zeigt das heutige Datum, schreibt es aber nicht in die Antworten.
+ * Vor dem Mount bleibt das Feld leer, damit Server und Client übereinstimmen.
+ */
+export function dateSinceDisplayValue(
+  stored: string,
+  cleared: boolean,
+  mounted: boolean,
+  today = berlinTodayIso(),
+): string {
+  const value = stored.trim();
+  if (value) return value;
+  if (cleared || !mounted) return "";
+  return today;
+}
+
+/**
+ * Setzt unberührte (leere, nicht bewusst gelöschte) Datumsfelder auf das
+ * Abschlussdatum. Vorhandene Werte und bewusst geleerte Felder bleiben.
+ * Nur beim Abschluss bzw. bei der endgültigen PDF-Erstellung aufrufen.
+ */
+export function applyDateSinceAtCompletion(answers: IntakeAnswers, today = berlinTodayIso()): IntakeAnswers {
   let next = answers;
-  let changed = false;
   for (const { questionId, fieldKey } of DATE_SINCE_FIELDS) {
     if (textOf(next.katalog?.[questionId]?.values?.[fieldKey])) continue;
+    if (next.katalog?.[questionId]?.cleared?.includes(fieldKey)) continue;
     next = setCatalogValue(next, questionId, fieldKey, today);
-    changed = true;
   }
-  return changed ? next : answers;
+  return next;
 }
 
 export { INTAKE_FIELD_COPY };

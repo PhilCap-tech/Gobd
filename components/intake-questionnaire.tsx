@@ -1,10 +1,16 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { IntakeQuestionHint } from "@/components/intake-question-hint";
 import { IntakeFieldHelp } from "@/components/intake-field-help";
 import { AngabenVorschlagBox, AngabenVorschlagProvider } from "@/components/angaben-vorschlag-box";
-import { fieldCopy, fieldHelpId } from "@/lib/intake-field-copy";
+import {
+  DATE_SINCE_COMPLETION_HINT,
+  dateSinceDisplayValue,
+  fieldCopy,
+  fieldHelpId,
+  isDateSinceField,
+} from "@/lib/intake-field-copy";
 import {
   af01StatutoryHint,
   fieldIsUnconfirmedSuggestion,
@@ -315,6 +321,7 @@ function FieldInput({
   value,
   onChange,
   invalid = false,
+  cleared = false,
 }: {
   id: string;
   questionId: string;
@@ -323,6 +330,7 @@ function FieldInput({
   value: unknown;
   onChange: (next: unknown) => void;
   invalid?: boolean;
+  cleared?: boolean;
 }) {
   const copy = fieldCopy(questionId, field.key, field);
   const helpId = copy.help ? fieldHelpId(questionId, field.key) : undefined;
@@ -375,6 +383,17 @@ function FieldInput({
     );
   }
   if (field.type === "date") {
+    if (isDateSinceField(questionId, field.key)) {
+      return (
+        <DateSinceInput
+          id={id}
+          stored={asText(value)}
+          cleared={cleared}
+          invalid={invalid}
+          onChange={onChange}
+        />
+      );
+    }
     return (
       <input
         id={id}
@@ -473,6 +492,7 @@ function FieldInput({
                   questionId={questionId}
                   fieldKey={`${field.key}.${column.key}`}
                   label={`${columnLabel(field.key, column.key)} ${index + 1}`}
+                  index={index}
                   value={asText(row[column.key])}
                   onChange={(text) => {
                     const next = rows.map((item) => ({ ...item }));
@@ -521,23 +541,62 @@ function FieldInput({
   );
 }
 
+const subscribeNever = () => () => {};
+
+/** Client-only flag without writing state in an effect (avoids hydration mismatch). */
+function useClientReady() {
+  return useSyncExternalStore(subscribeNever, () => true, () => false);
+}
+
+function DateSinceInput({
+  id,
+  stored,
+  cleared,
+  invalid = false,
+  onChange,
+}: {
+  id: string;
+  stored: string;
+  cleared: boolean;
+  invalid?: boolean;
+  onChange: (next: unknown) => void;
+}) {
+  const mounted = useClientReady();
+  const display = dateSinceDisplayValue(stored, cleared, mounted);
+  return (
+    <>
+      <input
+        id={id}
+        type="date"
+        aria-invalid={invalid || undefined}
+        value={display}
+        onChange={(event) => onChange(event.target.value)}
+      />
+      {!stored && !cleared ? <p className="hint">{DATE_SINCE_COMPLETION_HINT}</p> : null}
+    </>
+  );
+}
+
 function RepeatTextInput({
   questionId,
   fieldKey,
   label,
+  index,
   value,
   onChange,
 }: {
   questionId: string;
   fieldKey: string;
   label: string;
+  index: number;
   value: string;
   onChange: (next: string) => void;
 }) {
   const copy = fieldCopy(questionId, fieldKey);
-  const helpId = copy.help ? fieldHelpId(questionId, fieldKey) : undefined;
+  const helpId = copy.help ? fieldHelpId(questionId, fieldKey, index) : undefined;
   return (
     <>
+      <span className="hint">{label}</span>
       <input
         aria-label={label}
         placeholder={copy.placeholder}
@@ -828,6 +887,7 @@ export function IntakeQuestionnaire({
                           label={label}
                           value={values[field.key]}
                           invalid={Boolean(gap)}
+                          cleared={Boolean(entry?.cleared?.includes(field.key))}
                           onChange={(value) => commitValue(question.id, field.key, value)}
                         />
                         <AngabenVorschlagBox
