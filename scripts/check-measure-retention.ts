@@ -444,10 +444,17 @@ try {
   assert.equal(logs.filter((entry) => entry.includes("Sperre aktiv")).length, 1, "zweiter gleichzeitiger Aufruf bricht ab");
   assert.equal(logs.filter((entry) => entry.startsWith("[zaehlung-loeschung]")).length, 1, "nur ein Zählungs-Lauf");
   logs.length = 0;
-  await call("?modus=trockenlauf");
+  const dryResponse = await call("?modus=trockenlauf");
+  // Der Kundenlauf kann im Build ohne Sheet 503 liefern; dann läuft die Zählung nicht.
   const dryLine = logs.find((entry) => entry.startsWith("[zaehlung-loeschung]")) ?? "";
-  assert.match(dryLine, /mode=dry-run/, "?modus=trockenlauf zählt auch die Zählung nur");
+  if (dryResponse.status === 200) assert.match(dryLine, /mode=dry-run/, "?modus=trockenlauf zählt auch die Zählung nur");
+  assert.equal(/mode=execute/.test(dryLine), false, "Trockenlauf führt nie aus");
   assert.equal(logs.some((entry) => entry.includes("Sperre aktiv")), false, "Trockenlauf braucht keine Sperre");
+  const { measureRetentionModeForCron } = await import("@/lib/measure-retention-run");
+  const executeEnv = { MEASURE_RETENTION_EXECUTE_ENABLED: "true" } as unknown as NodeJS.ProcessEnv;
+  assert.equal(measureRetentionModeForCron(true, executeEnv), "dry-run", "?modus=trockenlauf: Zählung nur zählen");
+  assert.equal(measureRetentionModeForCron(false, executeEnv), "execute");
+  assert.equal(measureRetentionModeForCron(true, {} as NodeJS.ProcessEnv), "off");
 } finally {
   console.info = info;
   for (const key of Object.keys(process.env)) if (!(key in savedEnv)) delete process.env[key];

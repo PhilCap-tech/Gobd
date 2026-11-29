@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
 import { acquireLoeschlaufLock } from "@/lib/loeschlauf-lock";
 import { logError } from "@/lib/log-error";
-import { measureRetentionMode } from "@/lib/measure-retention";
-import { logMeasureRetention } from "@/lib/measure-retention-run";
+import { logMeasureRetention, measureRetentionModeForCron } from "@/lib/measure-retention-run";
 import { handleRetentionCron, RETENTION_HEADERS } from "@/lib/retention-http";
 import { runScheduledSvPurge, schnellversionPurgeEnabled } from "@/lib/schnellversion-purge";
 
@@ -37,8 +36,7 @@ export async function GET(request: Request) {
     return NextResponse.json(result.body, { status: result.status, headers: RETENTION_HEADERS });
   }
   if (result.status === 200) {
-    const envMode = measureRetentionMode();
-    await logMeasureRetention(new Date(), dryRun && envMode !== "off" ? "dry-run" : envMode);
+    await logMeasureRetention(new Date(), measureRetentionModeForCron(dryRun));
   }
   if (schnellversionPurgeEnabled()) {
     // Trockenlauf löscht auch bei SCHNELLVERSION_49_PURGE=1 nichts, nur Zähler ins Log.

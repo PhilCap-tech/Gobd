@@ -221,6 +221,12 @@ function defaultIo(): MeasureRetentionIo {
   };
 }
 
+/** `?modus=trockenlauf` on the cron: never execute; off stays off. */
+export function measureRetentionModeForCron(forcedDryRun: boolean, env: NodeJS.ProcessEnv = process.env): MeasureRetentionMode {
+  const mode = measureRetentionMode(env);
+  return forcedDryRun && mode !== "off" ? "dry-run" : mode;
+}
+
 /** Called from the daily cron. Failures are a name only. The customer job is unchanged. */
 export async function logMeasureRetention(now = new Date(), mode?: MeasureRetentionMode): Promise<void> {
   try {
