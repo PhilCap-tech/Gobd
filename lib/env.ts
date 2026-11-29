@@ -191,6 +191,11 @@ export function getMeasureSheetsTab(): string {
   return "messluecken";
 }
 
+/** Cookieless dwell bands per source. Same spreadsheet. No extra env var. */
+export function getVerweildauerSheetsTab(): string {
+  return "verweildauer";
+}
+
 /** Schnellversion event counts. Same spreadsheet. No extra env var. */
 export function getSchnellversionEventSheetsTab(): string {
   return "schnellversion_49";
