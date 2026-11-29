@@ -9,6 +9,8 @@ export type DraftVersionChange = {
   validTo: string;
   changeSummary: string;
   changedBy: string;
+  /** True when the customer deliberately emptied Gültig ab. */
+  validFromCleared?: boolean;
 };
 
 export type IntakeDraft = {
@@ -215,8 +217,15 @@ export function parseDraftVersionChange(value: unknown): DraftVersionChange | nu
     validTo: text("validTo"),
     changeSummary: text("changeSummary"),
     changedBy: text("changedBy"),
+    validFromCleared: raw.validFromCleared === true ? true : undefined,
   };
-  if (!change.validFrom && !change.validTo && !change.changeSummary && !change.changedBy) {
+  if (
+    !change.validFrom &&
+    !change.validTo &&
+    !change.changeSummary &&
+    !change.changedBy &&
+    !change.validFromCleared
+  ) {
     return null;
   }
   return change;
@@ -290,6 +299,7 @@ export function resolveDraftAfterLoad(input: {
           validTo: savedChange.validTo,
           changeSummary: savedChange.changeSummary,
           changedBy: savedChange.changedBy || currentChange.changedBy,
+          validFromCleared: savedChange.validFromCleared || currentChange.validFromCleared,
         }
       : currentChange,
     revision: Math.max(input.localRevision, savedRevision),

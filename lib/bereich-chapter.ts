@@ -15,6 +15,7 @@ import { columnLabel, optionLabel } from "@/lib/intake-present";
 import { FREITEXT_MAX_CHARS } from "@/lib/intake-payload";
 import { isControlQuestionId, isKeineKontrolleValues, KEINE_KONTROLLE_SATZ } from "@/lib/keine-angaben";
 import type { IntakeAnswers } from "@/lib/types";
+import { formatIsoDateDe, isIsoDate } from "@/lib/versioning";
 
 type Entry = NonNullable<IntakeAnswers["katalog"]>[string];
 type State = NonNullable<IntakeAnswers["katalog"]>;
@@ -64,6 +65,10 @@ function shown(field: BereichField, value: unknown): string {
     );
   }
   if (typeof value !== "string") return "";
+  if (field.type === "date" || isIsoDate(value)) {
+    const formatted = isIsoDate(value.trim()) ? formatIsoDateDe(value.trim()) : value;
+    return optionText(field, formatted);
+  }
   return optionText(field, value);
 }
 

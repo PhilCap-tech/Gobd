@@ -227,8 +227,9 @@ export function normalizeVersionChange(
     validTo?: unknown;
     changeSummary?: unknown;
     changedBy?: unknown;
+    validFromCleared?: unknown;
   },
-  options: { version: number; defaultChangedBy?: string },
+  options: { version: number; defaultChangedBy?: string; allowEmptyValidFrom?: boolean },
 ): VersionChange | { error: string } {
   const requireMeta = options.version > 1;
   let validFrom = typeof input.validFrom === "string" ? input.validFrom.trim() : "";
@@ -236,12 +237,18 @@ export function normalizeVersionChange(
   let changeSummary =
     typeof input.changeSummary === "string" ? input.changeSummary : "";
   let changedBy = typeof input.changedBy === "string" ? input.changedBy : "";
+  const leaveEmpty = options.allowEmptyValidFrom === true || input.validFromCleared === true;
 
   if (!validFrom) {
-    if (requireMeta) return { error: "Gültig ab fehlt." };
-    validFrom = berlinTodayIso();
+    if (leaveEmpty) {
+      validFrom = "";
+    } else if (requireMeta) {
+      return { error: "Gültig ab fehlt." };
+    } else {
+      validFrom = berlinTodayIso();
+    }
   }
-  if (!isIsoDate(validFrom)) {
+  if (validFrom && !isIsoDate(validFrom)) {
     return { error: "Gültig ab ist kein Datum (JJJJ-MM-TT)." };
   }
 
@@ -277,14 +284,19 @@ export function versionChangeDraftError(
     validTo: string;
     changeSummary: string;
     changedBy: string;
+    validFromCleared?: boolean;
   },
   options: { requireSummary: boolean },
 ): string {
-  if (!draft.validFrom.trim()) return "Gültig ab fehlt.";
-  const result = normalizeVersionChange(draft, {
-    version: options.requireSummary ? 2 : 1,
-    defaultChangedBy: draft.changedBy,
-  });
+  const virtualFrom = draft.validFrom.trim() || (draft.validFromCleared ? "" : berlinTodayIso());
+  const result = normalizeVersionChange(
+    { ...draft, validFrom: virtualFrom, validFromCleared: draft.validFromCleared },
+    {
+      version: options.requireSummary ? 2 : 1,
+      defaultChangedBy: draft.changedBy,
+      allowEmptyValidFrom: Boolean(draft.validFromCleared),
+    },
+  );
   return "error" in result ? result.error : "";
 }
 

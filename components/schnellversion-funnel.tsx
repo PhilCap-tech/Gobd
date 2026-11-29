@@ -139,9 +139,10 @@ export function SchnellversionFunnel({
             <p className={styles.hilfe}>
               Der Name erscheint auf dem Deckblatt und in jedem Kapitel. Bitte schreiben Sie ihn so, wie er auf Ihren Rechnungen steht. Eine Schnellversion gilt für eine Firma.
             </p>
-            <label className={styles.fld}>
-              Firmenname
+            <div className={styles.fld}>
+              <label htmlFor="sv-firma">Firmenname</label>
               <input
+                id="sv-firma"
                 name="firma"
                 autoComplete="organization"
                 maxLength={120}
@@ -151,7 +152,7 @@ export function SchnellversionFunnel({
                 onChange={(event) => set("firma", event.target.value)}
               />
               <IntakeFieldHelp id={fieldHelpId("SV", "firma")} text={fieldCopy("SV", "firma").help} />
-            </label>
+            </div>
             <label className={styles.fld}>
               Rechtsform
               <select
@@ -231,9 +232,10 @@ export function SchnellversionFunnel({
               </label>
             ))}
             {draft.software === "Sonstiges" ? (
-              <label className={styles.fld}>
-                Name des Programms
+              <div className={styles.fld}>
+                <label htmlFor="sv-software-frei">Name des Programms</label>
                 <input
+                  id="sv-software-frei"
                   name="softwareFrei"
                   maxLength={80}
                   placeholder={fieldCopy("SV", "softwareFrei").placeholder}
@@ -242,7 +244,7 @@ export function SchnellversionFunnel({
                   onChange={(event) => set("softwareFrei", event.target.value)}
                 />
                 <IntakeFieldHelp id={fieldHelpId("SV", "softwareFrei")} text={fieldCopy("SV", "softwareFrei").help} />
-              </label>
+              </div>
             ) : null}
           </fieldset>
         ) : null}

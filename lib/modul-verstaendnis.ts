@@ -15,10 +15,10 @@ export const BEISPIELWERT_OFFEN =
 export const WW01_HILFE =
   "Nennen Sie das Programm, in dem Sie Artikel und Bestände führen, mit Namen. Wenn Sie kein eigenes Programm haben, schreiben Sie, wo Bestände geführt werden, zum Beispiel ‚in der Kasse‘ oder ‚Excel-Liste‘.";
 
-export const WW01_SYSTEM_PLACEHOLDER = "z. B. Name Ihres Warenwirtschaftsprogramms";
+export const WW01_SYSTEM_PLACEHOLDER = "z. B. JTL-Wawi oder eine Bestandsliste in Excel";
 
 export const WW01_VORGAENGE_PLACEHOLDER =
-  "Wareneingang, Umlagerung, Verkauf über die Kasse, Inventur einmal jährlich";
+  "z. B. Wareneingang, Umlagerung, Verkauf über die Kasse, Inventur einmal jährlich";
 
 export const AF01_PROMPT =
   "Wie legen Sie in Ihrem Betrieb fest, wie lange eine Unterlage aufbewahrt wird, und wo ist das vermerkt?";
@@ -27,7 +27,7 @@ export const AF01_HILFE =
   "Die gesetzlichen Fristen (zum Beispiel 10 Jahre für Bücher, 8 Jahre für Buchungsbelege, 6 Jahre für Geschäftsbriefe) setzt das Tool selbst in die Dokumentation ein. Hier geht es um Ihren Ablauf: Wer ordnet eine Unterlage einer Frist zu, womit (Liste, Ordnerbeschriftung, Kennzeichen im Archivprogramm) und wer prüft vor dem Löschen?";
 
 export const AF01_PLACEHOLDER =
-  "Die Buchhaltung führt eine Fristenliste je Unterlagenart. Im Archiv des Buchhaltungsprogramms ist das Aufbewahrungsende hinterlegt. Gelöscht wird erst nach Freigabe durch die Geschäftsleitung.";
+  "z. B. Fristenliste je Unterlagenart, Aufbewahrungsende im Archiv, Löschung nach Freigabe";
 
 export const AF01_STATUTORY_HINT =
   "Ihr Text gibt die gesetzlichen Fristen wieder. Die Fristen setzt das Tool selbst ein. Bitte beschreiben Sie, wie Sie die Frist in Ihrem Betrieb zuordnen und vermerken.";
