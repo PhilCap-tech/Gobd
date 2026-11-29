@@ -9,7 +9,7 @@ import { mkdirSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { authCallIsScanner, classifyAuthUserAgent } from "@/lib/auth-ua-class";
-import { createInviteToken, createMagicToken, SESSION_COOKIE, verifyMagicToken, withoutMailedCheckoutSession } from "@/lib/auth";
+import { createInviteToken, createMagicToken, MAGIC_TTL_MS, magicLinkState, SESSION_COOKIE, verifyMagicToken, withoutMailedCheckoutSession } from "@/lib/auth";
 import { customerMailOrigin, getAppUrl } from "@/lib/env";
 import { flushLeadNoticesForTests } from "@/lib/lead-notice";
 import { setMailDedupeTestHooks } from "@/lib/mail-dedupe";
@@ -236,8 +236,8 @@ async function main(): Promise<void> {
   ok(scanner.response.headers.getSetCookie().length === 0, "confirm page sets no cookie at all");
   const page = await scanner.response.text();
   ok(page.includes('name="referrer" content="same-origin"'), "confirm page meta referrer is same-origin");
-  ok(page.includes("Bitte bestätigen Sie die Anmeldung."), "confirm sentence");
-  ok(page.includes(">Anmelden<"), "confirm button");
+  ok(page.includes("Bitte bestätigen Sie die Anmeldung"), "confirm sentence");
+  ok(page.includes(">Jetzt anmelden<"), "confirm button");
   ok(page.includes('name="robots" content="noindex"'), "confirm page is noindex");
   ok(!/<script/i.test(page), "confirm page has no script");
   ok(!/localStorage|sessionStorage|document\.cookie/i.test(page), "confirm page stores nothing in the browser");
@@ -256,7 +256,13 @@ async function main(): Promise<void> {
   ok((await verifyMagicToken(token)) === EMAIL, "head leaves the token valid");
   ok(ownerNoticesQueuedForTest() === 0, "head queues no notice");
 
-  const first = await call("GET", token, BROWSER, { next: "/fragebogen" });
+  const firstGet = await call("GET", token, BROWSER, { next: "/fragebogen" });
+  await flushLeadNoticesForTests();
+  ok(firstGet.body.result === "confirm_page" && firstGet.response.status === 200, "browser get is the confirm page");
+  ok(!cookies(firstGet.response).includes(SESSION_COOKIE), "browser get sets no session cookie");
+  ok(ownerNoticesQueuedForTest() === 0 && sent.length === 0, "browser get queues no notice");
+  ok((await magicLinkState(token)).state === "valid", "browser get leaves the token valid");
+  const first = await postVerify(token, BROWSER, "https://preview.example.test");
   await flushLeadNoticesForTests();
   ok(first.body.result === "ok_first" && first.body.uaClass === "browser" && first.body.target === "/fragebogen", "first human");
   ok(cookies(first.response).includes(`${SESSION_COOKIE}=`), "first human sets the session cookie");
@@ -267,28 +273,30 @@ async function main(): Promise<void> {
   ok(!sent[0]?.text.includes(NOTICE_RESEND_ID), "notice does not use its own resend id");
   ok(!sent[0]?.text.includes("Firmen-ID") && !sent[0]?.text.includes("Modus"), "notice has no extra fields");
   ok((await readMailLinkResendId(token)) === LOGIN_RESEND_ID, "token still holds the login mail id");
-  ok((await verifyMagicToken(token)) === EMAIL, "human click keeps the token valid");
+  ok((await magicLinkState(token)).state === "used", "human click consumes the token");
 
   const queued = ownerNoticesQueuedForTest();
-  const repeat = await call("GET", token, BROWSER);
+  const repeat = await postVerify(token, BROWSER, "https://preview.example.test");
   await flushLeadNoticesForTests();
-  ok(repeat.body.result === "ok_repeat" && repeat.body.target === "/account", "repeat human");
-  ok(cookies(repeat.response).includes(`${SESSION_COOKIE}=`), "repeat still signs in");
+  ok(repeat.body.result === "used" && repeat.body.target === "/auth/abgelaufen", "repeat post is used");
+  ok(!cookies(repeat.response).includes(SESSION_COOKIE), "used link does not sign in");
   ok(ownerNoticesQueuedForTest() === queued && sent.length === 1, "repeat queues no notice");
+  const repeatGet = await call("GET", token, BROWSER);
+  ok(repeatGet.body.result === "used" && repeatGet.body.target === "/auth/abgelaufen", "used link get goes to the renew page");
 
   const unknownEmail = "unknown.verify@firma.example";
   const unknownToken = (await createMagicToken(unknownEmail)) ?? "";
   const unknown = await call("GET", unknownToken, "Appliance/1.0");
   await flushLeadNoticesForTests();
-  ok(unknown.body.result === "ok_first" && unknown.body.uaClass === "unknown", "unknown ua is a person");
+  ok(unknown.body.result === "confirm_page" && unknown.body.uaClass === "unknown", "unknown ua gets the confirm page");
 
-  const expiredToken = (await createMagicToken("expired.verify@firma.example", Date.now() - 25 * 60 * 1000)) ?? "";
+  const expiredToken = (await createMagicToken("expired.verify@firma.example", Date.now() - MAGIC_TTL_MS - 60 * 1000)) ?? "";
   const expired = await call("GET", expiredToken, BROWSER);
   ok(expired.body.result === "expired" && expired.body.target === "/auth/abgelaufen", "expired");
   ok(!cookies(expired.response).includes(SESSION_COOKIE), "expired sets no cookie");
 
   const invalid = await call("GET", "not-a-token", BROWSER);
-  ok(invalid.body.result === "invalid" && invalid.body.target === "/login", "invalid");
+  ok(invalid.body.result === "invalid" && invalid.body.target === "/auth/abgelaufen", "invalid");
   ok(!cookies(invalid.response).includes(SESSION_COOKIE), "invalid sets no cookie");
 
   const outlookEmail = "outlook.verify@firma.example";
@@ -309,7 +317,7 @@ async function main(): Promise<void> {
   ok(ownerNoticesQueuedForTest() === beforeOutlook + 1 && sent.length === beforeSent + 1, "two scans then one post send one notice");
   const again = await postVerify(outlookToken, OUTLOOK, "https://preview.example.test");
   await flushLeadNoticesForTests();
-  ok(again.body.result === "ok_repeat" && sent.length === beforeSent + 1, "second post sends no second notice");
+  ok(again.body.result === "used" && sent.length === beforeSent + 1, "second post sends no second notice");
 
   const csrfEmail = "csrf.verify@firma.example";
   const csrfToken = (await createMagicToken(csrfEmail)) ?? "";

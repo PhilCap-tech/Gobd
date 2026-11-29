@@ -11,6 +11,7 @@ import path from "node:path";
 import { POST as postAmpelAbmelden } from "@/app/api/ampel/abmelden/route";
 import { GET as verifyMagicLink } from "@/app/auth/verify/route";
 import {
+  INVITE_TTL_MS,
   MAGIC_TTL_MS,
   SESSION_COOKIE,
   createInviteToken,
@@ -360,7 +361,8 @@ function storedPurpose(token: string): { purpose?: string; exp?: number; members
 }
 
 async function checkAuthLinks(): Promise<void> {
-  assert.equal(MAGIC_TTL_MS, 20 * 60 * 1000);
+  assert.equal(MAGIC_TTL_MS, 24 * 60 * 60 * 1000);
+  assert.equal(INVITE_TTL_MS, 20 * 60 * 1000);
   assert.equal(MAGIC_LINK_WINDOW_MS, 60_000);
   assert.equal(INVITE_RESEND_WINDOW_MS, 60_000);
 
@@ -410,12 +412,12 @@ async function checkAuthLinks(): Promise<void> {
   const inviteStored = storedPurpose(inviteToken);
   assert.equal(inviteStored.purpose, "invite");
   assert.equal(inviteStored.membershipId, inviteMembershipId);
-  assert.equal(inviteStored.exp, NOW + MAGIC_TTL_MS);
-  const inviteClaims = await verifyInviteToken(inviteToken, NOW + MAGIC_TTL_MS);
+  assert.equal(inviteStored.exp, NOW + INVITE_TTL_MS);
+  const inviteClaims = await verifyInviteToken(inviteToken, NOW + INVITE_TTL_MS);
   assert.equal(inviteClaims?.email, EMAIL);
   assert.equal(inviteClaims?.membershipId, inviteMembershipId);
   assert.equal(inviteClaims?.jti, inviteToken);
-  assert.equal(await verifyInviteToken(inviteToken, NOW + MAGIC_TTL_MS + 1), null);
+  assert.equal(await verifyInviteToken(inviteToken, NOW + INVITE_TTL_MS + 1), null);
   assert.equal(await verifyMagicToken(inviteToken, NOW), null);
 
   const legacyJti = "legacy-invite-jti";
@@ -425,11 +427,11 @@ async function checkAuthLinks(): Promise<void> {
   );
   assert.equal(legacyInvite.includes("."), true);
   assert.equal(payloadDecodable(legacyInvite), true);
-  const legacyClaims = await verifyInviteToken(legacyInvite, NOW + MAGIC_TTL_MS);
+  const legacyClaims = await verifyInviteToken(legacyInvite, NOW + INVITE_TTL_MS);
   assert.equal(legacyClaims?.email, EMAIL);
   assert.equal(legacyClaims?.membershipId, "mem-legacy-invite");
   assert.equal(legacyClaims?.jti, legacyJti);
-  assert.equal(await verifyInviteToken(legacyInvite, NOW + MAGIC_TTL_MS + 1), null);
+  assert.equal(await verifyInviteToken(legacyInvite, NOW + INVITE_TTL_MS + 1), null);
   assert.equal(await readMailLinkTokenBody(legacyInvite), null);
 
   const dir = mkdtempSync(path.join(tmpdir(), "auth-mail-link-"));

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { safeNextPath } from "@/lib/auth";
+import { magicLinkState, safeNextPath } from "@/lib/auth";
 import { checkoutSessionGrant } from "@/lib/checkout-session-grant";
 import { ownerEmailForLoginNext } from "@/lib/checkout-session";
 import {
@@ -17,14 +17,18 @@ import { resolveCheckoutSession } from "@/lib/stripe";
 export const runtime = "nodejs";
 
 export async function completeMagicLinkRequest(
-  body: { email?: string; next?: string },
+  body: { email?: string; next?: string; renewToken?: string },
   deps: {
     deliver: (email: string, next?: string | null) => Promise<LoginMailStatus>;
     resolveOwner: (next: string | null | undefined) => Promise<string>;
+    /** Abgelaufener oder verwendeter Link → Adresse. Gültige oder fremde Tokens liefern "". */
+    resolveRenew?: (token: string) => Promise<string>;
   },
 ): Promise<NextResponse> {
   const typed = body.email?.trim().toLowerCase() ?? "";
-  const email = typed || (await deps.resolveOwner(body.next)).trim().toLowerCase();
+  const renewToken = typeof body.renewToken === "string" ? body.renewToken.trim() : "";
+  const renewed = !typed && renewToken && deps.resolveRenew ? await deps.resolveRenew(renewToken) : "";
+  const email = typed || renewed.trim().toLowerCase() || (await deps.resolveOwner(body.next)).trim().toLowerCase();
   if (!email || !email.includes("@") || /\s/.test(email)) {
     return NextResponse.json({ error: "Bitte eine gültige E-Mail angeben." }, { status: 400 });
   }
@@ -38,6 +42,12 @@ export async function completeMagicLinkRequest(
   }
 
   return NextResponse.json({ ok: true, message: LOGIN_LINK_GENERIC_OK });
+}
+
+/** Nur abgelaufene oder bereits verwendete Anmeldelinks. Ein gültiger Link braucht keinen neuen. */
+export async function renewEmailFromToken(token: string): Promise<string> {
+  const link = await magicLinkState(token);
+  return link.state === "expired" || link.state === "used" ? link.email : "";
 }
 
 async function resolveOwnerFromNext(next: string | null | undefined): Promise<string> {
@@ -59,7 +69,7 @@ function loginReturnUrl(request: Request, next: string | undefined, sent: boolea
 
 export async function POST(request: Request) {
   const contentType = request.headers.get("content-type") ?? "";
-  let body: { email?: string; next?: string };
+  let body: { email?: string; next?: string; renewToken?: string };
   let formPost = false;
   if (contentType.includes("application/json")) {
     try {
@@ -86,6 +96,7 @@ export async function POST(request: Request) {
   const response = await completeMagicLinkRequest(body, {
     deliver: deliverLoginLink,
     resolveOwner: resolveOwnerFromNext,
+    resolveRenew: renewEmailFromToken,
   });
   if (!formPost) return response;
   return NextResponse.redirect(loginReturnUrl(request, body.next, response.ok), 303);

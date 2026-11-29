@@ -3,6 +3,8 @@ import { cookies } from "next/headers";
 import type { NextResponse } from "next/server";
 import { customerMailOrigin, getMagicLinkSecret } from "@/lib/env";
 import {
+  claimMailLinkTokenUse,
+  isMailLinkTokenUsed,
   loadMailLinkToken,
   newOpaqueMailLinkToken,
   saveMailLinkToken,
@@ -10,7 +12,10 @@ import {
 import { isSessionRevoked } from "@/lib/session-revocation";
 
 export const SESSION_COOKIE = "gobd_session";
-export const MAGIC_TTL_MS = 20 * 60 * 1000;
+/** Anmeldelink: 24 Stunden gültig, einmal verwendbar (verbraucht erst per POST auf /auth/verify). */
+export const MAGIC_TTL_MS = 24 * 60 * 60 * 1000;
+/** Einladungslinks bleiben bei 20 Minuten. */
+export const INVITE_TTL_MS = 20 * 60 * 1000;
 export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 export const SESSION_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
 
@@ -102,8 +107,8 @@ export function legacyMagicToken(email: string, now = Date.now()): string {
 
 /**
  * Neue Anmeldelinks sind eine zufällige ID. Die Adresse liegt nur unter
- * dem SHA-256 im privaten Speicher. Gültigkeit bleibt `MAGIC_TTL_MS`
- * (20 Minuten). Bis dahin bleibt der Link mehrfach verwendbar.
+ * dem SHA-256 im privaten Speicher. Gültigkeit `MAGIC_TTL_MS` (24 Stunden).
+ * Einmal verwendbar: `consumeMagicToken` verbraucht ihn beim bestätigten Login.
  */
 export async function createMagicToken(email: string, now = Date.now()): Promise<string | null> {
   const normalized = email.trim().toLowerCase();
@@ -138,13 +143,13 @@ export function legacyInviteToken(input: {
     email: input.email.trim().toLowerCase(),
     membershipId: input.membershipId.trim(),
     jti: input.jti.trim(),
-    exp: now + MAGIC_TTL_MS,
+    exp: now + INVITE_TTL_MS,
   });
 }
 
 /**
  * Neue Einladung: zufällige ID. Adresse, Mitgliedschaft und Ablauf liegen
- * nur im privaten Speicher. Gültigkeit bleibt `MAGIC_TTL_MS` (20 Minuten).
+ * nur im privaten Speicher. Gültigkeit bleibt `INVITE_TTL_MS` (20 Minuten).
  * Die Annahme verbraucht den Link weiterhin genau einmal.
  */
 export async function createInviteToken(
@@ -159,7 +164,7 @@ export async function createInviteToken(
     purpose: "invite",
     email,
     membershipId,
-    exp: now + MAGIC_TTL_MS,
+    exp: now + INVITE_TTL_MS,
   });
   return saved ? token : null;
 }
@@ -271,6 +276,44 @@ export async function readExpiredMagicToken(
     return payload.email.trim().toLowerCase();
   }
   return magicEmailFromRecord(await loadMailLinkToken(token), now, "expired");
+}
+
+export type MagicLinkState =
+  | { state: "valid"; email: string }
+  | { state: "expired"; email: string }
+  | { state: "used"; email: string }
+  | { state: "invalid" };
+
+/**
+ * Zustand eines Anmeldelinks, ohne ihn zu verbrauchen. Für GET (Bestätigungsseite)
+ * und die Seite „Link abgelaufen“.
+ */
+export async function magicLinkState(
+  token: string | undefined | null,
+  now = Date.now(),
+): Promise<MagicLinkState> {
+  if (!token) return { state: "invalid" };
+  const valid = await verifyMagicToken(token, now);
+  const expired = valid ? null : await readExpiredMagicToken(token, now);
+  const email = valid ?? expired;
+  if (!email) return { state: "invalid" };
+  if (await isMailLinkTokenUsed(token)) return { state: "used", email };
+  return valid ? { state: "valid", email } : { state: "expired", email };
+}
+
+/**
+ * Bestätigter Login (nur POST): Link prüfen und genau einmal verbrauchen.
+ * Der Verbrauch ist ein Anlege-Vorgang ohne Überschreiben; ein zweiter Aufruf
+ * desselben Links liefert `used`.
+ */
+export async function consumeMagicToken(
+  token: string | undefined | null,
+  now = Date.now(),
+): Promise<MagicLinkState> {
+  const current = await magicLinkState(token, now);
+  if (current.state !== "valid" || !token) return current;
+  const claimed = await claimMailLinkTokenUse(token, now);
+  return claimed ? current : { state: "used", email: current.email };
 }
 
 function sessionClaims(
@@ -416,10 +459,10 @@ export function safeNextPath(
   }
 }
 
-/** Login return for /fragebogen. entity_id, schritt and modul stay; other keys are dropped. */
+/** Login return for /fragebogen. entity_id, schritt, modul and the guest marker gast stay; other keys are dropped. */
 function fragebogenNextPath(params: URLSearchParams): string {
   const kept = new URLSearchParams();
-  for (const key of ["entity_id", "schritt", "modul"] as const) {
+  for (const key of ["entity_id", "schritt", "modul", "gast"] as const) {
     const value = params.get(key)?.trim() ?? "";
     if (!value || value.length > 200 || !/^[A-Za-z0-9_-]+$/.test(value)) continue;
     kept.set(key, value);

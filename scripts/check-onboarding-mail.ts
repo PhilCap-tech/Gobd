@@ -11,6 +11,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { POST as postMagicLink } from "@/app/api/auth/magic-link/route";
 import { GET as verifyMagicLink } from "@/app/auth/verify/route";
+import { openAndConfirmMagicLink } from "./helpers/verify-login";
 import {
   MAGIC_TTL_MS,
   SESSION_COOKIE,
@@ -485,7 +486,7 @@ async function checkExpiredOnboardingLink(): Promise<void> {
   const fresh = await createMagicToken(email);
   if (!fresh) fail("fresh token was not stored");
   if ((await readExpiredMagicToken(fresh)) !== null) fail("fresh token must not use the expired page");
-  const freshResponse = await verifyMagicLink(
+  const freshResponse = await openAndConfirmMagicLink(
     new Request(
       `http://localhost/auth/verify?token=${encodeURIComponent(fresh)}&next=${encodeURIComponent(DRAFT_NEXT)}`,
     ),
@@ -505,11 +506,11 @@ async function checkExpiredOnboardingLink(): Promise<void> {
     ),
   );
   const tamperedLocation = tamperedResponse.headers.get("location") ?? "";
-  if (tamperedLocation.includes("/auth/abgelaufen") || tamperedLocation.includes(email)) {
-    fail("tampered token reached the expired page");
-  }
-  if (!tamperedLocation.includes("error=invalid")) {
-    fail(`tampered token did not use the invalid login (${tamperedLocation})`);
+  // Seit 29.11.: unbekannte/alte Links landen auf der Seite „Neuen Link senden“ mit E-Mail-Feld,
+  // ohne Token und ohne Adresse (keine Maske, kein Vorausfüllen).
+  const tamperedUrl = new URL(tamperedLocation, "http://localhost");
+  if (tamperedUrl.pathname !== "/auth/abgelaufen" || tamperedUrl.searchParams.has("token") || tamperedLocation.includes(email)) {
+    fail(`tampered token must reach the renew page without token or address (${tamperedLocation})`);
   }
   if (cookieNames(tamperedResponse).includes(SESSION_COOKIE)) {
     fail("tampered token set a session cookie");
@@ -571,13 +572,13 @@ async function checkExpiredOnboardingLink(): Promise<void> {
   if (EXPIRED_LINK_HEADING !== "Dieser Anmeldelink ist abgelaufen") {
     fail(`expired heading is ${JSON.stringify(EXPIRED_LINK_HEADING)}`);
   }
-  if (!page.includes("EXPIRED_LINK_HEADING") || page.includes("applySessionCookie")) {
+  if (!page.includes("renewLinkHeading") || page.includes("applySessionCookie")) {
     fail("expired page heading missing or page sets a session");
   }
   if (page.includes("!isOnboardingIntakeNext(next)")) {
     fail("expired page still limits renewal to the onboarding draft");
   }
-  if (!button.includes("/api/auth/magic-link") || !button.includes("renewExpiredLinkLabel")) {
+  if (!button.includes("/api/auth/magic-link") || !button.includes("RENEW_LINK_LABEL") || !button.includes("renewToken")) {
     fail("renew button does not use the existing magic-link route");
   }
 

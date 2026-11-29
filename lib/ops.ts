@@ -137,7 +137,7 @@ export function buildMagicLinkMail(input: {
     [
       "Guten Tag,",
       "",
-      "hier ist Ihr Anmeldelink für GoBD Verfahrensdoku (20 Minuten gültig):",
+      "hier ist Ihr Anmeldelink für GoBD Verfahrensdoku (24 Stunden gültig, einmal verwendbar):",
       href,
       "",
       "Wenn Sie das nicht angefordert haben, können Sie diese Mail ignorieren.",
@@ -147,7 +147,7 @@ export function buildMagicLinkMail(input: {
   );
   const html = wrapTransactionalHtml(`
     <p>Guten Tag,</p>
-    <p>hier ist Ihr Anmeldelink für GoBD Verfahrensdoku (20 Minuten gültig):</p>
+    <p>hier ist Ihr Anmeldelink für GoBD Verfahrensdoku (24 Stunden gültig, einmal verwendbar):</p>
     <p><a href="${escapeAttr(href)}">Anmelden</a></p>
     <p>Wenn Sie das nicht angefordert haben, können Sie diese Mail ignorieren.</p>
     <p>${escapeHtml(CUSTOMER_MAIL_SIGNATURE)}</p>
@@ -364,7 +364,7 @@ function buildCustomerOnboardingMail(input: {
       CUSTOMER_ONBOARDING_CTA,
       startUrl,
       "",
-      "Der Button meldet Sie direkt an (Link 20 Minuten gültig). Ist er abgelaufen, senden Sie sich auf der nächsten Seite einen neuen Link – Sie landen danach wieder bei Ihrem Entwurf.",
+      "Über den Button melden Sie sich an (Link 24 Stunden gültig, einmal verwendbar). Ist er abgelaufen, senden Sie sich auf der nächsten Seite einen neuen Link – Sie landen danach wieder bei Ihrem Entwurf.",
       "",
       CUSTOMER_ONBOARDING_CONTINUE_CTA,
       continueUrl,
@@ -392,7 +392,7 @@ function buildCustomerOnboardingMail(input: {
       <li><strong>Gesamt-PDF erstellen</strong> – mit Vollständigkeitsübersicht, welche Module beschrieben, anderweitig dokumentiert oder noch offen sind.</li>
     </ol>
     <p>${transactionalPrimaryButton(startUrl, CUSTOMER_ONBOARDING_CTA)}</p>
-    <p>Der Button meldet Sie direkt an (Link 20 Minuten gültig). Ist er abgelaufen, senden Sie sich auf der nächsten Seite einen neuen Link – Sie landen danach wieder bei Ihrem Entwurf.</p>
+    <p>Über den Button melden Sie sich an (Link 24 Stunden gültig, einmal verwendbar). Ist er abgelaufen, senden Sie sich auf der nächsten Seite einen neuen Link – Sie landen danach wieder bei Ihrem Entwurf.</p>
     <p>${transactionalPrimaryButton(continueUrl, CUSTOMER_ONBOARDING_CONTINUE_CTA)}</p>
     <p>Der Link meldet Sie an und öffnet Ihren gespeicherten Entwurf im Fragebogen.</p>
     <p>Ihr Konto: <a href="${escapeAttr(`${mailLinkBase()}/account`)}">${escapeHtml(`${mailLinkBase()}/account`)}</a></p>

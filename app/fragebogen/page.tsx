@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { GuestDraftAdopt } from "@/components/guest-draft-adopt";
+import { GuestElsewhereHint } from "@/components/guest-elsewhere-hint";
 import { IntakeForm } from "@/app/intake/intake-form";
 import { LoginForm } from "@/app/login/login-form";
 import { getSessionEmail } from "@/lib/auth";
@@ -34,7 +35,7 @@ export const metadata: Metadata = {
 export default async function FragebogenPage({
   searchParams,
 }: {
-  searchParams: Promise<{ entity_id?: string | string[]; schritt?: string | string[]; modul?: string | string[] }>;
+  searchParams: Promise<{ entity_id?: string | string[]; schritt?: string | string[]; modul?: string | string[]; gast?: string | string[] }>;
 }) {
   if (!intakeLoginFirstEnabled()) redirect("/checkout");
   const params = await searchParams;
@@ -107,6 +108,7 @@ export default async function FragebogenPage({
     <>
       <SiteHeader backHref="/account" backLabel="← Zum Konto" />
       <main className="wrap page">
+        {guestStart ? <GuestElsewhereHint cameFromGuestFlow={firstQueryValue(params.gast) === "1"} /> : null}
         {guestStart ? <GuestDraftAdopt facts={await guestAdoptFacts(email, pick.initialEntityId)}>{form}</GuestDraftAdopt> : form}
       </main>
       <SiteFooter />
