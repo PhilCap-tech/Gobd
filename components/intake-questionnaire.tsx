@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { IntakeQuestionHint } from "@/components/intake-question-hint";
 import { IntakeFieldHelp } from "@/components/intake-field-help";
+import { AngabenVorschlagBox, AngabenVorschlagProvider } from "@/components/angaben-vorschlag-box";
 import { fieldCopy, fieldHelpId } from "@/lib/intake-field-copy";
 import {
   af01StatutoryHint,
@@ -627,6 +628,7 @@ export function IntakeQuestionnaire({
       {catalogStep.id.startsWith("step-M01") ? <p className="hint">{M01_PAGE_HINT}</p> : null}
       <IntakeQuestionHint />
       <OpenOnPage issues={issues} />
+      <AngabenVorschlagProvider answers={answers} onAnswersChange={onChange}>
       <div className="card">
         {!catalogStepApplies(catalogStep, answers) || (questions.length === 0 && !SPECIAL_STEP_IDS.has(catalogStep.id)) ? (
           <p className="prose">Dieser Schritt entfällt. Er gilt nur, wenn ein passender Weg gewählt ist.</p>
@@ -828,6 +830,14 @@ export function IntakeQuestionnaire({
                           invalid={Boolean(gap)}
                           onChange={(value) => commitValue(question.id, field.key, value)}
                         />
+                        <AngabenVorschlagBox
+                          questionId={question.id}
+                          fieldKey={field.key}
+                          value={values[field.key]}
+                          rewrite={(draft, text) =>
+                            applyAnswerFieldChange(draft, question.id, field.key, text, firm)
+                          }
+                        />
                         {question.id === "AF01" && field.key === "ablauf" && af01StatutoryHint(asText(values.ablauf)) ? (
                           <p className="hint">{af01StatutoryHint(asText(values.ablauf))}</p>
                         ) : null}
@@ -943,6 +953,7 @@ export function IntakeQuestionnaire({
           })
         )}
       </div>
+      </AngabenVorschlagProvider>
     </section>
   );
 }
