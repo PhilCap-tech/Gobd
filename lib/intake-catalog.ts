@@ -88,7 +88,7 @@ import {
 } from "@/lib/intake-payload";
 import type { IntakeAnswers } from "@/lib/types";
 import { emptyAnswers } from "@/lib/types";
-import { isAngabenVorschlagTarget, merkePassendeAngabenVorschlaege } from "@/lib/angaben-vorschlaege";
+import { isAngabenVorschlagTarget } from "@/lib/angaben-vorschlaege";
 
 export const CATALOG_VERSION = catalogFile.version;
 
@@ -2790,7 +2790,7 @@ export function prefillKnownFacts(
 
   const filled =
     JSON.stringify(katalog) === JSON.stringify(next.katalog ?? {}) ? next : { ...next, katalog };
-  return merkePassendeAngabenVorschlaege(filled);
+  return filled;
 }
 
 /** One keystroke in „Namen der Verantwortlichen“: keep untouched name fields in sync. */

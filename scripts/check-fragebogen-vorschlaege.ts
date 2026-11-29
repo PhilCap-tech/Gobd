@@ -94,6 +94,7 @@ function checkI04HasNoSuggestion() {
 function checkUo03NoAutoPrefillPreservesSaved() {
   const emptyUo = sourced();
   ok(value(emptyUo, "UO03", "zustaendigkeiten") === "", "neue Entwürfe bekommen UO03 nicht automatisch");
+  ok(!emptyUo.module?.angabenVorschlag, "Öffnen und Vorbelegung schreiben keinen Vorschlagsstand");
   const saved = prefillKnownFacts(
     setCatalogValue(setStammdaten(ensureGesamt(emptyAnswers()), { ...NAMES }), "UO03", "zustaendigkeiten", "Selbst eingetragen"),
   );

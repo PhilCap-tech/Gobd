@@ -431,24 +431,7 @@ export function verwerfeAngabenVorschlag(
   return withAngabenStand(answers, questionId, fieldKey, { dismissed: text.trim() });
 }
 
-/**
- * Merkt einen bereits gespeicherten Wert als übernommen, wenn er genau
- * dem aktuellen Vorschlag entspricht. Ändert keine Feldwerte.
- */
-export function merkePassendeAngabenVorschlaege(answers: IntakeAnswers): IntakeAnswers {
-  let next = answers;
-  let changed = false;
-  for (const field of ANGABEN_VORSCHLAG_FELDER) {
-    const text = vorschlagTextFuerFeld(next, field.questionId, field.fieldKey);
-    const value = fieldValue(next, field.questionId, field.fieldKey);
-    if (!text || !value || !sameText(value, text)) continue;
-    const stand = angabenVorschlagStand(next, field.questionId, field.fieldKey);
-    if (stand?.accepted && sameText(stand.accepted, text)) continue;
-    next = withAngabenStand(next, field.questionId, field.fieldKey, { accepted: text });
-    changed = true;
-  }
-  return changed ? next : answers;
-}
+/** Vorschlagsstand wird nur durch Übernehmen oder Verwerfen geschrieben, nie beim Öffnen. */
 
 export function angabenVorschlagKapitelText(chapters: ReadonlyArray<{ title?: string; body?: string } | string>): string {
   return chapters
