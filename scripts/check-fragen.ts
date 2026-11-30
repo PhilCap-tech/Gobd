@@ -9,6 +9,7 @@ import path from "node:path";
 import { createElement, Fragment } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import sitemap from "../app/sitemap";
+import { CalmDisclaimer } from "../components/calm-disclaimer";
 import { BlogMarkdown } from "../lib/blog-markdown";
 import { formatBlogDate, listPublishedPosts } from "../lib/blog";
 import { listBranchenFooterLinks } from "../lib/branchen";
@@ -102,6 +103,12 @@ async function main() {
     { slug: "ersetzendes-scannen", stand: "2026-11-18", gruppe: "aufbewahrung-archiv" },
     { slug: "e-rechnung-aufbewahren", stand: "2026-11-22", gruppe: "belege-e-rechnung" },
     { slug: "cloud-ordner-archiv", stand: "2026-11-23", gruppe: "aufbewahrung-archiv" },
+    { slug: "gobd-einnahmenueberschussrechnung", stand: "2026-11-24", gruppe: "pflicht-adressaten" },
+    { slug: "offene-ladenkasse-tse", stand: "2026-11-25", gruppe: "kasse-tse-kassennachschau" },
+    { slug: "finanzamt-verlangt-verfahrensdokumentation", stand: "2026-11-26", gruppe: "pflicht-adressaten" },
+    { slug: "gobd-aktuelle-fassung", stand: "2026-11-27", gruppe: "grundlagen-gobd" },
+    { slug: "gobd-gesetz-oder-verwaltungsanweisung", stand: "2026-11-28", gruppe: "grundlagen-gobd" },
+    { slug: "was-ist-eine-tse", stand: "2026-11-29", gruppe: "kasse-tse-kassennachschau" },
   ];
   const wave1Pages = seiten.filter((seite) => seite.welle === 1).length;
   const expectedLatestStand = explicitSeiten.reduce(
@@ -144,6 +151,8 @@ async function main() {
   ok(article.includes("fragenFaqJsonLd"), "article emits one FAQPage");
   ok(article.includes("Stand: {formatBlogDate(seite.stand)}"), "article shows the stand line");
   ok(article.includes("{seite.kurzantwort}"), "article prints the frontmatter kurzantwort");
+  ok(article.includes("CalmDisclaimer") && article.includes("disclaimer"), "article renders the disclaimer as a calm line at the end");
+  ok(article.includes("Startseite") && article.includes("Fragen"), "article header is a breadcrumb to Fragen");
   ok(article.includes("bodyShowsKurzantwort"), "article does not repeat a kurzantwort already in the body");
   ok(!article.includes("seite.quellen") && !article.includes(".quellen"), "article does not add a sources block");
   ok(!source("app/faq/page.tsx").includes("/fragen"), "/faq is unchanged");
@@ -166,31 +175,25 @@ async function main() {
       ok(description === seite.kurzantwort, `${seite.slug} short kurzantwort is not shortened`);
     }
 
-    const { lead, rest } = splitFragenDisclaimer(seite.body);
+    const { lead, disclaimer, rest } = splitFragenDisclaimer(seite.body);
     const showKurzantwort = !bodyShowsKurzantwort(seite.body, seite.kurzantwort);
     const html = renderToStaticMarkup(
       createElement(
         Fragment,
         null,
-        createElement(BlogMarkdown, { source: fragenBodyForMarkdown(lead) }),
+        lead ? createElement(BlogMarkdown, { source: fragenBodyForMarkdown(lead) }) : null,
         showKurzantwort ? createElement("p", { className: "prose" }, seite.kurzantwort) : null,
         rest ? createElement(BlogMarkdown, { source: fragenBodyForMarkdown(rest) }) : null,
+        createElement(CalmDisclaimer, { markdown: disclaimer }),
       ),
     );
     ok(html.includes("Keine Steuerberatung."), `${seite.slug} renders the disclaimer`);
+    ok(html.includes('class="content-disclaimer"'), `${seite.slug} shows the disclaimer as a calm line`);
+    const disclaimerAt = html.lastIndexOf("Keine Steuerberatung.");
+    const kurzAt = html.indexOf(seite.kurzantwort);
+    ok(kurzAt >= 0 && kurzAt < disclaimerAt, `${seite.slug} prints the answer before the disclaimer`);
     ok(!html.includes("# intern") && !html.includes("Intent „"), `${seite.slug} hides the internal note`);
     ok(html.split(seite.kurzantwort).length - 1 === 1, `${seite.slug} shows the kurzantwort once`);
-    if (showKurzantwort) {
-      ok(
-        html.includes(`</blockquote><p class="prose">${seite.kurzantwort}</p>`),
-        `${seite.slug} prints the frontmatter kurzantwort directly under the disclaimer`,
-      );
-    } else {
-      ok(
-        !html.includes(`</blockquote><p class="prose">${seite.kurzantwort}</p>`),
-        `${seite.slug} does not repeat a kurzantwort the body already shows`,
-      );
-    }
     for (const line of seite.body.split("\n")) {
       if (!line.startsWith("## ")) continue;
       ok(html.includes(line.slice(3).trim()), `${seite.slug} renders heading ${line.slice(3).trim()}`);

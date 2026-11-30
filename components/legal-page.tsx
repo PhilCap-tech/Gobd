@@ -20,7 +20,7 @@ export function LegalPage({ title, children, crumbPath }: LegalPageProps) {
           ]}
         />
       ) : null}
-      <SiteHeader backHref="/" backLabel="← Zurück zur Landing" />
+      <SiteHeader crumbs={[{ name: "Startseite", href: "/" }, { name: title }]} />
       <main className="wrap page legal">
         <h1>{title}</h1>
         {children}

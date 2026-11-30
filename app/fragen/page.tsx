@@ -57,7 +57,12 @@ export default async function FragenIndexPage() {
           items: entries.map((entry) => ({ name: entry.frage, path: entry.href })),
         })}
       />
-      <SiteHeader backHref="/" backLabel="← Zurück zur Landing" />
+      <SiteHeader
+        crumbs={[
+          { name: "Startseite", href: "/" },
+          { name: "Fragen" },
+        ]}
+      />
       <main className="wrap page blog">
         <p className="kicker">Fragen</p>
         <h1>{FRAGEN_INDEX_H1}</h1>

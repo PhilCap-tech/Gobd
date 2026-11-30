@@ -9,7 +9,7 @@ secondaryKeywords:
   - "Verfahrensdokumentation Scannen"
   - "ersetzendes Scannen Dokumentation"
   - "Vernichtungsfreigabe Belege"
-ctaSoft: "/readiness"
+ctaSoft: "/ampel-check"
 ctaPrimary: "/checkout"
 status: "ready-for-publish"
 date: "2026-09-19"
@@ -103,7 +103,7 @@ Beispiele, die oft relevant sind:
 
 Wenn es Ausnahmen gibt, beschreiben Sie den **Alternativweg** (z. B. Papier bleibt, Scan nur zur Arbeitskopie).
 
-Unklar, ob Ihr Scan-Setup schon dokumentationsreif ist? Der kostenlose [Readiness-Check](/readiness) fragt u. a. Belegwege, Software und Verantwortliche ab — ohne Kreditkarte.
+Unklar, ob Ihr Scan-Setup schon dokumentationsreif ist? Der kostenlose [Readiness-Check](/ampel-check) fragt u. a. Belegwege, Software und Verantwortliche ab — ohne Kreditkarte.
 
 ## Mini-Checkliste: Block „Ersetzendes Scannen“ fertig?
 

@@ -244,7 +244,7 @@ function toSeite(fileName: string, raw: string): BranchenSeite | null {
     stand,
     quellen: asStringList(fields, "quellen", fileName),
     status,
-    ctaSoft: typeof fields.ctaSoft === "string" ? fields.ctaSoft : "/readiness",
+    ctaSoft: typeof fields.ctaSoft === "string" ? fields.ctaSoft : "/ampel-check",
     ctaPrimary: typeof fields.ctaPrimary === "string" ? fields.ctaPrimary : "/",
     route,
     body,

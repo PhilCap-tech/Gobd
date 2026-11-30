@@ -9,7 +9,7 @@ secondaryKeywords:
   - "Verfahrensdokumentation erstellen"
   - "digitale Verfahrensdokumentation"
   - "Verfahrensdokumentation Checkliste"
-ctaSoft: "/readiness"
+ctaSoft: "/ampel-check"
 ctaPrimary: "/"
 status: "ready-for-publish"
 date: "2026-09-19"
@@ -113,7 +113,7 @@ Zum Sortieren des Inhalts auf einer Seite: [Inhalt einer Verfahrensdokumentation
 
 ## Wo stehen Sie? Kostenloser Readiness-Check
 
-Sie möchten wissen, ob die Grundlagen schon beisammen sind? Der kostenlose [Readiness-Check](/readiness) fragt in drei kurzen Schritten nach Branche, Software, Belegwegen, IT und Verantwortlichen — ohne Kreditkarte und ohne Steuerberatung.
+Sie möchten wissen, ob die Grundlagen schon beisammen sind? Der kostenlose [Readiness-Check](/ampel-check) fragt in drei kurzen Schritten nach Branche, Software, Belegwegen, IT und Verantwortlichen — ohne Kreditkarte und ohne Steuerberatung.
 
 ## Digitale Verfahrensdokumentation statt Blanko-Vorlage
 

@@ -1,10 +1,12 @@
 import { KEINE_REGELMAESSIGE_KONTROLLE, normalizeExclusiveSelection } from "@/lib/keine-angaben";
 import {
   applyDerivedStatus,
+  markCatalogFieldCleared,
   prefillKnownFacts,
   setCatalogValue,
   type FirmFacts,
 } from "@/lib/intake-catalog";
+import { isDateSinceField } from "@/lib/intake-field-copy";
 import type { IntakeAnswers } from "@/lib/types";
 
 /**
@@ -26,6 +28,10 @@ export function applyAnswerFieldChange(
     );
   }
   let next = setCatalogValue(answers, questionId, key, stored);
+  const emptied = typeof stored === "string" ? !stored.trim() : stored === "" || stored == null;
+  if (emptied && isDateSinceField(questionId, key)) {
+    next = markCatalogFieldCleared(next, questionId, key);
+  }
   if (
     key === "kontrollen" &&
     Array.isArray(stored) &&

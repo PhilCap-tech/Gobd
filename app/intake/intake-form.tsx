@@ -4,7 +4,14 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LoginForm } from "@/app/login/login-form";
-import { FRAGEBOGEN_PATH } from "@/lib/fragebogen";
+import { guestFlowLoginNext } from "@/lib/login-wait";
+import { applyDateSinceAtCompletion } from "@/lib/intake-field-copy";
+import {
+  FRAGEBOGEN_PATH,
+  parseQuestionnaireStepParams,
+  serializeQuestionnaireStepParams,
+  stepToQuestionnaireParams,
+} from "@/lib/fragebogen";
 import {
   GUEST_DEVICE_NOTICE,
   GUEST_PACKAGE_LOGIN,
@@ -218,6 +225,18 @@ function startAnswers(
   return prefillKnownFacts(base, firm);
 }
 
+
+/** Login-Ziel aus dem Gast-Fragebogen: behält ?schritt=/ ?modul= und setzt gast=1. */
+function guestQuestionnaireLoginNext(stepIndex: number): string {
+  const search = typeof window === "undefined" ? "" : window.location.search;
+  const href = serializeQuestionnaireStepParams(
+    search,
+    stepToQuestionnaireParams(CATALOG_STEPS[stepIndex]?.id),
+    FRAGEBOGEN_PATH,
+  );
+  return /(?:\?|&)gast=1(?:&|$)/.test(href) ? href : guestFlowLoginNext(href);
+}
+
 export function IntakeForm({
   session,
   initialAnswers,
@@ -266,7 +285,7 @@ export function IntakeForm({
   const [pending, setPending] = useState(false);
   const [saving, setSaving] = useState(false);
   const [change, setChange] = useState<VersionChangeDraft>({
-    validFrom: berlinTodayIso(),
+    validFrom: "",
     validTo: "",
     changeSummary: "",
     changedBy: session.email,
@@ -359,6 +378,50 @@ export function IntakeForm({
       modus: gesamtMode ? "gesamt" : "bereich",
     };
   });
+
+  const stepHistoryRef = useRef(0);
+  const syncStepUrl = useCallback((target: number, historyMode: "push" | "replace") => {
+    if (typeof window === "undefined") return;
+    const href = serializeQuestionnaireStepParams(
+      window.location.search,
+      stepToQuestionnaireParams(CATALOG_STEPS[target]?.id),
+      window.location.pathname,
+    );
+    const current = `${window.location.pathname}${window.location.search}`;
+    if (href === current) return;
+    if (historyMode === "push") {
+      stepHistoryRef.current += 1;
+      router.push(href, { scroll: false });
+    } else {
+      router.replace(href, { scroll: false });
+    }
+  }, [router]);
+  const goToStep = useCallback((target: number, historyMode: "push" | "replace" = "push") => {
+    setStep(target);
+    syncStepUrl(target, historyMode);
+  }, [syncStepUrl]);
+  const goBackStep = useCallback(() => {
+    const prev = Math.max(
+      nextApplicableStep(-1, answersRef.current),
+      previousApplicableStep(stepRef.current, answersRef.current),
+    );
+    if (prev === stepRef.current) return;
+    if (stepHistoryRef.current > 0) {
+      stepHistoryRef.current -= 1;
+      router.back();
+      return;
+    }
+    goToStep(prev, "push");
+  }, [goToStep, router]);
+  useEffect(() => {
+    function onPop() {
+      const parsed = parseQuestionnaireStepParams(window.location.search);
+      const index = applicableRequestedStep(answersRef.current, parsed.schritt, parsed.modul);
+      setStep(index ?? nextApplicableStep(-1, answersRef.current));
+    }
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
 
   const writeLocalDraft = useCallback((revision: number) => {
     const savedAt = new Date().toISOString();
@@ -623,6 +686,7 @@ export function IntakeForm({
         lastSnapshotRef.current = baselineRef.current;
         setAnswers(restoredAnswers);
         setStep(restoredStep);
+        syncStepUrl(restoredStep, "replace");
         setChange(restoredChange);
         setDraftRestored(true);
         // Der Debounce schreibt erst bei der nächsten Eingabe. Der Reload
@@ -732,6 +796,7 @@ export function IntakeForm({
     formDirtyRef.current = false;
     setAnswers(JSON.parse(JSON.stringify(fresh.answers)) as IntakeAnswers);
     setStep(fresh.step);
+    syncStepUrl(fresh.step, "replace");
     setChange({ ...fresh.change });
     setDraftRestored(false);
     setServerSaved(false);
@@ -788,7 +853,7 @@ export function IntakeForm({
     const overflow = firstFreitextIssue(answers);
     if (overflow) {
       setShowGaps(true);
-      setStep(overflow.step);
+      goToStep(overflow.step, "replace");
       setScrollIssue(overflow.issue);
       setScrollTick((tick) => tick + 1);
       setError(overflow.issue.message);
@@ -851,18 +916,24 @@ export function IntakeForm({
     submittingRef.current = true;
     autosave.stop();
     let submitted = false;
+    const completionDate = berlinTodayIso();
+    const completedAnswers = applyDateSinceAtCompletion(answers, completionDate);
+    const completedFrom =
+      change.validFrom.trim() || (change.validFromCleared ? "" : completionDate);
     const payload = {
       sessionId: session.stripeSessionId,
       email: session.email,
       company: session.company,
-      answers,
+      answers: completedAnswers,
       documentId: sourceDocumentId,
       areaFromDocumentId: areaBaseDocumentId,
       entityId: entityId.trim() || undefined,
-      validFrom: change.validFrom,
+      validFrom: completedFrom,
       validTo: change.validTo,
       changeSummary: change.changeSummary,
       changedBy: change.changedBy,
+      validFromCleared: Boolean(change.validFromCleared),
+      validFromPastConfirmed: Boolean(change.validFromPastConfirmed),
     };
     const payloadKey = JSON.stringify(payload);
     if (submitIdRef.current?.payload !== payloadKey) {
@@ -905,7 +976,7 @@ export function IntakeForm({
           const found = firstFreitextIssue(answers);
           if (found) {
             setShowGaps(true);
-            setStep(found.step);
+            goToStep(found.step, "replace");
             setScrollIssue(found.issue);
             setScrollTick((tick) => tick + 1);
           }
@@ -944,18 +1015,18 @@ export function IntakeForm({
   function openModules() {
     setOverviewReturn(step);
     const index = CATALOG_STEPS.findIndex((item) => item.id === MODUL_UEBERSICHT_STEP_ID);
-    if (index >= 0) setStep(index);
+    if (index >= 0) goToStep(index);
   }
 
   function leaveOverview() {
     const back = overviewReturn;
     setOverviewReturn(null);
     if (back != null && CATALOG_STEPS[back]?.id !== MODUL_UEBERSICHT_STEP_ID) {
-      setStep(back);
+      goToStep(back);
       return;
     }
     const betriebsCheck = CATALOG_STEPS.findIndex((item) => item.id === BETRIEBS_CHECK_STEP_ID);
-    setStep(nextApplicableStep(betriebsCheck, answers));
+    goToStep(nextApplicableStep(betriebsCheck, answers));
   }
 
   return (
@@ -1023,7 +1094,7 @@ export function IntakeForm({
 
       {guestMode && !packageLogin && guestSavePromptVisible(step, answers) ? (
         <LoginForm
-          next={FRAGEBOGEN_PATH}
+          next={guestQuestionnaireLoginNext(step)}
           emailHint={GUEST_SAVE_HINT}
           emailNotice={PLAN_OFFER_OBJECTION_NOTICE}
         />
@@ -1031,7 +1102,7 @@ export function IntakeForm({
 
       {guestMode && packageLogin ? (
         <LoginForm
-          next={FRAGEBOGEN_PATH}
+          next={guestQuestionnaireLoginNext(step)}
           emailHint={GUEST_PACKAGE_LOGIN}
           emailNotice={PLAN_OFFER_OBJECTION_NOTICE}
         />
@@ -1182,7 +1253,7 @@ export function IntakeForm({
                 setError("");
                 setShowGaps(false);
                 setNotice("");
-                setStep((s) => Math.max(firstStep, previousApplicableStep(s, answers)));
+                goBackStep();
               }}
             >
               Zurück
@@ -1202,7 +1273,7 @@ export function IntakeForm({
                   setShowGaps(false);
                   setNotice("");
                   setAnswers(next);
-                  setStep(nextApplicableStep(step, next));
+                  goToStep(nextApplicableStep(step, next));
                 }}
               >
                 {MODUL_SPAETER_LABEL}
@@ -1221,7 +1292,7 @@ export function IntakeForm({
                     ? "Kein Papierweg — Scan-Fragen übersprungen."
                     : "",
                 );
-                setStep(target);
+                goToStep(target);
               }}
             >
               {step === INTAKE_STEPS.length - 1 ? "Zur Übersicht" : "Weiter"}

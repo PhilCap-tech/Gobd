@@ -8,7 +8,7 @@ primaryKeyword: "Verfahrensdokumentation Checkliste"
 secondaryKeywords:
   - "GoBD Checkliste Verfahrensdokumentation"
   - "Checkliste GoBD Verfahrensdokumentation"
-ctaSoft: "/readiness"
+ctaSoft: "/ampel-check"
 ctaPrimary: "/checkout"
 status: "ready-for-publish"
 date: "2026-09-19"
@@ -76,7 +76,7 @@ Hier geht es um den Alltag: Wie gehen Belege ein, wer prüft, wer legt ab, wie g
 - [ ] Kassendaten / Zahlungswege, falls vorhanden, kurz eingeordnet
 - [ ] Schulung oder Einweisung neuer Mitarbeitender erwähnt, soweit relevant
 
-Unsicher, ob Sie die Basics schon beisammen haben? Machen Sie den kostenlosen [Readiness-Check](/readiness): kurze Fragen zu Branche, Software, Belegwegen, IT und Verantwortlichen — ohne Kreditkarte.
+Unsicher, ob Sie die Basics schon beisammen haben? Machen Sie den kostenlosen [Readiness-Check](/ampel-check): kurze Fragen zu Branche, Software, Belegwegen, IT und Verantwortlichen — ohne Kreditkarte.
 
 Zum Sortieren des Inhalts auf einer Seite: [Inhalt einer Verfahrensdokumentation — Mini-Gliederung für KMU](/resources/inhalt-verfahrensdokumentation) (PDF).
 

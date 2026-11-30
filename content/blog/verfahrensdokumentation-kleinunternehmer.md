@@ -12,7 +12,7 @@ secondaryKeywords:
   - "GoBD Kleinunternehmer"
   - "Kleinunternehmerregelung Buchführung"
   - "E-Rechnung Kleinunternehmer empfangen"
-ctaSoft: "/readiness"
+ctaSoft: "/ampel-check"
 ctaPrimary: "/checkout"
 status: "ready-for-publish"
 quellen:
@@ -98,7 +98,7 @@ Der [Ampel-Check](/ampel-check) gibt eine erste Orientierung, ob Belege, Systeme
 
 Auf [gobd-doku-erstellen.de](/) entsteht aus Ihren Antworten eine individuelle Verfahrensdokumentation als PDF und eine Liste offener Punkte. Der Einstieg ist der kurze Betriebs-Check; die Module füllen Sie danach in Etappen aus. Der Zwischenstand wird gespeichert, offene Module erscheinen als To-dos in Ihrem Konto, und „Später ausfüllen“ ist möglich.
 
-Wo Sie heute stehen, zeigt der kostenlose [Readiness-Check](/readiness).
+Wo Sie heute stehen, zeigt der kostenlose [Readiness-Check](/ampel-check).
 
 ## Häufige Fragen
 

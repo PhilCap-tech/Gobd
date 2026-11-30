@@ -9,7 +9,7 @@ secondaryKeywords:
   - "GoBD Verfahrensdokumentation"
   - "Verfahrensdokumentation erstellen"
   - "DATEV Unternehmen online Verfahrensdokumentation"
-ctaSoft: "/readiness"
+ctaSoft: "/ampel-check"
 ctaPrimary: "/"
 status: "ready-for-publish"
 date: "2026-10-09"
@@ -114,7 +114,7 @@ Version und Gültig-ab machen den Stand erkennbar. Die vorige Fassung bleibt erh
 
 Zum Abhaken auf einer Seite: [10 Offene Punkte vor der Prüfung](/resources/10-offene-punkte) (PDF). Eine Gliederung zum Zuordnen der Kapitel: [Inhalt einer Verfahrensdokumentation](/resources/inhalt-verfahrensdokumentation) (PDF).
 
-Unsicher, ob Belegwege, Systeme und Zuständige schon greifbar sind? Machen Sie den kostenlosen [Readiness-Check](/readiness): kurze Fragen zu Branche, Software, Belegwegen und Verantwortlichen — ohne Kreditkarte.
+Unsicher, ob Belegwege, Systeme und Zuständige schon greifbar sind? Machen Sie den kostenlosen [Readiness-Check](/ampel-check): kurze Fragen zu Branche, Software, Belegwegen und Verantwortlichen — ohne Kreditkarte.
 
 ## Verfahrensdokumentation online erstellen
 

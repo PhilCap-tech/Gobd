@@ -1,6 +1,8 @@
 "use client";
 
 import { useRef, useState, type ReactNode } from "react";
+import { IntakeFieldHelp } from "@/components/intake-field-help";
+import { fieldCopy, fieldHelpId } from "@/lib/intake-field-copy";
 import {
   applyDerivedStatus,
   askVorschlag,
@@ -141,25 +143,30 @@ function Chips({
 }
 
 function ListTextField({
+  questionId,
+  fieldKey,
   label,
   value,
   onChange,
-  placeholder,
 }: {
+  questionId: string;
+  fieldKey: string;
   label: string;
   value: unknown;
   onChange: (next: string[]) => void;
-  placeholder?: string;
 }) {
   const displayed = listFieldDisplay(value);
   const [draft, setDraft] = useState<string | null>(null);
   const shown = draft ?? displayed;
+  const copy = fieldCopy(questionId, fieldKey);
+  const helpId = copy.help ? fieldHelpId(questionId, fieldKey) : undefined;
   return (
     <label>
       {label}
       <input
         value={shown}
-        placeholder={placeholder}
+        placeholder={copy.placeholder}
+        aria-describedby={helpId}
         aria-invalid={freitextTooLong(shown) || undefined}
         onChange={(event) => setDraft(event.target.value)}
         onBlur={() => {
@@ -168,31 +175,38 @@ function ListTextField({
           onChange(parsed);
         }}
       />
+      {copy.help ? <IntakeFieldHelp id={helpId!} text={copy.help} /> : null}
       <FreitextAlert value={shown} />
     </label>
   );
 }
 
 function TextField({
+  questionId,
+  fieldKey,
   label,
   value,
   onChange,
-  placeholder,
 }: {
-  label: string;
+  questionId: string;
+  fieldKey: string;
+  label: ReactNode;
   value: string;
   onChange: (next: string) => void;
-  placeholder?: string;
 }) {
+  const copy = fieldCopy(questionId, fieldKey);
+  const helpId = copy.help ? fieldHelpId(questionId, fieldKey) : undefined;
   return (
     <label>
       {label}
       <input
         value={value}
-        placeholder={placeholder}
+        placeholder={copy.placeholder}
+        aria-describedby={helpId}
         aria-invalid={freitextTooLong(value) || undefined}
         onChange={(event) => onChange(event.target.value)}
       />
+      {copy.help ? <IntakeFieldHelp id={helpId!} text={copy.help} /> : null}
       <FreitextAlert value={value} />
     </label>
   );
@@ -241,18 +255,23 @@ function ChannelFields({
   row: ChannelDetail;
   onChange: (next: ChannelDetail) => void;
 }) {
+  const questionId = "C02";
   return (
     <div className="system-card">
       <p className="prose">{channel}</p>
       <div className="field">
         <TextField
+          questionId={questionId}
+          fieldKey="ort"
           label={channelPlaceLabel(channel)}
           value={row.ort}
           onChange={(ort) => onChange({ ...row, ort })}
         />
       </div>
       <div className="field">
-        <TextField label="Welche Person?" value={row.wer} onChange={(wer) => onChange({ ...row, wer })} />
+        <TextField
+          questionId={questionId}
+          fieldKey="wer" label="Welche Person?" value={row.wer} onChange={(wer) => onChange({ ...row, wer })} />
       </div>
       <div className="field">
         <span className="hint">Wie oft wird gesichtet?</span>
@@ -263,6 +282,8 @@ function ChannelFields({
         />
         {row.turnus === "anders" ? (
           <TextField
+          questionId={questionId}
+          fieldKey="turnusFrei"
             label="Welcher Turnus?"
             value={row.turnusFrei}
             onChange={(turnusFrei) => onChange({ ...row, turnusFrei })}
@@ -271,6 +292,8 @@ function ChannelFields({
       </div>
       <div className="field">
         <TextField
+          questionId={questionId}
+          fieldKey="uebergabe"
           label="Wohin wird übergeben?"
           value={row.uebergabe}
           onChange={(uebergabe) => onChange({ ...row, uebergabe })}
@@ -295,9 +318,10 @@ function ChannelFields({
         </div>
         {row.keineAusnahmen ? null : (
           <TextField
+          questionId={questionId}
+          fieldKey="ausnahmen"
             label="Welche Ausnahmen gibt es?"
             value={row.ausnahmen}
-            placeholder="Zum Beispiel eine Urlaubsvertretung"
             onChange={(ausnahmen) => onChange({ ...row, ausnahmen, keineAusnahmen: false })}
           />
         )}
@@ -371,6 +395,8 @@ export function P1QuestionFields({
             </div>
             <div className={fieldClass(missing, "name")}>
               <TextField
+          questionId={questionId}
+          fieldKey="systeme.name"
                 label="Name"
                 value={text(row.name)}
                 onChange={(name) => {
@@ -382,6 +408,8 @@ export function P1QuestionFields({
             </div>
             <div className={fieldClass(missing, "funktion")}>
               <TextField
+          questionId={questionId}
+          fieldKey="systeme.funktion"
                 label="Zweck"
                 value={text(row.funktion)}
                 onChange={(funktion) => {
@@ -406,6 +434,8 @@ export function P1QuestionFields({
             </div>
             <div className={fieldClass(missing, "nutzer")}>
               <TextField
+          questionId={questionId}
+          fieldKey="systeme.nutzer"
                 label="Wer nutzt es?"
                 value={text(row.nutzer)}
                 onChange={(nutzer) => {
@@ -430,6 +460,8 @@ export function P1QuestionFields({
             </div>
             <div className={fieldClass(missing, "uebergabe")}>
               <TextField
+          questionId={questionId}
+          fieldKey="systeme.uebergabe"
                 label="Wohin wird übergeben?"
                 value={text(row.uebergabe)}
                 onChange={(uebergabe) => {
@@ -441,6 +473,8 @@ export function P1QuestionFields({
             </div>
             <div className={fieldClass(missing, "originalOrt")}>
               <TextField
+          questionId={questionId}
+          fieldKey="systeme.originalOrt"
                 label="Wo liegt das Original?"
                 value={text(row.originalOrt)}
                 onChange={(originalOrt) => {
@@ -474,14 +508,17 @@ export function P1QuestionFields({
         </button>
         <div className="field">
           <TextField
+          questionId={questionId}
+          fieldKey="weitereFreitext"
             label="Weitere Systeme"
             value={text(values.weitereFreitext)}
-            placeholder="Weitere Systeme, die Belege berühren"
             onChange={(weitereFreitext) => commit({ weitereFreitext })}
           />
         </div>
         <div className="field">
           <TextField
+          questionId={questionId}
+          fieldKey="it"
             label="IT-Verantwortung"
             value={text(values.it)}
             onChange={(it) => commit({ it })}
@@ -545,6 +582,8 @@ export function P1QuestionFields({
                 ) : null}
                 {!choices.length || other ? (
                   <TextField
+          questionId={questionId}
+          fieldKey="originalJeWeg.belegweg"
                     label="Eingangsweg"
                     value={channels.includes(weg) ? "" : weg}
                     onChange={(belegweg) => {
@@ -557,9 +596,10 @@ export function P1QuestionFields({
               </div>
               <div className={fieldClass(missing, "originalBeschreibung")}>
                 <TextField
+          questionId={questionId}
+          fieldKey="originalBeschreibung"
                   label="Was gilt als Original?"
                   value={text(row.originalBeschreibung)}
-                  placeholder="Zum Beispiel die empfangene PDF-Datei"
                   onChange={(originalBeschreibung) => {
                     const copy = originals.map((item) => ({ ...item }));
                     copy[index] = markEdited(copy[index], { originalBeschreibung });
@@ -618,6 +658,8 @@ export function P1QuestionFields({
                   ) : null}
                   <div className={fieldClass(missing, "name")}>
                     <TextField
+          questionId={questionId}
+          fieldKey="externeSysteme.name"
                       label="Name des Systems"
                       value={text(row.name)}
                       onChange={(name) => {
@@ -705,6 +747,8 @@ export function P1QuestionFields({
         </div>
         <div className="field">
           <TextField
+          questionId={questionId}
+          fieldKey="eingang"
             label="Wo kommt das Papier an, und wo liegt es bis zur weiteren Bearbeitung?"
             value={text(values.eingang)}
             onChange={(eingang) => commit({ eingang })}
@@ -714,17 +758,19 @@ export function P1QuestionFields({
           <>
             <div className="field">
               <TextField
+          questionId={questionId}
+          fieldKey="scanZeitpunkt"
                 label="Wann wird gescannt?"
                 value={text(values.scanZeitpunkt)}
-                placeholder="Zum Beispiel am Tag des Eingangs"
                 onChange={(scanZeitpunkt) => commit({ scanZeitpunkt })}
               />
             </div>
             <div className="field">
               <TextField
+          questionId={questionId}
+          fieldKey="vollstaendigkeit"
                 label="Wie wird die Vollständigkeit geprüft?"
                 value={text(values.vollstaendigkeit)}
-                placeholder="Zum Beispiel Seitenzahl und Lesbarkeit"
                 onChange={(vollstaendigkeit) => commit({ vollstaendigkeit })}
               />
             </div>
@@ -733,6 +779,8 @@ export function P1QuestionFields({
         {zweck ? (
           <div className="field">
             <TextField
+          questionId={questionId}
+          fieldKey="originalVerbleib"
               label={
                 zweck === "ersetzend"
                   ? "Wann wird das Papieroriginal vernichtet?"
@@ -745,6 +793,8 @@ export function P1QuestionFields({
         ) : null}
         <div className="field">
           <TextField
+          questionId={questionId}
+          fieldKey="verantwortlich"
             label="Wer ist dafür zuständig?"
             value={text(values.verantwortlich)}
             onChange={(verantwortlich) => commit({ verantwortlich })}
@@ -763,6 +813,8 @@ export function P1QuestionFields({
         />
         <div className="field">
           <TextField
+          questionId={questionId}
+          fieldKey="empfang"
             label="Wie kommt sie an?"
             value={text(values.empfang)}
             onChange={(empfang) => commit({ empfang })}
@@ -770,6 +822,8 @@ export function P1QuestionFields({
         </div>
         <div className="field">
           <TextField
+          questionId={questionId}
+          fieldKey="lesbar"
             label="Wie wird sie lesbar gemacht?"
             value={text(values.lesbar)}
             onChange={(lesbar) => commit({ lesbar })}
@@ -777,6 +831,8 @@ export function P1QuestionFields({
         </div>
         <div className="field">
           <TextField
+          questionId={questionId}
+          fieldKey="pruefung"
             label="Wie wird sie geprüft?"
             value={text(values.pruefung)}
             onChange={(pruefung) => commit({ pruefung })}
@@ -793,6 +849,8 @@ export function P1QuestionFields({
         </div>
         <div className="field">
           <TextField
+          questionId={questionId}
+          fieldKey="aufbewahrung"
             label="Wie wird das Originalformat aufbewahrt?"
             value={text(values.aufbewahrung)}
             onChange={(aufbewahrung) => commit({ aufbewahrung })}
@@ -807,6 +865,8 @@ export function P1QuestionFields({
       <div>
         <div className="field">
           <TextField
+          questionId={questionId}
+          fieldKey="pruefer"
             label="Wer prüft?"
             value={text(values.pruefer)}
             onChange={(pruefer) => commit({ pruefer })}
@@ -823,6 +883,8 @@ export function P1QuestionFields({
         </div>
         <div className="field">
           <TextField
+          questionId={questionId}
+          fieldKey="kriterienFrei"
             label="Weitere Prüfkriterien"
             value={text(values.kriterienFrei)}
             onChange={(kriterienFrei) => commit({ kriterienFrei })}
@@ -837,16 +899,22 @@ export function P1QuestionFields({
       <div>
         <div className="field">
           <ListTextField
+          questionId={questionId}
+          fieldKey="systeme"
             label="Welche Software?"
             value={values.systeme}
             onChange={(systeme) => commit({ systeme })}
           />
         </div>
         <div className="field">
-          <TextField label="Wer erstellt die Rechnungen?" value={text(values.wer)} onChange={(wer) => commit({ wer })} />
+          <TextField
+          questionId={questionId}
+          fieldKey="wer" label="Wer erstellt die Rechnungen?" value={text(values.wer)} onChange={(wer) => commit({ wer })} />
         </div>
         <div className="field">
           <TextField
+          questionId={questionId}
+          fieldKey="freigabe"
             label="Wer gibt frei?"
             value={text(values.freigabe)}
             onChange={(freigabe) => commit({ freigabe })}
@@ -854,14 +922,17 @@ export function P1QuestionFields({
         </div>
         <div className="field">
           <TextField
+          questionId={questionId}
+          fieldKey="nummernvergabe"
             label="Welcher Nummernkreis?"
             value={text(values.nummernvergabe)}
-            placeholder="Zum Beispiel fortlaufend je Jahr"
             onChange={(nummernvergabe) => commit({ nummernvergabe })}
           />
         </div>
         <div className="field">
           <TextField
+          questionId={questionId}
+          fieldKey="versand"
             label="Wie werden sie versendet?"
             value={text(values.versand)}
             onChange={(versand) => commit({ versand })}
@@ -869,9 +940,10 @@ export function P1QuestionFields({
         </div>
         <div className="field">
           <TextField
+          questionId={questionId}
+          fieldKey="storno"
             label="Wie laufen Korrektur und Storno?"
             value={text(values.storno)}
-            placeholder="Zum Beispiel eigene Nummer, Original bleibt"
             onChange={(storno) => commit({ storno })}
           />
         </div>
@@ -900,32 +972,41 @@ export function P1QuestionFields({
                 <td>
                   <input
                     aria-label={`${step.schritt}: Person oder Rolle`}
+                    placeholder={fieldCopy("F01", step.key).placeholder}
+                    aria-describedby={fieldHelpId("F01", step.key)}
                     aria-invalid={freitextTooLong(text(values[step.key])) || undefined}
                     value={text(values[step.key])}
                     onChange={(event) => commit({ [step.key]: event.target.value })}
                   />
+                  <IntakeFieldHelp id={fieldHelpId("F01", step.key)} text={fieldCopy("F01", step.key).help} />
                   <FreitextAlert value={text(values[step.key])} />
                 </td>
                 <td>
                   <input
                     aria-label={`${step.schritt}: System`}
+                    placeholder={fieldCopy("F01", "schrittSystem").placeholder}
+                    aria-describedby={`${fieldHelpId("F01", "schrittSystem")}-${step.key}`}
                     aria-invalid={freitextTooLong(text(systems[step.key])) || undefined}
                     value={text(systems[step.key])}
                     onChange={(event) =>
                       commit({ schrittSystem: { ...systems, [step.key]: event.target.value } })
                     }
                   />
+                  <IntakeFieldHelp id={`${fieldHelpId("F01", "schrittSystem")}-${step.key}`} text={fieldCopy("F01", "schrittSystem").help} />
                   <FreitextAlert value={text(systems[step.key])} />
                 </td>
                 <td>
                   <input
                     aria-label={`${step.schritt}: Nachweis`}
+                    placeholder={fieldCopy("F01", "schrittNachweis").placeholder}
+                    aria-describedby={`${fieldHelpId("F01", "schrittNachweis")}-${step.key}`}
                     aria-invalid={freitextTooLong(text(proofs[step.key])) || undefined}
                     value={text(proofs[step.key])}
                     onChange={(event) =>
                       commit({ schrittNachweis: { ...proofs, [step.key]: event.target.value } })
                     }
                   />
+                  <IntakeFieldHelp id={`${fieldHelpId("F01", "schrittNachweis")}-${step.key}`} text={fieldCopy("F01", "schrittNachweis").help} />
                   <FreitextAlert value={text(proofs[step.key])} />
                 </td>
               </tr>
@@ -956,6 +1037,8 @@ export function P1QuestionFields({
           <>
             <div className="field">
               <TextField
+          questionId={questionId}
+          fieldKey="kanzleiName"
                 label="Welche Kanzlei?"
                 value={text(values.kanzleiName)}
                 onChange={(kanzleiName) => commit({ kanzleiName })}
@@ -973,6 +1056,8 @@ export function P1QuestionFields({
             {list(values.aufgaben).includes("Sonstiges") ? (
               <div className="field">
                 <TextField
+          questionId={questionId}
+          fieldKey="aufgabenFrei"
                   label="Welche weitere Aufgabe?"
                   value={text(values.aufgabenFrei)}
                   onChange={(aufgabenFrei) => commit({ aufgabenFrei })}
@@ -1016,6 +1101,8 @@ export function P1QuestionFields({
             ) : null}
             <div className="field">
               <TextField
+          questionId={questionId}
+          fieldKey="art"
                 label="Belegart oder Belegweg"
                 value={text(row.art)}
                 onChange={(art) => {
@@ -1027,6 +1114,8 @@ export function P1QuestionFields({
             </div>
             <div className={fieldClass(missing, "ort")}>
               <TextField
+          questionId={questionId}
+          fieldKey="ort"
                 label="Ablageort"
                 value={text(row.ort)}
                 onChange={(ort) => {
@@ -1038,9 +1127,10 @@ export function P1QuestionFields({
             </div>
             <div className={fieldClass(missing, "suche")}>
               <TextField
+          questionId={questionId}
+          fieldKey="suche"
                 label="Woran findet man den Beleg?"
                 value={text(row.suche)}
-                placeholder="Zum Beispiel Datum und Lieferant"
                 onChange={(suche) => {
                   const copy = table.map((item) => ({ ...item }));
                   copy[index] = markEdited(copy[index], { suche });
@@ -1178,6 +1268,8 @@ export function P1QuestionFields({
                 />
                 {choice === "anders" ? (
                   <TextField
+          questionId={questionId}
+          fieldKey="kontrollen.turnusFrei"
                     label="Welcher Turnus?"
                     value={text(row.turnusFrei)}
                     onChange={(turnusFrei) => {
@@ -1190,6 +1282,8 @@ export function P1QuestionFields({
               </div>
               <div className="field">
                 <TextField
+          questionId={questionId}
+          fieldKey="kontrollen.wer"
                   label="Wer führt sie aus?"
                   value={text(row.wer)}
                   onChange={(wer) => {
@@ -1201,6 +1295,8 @@ export function P1QuestionFields({
               </div>
               <div className="field">
                 <TextField
+          questionId={questionId}
+          fieldKey="kontrollen.nachweis"
                   label="Woran ist sie erkennbar?"
                   value={text(row.nachweis)}
                   onChange={(nachweis) => {
@@ -1248,9 +1344,12 @@ export function P1QuestionFields({
                 Ergebnis
                 <textarea
                   value={text(values.ergebnis)}
+                  placeholder={fieldCopy("H04", "ergebnis").placeholder}
+                  aria-describedby={fieldHelpId("H04", "ergebnis")}
                   aria-invalid={freitextTooLong(text(values.ergebnis)) || undefined}
                   onChange={(event) => commit({ ergebnis: event.target.value })}
                 />
+                <IntakeFieldHelp id={fieldHelpId("H04", "ergebnis")} text={fieldCopy("H04", "ergebnis").help} />
                 <FreitextAlert value={text(values.ergebnis)} />
               </label>
             </div>
@@ -1265,6 +1364,8 @@ export function P1QuestionFields({
       <div>
         <div className="field">
           <TextField
+          questionId={questionId}
+          fieldKey="pfleger"
             label="Wer pflegt die Dokumentation?"
             value={text(values.pfleger)}
             onChange={(pfleger) => commit({ pfleger })}
@@ -1282,6 +1383,8 @@ export function P1QuestionFields({
         {list(values.ausloeserAuswahl).includes("Sonstiges") ? (
           <div className="field">
             <TextField
+          questionId={questionId}
+          fieldKey="ausloeserFrei"
               label="Welcher weitere Anlass?"
               value={text(values.ausloeserFrei)}
               onChange={(ausloeserFrei) => commit({ ausloeserFrei })}
@@ -1439,9 +1542,12 @@ export function ProcessStatus({
               <label htmlFor={`${questionId}-grund`}>Begründung (optional)</label>
               <textarea
                 id={`${questionId}-grund`}
+                placeholder={fieldCopy("meta", "reason").placeholder}
+                aria-describedby={`${fieldHelpId("meta", "reason")}-${questionId}`}
                 value={entry?.reason ?? ""}
                 onChange={(event) => onChange(setCatalogReason(answers, questionId, event.target.value))}
               />
+              <IntakeFieldHelp id={`${fieldHelpId("meta", "reason")}-${questionId}`} text={fieldCopy("meta", "reason").help} />
             </>
           ) : null}
           {entry?.status === "geplant" ? (
@@ -1462,12 +1568,15 @@ export function ProcessStatus({
           <label htmlFor={`${questionId}-wer`}>Verantwortung</label>
           <input
             id={`${questionId}-wer`}
+            placeholder={fieldCopy("meta", "responsible").placeholder}
+            aria-describedby={`${fieldHelpId("meta", "responsible")}-${questionId}`}
             value={entry?.responsible ?? ""}
             aria-invalid={freitextTooLong(entry?.responsible ?? "") || undefined}
             onChange={(event) =>
               onChange(setCatalogMeta(answers, questionId, { responsible: event.target.value }))
             }
           />
+          <IntakeFieldHelp id={`${fieldHelpId("meta", "responsible")}-${questionId}`} text={fieldCopy("meta", "responsible").help} />
           <FreitextAlert value={entry?.responsible ?? ""} />
           <label htmlFor={`${questionId}-bis`}>Datum</label>
           <input

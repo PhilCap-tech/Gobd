@@ -9,7 +9,7 @@ secondaryKeywords:
   - "Verfahrensdokumentation pflegen"
   - "Verfahrensdokumentation Versionierung"
   - "GoBD Verfahrensdokumentation ändern"
-ctaSoft: "/readiness"
+ctaSoft: "/ampel-check"
 ctaPrimary: "/checkout"
 status: "ready-for-publish"
 date: "2026-09-22"
@@ -100,7 +100,7 @@ Geschäftsleitung setzt die neue Version in Kraft. Betroffene (Buchhaltung, Scan
 
 Bei größeren Umbauten (Softwarewechsel, Start ersetzendes Scannen) den Berater einbinden, bevor Sie „live“ gehen.
 
-Unsicher, ob Ihr aktueller Stand die Basics noch abdeckt? Machen Sie den kostenlosen [Readiness-Check](/readiness): kurze Fragen zu Branche, Software, Belegwegen, IT und Verantwortlichen — ohne Kreditkarte.
+Unsicher, ob Ihr aktueller Stand die Basics noch abdeckt? Machen Sie den kostenlosen [Readiness-Check](/ampel-check): kurze Fragen zu Branche, Software, Belegwegen, IT und Verantwortlichen — ohne Kreditkarte.
 
 ## Prozess- und Systemänderungen — was in welchem Teil landet
 

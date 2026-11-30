@@ -65,8 +65,8 @@ assert.doesNotMatch(page, /"ampel_v2"/, "page leaves the override to lib/ampel-v
 // --- Flag OFF: unchanged ---------------------------------------------------
 // Pinned so the flag-off flow stays byte-for-byte as before. Update only on purpose.
 const PINNED: Record<string, string> = {
-  "app/ampel-check/ampel-check.tsx": "baf8e37c43595e8504a4817b7662703eec1a029a5d593a4b1b490ed9a49fa17e",
-  "components/ampel-result.tsx": "bf82592ecc31401440e38425aab477ef29d6741b1c1597fe5778392fac6f6bb4",
+  "app/ampel-check/ampel-check.tsx": "df6f146e31ee1ff68c737956f4480a8f700224bdaea27495ff6ab1ad4c5a0037",
+  "components/ampel-result.tsx": "1372e43d2a7cb9261030da64c65dfcd777e509d07eeafc4fba2b9b89560b0afc",
 };
 for (const [path, hash] of Object.entries(PINNED)) {
   assert.equal(sha(path), hash, `${path} changed: flag-off flow must stay unchanged`);
@@ -228,8 +228,8 @@ void (async () => {
 const sendSrc = read("lib/ampel-result-send.ts");
 assert.ok(sendSrc.includes('deps.handoff && input.flow === "bericht" && trace.kind === "failopen"'), "fail-open still hands off to /senden");
 // Tester-FAIL B: product CTA keeps gclid/utm via CampaignLink, consent-gated like every CTA on the site.
-assert.ok(/<CampaignLink className="btn" href="\/checkout">\s*\{AMPEL_V2_PRODUCT_OFFER\.button\}/.test(v2), "2a CTA uses CampaignLink");
-assert.ok(read("components/ampel-result.tsx").includes('<CampaignLink className="btn" href="/checkout">'), "fallback CTA uses CampaignLink");
+assert.ok(/<CampaignLink className="btn" href="\/fragebogen">\s*\{AMPEL_V2_PRODUCT_OFFER\.button\}/.test(v2), "2a CTA uses CampaignLink");
+assert.ok(read("components/ampel-result.tsx").includes('<CampaignLink className="btn" href="/fragebogen">'), "fallback CTA uses CampaignLink");
 assert.equal(campaignTargetHref("/checkout", "?ampel_v2=1&gclid=TEST&utm_source=t", true), "/checkout?gclid=TEST&utm_source=t");
 assert.equal(campaignTargetHref("/checkout", "?ampel_v2=1&gclid=TEST&utm_source=t", false), "/checkout", "no params without marketing consent");
 

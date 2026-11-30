@@ -8,6 +8,7 @@
 import { appendFileSync, readFileSync } from "node:fs";
 import { isSheetsConfigured } from "@/lib/env";
 import { automatedRunForbidsLiveWrites } from "@/lib/live-write-guard";
+import { confirmRowsToDelete } from "@/lib/measure-retention";
 import { createSheetsClient } from "@/lib/sheets-client";
 import { SV_EVENT_NAMES, type SvEventName, type SvEventRow } from "@/lib/schnellversion-events";
 import { svPreviewTestTarget } from "@/lib/schnellversion-data-env";
@@ -30,11 +31,16 @@ export function failSvPurchaseSinkForTest(next: boolean): void {
 
 type SheetClient = {
   get(args: { spreadsheetId: string }): Promise<{
-    data: { sheets?: Array<{ properties?: { title?: string | null } | null } | null> | null };
+    data: { sheets?: Array<{ properties?: { title?: string | null; sheetId?: number | null } | null } | null> | null };
   }>;
   batchUpdate(args: {
     spreadsheetId: string;
-    requestBody: { requests: Array<{ addSheet?: { properties: { title: string } } }> };
+    requestBody: {
+      requests: Array<{
+        addSheet?: { properties: { title: string } };
+        deleteDimension?: { range: { sheetId: number; dimension: "ROWS"; startIndex: number; endIndex: number } };
+      }>;
+    };
   }): Promise<unknown>;
   valuesGet(args: { spreadsheetId: string; range: string }): Promise<{
     data: { values?: unknown[][] | null } | null;
@@ -286,4 +292,59 @@ export async function readSvEvents(): Promise<SvEventRow[]> {
   }
   const fromFile = automatedRunForbidsLiveWrites() || (process.env.VERCEL_ENV ?? "").trim() === "production" ? [] : fileRows();
   return fromFile.length ? fromFile : memory.slice();
+}
+
+/** Values of schnellversion_49 including the header. Empty when the sheet is not configured. */
+export async function listSvEventSheetValues(): Promise<string[][]> {
+  if (!sheetWritesAllowed()) return [];
+  try {
+    const client = installed?.client ?? adaptSvSheetClient(createSheetsClient());
+    const result = await client.valuesGet({
+      spreadsheetId: spreadsheetId(),
+      range: `${SV_EVENT_TAB}!A:H`,
+    });
+    return (result.data?.values ?? []).map((row) => (row ?? []).map((cell) => String(cell ?? "")));
+  } catch (error) {
+    const name = error instanceof Error && error.name ? error.name : "Error";
+    console.error("[schnellversion]", name);
+    return [];
+  }
+}
+
+/**
+ * Deletes 1-based sheet rows, highest index first. No-op without a configured sheet or in a check.
+ * With `planned` (the snapshot the plan came from) the tab is read again right
+ * before the delete; rows whose cells changed are skipped and counted.
+ */
+export async function deleteSvEventSheetRows(
+  rows: number[],
+  planned?: string[][],
+): Promise<{ deleted: number; mismatched: number }> {
+  if (rows.length === 0 || !sheetWritesAllowed() || automatedRunForbidsLiveWrites()) return { deleted: 0, mismatched: 0 };
+  const client = installed?.client ?? adaptSvSheetClient(createSheetsClient());
+  const id = spreadsheetId();
+  const meta = await client.get({ spreadsheetId: id });
+  const sheetId = meta.data.sheets?.find((sheet) => sheet?.properties?.title === SV_EVENT_TAB)?.properties?.sheetId;
+  if (typeof sheetId !== "number") return { deleted: 0, mismatched: 0 };
+  let target = [...rows].sort((a, b) => b - a);
+  let mismatched = 0;
+  if (planned) {
+    const fresh = await client.valuesGet({ spreadsheetId: id, range: `${SV_EVENT_TAB}!A:H` });
+    const freshValues = (fresh.data?.values ?? []).map((row) => (row ?? []).map((cell) => String(cell ?? "")));
+    const confirmed = confirmRowsToDelete({ rows: target, planned, fresh: freshValues });
+    target = confirmed.rows;
+    mismatched = confirmed.mismatched;
+  }
+  if (target.length === 0) return { deleted: 0, mismatched };
+  await client.batchUpdate({
+    spreadsheetId: id,
+    requestBody: {
+      requests: target.map((sheetRow) => ({
+        deleteDimension: {
+          range: { sheetId, dimension: "ROWS" as const, startIndex: sheetRow - 1, endIndex: sheetRow },
+        },
+      })),
+    },
+  });
+  return { deleted: target.length, mismatched };
 }

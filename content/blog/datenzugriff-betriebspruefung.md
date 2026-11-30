@@ -9,7 +9,7 @@ secondaryKeywords:
   - "Datenzugriff Betriebsprüfung"
   - "Z1 Z2 Z3 Datenzugriff"
   - "Datenträgerüberlassung"
-ctaSoft: "/readiness"
+ctaSoft: "/ampel-check"
 ctaPrimary: "/"
 status: "ready-for-publish"
 date: "2026-10-06"
@@ -108,7 +108,7 @@ Sinnvoll ist ein Stand, den Sie und Ihre Beratung kennen.
 - ein Probelauf des Exports, mit Datum
 - offene Punkte sichtbar, nicht durch Formulierungen ersetzt
 
-Unsicher, ob Systeme, Datenorte und Verantwortliche schon greifbar sind? Machen Sie den kostenlosen [Readiness-Check](/readiness): kurze Fragen zu Branche, Software, Belegwegen und Verantwortlichen — ohne Kreditkarte. Eine erste Einordnung des Stands gibt die [GoBD-Ampel](/ampel-check). Sie dient der Orientierung und sagt nichts über den Ausgang einer Prüfung.
+Unsicher, ob Systeme, Datenorte und Verantwortliche schon greifbar sind? Machen Sie den kostenlosen [Readiness-Check](/ampel-check): kurze Fragen zu Branche, Software, Belegwegen und Verantwortlichen — ohne Kreditkarte. Eine erste Einordnung des Stands gibt die [GoBD-Ampel](/ampel-check). Sie dient der Orientierung und sagt nichts über den Ausgang einer Prüfung.
 
 Zum Abhaken auf einer Seite: [10 Offene Punkte vor der Prüfung](/resources/10-offene-punkte) (PDF).
 
@@ -144,6 +144,7 @@ Die Dokumentation sollte zu dem passen, was Sie erzeugen können. Ein nie geprü
 - [Verfahrensdokumentation bei der Betriebsprüfung](/blog/gobd-verfahrensdokumentation-betriebspruefung) — der Überblick, dieser Artikel ist nur der Datenzugriff
 - [Verfahrensdokumentation Software](/blog/verfahrensdokumentation-software) — was ein Programm leistet und was nicht
 - [Digitale Verfahrensdokumentation](/blog/digitale-verfahrensdokumentation) — Ablage und Wiederfinden digitaler Unterlagen
+- [IT-Verfahrensdokumentation](/blog/it-verfahrensdokumentation) — Systemübersicht, Schnittstellen und Versionen beschreiben
 
 ## Disclaimer
 

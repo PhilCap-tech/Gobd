@@ -9,7 +9,7 @@ secondaryKeywords:
   - "Verfahrensdokumentation Arztpraxis"
   - "Verfahrensdokumentation Zahnarztpraxis"
   - "Verfahrensdokumentation Therapiepraxis"
-ctaSoft: "/readiness"
+ctaSoft: "/ampel-check"
 ctaPrimary: "/"
 status: "ready-for-publish"
 date: "2026-10-11"
@@ -98,7 +98,7 @@ Version und Gültig-ab machen den Stand erkennbar. Die vorige Fassung bleibt erh
 
 Zum Gegenlesen: [Inhalt einer Verfahrensdokumentation](/resources/inhalt-verfahrensdokumentation) (PDF) und [10 Offene Punkte vor der Prüfung](/resources/10-offene-punkte) (PDF).
 
-Unsicher, ob Abrechnungswege, Systeme und Zuständige schon greifbar sind? Machen Sie den kostenlosen [Readiness-Check](/readiness): kurze Fragen zu Branche, Software, Belegwegen und Verantwortlichen — ohne Kreditkarte.
+Unsicher, ob Abrechnungswege, Systeme und Zuständige schon greifbar sind? Machen Sie den kostenlosen [Readiness-Check](/ampel-check): kurze Fragen zu Branche, Software, Belegwegen und Verantwortlichen — ohne Kreditkarte.
 
 ## Verfahrensdokumentation online erstellen
 

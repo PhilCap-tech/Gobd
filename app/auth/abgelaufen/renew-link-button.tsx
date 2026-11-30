@@ -1,21 +1,21 @@
 "use client";
 
 import { useState } from "react";
-import { renewExpiredLinkLabel } from "@/lib/expired-onboarding-link";
+import { RENEW_LINK_LABEL } from "@/lib/expired-onboarding-link";
 
 export function RenewExpiredLinkButton({
-  email,
+  renewToken,
   masked,
   next,
 }: {
-  email: string;
+  /** Alter Link. Der Server liest daraus die Adresse; sie steht nicht im Browser. */
+  renewToken: string;
   masked: string;
   next?: string | null;
 }) {
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const [sent, setSent] = useState(false);
-  const label = renewExpiredLinkLabel(masked);
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -28,7 +28,7 @@ export function RenewExpiredLinkButton({
       const response = await fetch("/api/auth/magic-link", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(next ? { email, next } : { email }),
+        body: JSON.stringify(next ? { renewToken, next } : { renewToken }),
       });
       const data = (await response.json()) as {
         error?: string;
@@ -54,12 +54,13 @@ export function RenewExpiredLinkButton({
       {error && <p className="error">{error}</p>}
       {sent && (
         <p className="banner">
-          Wenn ein Konto existiert, ist ein Link unterwegs. Er ist 20 Minuten gültig.
+          Ein neuer Link ist unterwegs. Er ist 24 Stunden gültig.
         </p>
       )}
       <button className="btn" type="submit" disabled={pending}>
-        {pending ? "Bitte warten…" : label}
+        {pending ? "Bitte warten…" : RENEW_LINK_LABEL}
       </button>
+      <p className="hint">Wir senden den Link an {masked}.</p>
     </form>
   );
 }

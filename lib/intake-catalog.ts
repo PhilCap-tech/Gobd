@@ -1,4 +1,5 @@
 import catalogFile from "@/content/intake-catalog/INTAKE-CATALOG-MVP-v1.json";
+import { formatIsoDateDe, isIsoDate } from "@/lib/versioning";
 import {
   activityGaps,
   customerPrompt,
@@ -109,6 +110,8 @@ export type CatalogField = {
   required?: boolean;
   options?: string[];
   placeholder?: string;
+  /** Short line under the control, shown only in the form. Never a default answer. */
+  help?: string;
   min?: number;
   item?: Record<string, string | { type: string; options?: string[] }>;
 };
@@ -647,6 +650,11 @@ function asText(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
+function formatCatalogDate(value: unknown): string {
+  const text = asText(value);
+  return isIsoDate(text) ? formatIsoDateDe(text) : text;
+}
+
 function asRows(value: unknown): Record<string, unknown>[] {
   if (!Array.isArray(value)) return [];
   return value.filter((item) => item && typeof item === "object") as Record<string, unknown>[];
@@ -1053,6 +1061,23 @@ function extraFieldIssues(id: string, entry: CatalogQuestionState): CatalogIssue
   return issues;
 }
 
+/**
+ * A04-Datum ist eine Tatsachenangabe: ohne Übernahme bleibt der offene Punkt,
+ * die Lückenprüfung blockiert nicht. I05 wird beim Abschluss gesetzt, solange
+ * das Feld nicht bewusst geleert wurde.
+ */
+function dateIssueSkipped(
+  question: CatalogQuestion,
+  field: CatalogField,
+  entry: CatalogQuestionState,
+): boolean {
+  if (question.id === "A04" && field.key === "gueltigAb") return true;
+  if (question.id === "I05" && field.key === "gueltigAb") {
+    return !entry.cleared?.includes(field.key);
+  }
+  return false;
+}
+
 function questionIssues(
   question: CatalogQuestion,
   entry: CatalogQuestionState | undefined,
@@ -1135,6 +1160,7 @@ function questionIssues(
     } else if (!keineKontrolle && !onlyUntouchedSuggestions(question.id, values, channels, scope)) {
       for (const field of question.fields) {
         if (pendingSuggestions.includes(field.key)) continue;
+        if (dateIssueSkipped(question, field, entry)) continue;
         if (!fieldReady(field, values[field.key])) issues.push(fieldIssue(question, field));
       }
     }
@@ -1392,6 +1418,22 @@ export function setCatalogValue(
   });
 }
 
+/** Marks a field as deliberately emptied, even if it never held a stored value. */
+export function markCatalogFieldCleared(
+  answers: IntakeAnswers,
+  id: string,
+  key: string,
+): IntakeAnswers {
+  const current = catalogState(answers)[id] ?? {};
+  const values = { ...(current.values ?? {}), [key]: "" };
+  const cleared = [...new Set([...(current.cleared ?? []), key])];
+  return touch(answers, id, {
+    ...withClearedPatch(current, cleared, values),
+    vorschlagOk: vorschlagOkAfterValueEdit(current, key, ""),
+    vorschlagRueckfrage: rueckfrageWithout(current.vorschlagRueckfrage, key),
+  });
+}
+
 function rueckfrageWithout(current: string[] | undefined, key: string): string[] | undefined {
   if (!Array.isArray(current)) return undefined;
   const next = current.filter((item) => item !== key);
@@ -1574,7 +1616,7 @@ export function projectCatalogAnswers(answers: IntakeAnswers): IntakeAnswers {
     }
   }
   if (live(state, "A04") && valuesOf(state, "A04").keineRueckdatierungBestaetigt === true) {
-    next.seitWann = asText(valuesOf(state, "A04").gueltigAb);
+    next.seitWann = formatCatalogDate(valuesOf(state, "A04").gueltigAb);
   }
   if (live(state, "B01")) {
     const values = valuesOf(state, "B01");
@@ -1768,11 +1810,11 @@ export function projectCatalogAnswers(answers: IntakeAnswers): IntakeAnswers {
   }
   if (live(state, "I04")) {
     next.bestaetigungName = asText(valuesOf(state, "I04").name);
-    next.bestaetigungDatum = asText(valuesOf(state, "I04").datum);
+    next.bestaetigungDatum = formatCatalogDate(valuesOf(state, "I04").datum);
   }
   if (live(state, "I05")) {
     const values = valuesOf(state, "I05");
-    const frame = [asText(values.gueltigAb), asText(values.speicherortHistorie)].filter(Boolean).join(" — ");
+    const frame = [formatCatalogDate(values.gueltigAb), asText(values.speicherortHistorie)].filter(Boolean).join(" — ");
     next.fassungsrahmen = [frame, next.fassungsrahmen].filter(Boolean).join(". ");
   }
   return next;
@@ -2844,7 +2886,9 @@ function displayFieldValue(fieldKey: string, value: unknown): string {
       .join(", ");
   }
   if (typeof value === "boolean") return value ? "ja" : "";
-  return optionLabel(fieldKey, asText(value));
+  const text = asText(value);
+  if (isIsoDate(text)) return formatIsoDateDe(text);
+  return optionLabel(fieldKey, text);
 }
 
 function summaryBits(
@@ -2874,6 +2918,7 @@ function summaryBits(
     if (question.id === "B01" && field.key === "systeme") return "";
     if (pending.has(field.key)) return "";
     if (!keepFiktiv && valueContainsFiktiv(shownValues[field.key])) return "";
+    if (field.type === "date" && !entry?.status) return "";
     const shown = displayFieldValue(field.key, shownValues[field.key]);
     if (!shown) return "";
     if (field.type === "enum" || field.key === "kasse" || field.key === "shop") {

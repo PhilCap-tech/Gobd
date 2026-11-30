@@ -1,3 +1,4 @@
+import { isAmpelBotUserAgent } from "@/lib/ampel-bot";
 import { ampelStepDate, ampelStepDevice, parseAmpelStepBody, AMPEL_STEP_BODY_MAX_BYTES } from "@/lib/ampel-step-event";
 import { takeAmpelStepRate } from "@/lib/ampel-step-rate";
 import { readAmpelClientIp } from "@/lib/ampel-rate-limit";
@@ -59,6 +60,9 @@ export async function POST(request: Request): Promise<Response> {
   }
   const fields = parseAmpelStepBody(parsed);
   if (!fields) return empty(400);
+
+  // Bots and headless clients are acknowledged but not counted.
+  if (isAmpelBotUserAgent(request.headers.get("user-agent"))) return empty(204);
 
   const client = readAmpelClientIp(request);
   if (!takeAmpelStepRate(client.ip)) return empty(429);

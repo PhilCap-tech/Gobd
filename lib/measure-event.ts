@@ -207,12 +207,12 @@ export function shouldCountIntakeStart(stored: unknown): boolean {
 
 /**
  * Ampel funnel on top of the existing step beacon.
- * Start is question 1 shown. Answers keep the question number.
- * The result is the no-email result view, or a v1 submit that came back
- * ok / pending_ok. Other step events stay on the old sheet only.
+ * Start is the first answer, not question 1 shown. Later answers keep the
+ * question number. The result is the no-email result view, or a v1 submit
+ * that came back ok / pending_ok. Other step events stay on the old sheet only.
  */
 export function measureMetricFromAmpelStep(fields: AmpelStepFields): { metric: MeasureMetric; n: string } | null {
-  if (fields.event === "ampel_q_view" && fields.n === "1") return { metric: "ampel_start", n: "" };
+  if (fields.event === "ampel_q_answer" && fields.n === "1") return { metric: "ampel_start", n: "" };
   if (fields.event === "ampel_q_answer") return { metric: "ampel_answer", n: fields.n };
   if (fields.event === "ampel_result_view") return { metric: "ampel_result", n: "" };
   if (fields.event === "ampel_submit_result" && (fields.status === "ok" || fields.status === "pending_ok")) {

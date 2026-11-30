@@ -227,8 +227,9 @@ export function normalizeVersionChange(
     validTo?: unknown;
     changeSummary?: unknown;
     changedBy?: unknown;
+    validFromCleared?: unknown;
   },
-  options: { version: number; defaultChangedBy?: string },
+  options: { version: number; defaultChangedBy?: string; allowEmptyValidFrom?: boolean },
 ): VersionChange | { error: string } {
   const requireMeta = options.version > 1;
   let validFrom = typeof input.validFrom === "string" ? input.validFrom.trim() : "";
@@ -236,12 +237,17 @@ export function normalizeVersionChange(
   let changeSummary =
     typeof input.changeSummary === "string" ? input.changeSummary : "";
   let changedBy = typeof input.changedBy === "string" ? input.changedBy : "";
-
   if (!validFrom) {
-    if (requireMeta) return { error: "Gültig ab fehlt." };
+    if (requireMeta || input.validFromCleared === true) {
+      return {
+        error: requireMeta
+          ? "Gültig ab fehlt."
+          : "Gültig ab fehlt. Bitte ein Datum übernehmen oder eintragen.",
+      };
+    }
     validFrom = berlinTodayIso();
   }
-  if (!isIsoDate(validFrom)) {
+  if (validFrom && !isIsoDate(validFrom)) {
     return { error: "Gültig ab ist kein Datum (JJJJ-MM-TT)." };
   }
 
@@ -271,21 +277,37 @@ export function normalizeVersionChange(
   return { validFrom, validTo, changeSummary, changedBy };
 }
 
+export const VALID_FROM_PAST_HINT = "Gültig ab liegt vor heute – bitte bestätigen oder ändern.";
+export const VALID_FROM_CLEARED_HINT = "Gültig ab fehlt. Bitte ein Datum übernehmen oder eintragen.";
+
 export function versionChangeDraftError(
   draft: {
     validFrom: string;
     validTo: string;
     changeSummary: string;
     changedBy: string;
+    validFromCleared?: boolean;
+    validFromPastConfirmed?: boolean;
   },
   options: { requireSummary: boolean },
 ): string {
-  if (!draft.validFrom.trim()) return "Gültig ab fehlt.";
-  const result = normalizeVersionChange(draft, {
-    version: options.requireSummary ? 2 : 1,
-    defaultChangedBy: draft.changedBy,
-  });
-  return "error" in result ? result.error : "";
+  const from = draft.validFrom.trim();
+  if (draft.validFromCleared || (!from && options.requireSummary)) {
+    return options.requireSummary ? "Gültig ab fehlt." : VALID_FROM_CLEARED_HINT;
+  }
+  const virtualFrom = from || berlinTodayIso();
+  const result = normalizeVersionChange(
+    { ...draft, validFrom: virtualFrom, validFromCleared: false },
+    {
+      version: options.requireSummary ? 2 : 1,
+      defaultChangedBy: draft.changedBy,
+    },
+  );
+  if ("error" in result) return result.error;
+  if (from && from < berlinTodayIso() && !draft.validFromPastConfirmed) {
+    return VALID_FROM_PAST_HINT;
+  }
+  return "";
 }
 
 function pdfPlain(value: string): string {

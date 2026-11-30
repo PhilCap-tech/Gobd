@@ -5,7 +5,7 @@ export const KASSEN_CHECK_SOURCE = "kassen-check";
 export const KASSEN_RATE_SCOPE = "kassen";
 export const KASSEN_LEAD_PREFIX = "kassen";
 export const KASSEN_LEAD_STATUS = "kassen-check";
-export const KASSEN_CTA_SOFT = "/readiness";
+export const KASSEN_CTA_SOFT = "/ampel-check";
 export const KASSEN_CTA_SECONDARY = "/ampel-check";
 
 export const KASSEN_H1 =

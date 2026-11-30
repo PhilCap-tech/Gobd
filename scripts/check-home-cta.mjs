@@ -21,9 +21,9 @@ const plainCheckout = page.match(/<a\b[^>]*href="\/checkout"[^>]*>/g) ?? [];
 if (plainCheckout.length !== 0) {
   fail(`plain href="/checkout" remains on the homepage (${plainCheckout.length})`);
 }
-const checkoutLinks = page.match(/<CampaignLink\b[^>]*href="\/checkout"[^>]*>/g) ?? [];
-if (checkoutLinks.length < 4) {
-  fail(`expected at least 4 checkout CampaignLinks, found ${checkoutLinks.length}`);
+const startLinks = page.match(/<CampaignLink\b[^>]*href="\/fragebogen"[^>]*>/g) ?? [];
+if (startLinks.length < 4) {
+  fail(`expected at least 4 fragebogen CampaignLinks, found ${startLinks.length}`);
 }
 if (/<Link\b[^>]*href="\/checkout"/.test(page)) {
   fail("homepage checkout CTA uses next/link directly");

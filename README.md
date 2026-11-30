@@ -201,7 +201,7 @@ Alle Resend-HTML-Mails (Magic-Link, Onboarding, Delivery, Referral nach Delivery
 2. `/login` fordert einen Link an → E-Mail → `/auth/verify?token=` setzt httpOnly-Cookie `gobd_session` (30 Tage)
 3. `/account` listet Firmen zu dieser E-Mail (Sheets-Tab `entities` oder `.data/entities.json`) und darunter die Dokumente, **Stammdaten bearbeiten**, **Neues Dokument**, **Angaben überarbeiten**, **Dokument bearbeiten** und die **Versionshistorie**
 
-Link-Token: 20 Minuten. Ohne `MAGIC_LINK_SECRET` gibt es einen Dev-Fallback (nur Demo; in Produktion setzen). Ohne Mail zeigt `/login` den Demo-Link im Banner.
+Link-Token: 24 Stunden, einmal verwendbar (GET zeigt nur die Bestätigungsseite, erst der Klick „Jetzt anmelden“ meldet an). Ohne `MAGIC_LINK_SECRET` gibt es einen Dev-Fallback (nur Demo; in Produktion setzen). Ohne Mail zeigt `/login` den Demo-Link im Banner.
 
 Identität ist die Checkout-/Intake-E-Mail (weiche Bindung an Stripe-Session/Customer-ID). Nur diese Session-E-Mail **oder** die passende Stripe-Checkout-Session darf bearbeiten und herunterladen. **Abo** auf `/account` ist nach Login immer sichtbar; **Abo verwalten** führt auf `/account/billing` (Status, Stripe-Rechnungen, Portal-Button). Alias-Routen: `/meine-dokumente`, `/portal`, `/billing`.
 

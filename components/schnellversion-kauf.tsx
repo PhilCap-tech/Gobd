@@ -22,9 +22,10 @@ import {
   SV_KAUF_UNTERNEHMER,
   SV_KAUF_WECHSEL,
   SV_WECHSEL_LINK,
+  SV_OFFER_OBJECTION_NOTICE,
+  SV_CHECKOUT_START_FAILED,
 } from "@/lib/schnellversion-copy";
 import {
-  PLAN_OFFER_OBJECTION_NOTICE,
   PLAN_TERMS_HREF,
   PLAN_TERMS_LABEL_AFTER,
   PLAN_TERMS_LABEL_BEFORE,
@@ -56,6 +57,11 @@ export function SchnellversionKauf() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ answers, unternehmer: true, bewusst: true, agb: true }),
       });
+      if (!response.ok) {
+        setError(SV_CHECKOUT_START_FAILED);
+        setPending(false);
+        return;
+      }
       const payload = (await response.json()) as { ready?: boolean; url?: string };
       if (!payload.ready || !payload.url) {
         setError("Der Kauf ist gerade nicht möglich. Bitte versuchen Sie es später erneut.");
@@ -70,6 +76,7 @@ export function SchnellversionKauf() {
       });
       window.location.assign(payload.url);
     } catch {
+      setError(SV_CHECKOUT_START_FAILED);
       setPending(false);
     }
   }
@@ -184,7 +191,9 @@ export function SchnellversionKauf() {
           </tbody>
         </table>
         <p>
-          {SV_KAUF_WECHSEL}{" "}
+          {SV_KAUF_WECHSEL}
+        </p>
+        <p className={styles.wechselLink}>
           <Link
             href="/checkout"
             onClick={() => {
@@ -198,7 +207,7 @@ export function SchnellversionKauf() {
       </section>
       <section className={styles.buy}>
         <p className={styles.objection} id="email-objection">
-          {PLAN_OFFER_OBJECTION_NOTICE}
+          {SV_OFFER_OBJECTION_NOTICE}
         </p>
         <button className="btn" type="button" onClick={() => void buy()} disabled={pending}>
           {SV_KAUF_BUTTON}

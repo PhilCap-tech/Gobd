@@ -71,7 +71,7 @@ Kein Punkt verlangt ein dickes Handbuch. Entscheidend ist, dass ein Dritter in a
 
 Die kostenlose [GoBD-Ampel](/ampel-check) fragt genau diese Themen in 10 Ja/Nein-Fragen ab. Nach etwa zwei Minuten sehen Sie Grün, Gelb oder Rot mit Hinweisen für die nächsten Schritte. Fragen, die bei Ihnen nicht vorkommen, etwa zur Kasse oder zum Scannen, markieren Sie als nicht zutreffend. Die Ampel dient der Orientierung und ersetzt keine Steuerberatung.
 
-Zum Gegenlesen eignen sich die [10 Offenen Punkte vor der Prüfung](/resources/10-offene-punkte) (PDF). Einen breiteren Überblick gibt der [Readiness-Check](/readiness) — ohne Kreditkarte.
+Zum Gegenlesen eignen sich die [10 Offenen Punkte vor der Prüfung](/resources/10-offene-punkte) (PDF). Einen breiteren Überblick gibt der [Readiness-Check](/ampel-check) — ohne Kreditkarte.
 
 ## Häufige Fragen
 

@@ -63,7 +63,7 @@ export default async function ReadinessSuccessPage({
               GoBD-Ampel mit PDF-Bericht erneut oder öffnen Sie den Link aus der E-Mail.
             </p>
             <div className="actions" style={{ marginTop: 16 }}>
-              <Link className="btn" href="/readiness">
+              <Link className="btn" href="/ampel-check">
                 GoBD-Ampel mit PDF-Bericht starten
               </Link>
               <Link className="btn ghost" href="/login">
@@ -109,7 +109,7 @@ export default async function ReadinessSuccessPage({
                     PDF herunterladen
                   </a>
                 )}
-                <Link className="btn" href="/checkout">
+                <Link className="btn" href="/fragebogen">
                   {CTA_CREATE_WITH_PRICE}
                 </Link>
               </div>

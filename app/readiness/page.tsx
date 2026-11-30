@@ -18,7 +18,12 @@ export const metadata: Metadata = {
 export default function ReadinessPage() {
   return (
     <>
-      <SiteHeader backHref="/" backLabel="← Zurück zur Landing" />
+      <SiteHeader
+        crumbs={[
+          { name: "Startseite", href: "/" },
+          { name: "GoBD-Ampel mit PDF-Bericht" },
+        ]}
+      />
       <main className="wrap page">
         <p className="kicker">Kostenlos · kein Kaufzwang</p>
         <h1>Kostenlose GoBD-Ampel mit PDF-Bericht</h1>
@@ -34,7 +39,7 @@ export default function ReadinessPage() {
         <p className="hint back-links">
           <Link href="/#muster">{CTA_MUSTER}</Link>
           {" · "}
-          <Link href="/checkout">{CTA_CREATE_WITH_PRICE}</Link>
+          <Link href="/fragebogen">{CTA_CREATE_WITH_PRICE}</Link>
         </p>
         <p className="hint">{PRICE_AFTER_MICRO}</p>
       </main>
