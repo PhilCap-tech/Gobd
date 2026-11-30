@@ -109,6 +109,7 @@ async function main() {
     { slug: "gobd-aktuelle-fassung", stand: "2026-11-27", gruppe: "grundlagen-gobd" },
     { slug: "gobd-gesetz-oder-verwaltungsanweisung", stand: "2026-11-28", gruppe: "grundlagen-gobd" },
     { slug: "was-ist-eine-tse", stand: "2026-11-29", gruppe: "kasse-tse-kassennachschau" },
+    { slug: "gobd-unveraenderbarkeit", stand: "2026-11-30", gruppe: "grundlagen-gobd" },
   ];
   const wave1Pages = seiten.filter((seite) => seite.welle === 1).length;
   const expectedLatestStand = explicitSeiten.reduce(
