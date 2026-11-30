@@ -1,5 +1,8 @@
 "use client";
 
+import { IntakeFieldHelp } from "@/components/intake-field-help";
+import { fieldCopy, fieldHelpId } from "@/lib/intake-field-copy";
+
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
@@ -136,16 +139,20 @@ export function SchnellversionFunnel({
             <p className={styles.hilfe}>
               Der Name erscheint auf dem Deckblatt und in jedem Kapitel. Bitte schreiben Sie ihn so, wie er auf Ihren Rechnungen steht. Eine Schnellversion gilt für eine Firma.
             </p>
-            <label className={styles.fld}>
-              Firmenname
+            <div className={styles.fld}>
+              <label htmlFor="sv-firma">Firmenname</label>
               <input
+                id="sv-firma"
                 name="firma"
                 autoComplete="organization"
                 maxLength={120}
+                placeholder={fieldCopy("SV", "firma").placeholder}
+                aria-describedby={fieldHelpId("SV", "firma")}
                 value={draft.firma}
                 onChange={(event) => set("firma", event.target.value)}
               />
-            </label>
+              <IntakeFieldHelp id={fieldHelpId("SV", "firma")} text={fieldCopy("SV", "firma").help} />
+            </div>
             <label className={styles.fld}>
               Rechtsform
               <select
@@ -225,15 +232,19 @@ export function SchnellversionFunnel({
               </label>
             ))}
             {draft.software === "Sonstiges" ? (
-              <label className={styles.fld}>
-                Name des Programms
+              <div className={styles.fld}>
+                <label htmlFor="sv-software-frei">Name des Programms</label>
                 <input
+                  id="sv-software-frei"
                   name="softwareFrei"
                   maxLength={80}
+                  placeholder={fieldCopy("SV", "softwareFrei").placeholder}
+                  aria-describedby={fieldHelpId("SV", "softwareFrei")}
                   value={draft.softwareFrei}
                   onChange={(event) => set("softwareFrei", event.target.value)}
                 />
-              </label>
+                <IntakeFieldHelp id={fieldHelpId("SV", "softwareFrei")} text={fieldCopy("SV", "softwareFrei").help} />
+              </div>
             ) : null}
           </fieldset>
         ) : null}

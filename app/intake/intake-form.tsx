@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LoginForm } from "@/app/login/login-form";
 import { guestFlowLoginNext } from "@/lib/login-wait";
+import { applyDateSinceAtCompletion } from "@/lib/intake-field-copy";
 import {
   FRAGEBOGEN_PATH,
   parseQuestionnaireStepParams,
@@ -284,7 +285,7 @@ export function IntakeForm({
   const [pending, setPending] = useState(false);
   const [saving, setSaving] = useState(false);
   const [change, setChange] = useState<VersionChangeDraft>({
-    validFrom: berlinTodayIso(),
+    validFrom: "",
     validTo: "",
     changeSummary: "",
     changedBy: session.email,
@@ -915,18 +916,24 @@ export function IntakeForm({
     submittingRef.current = true;
     autosave.stop();
     let submitted = false;
+    const completionDate = berlinTodayIso();
+    const completedAnswers = applyDateSinceAtCompletion(answers, completionDate);
+    const completedFrom =
+      change.validFrom.trim() || (change.validFromCleared ? "" : completionDate);
     const payload = {
       sessionId: session.stripeSessionId,
       email: session.email,
       company: session.company,
-      answers,
+      answers: completedAnswers,
       documentId: sourceDocumentId,
       areaFromDocumentId: areaBaseDocumentId,
       entityId: entityId.trim() || undefined,
-      validFrom: change.validFrom,
+      validFrom: completedFrom,
       validTo: change.validTo,
       changeSummary: change.changeSummary,
       changedBy: change.changedBy,
+      validFromCleared: Boolean(change.validFromCleared),
+      validFromPastConfirmed: Boolean(change.validFromPastConfirmed),
     };
     const payloadKey = JSON.stringify(payload);
     if (submitIdRef.current?.payload !== payloadKey) {

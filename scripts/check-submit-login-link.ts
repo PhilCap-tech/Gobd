@@ -119,7 +119,7 @@ async function main(): Promise<void> {
     };
   }
 
-  async function submit(cookie: string, submitId: string, seed: SheetRow[] = [], extra: Record<string, string> = {}) {
+  async function submit(cookie: string, submitId: string, seed: SheetRow[] = [], extra: Record<string, string | boolean> = {}) {
     const rows: SheetRow[] = [...seed];
     const counter = { delivery: 0, login: 0 };
     const response = await submitIntake(
@@ -154,6 +154,7 @@ async function main(): Promise<void> {
   const revision = {
     documentId: delivered.documentId,
     validFrom: "2026-10-26",
+    validFromPastConfirmed: true,
     changeSummary: "Login-Link-Check",
     changedBy: BUYER,
   };
