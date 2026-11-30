@@ -267,8 +267,13 @@ ok(!chapterText(finalizedI05).includes(today), "completed I05 does not print the
 
 const plannedI05 = setCatalogStatus(ensureGesamt(emptyAnswers()), "I05", "geplant");
 ok(
-  applyDateSinceAtCompletion(plannedI05, today).katalog?.I05?.values?.gueltigAb === today,
-  "R14: I05 with a set status other than confirmed also gets the completion date",
+  !applyDateSinceAtCompletion(plannedI05, today).katalog?.I05?.values?.gueltigAb,
+  "I05 with status geplant does not get the completion date",
+);
+const unknownI05 = setCatalogStatus(ensureGesamt(emptyAnswers()), "I05", "unbekannt");
+ok(
+  !applyDateSinceAtCompletion(unknownI05, today).katalog?.I05?.values?.gueltigAb,
+  "I05 with status unbekannt does not get the completion date",
 );
 
 const i05Step = CATALOG_STEPS.findIndex((step) => step.questions.some((question) => question.id === "I05"));

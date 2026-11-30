@@ -278,7 +278,8 @@ export function dateSinceDisplayValue(
 
 /**
  * Setzt unberührtes I05.gueltigAb auf das Abschlussdatum, aber nur wenn
- * die Frage einen Status hat. Ohne Status wird kein Abschlussdatum gespeichert.
+ * der Status „bestätigt“ ist. Bei „unbekannt“, „geplant“ oder ohne Status
+ * wird kein Abschlussdatum gespeichert.
  * A04 („Seit wann …“) bleibt unberührt: das ist eine Tatsachenangabe und
  * wird nur gespeichert, wenn der Kunde das Datum übernimmt oder einträgt.
  * Bewusst geleerte Felder und vorhandene Werte bleiben.
@@ -289,7 +290,7 @@ export function applyDateSinceAtCompletion(answers: IntakeAnswers, today = berli
   for (const { questionId, fieldKey } of DATE_SINCE_COMPLETION_FIELDS) {
     if (textOf(next.katalog?.[questionId]?.values?.[fieldKey])) continue;
     if (next.katalog?.[questionId]?.cleared?.includes(fieldKey)) continue;
-    if (!next.katalog?.[questionId]?.status) continue;
+    if (next.katalog?.[questionId]?.status !== "bestaetigt") continue;
     next = setCatalogValue(next, questionId, fieldKey, today);
   }
   return next;
