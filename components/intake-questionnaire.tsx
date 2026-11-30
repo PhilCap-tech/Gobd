@@ -7,6 +7,7 @@ import { AngabenVorschlagBox, AngabenVorschlagProvider } from "@/components/anga
 import {
   dateSinceDisplayValue,
   dateSinceHint,
+  dateSinceOfferVisible,
   fieldCopy,
   fieldHelpId,
   isDateSinceCompletionField,
@@ -571,7 +572,7 @@ function DateSinceInput({
 }) {
   const mounted = useClientReady();
   const display = dateSinceDisplayValue(stored, cleared, mounted);
-  const showHint = !stored && !cleared;
+  const showHint = dateSinceOfferVisible(stored);
   const hintId = `${id}-datums-hinweis`;
   const hint = dateSinceHint(questionId, fieldKey);
   const canAdopt = showHint && !isDateSinceCompletionField(questionId, fieldKey);

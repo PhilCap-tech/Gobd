@@ -260,6 +260,15 @@ export function dateSinceIsCleared(answers: IntakeAnswers, questionId: string, f
 }
 
 /**
+ * Hinweis und „Übernehmen“ bleiben sichtbar, solange das Feld leer ist —
+ * auch nach bewusstem Leeren und nach einem Reload. Der gelöschte Stand
+ * verhindert nur das automatische Speichern, nicht das erneute Angebot.
+ */
+export function dateSinceOfferVisible(stored: string): boolean {
+  return !stored.trim();
+}
+
+/**
  * Anzeigewert für „seit wann / gültig ab“. Ein leeres, nicht gelöschtes Feld
  * zeigt das heutige Datum, schreibt es aber nicht in die Antworten.
  * Vor dem Mount bleibt das Feld leer, damit Server und Client übereinstimmen.

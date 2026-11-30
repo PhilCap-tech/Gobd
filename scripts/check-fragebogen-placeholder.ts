@@ -13,6 +13,7 @@ import {
   DATE_SINCE_FIELDS,
   dateSinceDisplayValue,
   dateSinceIsCleared,
+  dateSinceOfferVisible,
   fieldCopy,
   INTAKE_FIELD_COPY,
   listQuestionnaireFreeTextFields,
@@ -372,6 +373,42 @@ ok(!/applyDateSinceDefaults/.test(formSource), "intake-form no longer writes dat
 ok(
   !/setAnswers\(\(current\) => applyDateSinceAtCompletion/.test(formSource),
   "intake-form does not write completion dates in an effect",
+);
+
+ok(dateSinceOfferVisible("") === true, "R16: empty Gültig ab / A04 still offers the hint");
+ok(dateSinceOfferVisible("   ") === true, "R16: whitespace-only values still offer the hint");
+ok(dateSinceOfferVisible("2026-11-30") === false, "R16: a stored date hides the offer");
+ok(
+  dateSinceDisplayValue("", true, true, today) === "" && dateSinceOfferVisible(""),
+  "R16: after clearing, the field stays empty and the offer is visible (also after reload)",
+);
+const versionOfferSource = readFileSync("components/version-change-fields.tsx", "utf8");
+const dateSinceSource = readFileSync("components/intake-questionnaire.tsx", "utf8");
+ok(
+  versionOfferSource.includes("dateSinceOfferVisible(value.validFrom)") &&
+    dateSinceSource.includes("dateSinceOfferVisible(stored)"),
+  "R16: Gültig ab and A04 use dateSinceOfferVisible (cleared does not hide Übernehmen)",
+);
+ok(
+  !/setAnswers\(\(current\) => applyDateSinceAtCompletion/.test(formSource) &&
+    !/applyDateSinceDefaults/.test(formSource),
+  "R16/R1: opening or reloading still does not write a date",
+);
+
+const submitStart = formSource.indexOf("async function submit()");
+const prepayGuard = formSource.indexOf("if (prepayHref)", submitStart);
+const changeErrorCall = formSource.indexOf("versionChangeDraftError(change, {", submitStart);
+ok(
+  submitStart >= 0 &&
+    prepayGuard > submitStart &&
+    changeErrorCall > submitStart &&
+    changeErrorCall < prepayGuard &&
+    formSource.slice(changeErrorCall, prepayGuard).includes("requireSummary: isEdit"),
+  "R17: versionChangeDraftError already runs in submit() before the Paketwahl redirect",
+);
+ok(
+  formSource.includes("onClick={submit}") && formSource.includes("Weiter zur Paketwahl"),
+  "R17: Weiter zur Paketwahl uses submit() (app/intake/intake-form.tsx:862 and :1310)",
 );
 
 console.log(
