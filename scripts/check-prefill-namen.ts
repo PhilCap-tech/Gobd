@@ -18,6 +18,7 @@ import {
 import { scrollIntakeStepIntoView } from "../lib/intake-step-focus";
 import { fieldLabel } from "../lib/intake-present";
 import { gruppenFragen, MODULE } from "../lib/module/katalog";
+import { computeAngabenVorschlag, uebernehmeAngabenVorschlag } from "../lib/angaben-vorschlaege";
 import { ensureGesamt, setStammdaten } from "../lib/module/status";
 import type { Stammdaten } from "../lib/module/typen";
 import { billingAddressFromCustomerDetails, resolveCheckoutSession } from "../lib/stripe";
@@ -61,6 +62,15 @@ function namesOf(answers: IntakeAnswers) {
   };
 }
 
+function assertEmptyCatalogNames(answers: IntakeAnswers, label: string) {
+  const got = namesOf(answers);
+  ok(got.gf === "", `${label}: Geschäftsleitung bleibt ohne Übernehmen leer`);
+  ok(got.buchhaltung === "", `${label}: Buchhaltung bleibt ohne Übernehmen leer`);
+  ok(got.it === "", `${label}: IT bleibt ohne Übernehmen leer`);
+  ok(got.kanzlei === "", `${label}: Steuerkanzlei bleibt ohne Übernehmen leer`);
+  ok(got.rollen === "", `${label}: Zuständigkeiten bleiben ohne Übernehmen leer`);
+}
+
 function assertFullNames(answers: IntakeAnswers, label: string) {
   const got = namesOf(answers);
   ok(got.gf === NAMES.gf, `${label}: Geschäftsleitung ist der volle Name`);
@@ -70,6 +80,21 @@ function assertFullNames(answers: IntakeAnswers, label: string) {
   ok(got.rollen === ROLE_TEXT, `${label}: Zuständigkeiten enthalten alle vollen Namen`);
   ok(!got.gf.startsWith("J") || got.gf.length > 1, `${label}: Geschäftsleitung ist nicht nur der erste Buchstabe`);
   ok(got.gf !== "J" && got.gf !== "P", `${label}: kein eingefrorener Anfangsbuchstabe`);
+}
+
+function acceptNameSuggestions(start: IntakeAnswers): IntakeAnswers {
+  let current = start;
+  for (const [id, key] of [
+    ["A01", "gf"],
+    ["F01", "buchhaltung"],
+    ["B01", "it"],
+    ["F05", "kanzleiName"],
+    ["UO03", "zustaendigkeiten"],
+  ] as const) {
+    const vorschlag = computeAngabenVorschlag(current, id, key);
+    if (vorschlag) current = uebernehmeAngabenVorschlag(current, id, key, vorschlag.text);
+  }
+  return current;
 }
 
 function typeField(
@@ -92,8 +117,8 @@ function typeField(
     const shown = value(current, catalogKey[0], catalogKey[1]);
     assert.equal(
       shown,
-      typed.trim(),
-      `${key} blieb bei ${JSON.stringify(shown)} stehen, während ${JSON.stringify(typed)} getippt wurde`,
+      "",
+      `${key} wurde beim Tippen der Stammdaten automatisch nach ${JSON.stringify(shown)} geschrieben`,
     );
   }
   return current;
@@ -104,21 +129,23 @@ function checkNames() {
     setStammdaten(ensureGesamt(emptyAnswers()), { ...NAMES }),
     { name: "IKAT GmbH" },
   );
-  assertFullNames(fresh, "frisch");
+  assertEmptyCatalogNames(fresh, "frisch");
   ok(value(fresh, "A01", "company") === "IKAT GmbH", "Unternehmen bleibt IKAT GmbH");
+  const acceptedFresh = acceptNameSuggestions(fresh);
+  assertFullNames(acceptedFresh, "frisch nach Übernehmen");
 
   let typed = ensureGesamt(emptyAnswers());
   typed = typeField(typed, "gf", "Philip Cappelletti");
-  ok(value(typed, "A01", "gf") === "Philip Cappelletti", "Philip Cappelletti wird vollständig übernommen");
-  ok(value(typed, "A01", "gf") !== "P", "Geschäftsleitung ist nicht nur P");
+  ok(value(typed, "A01", "gf") === "", "Philip Cappelletti steht ohne Übernehmen nicht im Katalog");
 
   typed = ensureGesamt(emptyAnswers());
   typed = typeField(typed, "gf", NAMES.gf, { name: "IKAT GmbH" });
   typed = typeField(typed, "buchhaltung", NAMES.buchhaltung, { name: "IKAT GmbH" });
   typed = typeField(typed, "it", NAMES.it, { name: "IKAT GmbH" });
   typed = typeField(typed, "kanzlei", NAMES.kanzlei, { name: "IKAT GmbH" });
-  assertFullNames(typed, "Tastatureingabe");
+  assertEmptyCatalogNames(typed, "Tastatureingabe");
   ok(value(typed, "A01", "company") === "IKAT GmbH", "Unternehmen bleibt beim Tippen der Namen vollständig");
+  assertFullNames(acceptNameSuggestions(typed), "Tastatureingabe nach Übernehmen");
 
   let frozen = ensureGesamt(emptyAnswers());
   for (const typedPrefix of Array.from("Philip Cappelletti").map((_, index, chars) =>
@@ -126,19 +153,16 @@ function checkNames() {
   )) {
     frozen = prefillKnownFacts(setStammdaten(frozen, { gf: typedPrefix }));
   }
-  ok(
-    value(frozen, "A01", "gf") === "Phi",
-    "ohne vorherigen Wert bleibt der Name beim dritten Zeichen stehen",
-  );
+  ok(value(frozen, "A01", "gf") === "", "ohne Übernehmen bleibt das Katalogfeld der Geschäftsleitung leer");
 
-  const savedFull = roundTrip(typed);
+  const savedFull = roundTrip(acceptNameSuggestions(typed));
   const reloadedFull = prefillKnownFacts(savedFull, { name: "IKAT GmbH" });
   assertFullNames(reloadedFull, "Entwurf neu geladen");
   ok(value(reloadedFull, "A01", "company") === "IKAT GmbH", "geladenes Unternehmen bleibt");
 
   const untouched = roundTrip(setStammdaten(ensureGesamt(emptyAnswers()), { ...NAMES }));
   ok(!value(untouched, "A01", "gf"), "Entwurf ohne Modul-Namen speichert die Katalogfelder nicht vor");
-  assertFullNames(prefillKnownFacts(untouched, { name: "IKAT GmbH" }), "leerer Entwurf");
+  assertEmptyCatalogNames(prefillKnownFacts(untouched, { name: "IKAT GmbH" }), "leerer Entwurf");
 
   const edited = setCatalogValue(
     setStammdaten(ensureGesamt(emptyAnswers()), { ...NAMES }),
@@ -167,12 +191,9 @@ function checkNames() {
     "P",
   );
   const stuckReload = prefillKnownFacts(roundTrip(stuck));
-  ok(value(stuckReload, "A01", "gf") === "Philip Cappelletti", "gespeichertes P wird durch den vollen Namen ersetzt");
+  ok(value(stuckReload, "A01", "gf") === "P", "gespeichertes P bleibt unverändert");
   const stuckTyped = prefillStammdatenInput(stuckReload, { gf: "Philip Cappelletti." });
-  ok(
-    value(stuckTyped, "A01", "gf") === "Philip Cappelletti.",
-    "nach der Reparatur folgt die Geschäftsleitung wieder der Quelle",
-  );
+  ok(value(stuckTyped, "A01", "gf") === "P", "eine geänderte Quelle überschreibt den gespeicherten Wert nicht");
 
   const twoLetters = setCatalogValue(
     setStammdaten(ensureGesamt(emptyAnswers()), { gf: "Philip Cappelletti" }),
@@ -180,7 +201,7 @@ function checkNames() {
     "gf",
     "Ph",
   );
-  ok(value(prefillKnownFacts(roundTrip(twoLetters)), "A01", "gf") === "Philip Cappelletti", "gespeichertes Ph wird ersetzt");
+  ok(value(prefillKnownFacts(roundTrip(twoLetters)), "A01", "gf") === "Ph", "gespeichertes Ph bleibt unverändert");
 
   const threeLetters = setCatalogValue(
     setStammdaten(ensureGesamt(emptyAnswers()), { gf: "Philip Cappelletti" }),
@@ -212,7 +233,16 @@ function checkNames() {
     "zustaendigkeiten",
     ["Geschäftsleitung: Jö", "Buchhaltung: Ä", "IT: Jü", "Steuerkanzlei: Sö"].join("\n"),
   );
-  assertFullNames(prefillKnownFacts(roundTrip(withPrefixes)), "eingefrorene Kürzel");
+  const prefixKept = prefillKnownFacts(roundTrip(withPrefixes));
+  ok(value(prefixKept, "A01", "gf") === "Jö", "gespeichertes Kürzel der Geschäftsleitung bleibt");
+  ok(value(prefixKept, "F01", "buchhaltung") === "Ä", "gespeichertes Kürzel der Buchhaltung bleibt");
+  ok(value(prefixKept, "B01", "it") === "Jü", "gespeichertes Kürzel der IT bleibt");
+  ok(value(prefixKept, "F05", "kanzleiName") === "Sö", "gespeichertes Kürzel der Kanzlei bleibt");
+  ok(
+    value(prefixKept, "UO03", "zustaendigkeiten") ===
+      ["Geschäftsleitung: Jö", "Buchhaltung: Ä", "IT: Jü", "Steuerkanzlei: Sö"].join("\n"),
+    "gespeicherte Zuständigkeitskürzel bleiben",
+  );
 
   const mixedRoles = setCatalogValue(
     setCatalogValue(
@@ -226,10 +256,7 @@ function checkNames() {
     "Geschäftsleitung: P\nBuchhaltung: Eigene Buchhaltung",
   );
   const mixedKept = prefillKnownFacts(mixedRoles);
-  ok(
-    value(mixedKept, "A01", "gf") === "Philip Cappelletti",
-    "P wird ersetzt, auch wenn die Zuständigkeiten eigen sind",
-  );
+  ok(value(mixedKept, "A01", "gf") === "P", "gespeichertes P bleibt, auch wenn die Zuständigkeiten eigen sind");
   ok(
     value(mixedKept, "UO03", "zustaendigkeiten") === "Geschäftsleitung: P\nBuchhaltung: Eigene Buchhaltung",
     "eine eigene Zuständigkeit bleibt stehen",
@@ -264,8 +291,9 @@ function checkNames() {
     "geleerte Geschäftsleitung bleibt nach dem Neuladen leer",
   );
 
-  let clearedNames = setStammdaten(ensureGesamt(emptyAnswers()), { ...NAMES });
-  clearedNames = prefillKnownFacts(clearedNames);
+  let clearedNames = acceptNameSuggestions(
+    prefillKnownFacts(setStammdaten(ensureGesamt(emptyAnswers()), { ...NAMES })),
+  );
   for (const [id, key] of [
     ["F01", "buchhaltung"],
     ["B01", "it"],
@@ -637,12 +665,16 @@ function checkEveryNameField() {
     const fresh = prefillKnownFacts(
       setStammdaten(ensureGesamt(emptyAnswers()), { [field.source]: sample.full }),
     );
-    ok(value(fresh, field.questionId, field.key) === sample.full, `${where}: frisch der volle Name`);
+    ok(value(fresh, field.questionId, field.key) === "", `${where}: ohne Übernehmen leer`);
+    const accepted = computeAngabenVorschlag(fresh, field.questionId, field.key);
+    ok(accepted?.text === sample.full, `${where}: Vorschlag trägt den vollen Namen`);
+    const taken = uebernehmeAngabenVorschlag(fresh, field.questionId, field.key, accepted!.text);
+    ok(value(taken, field.questionId, field.key) === sample.full, `${where}: nach Übernehmen der volle Name`);
 
     const typed = typeField(ensureGesamt(emptyAnswers()), field.source, sample.full);
-    ok(value(typed, field.questionId, field.key) === sample.full, `${where}: Tippweg bleibt beim vollen Namen`);
+    ok(value(typed, field.questionId, field.key) === "", `${where}: Tippweg schreibt das Katalogfeld nicht`);
 
-    const reloaded = prefillKnownFacts(roundTrip(fresh));
+    const reloaded = prefillKnownFacts(roundTrip(taken));
     ok(value(reloaded, field.questionId, field.key) === sample.full, `${where}: neu geladener Entwurf bleibt vollständig`);
 
     const frozen = prefillKnownFacts(
@@ -656,8 +688,8 @@ function checkEveryNameField() {
       ),
     );
     ok(
-      value(frozen, field.questionId, field.key) === sample.full,
-      `${where}: eingefrorenes ${JSON.stringify(sample.prefix)} wird ersetzt`,
+      value(frozen, field.questionId, field.key) === sample.prefix,
+      `${where}: gespeichertes ${JSON.stringify(sample.prefix)} bleibt unverändert`,
     );
 
     const kept = prefillKnownFacts(
@@ -672,7 +704,7 @@ function checkEveryNameField() {
     );
     ok(value(kept, field.questionId, field.key) === sample.real, `${where}: eigene Angabe bleibt`);
 
-    const cleared = prefillKnownFacts(setCatalogValue(fresh, field.questionId, field.key, ""), undefined, {
+    const cleared = prefillKnownFacts(setCatalogValue(taken, field.questionId, field.key, ""), undefined, {
       protect: [[field.questionId, field.key]],
     });
     ok(value(cleared, field.questionId, field.key) === "", `${where}: Leeren bleibt leer`);
@@ -690,7 +722,7 @@ function checkEveryNameField() {
   const two = prefillKnownFacts(
     setCatalogValue(setStammdaten(ensureGesamt(emptyAnswers()), { it: it.full }), "B01", "it", it.prefixTwo),
   );
-  ok(value(two, "B01", "it") === it.full, "Modul 17: gespeichertes Ne wird zu Nevaf Ay");
+  ok(value(two, "B01", "it") === it.prefixTwo, "Modul 17: gespeichertes Ne bleibt unverändert");
   const three = prefillKnownFacts(
     setCatalogValue(setStammdaten(ensureGesamt(emptyAnswers()), { it: it.full }), "B01", "it", it.longer),
   );
@@ -700,12 +732,12 @@ function checkEveryNameField() {
   const fromLegacy = prefillKnownFacts(
     setCatalogValue(setStammdaten(legacyShort, { it: it.full }), "B01", "it", it.prefix),
   );
-  ok(value(fromLegacy, "B01", "it") === it.full, "Modul 17: altes N weicht Nevaf Ay aus den Verantwortlichen");
+  ok(value(fromLegacy, "B01", "it") === it.prefix, "Modul 17: gespeichertes N bleibt unverändert");
   const unspecified = ensureGesamt(emptyAnswers());
   unspecified.it = "nicht angegeben";
   ok(
-    value(prefillKnownFacts(setStammdaten(unspecified, { it: it.full })), "B01", "it") === it.full,
-    "Modul 17: nicht angegeben blockiert den IT-Namen nicht",
+    value(prefillKnownFacts(setStammdaten(unspecified, { it: it.full })), "B01", "it") === "",
+    "Modul 17: ohne Übernehmen bleibt die IT-Verantwortung leer",
   );
 
   const stamm = {
@@ -723,10 +755,14 @@ function checkEveryNameField() {
     "Zuständigkeiten tragen das Feldetikett",
   );
   const freshRoles = prefillKnownFacts(setStammdaten(ensureGesamt(emptyAnswers()), stamm));
-  ok(value(freshRoles, "UO03", "zustaendigkeiten") === roles, "Zuständigkeiten frisch mit allen vollen Namen");
+  ok(value(freshRoles, "UO03", "zustaendigkeiten") === "", "Zuständigkeiten bleiben ohne Übernehmen leer");
+  const roleSuggestion = computeAngabenVorschlag(freshRoles, "UO03", "zustaendigkeiten");
+  ok(roleSuggestion?.text === roles, "Zuständigkeiten-Vorschlag enthält alle vollen Namen");
+  const acceptedRoles = uebernehmeAngabenVorschlag(freshRoles, "UO03", "zustaendigkeiten", roleSuggestion!.text);
+  ok(value(acceptedRoles, "UO03", "zustaendigkeiten") === roles, "Zuständigkeiten nach Übernehmen mit allen vollen Namen");
   ok(
-    value(prefillKnownFacts(roundTrip(freshRoles)), "UO03", "zustaendigkeiten") === roles,
-    "Zuständigkeiten bleiben im neu geladenen Entwurf",
+    value(prefillKnownFacts(roundTrip(acceptedRoles)), "UO03", "zustaendigkeiten") === roles,
+    "übernommene Zuständigkeiten bleiben im neu geladenen Entwurf",
   );
   const frozenRoles = prefillKnownFacts(
     setCatalogValue(
@@ -741,12 +777,21 @@ function checkEveryNameField() {
       }),
     ),
   );
-  ok(value(frozenRoles, "UO03", "zustaendigkeiten") === roles, "eingefrorene Kürzel in den Zuständigkeiten werden ersetzt");
+  ok(
+    value(frozenRoles, "UO03", "zustaendigkeiten") ===
+      roleBlock({
+        gf: NAME_SAMPLES.gf.prefix,
+        buchhaltung: NAME_SAMPLES.buchhaltung.prefix,
+        it: NAME_SAMPLES.it.prefix,
+        kanzlei: NAME_SAMPLES.kanzlei.prefix,
+      }),
+    "gespeicherte Zuständigkeitskürzel bleiben unverändert",
+  );
   const customRoles = prefillKnownFacts(
     setCatalogValue(setStammdaten(ensureGesamt(emptyAnswers()), stamm), "UO03", "zustaendigkeiten", "Selbst eingetragen"),
   );
   ok(value(customRoles, "UO03", "zustaendigkeiten") === "Selbst eingetragen", "eigene Zuständigkeiten bleiben je Feld");
-  const clearedRoles = prefillKnownFacts(setCatalogValue(freshRoles, "UO03", "zustaendigkeiten", ""), undefined, {
+  const clearedRoles = prefillKnownFacts(setCatalogValue(acceptedRoles, "UO03", "zustaendigkeiten", ""), undefined, {
     protect: [["UO03", "zustaendigkeiten"]],
   });
   ok(value(clearedRoles, "UO03", "zustaendigkeiten") === "", "Leeren der Zuständigkeiten bleibt leer");
@@ -755,21 +800,23 @@ function checkEveryNameField() {
     "geleerte Zuständigkeiten bleiben nach dem Neuladen leer",
   );
 
+  ok(fieldsContaining(freshRoles, NAME_SAMPLES.gf.full).join(",") === "", "ohne Übernehmen steht der Geschäftsführungsname in keinem Katalogfeld");
+  const acceptedAll = acceptNameSuggestions(freshRoles);
   ok(
-    fieldsContaining(freshRoles, NAME_SAMPLES.gf.full).join(",") === "A01.gf,UO03.zustaendigkeiten",
-    "der Name der Geschäftsführung landet nur in Modul 1",
+    fieldsContaining(acceptedAll, NAME_SAMPLES.gf.full).join(",") === "A01.gf,UO03.zustaendigkeiten",
+    "nach Übernehmen steht der Name der Geschäftsführung nur in Modul 1",
   );
   ok(
-    fieldsContaining(freshRoles, NAME_SAMPLES.buchhaltung.full).join(",") === "F01.buchhaltung,UO03.zustaendigkeiten",
-    "der Name der Buchhaltung landet nur in Modul 9 und den Zuständigkeiten",
+    fieldsContaining(acceptedAll, NAME_SAMPLES.buchhaltung.full).join(",") === "F01.buchhaltung,UO03.zustaendigkeiten",
+    "nach Übernehmen steht der Name der Buchhaltung nur in Modul 9 und den Zuständigkeiten",
   );
   ok(
-    fieldsContaining(freshRoles, NAME_SAMPLES.it.full).join(",") === "B01.it,UO03.zustaendigkeiten",
-    "Nevaf Ay landet nur in der IT-Verantwortung und den Zuständigkeiten",
+    fieldsContaining(acceptedAll, NAME_SAMPLES.it.full).join(",") === "B01.it,UO03.zustaendigkeiten",
+    "nach Übernehmen steht Nevaf Ay nur in der IT-Verantwortung und den Zuständigkeiten",
   );
   ok(
-    fieldsContaining(freshRoles, NAME_SAMPLES.kanzlei.full).join(",") === "F05.kanzleiName,UO03.zustaendigkeiten",
-    "der Kanzleiname landet nur in Modul 21 und den Zuständigkeiten",
+    fieldsContaining(acceptedAll, NAME_SAMPLES.kanzlei.full).join(",") === "F05.kanzleiName,UO03.zustaendigkeiten",
+    "nach Übernehmen steht der Kanzleiname nur in Modul 21 und den Zuständigkeiten",
   );
 }
 

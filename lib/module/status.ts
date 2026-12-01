@@ -12,8 +12,9 @@ import type {
   ModulZustand,
   SoftwareBeitrag,
   Stammdaten,
+  BuchfuehrungArt,
 } from "@/lib/module/typen";
-import { CHECK_KEYS, MODUL_STATUSES } from "@/lib/module/typen";
+import { BUCHFUEHRUNG_ARTEN, CHECK_KEYS, MODUL_STATUSES } from "@/lib/module/typen";
 import {
   KANZLEI_HILFE,
   KANZLEI_LABEL,
@@ -181,6 +182,7 @@ export function modulZustand(answers: IntakeAnswers | null | undefined): ModulZu
     ...raw,
     check,
     status: modulStatusMap(raw.status),
+    buchfuehrung: parseBuchfuehrung((raw as ModulZustand).buchfuehrung),
   };
 }
 
@@ -258,6 +260,20 @@ export function setStammdaten(answers: IntakeAnswers, patch: Partial<Stammdaten>
     ...answers,
     module: { ...zustand, stammdaten: { ...(zustand.stammdaten ?? {}), ...patch } },
   };
+}
+
+export function setBuchfuehrung(answers: IntakeAnswers, value: BuchfuehrungArt | ""): IntakeAnswers {
+  const zustand = modulZustand(answers);
+  const next = { ...zustand };
+  if (value) next.buchfuehrung = value;
+  else delete next.buchfuehrung;
+  return { ...answers, module: next };
+}
+
+function parseBuchfuehrung(value: unknown): BuchfuehrungArt | undefined {
+  return typeof value === "string" && (BUCHFUEHRUNG_ARTEN as readonly string[]).includes(value)
+    ? (value as BuchfuehrungArt)
+    : undefined;
 }
 
 /**
@@ -844,6 +860,16 @@ export function applyStammdatenPrefill(
   const fill = (id: string, key: string, value: string | undefined, prior?: string) => {
     const trimmed = value?.trim() ?? "";
     if (!trimmed) return;
+    // Angaben-Vorschläge: keine neue Auto-Vorbelegung dieser Namens- und Ablagefelder.
+    if (
+      (id === "A01" && key === "gf") ||
+      (id === "F01" && key === "buchhaltung") ||
+      (id === "B01" && key === "it") ||
+      (id === "F05" && key === "kanzleiName") ||
+      (id === "G01" && key === "ablage")
+    ) {
+      return;
+    }
     const entry = katalog[id] ?? {};
     const values = { ...(entry.values ?? {}) };
     if (entry.cleared?.includes(key)) return;

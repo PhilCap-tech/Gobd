@@ -88,6 +88,7 @@ import {
 } from "@/lib/intake-payload";
 import type { IntakeAnswers } from "@/lib/types";
 import { emptyAnswers } from "@/lib/types";
+import { isAngabenVorschlagTarget } from "@/lib/angaben-vorschlaege";
 
 export const CATALOG_VERSION = catalogFile.version;
 
@@ -2487,6 +2488,7 @@ function fillText(
 ): void {
   const trimmed = value?.trim() ?? "";
   if (!trimmed || PREFILL_SKIP_KEYS.has(key)) return;
+  if (isAngabenVorschlagTarget(id, key)) return;
   const protectedField = isProtected(protect, id, key);
   const entry = katalog[id] ?? {};
   const values = { ...(entry.values ?? {}) };
@@ -2804,8 +2806,9 @@ export function prefillKnownFacts(
     katalog.E05 = { ...e05, values: { ...e05.values, systeme: asList(e05.values.systeme) } };
   }
 
-  if (JSON.stringify(katalog) === JSON.stringify(next.katalog ?? {})) return next;
-  return { ...next, katalog };
+  const filled =
+    JSON.stringify(katalog) === JSON.stringify(next.katalog ?? {}) ? next : { ...next, katalog };
+  return filled;
 }
 
 /** One keystroke in „Namen der Verantwortlichen“: keep untouched name fields in sync. */

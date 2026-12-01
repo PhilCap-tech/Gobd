@@ -15,6 +15,7 @@ import {
   BRANCHEN_VORLAGEN,
   CHECK_FRAGEN,
   modulFortschritt,
+  setBuchfuehrung,
   setCheckAntwort,
   setVorlage,
   SOFTWARE_PRESETS,
@@ -22,6 +23,12 @@ import {
   STATUS_OPTION_LABEL,
   vollstaendigkeitsZeilen,
 } from "@/lib/module/status";
+import {
+  BUCHFUEHRUNG_HINWEIS,
+  BUCHFUEHRUNG_LABEL,
+  BUCHFUEHRUNG_OPTIONS,
+  parseBuchfuehrung,
+} from "@/lib/angaben-vorschlaege";
 import { MODUL_STATUSES, type CheckAntwort } from "@/lib/module/typen";
 import { customerUploadHref } from "@/lib/blob-ref";
 import { FreitextAlert } from "@/components/freitext-alert";
@@ -184,6 +191,30 @@ export function BetriebsCheckStep({
             </div>
           );
         })}
+      </div>
+      <div className="card" id="buchfuehrung-angabe">
+        <h2>{BUCHFUEHRUNG_LABEL}</h2>
+        <p className="hint">{BUCHFUEHRUNG_HINWEIS}</p>
+        <div className="chips">
+          {BUCHFUEHRUNG_OPTIONS.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              className={parseBuchfuehrung(answers.module?.buchfuehrung) === option.value ? "chip on" : "chip"}
+              aria-pressed={parseBuchfuehrung(answers.module?.buchfuehrung) === option.value}
+              onClick={() =>
+                onChange(
+                  setBuchfuehrung(
+                    answers,
+                    parseBuchfuehrung(answers.module?.buchfuehrung) === option.value ? "" : option.value,
+                  ),
+                )
+              }
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
       </div>
     </section>
   );

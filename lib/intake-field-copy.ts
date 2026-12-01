@@ -260,6 +260,15 @@ export function dateSinceIsCleared(answers: IntakeAnswers, questionId: string, f
 }
 
 /**
+ * Hinweis und „Übernehmen“ bleiben sichtbar, solange das Feld leer ist —
+ * auch nach bewusstem Leeren und nach einem Reload. Der gelöschte Stand
+ * verhindert nur das automatische Speichern, nicht das erneute Angebot.
+ */
+export function dateSinceOfferVisible(stored: string): boolean {
+  return !stored.trim();
+}
+
+/**
  * Anzeigewert für „seit wann / gültig ab“. Ein leeres, nicht gelöschtes Feld
  * zeigt das heutige Datum, schreibt es aber nicht in die Antworten.
  * Vor dem Mount bleibt das Feld leer, damit Server und Client übereinstimmen.
@@ -278,7 +287,8 @@ export function dateSinceDisplayValue(
 
 /**
  * Setzt unberührtes I05.gueltigAb auf das Abschlussdatum, aber nur wenn
- * die Frage einen Status hat. Ohne Status wird kein Abschlussdatum gespeichert.
+ * der Status „bestätigt“ ist. Bei „unbekannt“, „geplant“ oder ohne Status
+ * wird kein Abschlussdatum gespeichert.
  * A04 („Seit wann …“) bleibt unberührt: das ist eine Tatsachenangabe und
  * wird nur gespeichert, wenn der Kunde das Datum übernimmt oder einträgt.
  * Bewusst geleerte Felder und vorhandene Werte bleiben.
@@ -289,7 +299,7 @@ export function applyDateSinceAtCompletion(answers: IntakeAnswers, today = berli
   for (const { questionId, fieldKey } of DATE_SINCE_COMPLETION_FIELDS) {
     if (textOf(next.katalog?.[questionId]?.values?.[fieldKey])) continue;
     if (next.katalog?.[questionId]?.cleared?.includes(fieldKey)) continue;
-    if (!next.katalog?.[questionId]?.status) continue;
+    if (next.katalog?.[questionId]?.status !== "bestaetigt") continue;
     next = setCatalogValue(next, questionId, fieldKey, today);
   }
   return next;

@@ -3260,3 +3260,60 @@ body.consent-open .sticky-cta {
   line-height: 1.2;
   min-height: 0;
 }
+
+
+.angaben-vorschlag {
+  margin: 10px 0 0;
+  padding: 12px;
+  border: 1px solid #c9d4e8;
+  border-radius: 8px;
+  background: #f5f8fc;
+}
+
+.angaben-vorschlag-geaendert {
+  border-color: #c9b48a;
+  background: #fbf7ef;
+}
+
+.angaben-vorschlag-kicker {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: var(--font-sans);
+  color: #1f4b99;
+}
+
+.angaben-vorschlag-geaendert .angaben-vorschlag-kicker {
+  color: #6b4e16;
+}
+
+.angaben-vorschlag-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  font-family: var(--font-sans);
+}
+
+.angaben-vorschlag-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.angaben-vorschlag-actions .btn {
+  min-height: 44px;
+  width: 100%;
+}
+
+@media (min-width: 720px) {
+  .angaben-vorschlag-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .angaben-vorschlag-actions .btn {
+    width: auto;
+    min-width: 8.5rem;
+  }
+}

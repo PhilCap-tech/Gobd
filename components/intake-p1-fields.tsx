@@ -2,6 +2,7 @@
 
 import { useRef, useState, type ReactNode } from "react";
 import { IntakeFieldHelp } from "@/components/intake-field-help";
+import { AngabenVorschlagBox, AngabenVorschlagProvider } from "@/components/angaben-vorschlag-box";
 import { fieldCopy, fieldHelpId } from "@/lib/intake-field-copy";
 import {
   applyDerivedStatus,
@@ -148,12 +149,14 @@ function ListTextField({
   label,
   value,
   onChange,
+  rewrite,
 }: {
   questionId: string;
   fieldKey: string;
   label: string;
   value: unknown;
   onChange: (next: string[]) => void;
+  rewrite?: (answers: IntakeAnswers, text: string) => IntakeAnswers;
 }) {
   const displayed = listFieldDisplay(value);
   const [draft, setDraft] = useState<string | null>(null);
@@ -176,6 +179,12 @@ function ListTextField({
         }}
       />
       {copy.help ? <IntakeFieldHelp id={helpId!} text={copy.help} /> : null}
+      <AngabenVorschlagBox
+        questionId={questionId}
+        fieldKey={fieldKey}
+        value={shown}
+        rewrite={rewrite ?? ((answers, text) => saveQuestion(answers, questionId, { [fieldKey]: text ? [text] : [] }))}
+      />
       <FreitextAlert value={shown} />
     </label>
   );
@@ -187,12 +196,14 @@ function TextField({
   label,
   value,
   onChange,
+  rewrite,
 }: {
   questionId: string;
   fieldKey: string;
   label: ReactNode;
   value: string;
   onChange: (next: string) => void;
+  rewrite?: (answers: IntakeAnswers, text: string) => IntakeAnswers;
 }) {
   const copy = fieldCopy(questionId, fieldKey);
   const helpId = copy.help ? fieldHelpId(questionId, fieldKey) : undefined;
@@ -207,6 +218,12 @@ function TextField({
         onChange={(event) => onChange(event.target.value)}
       />
       {copy.help ? <IntakeFieldHelp id={helpId!} text={copy.help} /> : null}
+      <AngabenVorschlagBox
+        questionId={questionId}
+        fieldKey={fieldKey}
+        value={value}
+        rewrite={rewrite ?? ((answers, text) => saveQuestion(answers, questionId, { [fieldKey]: text }))}
+      />
       <FreitextAlert value={value} />
     </label>
   );
@@ -250,10 +267,12 @@ function ChannelFields({
   channel,
   row,
   onChange,
+  rewriteWer,
 }: {
   channel: string;
   row: ChannelDetail;
   onChange: (next: ChannelDetail) => void;
+  rewriteWer?: (answers: IntakeAnswers, text: string) => IntakeAnswers;
 }) {
   const questionId = "C02";
   return (
@@ -271,7 +290,12 @@ function ChannelFields({
       <div className="field">
         <TextField
           questionId={questionId}
-          fieldKey="wer" label="Welche Person?" value={row.wer} onChange={(wer) => onChange({ ...row, wer })} />
+          fieldKey="wer"
+          label="Welche Person?"
+          value={row.wer}
+          onChange={(wer) => onChange({ ...row, wer })}
+          rewrite={rewriteWer}
+        />
       </div>
       <div className="field">
         <span className="hint">Wie oft wird gesichtet?</span>
@@ -355,7 +379,21 @@ function StandChips({
   );
 }
 
-export function P1QuestionFields({
+export function P1QuestionFields(props: {
+  questionId: string;
+  answers: IntakeAnswers;
+  onChange: (next: IntakeAnswers) => void;
+  /** Meldung und leere Pflichtfelder je Kartenindex. Nur diese Karte wird rot. */
+  invalidCards?: Record<number, { message: string; missing: string[] }>;
+}) {
+  return (
+    <AngabenVorschlagProvider answers={props.answers} onAnswersChange={props.onChange}>
+      <P1QuestionFieldsInner {...props} />
+    </AngabenVorschlagProvider>
+  );
+}
+
+function P1QuestionFieldsInner({
   questionId,
   answers,
   onChange,
@@ -364,7 +402,6 @@ export function P1QuestionFields({
   questionId: string;
   answers: IntakeAnswers;
   onChange: (next: IntakeAnswers) => void;
-  /** Meldung und leere Pflichtfelder je Kartenindex. Nur diese Karte wird rot. */
   invalidCards?: Record<number, { message: string; missing: string[] }>;
 }) {
   const values = answers.katalog?.[questionId]?.values ?? {};
@@ -715,6 +752,11 @@ export function P1QuestionFields({
             channel={channel}
             row={{ ...emptyChannelDetail(), ...detail[channel] }}
             onChange={(row) => commit({ kanaeleDetail: { ...detail, [channel]: row } })}
+            rewriteWer={(draft, text) => {
+              const stored = (draft.katalog?.C02?.values?.kanaeleDetail ?? {}) as Record<string, ChannelDetail>;
+              const current = { ...emptyChannelDetail(), ...stored[channel], wer: text };
+              return saveQuestion(draft, "C02", { kanaeleDetail: { ...stored, [channel]: current } });
+            }}
           />
         ))}
       </div>
@@ -728,6 +770,10 @@ export function P1QuestionFields({
         channel={PAPER_CHANNEL}
         row={row}
         onChange={(eingang) => commit({ eingang })}
+        rewriteWer={(draft, text) => {
+          const current = { ...emptyChannelDetail(), ...(draft.katalog?.C03?.values?.eingang as ChannelDetail | undefined), wer: text };
+          return saveQuestion(draft, "C03", { eingang: current });
+        }}
       />
     );
   }
@@ -979,6 +1025,12 @@ export function P1QuestionFields({
                     onChange={(event) => commit({ [step.key]: event.target.value })}
                   />
                   <IntakeFieldHelp id={fieldHelpId("F01", step.key)} text={fieldCopy("F01", step.key).help} />
+                  <AngabenVorschlagBox
+                    questionId="F01"
+                    fieldKey={step.key}
+                    value={text(values[step.key])}
+                    rewrite={(draft, next) => saveQuestion(draft, "F01", { [step.key]: next })}
+                  />
                   <FreitextAlert value={text(values[step.key])} />
                 </td>
                 <td>
@@ -1122,6 +1174,15 @@ export function P1QuestionFields({
                   const copy = table.map((item) => ({ ...item }));
                   copy[index] = markEdited(copy[index], { ort });
                   commit({ ablageJeArt: copy });
+                }}
+                rewrite={(draft, nextOrt) => {
+                  const values = draft.katalog?.G01?.values ?? {};
+                  const existing = rowsOf(values.ablageJeArt);
+                  const base = existing.length ? existing : table;
+                  const copy = base.map((item, cardIndex) => ({ ...item }));
+                  const current = copy[index] ?? { art: "", ort: "", suche: "" };
+                  copy[index] = markEdited(current, { ort: nextOrt });
+                  return saveQuestion(draft, "G01", { ablageJeArt: copy });
                 }}
               />
             </div>

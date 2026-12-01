@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { IntakeFieldHelp } from "@/components/intake-field-help";
-import { dateSinceDisplayValue, fieldCopy, fieldHelpId, validFromCompletionHint } from "@/lib/intake-field-copy";
+import { dateSinceDisplayValue, dateSinceOfferVisible, fieldCopy, fieldHelpId, validFromCompletionHint } from "@/lib/intake-field-copy";
 import { berlinTodayIso, isIsoDate, VALID_FROM_PAST_HINT } from "@/lib/versioning";
 export type VersionChangeDraft = {
   validFrom: string;
@@ -103,7 +103,7 @@ function ValidFromField({
   const mounted = useClientReady();
   const cleared = Boolean(value.validFromCleared);
   const display = dateSinceDisplayValue(value.validFrom, cleared, mounted);
-  const showHint = !value.validFrom && !cleared;
+  const showHint = dateSinceOfferVisible(value.validFrom);
   const hintId = `${id}-datums-hinweis`;
   const hint = validFromCompletionHint(summaryRequired);
   const past = isIsoDate(value.validFrom) && value.validFrom < berlinTodayIso();

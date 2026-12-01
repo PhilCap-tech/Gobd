@@ -38,6 +38,14 @@ export const CHECK_KEYS = [
 export type CheckKey = (typeof CHECK_KEYS)[number];
 export type CheckAntwort = "ja" | "nein" | "unbekannt";
 
+export const BUCHFUEHRUNG_ARTEN = ["selbst", "kanzlei", "beides"] as const;
+export type BuchfuehrungArt = (typeof BUCHFUEHRUNG_ARTEN)[number];
+
+export type AngabenVorschlagFeldStand = {
+  accepted?: string;
+  dismissed?: string;
+};
+
 export type ModulEintrag = {
   status: ModulStatus;
   /** Begründung bei „nicht vorhanden“. */
@@ -100,6 +108,13 @@ export type ModulZustand = {
   /** Herkunft der Katalogtexte aus Kasse, Shop, Lohn, Warenwirtschaft und Bank. */
   feldSync?: FeldSync;
   stammdaten?: Stammdaten;
+  /** Optionale Angabe zur laufenden Buchführung (selbst / Kanzlei / beides). */
+  buchfuehrung?: BuchfuehrungArt;
+  /**
+   * UI-Stand der Angaben-Vorschläge (übernommen / verworfen).
+   * Der Generator und das PDF lesen diesen Block nicht als Antwort.
+   */
+  angabenVorschlag?: Record<string, AngabenVorschlagFeldStand>;
   /** Ausdrücklich gesetzter Status je Modul; sonst gilt der abgeleitete Status. */
   status: Record<string, ModulEintrag>;
 };
