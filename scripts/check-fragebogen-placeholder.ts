@@ -29,7 +29,7 @@ import {
   setCatalogStatus,
   setCatalogValue,
 } from "@/lib/intake-catalog";
-import { VALID_FROM_CLEARED_HINT, VALID_FROM_PAST_HINT, versionChangeDraftError } from "@/lib/versioning";
+import { VALID_FROM_CLEARED_HINT, VALID_FROM_PAST_HINT, versionChangeDraftError, visibleIntakeChangeError } from "@/lib/versioning";
 import { renderGesamtChapters } from "@/lib/gesamt-document";
 import { M01_BEGINN_SATZ } from "@/lib/intake-m01";
 import { ensureGesamt } from "@/lib/module/status";
@@ -409,6 +409,50 @@ ok(
 ok(
   formSource.includes("onClick={submit}") && formSource.includes("Weiter zur Paketwahl"),
   "R17: Weiter zur Paketwahl uses submit() (app/intake/intake-form.tsx:862 and :1310)",
+);
+
+ok(
+  visibleIntakeChangeError(VALID_FROM_CLEARED_HINT, VALID_FROM_CLEARED_HINT) === VALID_FROM_CLEARED_HINT,
+  "Gültig-ab error stays while the field is still empty",
+);
+ok(
+  visibleIntakeChangeError(VALID_FROM_CLEARED_HINT, "") === "",
+  "Gültig-ab error disappears once the date is valid",
+);
+ok(
+  visibleIntakeChangeError(VALID_FROM_CLEARED_HINT, VALID_FROM_PAST_HINT) === "",
+  "Gültig-ab-fehlt disappears when a date is entered, even if confirmation is still needed",
+);
+ok(
+  visibleIntakeChangeError(VALID_FROM_PAST_HINT, "") === "",
+  "past-date error disappears after confirmation",
+);
+ok(
+  visibleIntakeChangeError("Speichern fehlgeschlagen.", "") === "Speichern fehlgeschlagen.",
+  "unrelated submit errors stay visible",
+);
+ok(
+  formSource.includes("visibleIntakeChangeError(") &&
+    formSource.includes("versionChangeDraftError(change, { requireSummary: isEdit })"),
+  "intake-form derives the visible Gültig-ab error from the current value",
+);
+
+const m24Base = ensureGesamt(emptyAnswers());
+const onlyI05 = setCatalogStatus(m24Base, "I05", "bestaetigt");
+ok(onlyI05.katalog?.I05?.status === "bestaetigt", "M24: clicking I05 sets I05");
+ok(!onlyI05.katalog?.I01?.status, "M24: setCatalogStatus does not set I01");
+ok(!onlyI05.katalog?.I02?.status, "M24: setCatalogStatus does not set I02");
+ok(!onlyI05.katalog?.I06?.status, "M24: setCatalogStatus does not set I06");
+const i01Kept = setCatalogStatus(setCatalogStatus(m24Base, "I01", "unbekannt"), "I05", "bestaetigt");
+ok(
+  i01Kept.katalog?.I01?.status === "unbekannt" && i01Kept.katalog?.I05?.status === "bestaetigt",
+  "M24: a later I05 click leaves I01 unchanged",
+);
+const statusChipSource = readFileSync("components/intake-p1-fields.tsx", "utf8");
+ok(
+  statusChipSource.includes("onChange(setCatalogStatus(answers, questionId, status))") &&
+    statusChipSource.includes("onChange(clearCatalogStatus(answers, questionId))"),
+  "M24: ProcessStatus click sets or clears only its own questionId",
 );
 
 console.log(

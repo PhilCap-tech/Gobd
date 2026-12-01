@@ -143,3 +143,4 @@ Neben den Daten auf Verlangen die Teile der Verfahrensdokumentation, die einen v
 - [Vorlage: Kapitel Datensicherung und Archivierung](/blog/verfahrensdokumentation-vorlage-datensicherung-archivierung)
 - [Verfahrensdokumentation nach einem Systemwechsel](/blog/verfahrensdokumentation-systemwechsel)
 - [Verfahrensdokumentation Betriebsprüfung: Ablauf und Unterlagen](/blog/betriebspruefung-ablauf-unterlagen)
+- [GoBD Verfahrensdokumentation bei SAP und ERP-Systemen](/blog/gobd-verfahrensdokumentation-sap)
