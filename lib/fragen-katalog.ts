@@ -114,6 +114,7 @@ export const FRAGEN_SEITEN_NR: Record<string, number> = {
   "offene-ladenkasse-tse": 65,
   "was-ist-eine-tse": 66,
   "kasse-beim-finanzamt-melden": 67,
+  "belegausgabepflicht": 70,
   "verfahrensdokumentation-betriebspruefung-vorlegen": 78,
   "verfahrensdokumentation-aktualisieren-wann": 84,
   "verfahrensdokumentation-fehlt-was-tun": 85,
