@@ -95,6 +95,7 @@ import {
   berlinTodayIso,
   versionChangeDraftError,
   versionLabelFromRow,
+  visibleIntakeChangeError,
 } from "@/lib/versioning";
 import { readIntakeDraftEntry, sweepIntakeDrafts } from "@/lib/browser-storage-expiry";
 
@@ -809,7 +810,10 @@ export function IntakeForm({
 
   const firmMissing = showGaps && step === firstStep && showFirmSelect && !entityId.trim();
   const stepIssues = intakeFormIssues(step, answers, showGaps && !firmMissing);
-  const visibleError = error;
+  const visibleError = visibleIntakeChangeError(
+    error,
+    versionChangeDraftError(change, { requireSummary: isEdit }),
+  );
   useEffect(() => {
     if (!scrollTick || !firmMissing) return;
     const node = document.getElementById("firma-select");
