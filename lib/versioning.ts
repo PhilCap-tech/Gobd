@@ -310,6 +310,35 @@ export function versionChangeDraftError(
   return "";
 }
 
+/** Meldungen, die versionChangeDraftError nach einer gesperrten Absendung setzen kann. */
+export function isVersionChangeDraftErrorMessage(message: string): boolean {
+  return (
+    message === "Gültig ab fehlt." ||
+    message === VALID_FROM_CLEARED_HINT ||
+    message === VALID_FROM_PAST_HINT ||
+    message.startsWith("Gültig ab ") ||
+    message.startsWith("Gültig bis ") ||
+    message === "Kurz-Changelog ist zu lang." ||
+    message === "Kurz-Changelog fehlt." ||
+    message === "Wer ist zu lang." ||
+    message === "Wer fehlt."
+  );
+}
+
+/**
+ * Die rote Meldung nach „Weiter zur Paketwahl“ bleibt nur sichtbar, solange sie
+ * zum aktuellen Stand von Gültig ab noch passt. Ist das Feld inzwischen gültig
+ * (oder die Meldung passt nicht mehr), verschwindet sie. Die Sperre selbst
+ * bleibt: ohne gültiges Datum führt ein erneuter Klick wieder zur Meldung.
+ */
+export function visibleIntakeChangeError(displayed: string, currentChangeError: string): string {
+  if (!displayed) return "";
+  if (isVersionChangeDraftErrorMessage(displayed) && displayed !== currentChangeError) {
+    return "";
+  }
+  return displayed;
+}
+
 function pdfPlain(value: string): string {
   return value.replace(/\|/g, "/").replace(/\s+/g, " ").trim();
 }
