@@ -117,6 +117,7 @@ Für das vollständige Ausfüllen der bei Ihnen aktiven Module rechnen Sie orien
 - [GoBD Verfahrensdokumentation erstellen](/blog/gobd-verfahrensdokumentation-erstellen) — Aufbau der gesamten Dokumentation
 - [Checkliste für die Jahresübergabe](/blog/verfahrensdokumentation-checkliste-steuerberater-jahresuebergabe) — das Paket zum abgeschlossenen Zeitraum
 - [Checkliste: Zuständigkeiten und Vertretung](/blog/verfahrensdokumentation-checkliste-zustaendigkeiten-vertretung) — Rollen im Betrieb
+- [Verfahrensdokumentation Outsourcing: Ausgelagerte Buchhaltung, Lohn und IT](/blog/verfahrensdokumentation-outsourcing) — Dienstleister über die Kanzlei hinaus
 
 ## Disclaimer
 
