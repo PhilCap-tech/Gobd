@@ -98,6 +98,7 @@ export const FRAGEN_SEITEN_NR: Record<string, number> = {
   "was-ist-eine-verfahrensdokumentation": 19,
   "was-gehoert-in-verfahrensdokumentation": 20,
   "wie-sieht-verfahrensdokumentation-aus": 21,
+  "betriebsdokumentation": 24,
   "verfahrensdokumentation-erstellen-einfach": 30,
   "gibt-es-vorlage-verfahrensdokumentation": 31,
   "muster-verfahrensdokumentation-beispiel": 32,
