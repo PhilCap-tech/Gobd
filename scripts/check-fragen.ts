@@ -112,6 +112,7 @@ async function main() {
     { slug: "gobd-unveraenderbarkeit", stand: "2026-11-30", gruppe: "grundlagen-gobd" },
     { slug: "belegausgabepflicht", stand: "2026-12-01", gruppe: "kasse-tse-kassennachschau" },
     { slug: "sachverstaendiger-dritter", stand: "2026-12-02", gruppe: "grundlagen-gobd" },
+    { slug: "betriebsdokumentation", stand: "2026-12-03", gruppe: "verfahrensdokumentation-begriff-inhalt" },
   ];
   const wave1Pages = seiten.filter((seite) => seite.welle === 1).length;
   const expectedLatestStand = explicitSeiten.reduce(
