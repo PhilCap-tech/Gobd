@@ -86,6 +86,7 @@ export const FRAGEN_SEITEN_NR: Record<string, number> = {
   "gobd-aktuelle-fassung": 5,
   "gobd-gesetz-oder-verwaltungsanweisung": 6,
   "gobd-unveraenderbarkeit": 7,
+  "dv-system-gobd": 8,
   "sachverstaendiger-dritter": 9,
   "ist-verfahrensdokumentation-pflicht": 10,
   "wer-muss-verfahrensdokumentation": 11,
