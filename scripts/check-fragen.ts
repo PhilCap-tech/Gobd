@@ -114,6 +114,7 @@ async function main() {
     { slug: "sachverstaendiger-dritter", stand: "2026-12-02", gruppe: "grundlagen-gobd" },
     { slug: "betriebsdokumentation", stand: "2026-12-03", gruppe: "verfahrensdokumentation-begriff-inhalt" },
     { slug: "dv-system-gobd", stand: "2026-12-04", gruppe: "grundlagen-gobd" },
+    { slug: "herstellerdokumentation-ausreichend", stand: "2026-12-05", gruppe: "verfahrensdokumentation-begriff-inhalt" },
   ];
   const wave1Pages = seiten.filter((seite) => seite.welle === 1).length;
   const expectedLatestStand = explicitSeiten.reduce(
