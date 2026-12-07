@@ -116,6 +116,7 @@ async function main() {
     { slug: "dv-system-gobd", stand: "2026-12-04", gruppe: "grundlagen-gobd" },
     { slug: "herstellerdokumentation-ausreichend", stand: "2026-12-05", gruppe: "verfahrensdokumentation-begriff-inhalt" },
     { slug: "freigabe-verfahrensdokumentation", stand: "2026-12-06", gruppe: "aktualisieren-versionierung" },
+    { slug: "versionierung-verfahrensdokumentation", stand: "2026-12-07", gruppe: "aktualisieren-versionierung" },
   ];
   const wave1Pages = seiten.filter((seite) => seite.welle === 1).length;
   const expectedLatestStand = explicitSeiten.reduce(
