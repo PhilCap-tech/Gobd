@@ -122,6 +122,7 @@ export const FRAGEN_SEITEN_NR: Record<string, number> = {
   "verfahrensdokumentation-betriebspruefung-vorlegen": 78,
   "verfahrensdokumentation-aktualisieren-wann": 84,
   "verfahrensdokumentation-fehlt-was-tun": 85,
+  "versionierung-verfahrensdokumentation": 87,
   "freigabe-verfahrensdokumentation": 88,
   "verantwortung-steuerberater-buchhaltung": 100,
 };
