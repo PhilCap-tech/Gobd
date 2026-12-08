@@ -117,6 +117,7 @@ async function main() {
     { slug: "herstellerdokumentation-ausreichend", stand: "2026-12-05", gruppe: "verfahrensdokumentation-begriff-inhalt" },
     { slug: "freigabe-verfahrensdokumentation", stand: "2026-12-06", gruppe: "aktualisieren-versionierung" },
     { slug: "versionierung-verfahrensdokumentation", stand: "2026-12-07", gruppe: "aktualisieren-versionierung" },
+    { slug: "umfang-verfahrensdokumentation", stand: "2026-12-08", gruppe: "verfahrensdokumentation-begriff-inhalt" },
   ];
   const wave1Pages = seiten.filter((seite) => seite.welle === 1).length;
   const expectedLatestStand = explicitSeiten.reduce(
