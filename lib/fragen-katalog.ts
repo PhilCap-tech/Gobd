@@ -115,6 +115,7 @@ export const FRAGEN_SEITEN_NR: Record<string, number> = {
   "cloud-ordner-archiv": 55,
   "belegablage-dokumentieren": 56,
   "e-rechnung-aufbewahren": 58,
+  "pdf-rechnung-e-rechnung": 59,
   "verfahrensdokumentation-fuer-kasse": 64,
   "offene-ladenkasse-tse": 65,
   "was-ist-eine-tse": 66,
