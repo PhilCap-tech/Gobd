@@ -153,6 +153,7 @@ Nein. § 146b AO erlaubt eine unangekündigte Kassen-Nachschau. Sie ist ein eige
 ## Weiterlesen
 
 - [GoBD Verfahrensdokumentation erstellen](/blog/gobd-verfahrensdokumentation-erstellen) — Aufbau der gesamten Dokumentation
+- [Verfahrensdokumentation offene Ladenkasse](/blog/verfahrensdokumentation-offene-ladenkasse) — Kassenbericht, Zählprotokoll und der Tagesablauf ohne elektronisches Kassensystem
 - [Verfahrensdokumentation aktualisieren](/blog/verfahrensdokumentation-aktualisieren) — wenn Kasse oder Ablauf sich ändert
 - [Verfahrensdokumentation GoBD Pflicht](/blog/verfahrensdokumentation-pflicht) — für wen die Dokumentation ein Thema ist
 - [Verfahrensdokumentation in der Gastronomie](/blog/verfahrensdokumentation-gastronomie) — Einkauf, Plattformen, Karte, Trinkgeld, Personal und Gutscheine
