@@ -577,6 +577,41 @@ async function sendDedupedEmailLocked(input: DedupedMailInput): Promise<MailResu
   return result;
 }
 
+/**
+ * Restzeit der Anmeldelink-Sperre in Sekunden, nur lesend.
+ * `null`, wenn die Sperre nicht greift (frei, veraltet oder nicht lesbar):
+ * dann verhält sich die Anfrage wie bisher.
+ *
+ * Versendet: Rest bis `expiresAt` (60 s ab Versandende).
+ * Noch im Versand (frisches `pending`): 60 s ab Beginn, mindestens 1 s.
+ */
+export async function loginMailLockRemainingSeconds(email: string): Promise<number | null> {
+  const logical = magicLinkMailKey(email);
+  const dedupeKey = storedMailDedupeKey(logical);
+  if (!dedupeKey) return null;
+  try {
+    const legacyKey = legacyMailDedupeKey(logical, dedupeKey);
+    const row =
+      (await readRecord(dedupeKey)) ?? (legacyKey ? await readRecord(legacyKey) : null);
+    if (!row) return null;
+    const now = nowFn();
+    if (row.status === "sent") {
+      const expires = row.expiresAt ? Date.parse(row.expiresAt) : Number.NaN;
+      if (!Number.isFinite(expires) || expires <= now) return null;
+      return Math.min(60, Math.max(1, Math.ceil((expires - now) / 1000)));
+    }
+    if (freshPending(row, now)) {
+      const at = Date.parse(row.at);
+      const left = Number.isFinite(at) ? at + MAGIC_LINK_WINDOW_MS - now : MAGIC_LINK_WINDOW_MS;
+      return Math.min(60, Math.max(1, Math.ceil(left / 1000)));
+    }
+    return null;
+  } catch (error) {
+    console.error("[mail] Sperrzeit nicht lesbar", error instanceof Error ? error.name : "error");
+    return null;
+  }
+}
+
 /** Whether this logical mail was already claimed. Does not send and does not claim. */
 export async function lookupMailDedupe(key: string): Promise<"free" | "sent" | "inflight"> {
   const dedupeKey = storedMailDedupeKey(key);

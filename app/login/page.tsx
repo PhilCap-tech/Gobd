@@ -15,6 +15,7 @@ import {
   findLatestDocumentByStripeSessionId,
 } from "@/lib/store";
 import { resolveCheckoutSession } from "@/lib/stripe";
+import { loginCooldownNotice } from "@/lib/login-cooldown-copy";
 import { LoginCodeForm } from "./login-code-form";
 import { LoginForm } from "./login-form";
 
@@ -32,6 +33,7 @@ export default async function LoginPage({
     error?: string | string[];
     next?: string | string[];
     sent?: string | string[];
+    cooldown?: string | string[];
   }>;
 }) {
   const params = await searchParams;
@@ -43,6 +45,8 @@ export default async function LoginPage({
 
   const error = Array.isArray(params.error) ? params.error[0] : params.error;
   const sent = Array.isArray(params.sent) ? params.sent[0] : params.sent;
+  const cooldownRaw = firstQueryValue(params.cooldown) ?? "";
+  const cooldownSeconds = /^\d{1,2}$/.test(cooldownRaw) ? Math.min(60, Number(cooldownRaw)) : 0;
   const checkoutEmail = await ownerEmailForLoginNext(next, {
     findDocumentById,
     findLatestBySession: findLatestDocumentByStripeSessionId,
@@ -75,6 +79,7 @@ export default async function LoginPage({
             Der Anmeldelink konnte gerade nicht gesendet werden. Bitte versuchen Sie es später erneut.
           </p>
         )}
+        {cooldownSeconds > 0 ? <p className="banner">{loginCooldownNotice(cooldownSeconds)}</p> : null}
         <LoginForm
           next={next}
           maskedEmail={fields.masked}

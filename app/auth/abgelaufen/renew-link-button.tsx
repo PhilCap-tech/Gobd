@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { useLoginCooldown } from "@/lib/login-cooldown-client";
+import { loginCooldownNotice } from "@/lib/login-cooldown-copy";
 import { RENEW_LINK_LABEL, RENEW_SENT_NOTICE } from "@/lib/expired-onboarding-link";
 
 export function RenewExpiredLinkButton({
@@ -16,6 +18,7 @@ export function RenewExpiredLinkButton({
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const [sent, setSent] = useState(false);
+  const cooldown = useLoginCooldown();
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -33,7 +36,14 @@ export function RenewExpiredLinkButton({
       const data = (await response.json()) as {
         error?: string;
         ok?: boolean;
+        cooldown?: boolean;
+        retryAfterSeconds?: number;
       };
+      if (data.cooldown && typeof data.retryAfterSeconds === "number") {
+        setSent(false);
+        cooldown.start(data.retryAfterSeconds);
+        return;
+      }
       if (!response.ok || !data.ok) {
         setError(
           data.error ||
@@ -52,10 +62,14 @@ export function RenewExpiredLinkButton({
   return (
     <form className="card" onSubmit={onSubmit}>
       {error && <p className="error">{error}</p>}
-      {sent && (
-        <p className="banner">{RENEW_SENT_NOTICE}</p>
+      {cooldown.seconds > 0 ? (
+        <p className="banner" role="status">
+          {loginCooldownNotice(cooldown.seconds)}
+        </p>
+      ) : (
+        sent && <p className="banner">{RENEW_SENT_NOTICE}</p>
       )}
-      <button className="btn" type="submit" disabled={pending}>
+      <button className="btn" type="submit" disabled={pending || cooldown.seconds > 0}>
         {pending ? "Bitte warten…" : RENEW_LINK_LABEL}
       </button>
       <p className="hint">Wir senden den Link an {masked}.</p>
