@@ -146,9 +146,9 @@ function assertCallSites() {
   const renew = read("app/auth/abgelaufen/renew-link-button.tsx");
   const handoff = read("app/intake/page.tsx");
   const pending = read("components/pending-submit-button.tsx");
-  assert(login.includes("disabled={pending}"), "login button disables while pending");
+  assert(login.includes("disabled={pending || cooldown.seconds > 0}"), "login button disables while pending");
   assert(login.includes("button.disabled = true"), "login button disables on the first click");
-  assert(renew.includes("disabled={pending}"), "renew button disables while pending");
+  assert(renew.includes("disabled={pending || cooldown.seconds > 0}"), "renew button disables while pending");
   assert(renew.includes("button.disabled = true"), "renew button disables on the first click");
   assert(handoff.includes("PendingSubmitButton"), "handoff button disables while pending");
   assert(pending.includes("disabled={pending}"), "pending submit button disables itself");
