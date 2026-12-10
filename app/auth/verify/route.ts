@@ -1,6 +1,12 @@
 import { NextResponse } from "next/server";
 import { buildVerifyInterstitial, VERIFY_INTERSTITIAL_HEADERS } from "@/lib/auth-verify-page";
-import { authCallIsScanner, classifyAuthUserAgent, type AuthUaClass } from "@/lib/auth-ua-class";
+import {
+  authBrowserFamily,
+  authCallIsScanner,
+  classifyAuthUserAgent,
+  type AuthBrowserFamily,
+  type AuthUaClass,
+} from "@/lib/auth-ua-class";
 import {
   applySessionCookie,
   consumeMagicToken,
@@ -8,10 +14,10 @@ import {
   mayIssueSessionCookie,
   safeNextPath,
 } from "@/lib/auth";
-import { lookupMailDedupe } from "@/lib/mail-dedupe";
+import { verifyPostIsSameOrigin } from "@/lib/auth-same-origin";
+import { hadValidSession, recordConfirmedLogin } from "@/lib/login-complete";
 import { readMailLinkResendId } from "@/lib/mail-link-token-store";
-import { recordAuthDailyCount, recordNewAccount, scheduleMeasureWrite } from "@/lib/measure-record";
-import { ownerNoticeEmailHash, ownerNoticeMailKey, queueOwnerNotice } from "@/lib/owner-notice";
+import { recordAuthDailyCount, scheduleMeasureWrite } from "@/lib/measure-record";
 
 export const runtime = "nodejs";
 
@@ -34,50 +40,14 @@ function logVerify(fields: {
   result: VerifyResult;
   method: VerifyMethod;
   uaClass: AuthUaClass;
+  /** Ob beim Aufruf schon eine gültige Sitzung bestand. Nur ja oder nein. */
+  hadSession: boolean;
+  /** Eines von fünf festen Wörtern, nie die Zeichenkette. */
+  browser: AuthBrowserFamily;
   target: string;
   region: string | null;
 }): void {
   console.info("[auth] verify " + JSON.stringify(fields));
-}
-
-function requestHosts(request: Request): Set<string> {
-  const hosts = new Set<string>();
-  try {
-    hosts.add(new URL(request.url).host.toLowerCase());
-  } catch {
-    // The request URL is still used as the redirect base below.
-  }
-  const host = request.headers.get("host")?.split(",")[0]?.trim().toLowerCase() ?? "";
-  if (host) hosts.add(host);
-  return hosts;
-}
-
-/**
- * Matching Origin is accepted. A missing Origin keeps the Referer rule.
- * The literal `Origin: null` (opaque origin after a strict referrer policy)
- * is accepted only together with `Sec-Fetch-Site: same-origin`.
- */
-export function verifyPostIsSameOrigin(request: Request): boolean {
-  const hosts = requestHosts(request);
-  const originHeader = request.headers.get("origin");
-  if (originHeader !== null) {
-    const origin = originHeader.trim();
-    if (origin.toLowerCase() === "null") {
-      return request.headers.get("sec-fetch-site")?.trim().toLowerCase() === "same-origin";
-    }
-    try {
-      return hosts.has(new URL(origin).host.toLowerCase());
-    } catch {
-      return false;
-    }
-  }
-  const referer = request.headers.get("referer")?.trim() ?? "";
-  if (!referer) return true;
-  try {
-    return hosts.has(new URL(referer).host.toLowerCase());
-  } catch {
-    return false;
-  }
 }
 
 async function postedFields(request: Request): Promise<{ token: string; next: string | null }> {
@@ -124,7 +94,10 @@ async function handleAuthVerify(request: Request, method: VerifyMethod): Promise
   const posted = method === "POST" ? await postedFields(request) : null;
   const token = posted ? posted.token : (url.searchParams.get("token") ?? "");
   const next = safeNextPath(posted ? posted.next : url.searchParams.get("next"));
-  const uaClass = classifyAuthUserAgent(request.headers.get("user-agent"));
+  const userAgent = request.headers.get("user-agent");
+  const uaClass = classifyAuthUserAgent(userAgent);
+  const browser = authBrowserFamily(userAgent);
+  const hadSession = await hadValidSession(request);
   const referrerHeader = request.headers.get("referer");
   const gobdTest = url.searchParams.get("gobd_test");
   let result: VerifyResult = "invalid";
@@ -179,30 +152,16 @@ async function handleAuthVerify(request: Request, method: VerifyMethod): Promise
     const consumed = await consumeMagicToken(token);
     const email = consumed.state === "valid" ? consumed.email : null;
     if (email && mayIssueSessionCookie({ channel: "magic", targetEmail: email })) {
-      const login = await recordNewAccount({
-        email,
-        referrerHeader,
-        gobdTest: url.searchParams.get("gobd_test"),
-      });
       target = pathOnly(next ?? "/account");
       const redirect = NextResponse.redirect(new URL(next ?? "/account", request.url), 303);
       applySessionCookie(redirect, email);
       response = redirect;
-      const noticeKey = ownerNoticeMailKey("account", ownerNoticeEmailHash(email));
-      const noticeAlready = login === "repeat" || (await lookupMailDedupe(noticeKey)) !== "free";
-      if (noticeAlready) {
-        result = "ok_repeat";
-      } else {
-        result = "ok_first";
-        const resendId = await readMailLinkResendId(token);
-        queueOwnerNotice({
-          kind: "account",
-          id: ownerNoticeEmailHash(email),
-          title: "Neues Konto / erste Anmeldung",
-          email,
-          ...(resendId ? { facts: [["Versandkennung", resendId] as [string, string]] } : {}),
-        });
-      }
+      result = await recordConfirmedLogin({
+        email,
+        referrerHeader,
+        gobdTest: url.searchParams.get("gobd_test"),
+        resendId: () => readMailLinkResendId(token),
+      });
       return response;
     }
     result = consumed.state === "valid" ? "invalid" : consumed.state;
@@ -213,6 +172,6 @@ async function handleAuthVerify(request: Request, method: VerifyMethod): Promise
     );
     return response;
   } finally {
-    logVerify({ result, method, uaClass, target, region: region() });
+    logVerify({ result, method, uaClass, hadSession, browser, target, region: region() });
   }
 }

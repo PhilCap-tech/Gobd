@@ -15,6 +15,7 @@ import {
   findLatestDocumentByStripeSessionId,
 } from "@/lib/store";
 import { resolveCheckoutSession } from "@/lib/stripe";
+import { LoginCodeForm } from "./login-code-form";
 import { LoginForm } from "./login-form";
 
 export const dynamic = "force-dynamic";
@@ -80,6 +81,7 @@ export default async function LoginPage({
           resolveOwner={fields.resolveOwner}
           initialSent={sent === "1"}
         />
+        <LoginCodeForm next={next} resolveOwner={fields.resolveOwner} maskedEmail={fields.masked} />
       </main>
       <SiteFooter />
     </>

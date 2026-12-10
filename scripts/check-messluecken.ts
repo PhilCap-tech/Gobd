@@ -294,7 +294,12 @@ async function main() {
   const unchanged = route.indexOf("return unchangedResponse(stored)");
   const noted = route.indexOf("noteIntakeStart(request, stored, draft, body)");
   ok(unchanged > 0 && unchanged < noted, "an unchanged autosave returns before a start is noted");
-  ok(readFileSync("app/auth/verify/route.ts", "utf8").includes("recordNewAccount"), "magic-link verify counts a new account");
+  ok(
+    readFileSync("app/auth/verify/route.ts", "utf8").includes("recordConfirmedLogin") &&
+      readFileSync("app/api/auth/code/route.ts", "utf8").includes("recordConfirmedLogin") &&
+      readFileSync("lib/login-complete.ts", "utf8").includes("recordNewAccount"),
+    "magic-link verify and code login count a new account",
+  );
   ok(!readFileSync("lib/checkout-session.ts", "utf8").includes("recordNewAccount"), "checkout sessions are not new accounts");
   ok(!readFileSync("app/api/stripe/webhook/route.ts", "utf8").includes("recordNewAccount"), "Stripe customers are not new accounts");
 
@@ -544,7 +549,10 @@ async function main() {
   ok(!intakeRoute.includes("recordAmpelStep") && !intakeRoute.includes("recordHomeCta"), "a draft save does not write the old counters");
   ok(intakeRoute.includes("recordIntakeStart"), "a draft save still records the messluecken start");
   ok(!verifyRoute.includes("recordAmpelStep") && !verifyRoute.includes("recordHomeCta"), "magic-link verify does not write the old counters");
-  ok(verifyRoute.includes("queueOwnerNotice"), "magic-link verify still queues the owner notice");
+  ok(
+    verifyRoute.includes("recordConfirmedLogin") && readFileSync("lib/login-complete.ts", "utf8").includes("queueOwnerNotice"),
+    "magic-link verify still queues the owner notice",
+  );
   ok(verifyRoute.includes("gobdTest: url.searchParams.get(\"gobd_test\")"), "verify forwards a test flag on its own URL into the account count");
   ok(!ergebnis.includes("recordAmpelStep") && !ergebnis.includes("recordHomeCta"), "the result submit is not an old counter");
   ok(readFileSync("app/ampel-check/ampel-check-v2.tsx", "utf8").includes("gobd_test: \"1\""), "the no-email result form forwards the test flag");

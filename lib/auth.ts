@@ -343,6 +343,24 @@ async function liveSessionEmail(
   return claims.email;
 }
 
+/** Gültige, nicht widerrufene Sitzung aus dem Cookie-Header einer Anfrage, sonst null. */
+export async function sessionEmailFromCookieHeader(
+  header: string | null | undefined,
+): Promise<string | null> {
+  if (!header) return null;
+  for (const part of header.split(";")) {
+    const index = part.indexOf("=");
+    if (index < 0) continue;
+    if (part.slice(0, index).trim() !== SESSION_COOKIE) continue;
+    try {
+      return await liveSessionEmail(part.slice(index + 1).trim());
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
 export type CheckoutGrant = {
   sessionId: string;
   email: string;

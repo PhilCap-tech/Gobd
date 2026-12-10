@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { LOGIN_CODE_SENT_HINT } from "@/lib/login-code-copy";
 import { LOGIN_WAIT_POLL_MS, loginWaitShouldPoll } from "@/lib/login-wait";
 
 export function LoginForm({
@@ -166,7 +167,7 @@ export function LoginForm({
           </p>
           <p className="banner" role="status">
             Öffnen Sie den Link am besten in diesem Browser. Diese Seite prüft selbst, ob die Anmeldung geklappt hat,
-            und leitet Sie dann weiter.
+            und leitet Sie dann weiter. {LOGIN_CODE_SENT_HINT}
           </p>
         </>
       )}
@@ -176,7 +177,7 @@ export function LoginForm({
       {maskedEmail ? (
         <p className="hint">Wir senden den Anmeldelink an {maskedEmail}.</p>
       ) : (
-        <p className="hint">Kein Passwort. Nur ein Link per E-Mail.</p>
+        <p className="hint">Kein Passwort. Ein Link und ein Code per E-Mail.</p>
       )}
     </form>
   );

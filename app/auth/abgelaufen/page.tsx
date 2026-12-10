@@ -3,12 +3,16 @@ import { redirect } from "next/navigation";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { LoginForm } from "@/app/login/login-form";
+import { LoginCodeForm } from "@/app/login/login-code-form";
 import { getSessionEmail, magicLinkState, safeNextPath } from "@/lib/auth";
 import {
   EXPIRED_LINK_DRAFT_LEAD,
   EXPIRED_LINK_LEAD,
   OLD_LINK_LEAD,
   RENEW_LINK_LABEL,
+  USED_LINK_ACCOUNT_LABEL,
+  USED_LINK_LEAD,
+  USED_LINK_NOT_SIGNED_IN,
   isOnboardingIntakeNext,
   maskEmailAddress,
   renewLinkHeading,
@@ -50,7 +54,12 @@ export default async function ExpiredOnboardingLinkPage({
     if (next) verify.set("next", next);
     redirect(`/auth/verify?${verify.toString()}`);
   }
-  const lead = isOnboardingIntakeNext(next) ? EXPIRED_LINK_DRAFT_LEAD : EXPIRED_LINK_LEAD;
+  const lead =
+    link.state === "used"
+      ? USED_LINK_LEAD
+      : isOnboardingIntakeNext(next)
+        ? EXPIRED_LINK_DRAFT_LEAD
+        : EXPIRED_LINK_LEAD;
 
   return (
     <>
@@ -65,7 +74,20 @@ export default async function ExpiredOnboardingLinkPage({
         ) : (
           <>
             <p className="lead">{lead}</p>
+            {link.state === "used" ? (
+              <>
+                <p>
+                  <a className="btn" href="/account">
+                    {USED_LINK_ACCOUNT_LABEL}
+                  </a>
+                </p>
+                <p className="hint">{USED_LINK_NOT_SIGNED_IN}</p>
+              </>
+            ) : null}
             <RenewExpiredLinkButton renewToken={token} masked={maskEmailAddress(link.email)} next={next} />
+            {link.state === "used" ? (
+              <LoginCodeForm next={next} renewToken={token} maskedEmail={maskEmailAddress(link.email)} />
+            ) : null}
           </>
         )}
       </main>
