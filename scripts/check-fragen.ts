@@ -119,6 +119,7 @@ async function main() {
     { slug: "versionierung-verfahrensdokumentation", stand: "2026-12-07", gruppe: "aktualisieren-versionierung" },
     { slug: "umfang-verfahrensdokumentation", stand: "2026-12-08", gruppe: "verfahrensdokumentation-begriff-inhalt" },
     { slug: "pdf-rechnung-e-rechnung", stand: "2026-12-09", gruppe: "belege-e-rechnung" },
+    { slug: "aufbewahrungsfrist-verfahrensdokumentation", stand: "2026-12-10", gruppe: "aufbewahrung-archiv" },
   ];
   const wave1Pages = seiten.filter((seite) => seite.welle === 1).length;
   const expectedLatestStand = explicitSeiten.reduce(
