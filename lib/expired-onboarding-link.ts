@@ -6,6 +6,17 @@ export const OLD_LINK_HEADING = "Dieser Anmeldelink lässt sich nicht mehr verwe
 
 export const RENEW_LINK_LABEL = "Neuen Link senden";
 
+/** Bereits verwendeter Link: Wahrscheinlich besteht anderswo schon eine Sitzung (30 Tage). */
+export const USED_LINK_LEAD =
+  "Sie haben diesen Link bereits verwendet. Vermutlich sind Sie in einem anderen Browserfenster schon angemeldet, denn die Anmeldung bleibt dort 30 Tage bestehen. Öffnen Sie Ihr Konto dort oder über den Button.";
+
+export const USED_LINK_ACCOUNT_LABEL = "Zu meinem Konto";
+
+export const USED_LINK_NOT_SIGNED_IN =
+  "Sind Sie in diesem Browser nicht angemeldet? Dann senden Sie sich einen neuen Link mit Code. Oder geben Sie unten den Code aus Ihrer neuesten Anmeldemail ein.";
+
+export const RENEW_SENT_NOTICE = "Ein neuer Link mit Code ist unterwegs. Beides ist 24 Stunden gültig.";
+
 export const EXPIRED_LINK_LEAD =
   "Ein Anmeldelink gilt 24 Stunden und lässt sich einmal verwenden. Mit dem Button senden Sie sich einen neuen Link. Danach öffnet er wieder dieselbe Seite.";
 

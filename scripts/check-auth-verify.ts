@@ -121,7 +121,7 @@ async function call(
   const line = verifyLine(ran.lines);
   assertClean(line, token);
   const body = JSON.parse(line.slice(line.indexOf("{"))) as Record<string, unknown>;
-  assert.deepEqual(Object.keys(body), ["result", "method", "uaClass", "target", "region"]);
+  assert.deepEqual(Object.keys(body), ["result", "method", "uaClass", "hadSession", "browser", "target", "region"]);
   return { response: ran.response, line, body };
 }
 
@@ -149,7 +149,7 @@ async function postVerify(
   const line = verifyLine(ran.lines);
   assertClean(line, token);
   const body = JSON.parse(line.slice(line.indexOf("{"))) as Record<string, unknown>;
-  assert.deepEqual(Object.keys(body), ["result", "method", "uaClass", "target", "region"]);
+  assert.deepEqual(Object.keys(body), ["result", "method", "uaClass", "hadSession", "browser", "target", "region"]);
   return { response: ran.response, line, body };
 }
 
