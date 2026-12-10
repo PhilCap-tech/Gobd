@@ -238,8 +238,8 @@ async function main(): Promise<void> {
     ok(src("app/api/readiness/route.ts").includes('kind: "readiness"'), "readiness queues its notice");
     ok(src("lib/kanzlei-confirm.ts").includes('kind: "kanzlei-optin"'), "kanzlei confirm queues its notice");
     ok(src("lib/kanzlei-unsubscribe.ts").includes('kind: "kanzlei-optout"'), "kanzlei unsubscribe queues its notice");
-    ok(src("app/auth/verify/route.ts").includes('kind: "account"'), "verify queues the account notice");
-    ok(src("app/auth/verify/route.ts").includes("ownerNoticeEmailHash(email)"), "verify keys the account notice by the address hash");
+    ok(src("lib/login-complete.ts").includes('kind: "account"'), "login (link and code) queues the account notice");
+    ok(src("lib/login-complete.ts").includes("ownerNoticeEmailHash(input.email)"), "login keys the account notice by the address hash");
     ok(!/await queueOwnerNotice/.test(webhook + src("app/api/intake/route.ts")), "callers do not await the notice");
   } finally {
     notice.setOwnerNoticeTestMode(false);

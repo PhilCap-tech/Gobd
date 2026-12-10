@@ -49,3 +49,24 @@ export function authCallIsScanner(input: { method: string; uaClass: AuthUaClass 
   if (input.method.toUpperCase() === "HEAD") return true;
   return input.uaClass !== "browser" && input.uaClass !== "unknown";
 }
+
+export const AUTH_BROWSER_FAMILIES = ["Chrome", "Edge", "Firefox", "Safari", "Other"] as const;
+export type AuthBrowserFamily = (typeof AUTH_BROWSER_FAMILIES)[number];
+
+/**
+ * Browserfamilie nur für das Anmeldeprotokoll. Aus der Zeichenkette wird
+ * eines von fünf festen Wörtern; die Zeichenkette selbst, Version und
+ * Betriebssystem gelangen nie ins Protokoll. Alles andere, auch Scanner
+ * und Opera, ist `Other`.
+ */
+export function authBrowserFamily(value: string | null | undefined): AuthBrowserFamily {
+  const ua = (value ?? "").trim();
+  if (!ua) return "Other";
+  if (classifyAuthUserAgent(ua) !== "browser") return "Other";
+  if (/\bedg(?:e|a|ios)?\//i.test(ua)) return "Edge";
+  if (/\bopr\/|opera|samsungbrowser|ucbrowser|duckduckgo|vivaldi|yabrowser/i.test(ua)) return "Other";
+  if (/firefox\/|fxios\//i.test(ua)) return "Firefox";
+  if (/chrome\/|crios\//i.test(ua)) return "Chrome";
+  if (/safari\//i.test(ua) && /version\//i.test(ua)) return "Safari";
+  return "Other";
+}
