@@ -9,6 +9,7 @@
 
 import { createHash } from "node:crypto";
 import { CUSTOMER_ONBOARDING_NEXT_PATH, magicLinkUrl, withoutMailedCheckoutSession } from "@/lib/auth";
+import { loginMailCodeParagraph, LOGIN_MAIL_CODE_NOTE, loginMailSessionSentence } from "@/lib/login-code-copy";
 import { mailLinkBase } from "@/lib/mail-layout";
 import { customerMailOrigin, isMailConfigured } from "@/lib/env";
 import { rememberMailLinkResendId } from "@/lib/mail-link-token-store";
@@ -131,14 +132,26 @@ export const CUSTOMER_MAIL_SIGNATURE = "Ihr Team von GoBD Verfahrensdoku";
 
 export function buildMagicLinkMail(input: {
   magicLinkUrl: string;
+  /** Sechsstelliger Code zur selben Mail. Fehlt er, bleibt die Mail beim reinen Link. */
+  code?: string;
 }): TransactionalMailContent {
   const href = withoutMailedCheckoutSession(input.magicLinkUrl);
+  const code = input.code?.trim() ?? "";
+  const origin = customerMailOrigin();
+  const loginUrl = `${origin}/login`;
+  const accountUrl = `${origin}/account`;
+  const session = loginMailSessionSentence(accountUrl);
   const text = wrapTransactionalText(
     [
       "Guten Tag,",
       "",
       "hier ist Ihr Anmeldelink für GoBD Verfahrensdoku (24 Stunden gültig, einmal verwendbar):",
       href,
+      ...(code
+        ? ["", loginMailCodeParagraph(loginUrl), "", code, "", LOGIN_MAIL_CODE_NOTE]
+        : []),
+      "",
+      session,
       "",
       "Wenn Sie das nicht angefordert haben, können Sie diese Mail ignorieren.",
       "",
@@ -149,6 +162,14 @@ export function buildMagicLinkMail(input: {
     <p>Guten Tag,</p>
     <p>hier ist Ihr Anmeldelink für GoBD Verfahrensdoku (24 Stunden gültig, einmal verwendbar):</p>
     <p><a href="${escapeAttr(href)}">Anmelden</a></p>
+    ${
+      code
+        ? `<p>${escapeHtml(loginMailCodeParagraph(loginUrl))}</p>
+    <p style="font-size:24px;letter-spacing:4px;font-weight:bold;margin:8px 0">${escapeHtml(code)}</p>
+    <p>${escapeHtml(LOGIN_MAIL_CODE_NOTE)}</p>`
+        : ""
+    }
+    <p>${escapeHtml(session)}</p>
     <p>Wenn Sie das nicht angefordert haben, können Sie diese Mail ignorieren.</p>
     <p>${escapeHtml(CUSTOMER_MAIL_SIGNATURE)}</p>
   `);
@@ -1012,6 +1033,7 @@ export async function sendReadinessMail(input: {
 export async function sendMagicLinkMail(input: {
   email: string;
   magicLinkUrl: string;
+  code?: string;
 }): Promise<OpsResult & MailResult> {
   const mail = buildMagicLinkMail(input);
   const result = await sendDedupedEmail({

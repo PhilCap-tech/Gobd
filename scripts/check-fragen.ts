@@ -110,6 +110,16 @@ async function main() {
     { slug: "gobd-gesetz-oder-verwaltungsanweisung", stand: "2026-11-28", gruppe: "grundlagen-gobd" },
     { slug: "was-ist-eine-tse", stand: "2026-11-29", gruppe: "kasse-tse-kassennachschau" },
     { slug: "gobd-unveraenderbarkeit", stand: "2026-11-30", gruppe: "grundlagen-gobd" },
+    { slug: "belegausgabepflicht", stand: "2026-12-01", gruppe: "kasse-tse-kassennachschau" },
+    { slug: "sachverstaendiger-dritter", stand: "2026-12-02", gruppe: "grundlagen-gobd" },
+    { slug: "betriebsdokumentation", stand: "2026-12-03", gruppe: "verfahrensdokumentation-begriff-inhalt" },
+    { slug: "dv-system-gobd", stand: "2026-12-04", gruppe: "grundlagen-gobd" },
+    { slug: "herstellerdokumentation-ausreichend", stand: "2026-12-05", gruppe: "verfahrensdokumentation-begriff-inhalt" },
+    { slug: "freigabe-verfahrensdokumentation", stand: "2026-12-06", gruppe: "aktualisieren-versionierung" },
+    { slug: "versionierung-verfahrensdokumentation", stand: "2026-12-07", gruppe: "aktualisieren-versionierung" },
+    { slug: "umfang-verfahrensdokumentation", stand: "2026-12-08", gruppe: "verfahrensdokumentation-begriff-inhalt" },
+    { slug: "pdf-rechnung-e-rechnung", stand: "2026-12-09", gruppe: "belege-e-rechnung" },
+    { slug: "aufbewahrungsfrist-verfahrensdokumentation", stand: "2026-12-10", gruppe: "aufbewahrung-archiv" },
   ];
   const wave1Pages = seiten.filter((seite) => seite.welle === 1).length;
   const expectedLatestStand = explicitSeiten.reduce(

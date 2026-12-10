@@ -124,6 +124,7 @@ Das hängt davon ab, ob Sie nur eine Arbeitskopie erzeugen oder ersetzend scanne
 - [Ersetzendes Scannen in der Verfahrensdokumentation](/blog/ersetzendes-scannen-verfahrensdokumentation) — wenn Papier nach dem Scan vernichtet wird
 - [Verfahrensdokumentation Checkliste](/blog/verfahrensdokumentation-checkliste) — Abgleich, bevor der Entwurf als fertig gilt
 - [Verfahrensdokumentation Checkliste: E-Mail-Postfach und Portalrechnungen](/blog/verfahrensdokumentation-checkliste-e-mail-portalrechnungen) — Eingang per E-Mail und Download aus Portalen festhalten
+- [Verfahrensdokumentation E-Rechnung](/blog/verfahrensdokumentation-e-rechnung) — Empfang, Validierung, Ausstellung und Aufbewahrung von XRechnung und ZUGFeRD
 
 ## Disclaimer
 

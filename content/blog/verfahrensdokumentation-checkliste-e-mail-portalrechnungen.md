@@ -138,3 +138,4 @@ Buchungsbelege sind acht Jahre aufzubewahren, empfangene Handels- und Geschäfts
 - [Verfahrensdokumentation Muster zur Belegablage](/blog/verfahrensdokumentation-belegablage) — Belegfluss der Eingangsrechnungen und E-Rechnung
 - [Verfahrensdokumentation für Homeoffice und Cloud-Belege](/blog/verfahrensdokumentation-homeoffice-cloud) — private Postfächer und Cloud-Ablage
 - [Verfahrensdokumentation Checkliste: Zugriffsrechte und Rollen festhalten](/blog/verfahrensdokumentation-checkliste-zugriffsrechte-rollen) — wer Postfach, Portal und Ablage öffnen darf
+- [GoBD Reisekostenbeleg: Reisekosten und Bewirtungsbelege](/blog/gobd-reisekosten-bewirtungsbelege) — Reisekostenabrechnung und digitale Bewirtungsbelege

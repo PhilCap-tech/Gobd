@@ -14,8 +14,8 @@ import { isSessionRevoked } from "@/lib/session-revocation";
 export const SESSION_COOKIE = "gobd_session";
 /** Anmeldelink: 24 Stunden gültig, einmal verwendbar (verbraucht erst per POST auf /auth/verify). */
 export const MAGIC_TTL_MS = 24 * 60 * 60 * 1000;
-/** Einladungslinks bleiben bei 20 Minuten. */
-export const INVITE_TTL_MS = 20 * 60 * 1000;
+/** Einladungslinks für Mitwirkende: 7 Tage gültig, einmal verwendbar. */
+export const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 export const SESSION_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
 
@@ -149,7 +149,7 @@ export function legacyInviteToken(input: {
 
 /**
  * Neue Einladung: zufällige ID. Adresse, Mitgliedschaft und Ablauf liegen
- * nur im privaten Speicher. Gültigkeit bleibt `INVITE_TTL_MS` (20 Minuten).
+ * nur im privaten Speicher. Gültigkeit `INVITE_TTL_MS` (7 Tage).
  * Die Annahme verbraucht den Link weiterhin genau einmal.
  */
 export async function createInviteToken(
@@ -341,6 +341,24 @@ async function liveSessionEmail(
   if (!claims) return null;
   if (await isSessionRevoked(claims.email, claims.iat)) return null;
   return claims.email;
+}
+
+/** Gültige, nicht widerrufene Sitzung aus dem Cookie-Header einer Anfrage, sonst null. */
+export async function sessionEmailFromCookieHeader(
+  header: string | null | undefined,
+): Promise<string | null> {
+  if (!header) return null;
+  for (const part of header.split(";")) {
+    const index = part.indexOf("=");
+    if (index < 0) continue;
+    if (part.slice(0, index).trim() !== SESSION_COOKIE) continue;
+    try {
+      return await liveSessionEmail(part.slice(index + 1).trim());
+    } catch {
+      return null;
+    }
+  }
+  return null;
 }
 
 export type CheckoutGrant = {
