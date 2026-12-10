@@ -1,5 +1,6 @@
 import { magicLinkUrl } from "@/lib/auth";
 import { isMailConfigured, magicLinkDevFallbackAllowed } from "@/lib/env";
+import { newLoginCode, saveLoginCode } from "@/lib/login-code";
 import { rememberMailLinkResendId } from "@/lib/mail-link-token-store";
 import { recordAuthDailyCount, scheduleMeasureWrite } from "@/lib/measure-record";
 import { sendMagicLinkMail } from "@/lib/ops";
@@ -17,7 +18,7 @@ export function loginLinkSentNotice(email: string): string {
     : "Wir haben Ihnen einen Anmeldelink gesendet.";
 }
 
-function tokenFromMailUrl(url: string): string {
+export function tokenFromMailUrl(url: string): string {
   try {
     return new URL(url).searchParams.get("token") ?? "";
   } catch {
@@ -37,6 +38,25 @@ export async function rememberMailedLoginResendId(
     await rememberMailLinkResendId(tokenFromMailUrl(raw), id);
   } catch {
     // Der Versand ist schon erfolgt. Eine fehlende Kennung lässt den Hinweis ohne diese Zeile.
+  }
+}
+
+/** Hinterlegt den Code der versendeten Mail. Fehlt er, bleibt der Link nutzbar. */
+async function storeMailedLoginCode(
+  email: string,
+  code: string,
+  magicLinkUrl: string,
+): Promise<boolean> {
+  try {
+    const saved = await saveLoginCode({ email, code, linkToken: tokenFromMailUrl(magicLinkUrl) });
+    if (!saved) console.error("[auth] Anmeldecode nicht gespeichert");
+    return saved;
+  } catch (error) {
+    console.error(
+      "[auth] Anmeldecode nicht gespeichert",
+      error instanceof Error ? error.name : "error",
+    );
+    return false;
   }
 }
 
@@ -88,20 +108,28 @@ export async function deliverLoginLinkReportingDuplicate(
     }
     const url = await magicLinkUrl(address, next);
     if (!url) return "failed";
+    const devCode = newLoginCode();
+    const devSaved = await storeMailedLoginCode(address, devCode, url);
     console.info(
       "[auth] dev fallback Anmeldelink — nur Server-Log, nicht in der Response",
     );
     console.info(url);
+    if (devSaved) console.info(`[auth] dev fallback Anmeldecode ${devCode}`);
     return "stub";
   }
 
   try {
     const url = await magicLinkUrl(address, next);
     if (!url) return "failed";
-    const mail = await sendMagicLinkMail({ email: address, magicLinkUrl: url });
+    const code = newLoginCode();
+    const mail = await sendMagicLinkMail({ email: address, magicLinkUrl: url, code });
     await rememberMailedLoginResendId(url, mail.id);
     if (mail.duplicate) return "duplicate";
-    if (mail.sent) return "sent";
+    if (mail.sent) {
+      // Der Code gilt erst, wenn die Mail wirklich rausging. Ein Duplikat ersetzt nichts.
+      await storeMailedLoginCode(address, code, url);
+      return "sent";
+    }
     console.error("[auth] Anmeldelink fehlgeschlagen", { stub: mail.stub });
     return "failed";
   } catch (error) {

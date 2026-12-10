@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { RENEW_LINK_LABEL } from "@/lib/expired-onboarding-link";
+import { RENEW_LINK_LABEL, RENEW_SENT_NOTICE } from "@/lib/expired-onboarding-link";
 
 export function RenewExpiredLinkButton({
   renewToken,
@@ -53,9 +53,7 @@ export function RenewExpiredLinkButton({
     <form className="card" onSubmit={onSubmit}>
       {error && <p className="error">{error}</p>}
       {sent && (
-        <p className="banner">
-          Ein neuer Link ist unterwegs. Er ist 24 Stunden gültig.
-        </p>
+        <p className="banner">{RENEW_SENT_NOTICE}</p>
       )}
       <button className="btn" type="submit" disabled={pending}>
         {pending ? "Bitte warten…" : RENEW_LINK_LABEL}

@@ -9,6 +9,7 @@
 
 import { createHash } from "node:crypto";
 import { CUSTOMER_ONBOARDING_NEXT_PATH, magicLinkUrl, withoutMailedCheckoutSession } from "@/lib/auth";
+import { loginMailCodeParagraph, LOGIN_MAIL_CODE_NOTE, loginMailSessionSentence } from "@/lib/login-code-copy";
 import { mailLinkBase } from "@/lib/mail-layout";
 import { customerMailOrigin, isMailConfigured } from "@/lib/env";
 import { rememberMailLinkResendId } from "@/lib/mail-link-token-store";
@@ -131,14 +132,26 @@ export const CUSTOMER_MAIL_SIGNATURE = "Ihr Team von GoBD Verfahrensdoku";
 
 export function buildMagicLinkMail(input: {
   magicLinkUrl: string;
+  /** Sechsstelliger Code zur selben Mail. Fehlt er, bleibt die Mail beim reinen Link. */
+  code?: string;
 }): TransactionalMailContent {
   const href = withoutMailedCheckoutSession(input.magicLinkUrl);
+  const code = input.code?.trim() ?? "";
+  const origin = customerMailOrigin();
+  const loginUrl = `${origin}/login`;
+  const accountUrl = `${origin}/account`;
+  const session = loginMailSessionSentence(accountUrl);
   const text = wrapTransactionalText(
     [
       "Guten Tag,",
       "",
       "hier ist Ihr Anmeldelink für GoBD Verfahrensdoku (24 Stunden gültig, einmal verwendbar):",
       href,
+      ...(code
+        ? ["", loginMailCodeParagraph(loginUrl), "", code, "", LOGIN_MAIL_CODE_NOTE]
+        : []),
+      "",
+      session,
       "",
       "Wenn Sie das nicht angefordert haben, können Sie diese Mail ignorieren.",
       "",
@@ -149,6 +162,14 @@ export function buildMagicLinkMail(input: {
     <p>Guten Tag,</p>
     <p>hier ist Ihr Anmeldelink für GoBD Verfahrensdoku (24 Stunden gültig, einmal verwendbar):</p>
     <p><a href="${escapeAttr(href)}">Anmelden</a></p>
+    ${
+      code
+        ? `<p>${escapeHtml(loginMailCodeParagraph(loginUrl))}</p>
+    <p style="font-size:24px;letter-spacing:4px;font-weight:bold;margin:8px 0">${escapeHtml(code)}</p>
+    <p>${escapeHtml(LOGIN_MAIL_CODE_NOTE)}</p>`
+        : ""
+    }
+    <p>${escapeHtml(session)}</p>
     <p>Wenn Sie das nicht angefordert haben, können Sie diese Mail ignorieren.</p>
     <p>${escapeHtml(CUSTOMER_MAIL_SIGNATURE)}</p>
   `);
@@ -178,7 +199,7 @@ export function buildReadinessMail(input: {
   ];
   if (loginHref) {
     lines.push(
-      `Späterer Zugang (Magic Link, 20 Minuten gültig): ${loginHref}`,
+      `Späterer Zugang (Magic Link, 24 Stunden gültig): ${loginHref}`,
     );
   }
   lines.push(
@@ -194,7 +215,7 @@ export function buildReadinessMail(input: {
     <p>${escapeHtml(greeting)}</p>
     <p>Ihr Readiness-Ergebnis für ${escapeHtml(input.brancheLabel)} ist da — der Leitfaden zeigt Lücken. Die volle Verfahrensdokumentation fehlt noch.</p>
     <p><a href="${escapeAttr(input.downloadUrl)}">PDF herunterladen</a> (Arbeitshilfe, keine Verfahrensdokumentation)</p>
-    ${loginHref ? `<p><a href="${escapeAttr(loginHref)}">Anmelden (Magic Link, 20 Minuten gültig)</a></p>` : ""}
+    ${loginHref ? `<p><a href="${escapeAttr(loginHref)}">Anmelden (Magic Link, 24 Stunden gültig)</a></p>` : ""}
     <p><a href="${escapeAttr(MAIL_CHECKOUT_URL)}">${escapeHtml(CHECKOUT_CTA)}</a></p>
     <p>${escapeHtml(READINESS_MICRO)}</p>
     <p>${escapeHtml(CUSTOMER_MAIL_SIGNATURE)}</p>
@@ -578,7 +599,7 @@ export function buildDeliveryMail(input: {
     lines.push(`Übersicht: ${successUrl}`);
   }
   if (loginHref) {
-    lines.push(`Konto (Magic Link, 20 Minuten gültig): ${loginHref}`);
+    lines.push(`Konto (Magic Link, 24 Stunden gültig): ${loginHref}`);
   }
   lines.push(
     "",
@@ -601,7 +622,7 @@ export function buildDeliveryMail(input: {
     <p>Ihr Entwurf der Verfahrensdokumentation (Version ${version}) liegt vor.</p>
     <p><a href="${escapeAttr(downloadUrl)}">PDF herunterladen</a></p>
     ${successUrl ? `<p><a href="${escapeAttr(successUrl)}">Zur Übersicht</a></p>` : ""}
-    ${loginHref ? `<p><a href="${escapeAttr(loginHref)}">Anmelden (Magic Link, 20 Minuten gültig)</a></p>` : ""}
+    ${loginHref ? `<p><a href="${escapeAttr(loginHref)}">Anmelden (Magic Link, 24 Stunden gültig)</a></p>` : ""}
     <p>Fragen zu Ablauf, Lieferumfang, Updates und Rückgabe:<br /><a href="${escapeAttr(faqUrl)}">${escapeHtml(faqUrl)}</a></p>
     <p>Keine Steuerberatung. Das PDF ist ein Entwurf zur Abstimmung mit Ihrem Steuerberater.</p>
     <p><strong>Gern weitergeben</strong></p>
@@ -1012,6 +1033,7 @@ export async function sendReadinessMail(input: {
 export async function sendMagicLinkMail(input: {
   email: string;
   magicLinkUrl: string;
+  code?: string;
 }): Promise<OpsResult & MailResult> {
   const mail = buildMagicLinkMail(input);
   const result = await sendDedupedEmail({
