@@ -5,9 +5,11 @@ import { ownerEmailForLoginNext } from "@/lib/checkout-session";
 import {
   LOGIN_LINK_FAILED_NOTICE,
   LOGIN_LINK_GENERIC_OK,
-  deliverLoginLink,
+  deliverLoginLinkReportingDuplicate,
   type LoginMailStatus,
 } from "@/lib/login-mail";
+import { loginMailLockRemainingSeconds } from "@/lib/mail-dedupe";
+import { loginCooldownNotice } from "@/lib/login-cooldown-copy";
 import {
   findDocumentById,
   findLatestDocumentByStripeSessionId,
@@ -19,7 +21,7 @@ export const runtime = "nodejs";
 export async function completeMagicLinkRequest(
   body: { email?: string; next?: string; renewToken?: string },
   deps: {
-    deliver: (email: string, next?: string | null) => Promise<LoginMailStatus>;
+    deliver: (email: string, next?: string | null) => Promise<LoginMailStatus | "duplicate">;
     resolveOwner: (next: string | null | undefined) => Promise<string>;
     /** Abgelaufener oder verwendeter Link → Adresse. Gültige oder fremde Tokens liefern "". */
     resolveRenew?: (token: string) => Promise<string>;
@@ -34,10 +36,24 @@ export async function completeMagicLinkRequest(
   }
 
   const status = await deps.deliver(email, body.next);
+  const retryAfterSeconds = status === "duplicate" ? await loginMailLockRemainingSeconds(email) : null;
   if (status === "failed") {
     return NextResponse.json(
       { ok: false, error: LOGIN_LINK_FAILED_NOTICE },
       { status: 503 },
+    );
+  }
+  if (status === "duplicate" && retryAfterSeconds !== null) {
+    // Keine Mail verschickt (60-s-Mailsperre). Die Sperre gilt je angefragter Adresse,
+    // unabhängig davon, ob es dazu ein Konto gibt.
+    return NextResponse.json(
+      {
+        ok: false,
+        cooldown: true,
+        retryAfterSeconds,
+        message: loginCooldownNotice(retryAfterSeconds),
+      },
+      { status: 429, headers: { "Retry-After": String(retryAfterSeconds) } },
     );
   }
 
@@ -94,10 +110,17 @@ export async function POST(request: Request) {
   }
 
   const response = await completeMagicLinkRequest(body, {
-    deliver: deliverLoginLink,
+    deliver: deliverLoginLinkReportingDuplicate,
     resolveOwner: resolveOwnerFromNext,
     resolveRenew: renewEmailFromToken,
   });
   if (!formPost) return response;
+  if (response.status === 429) {
+    const data = (await response.clone().json()) as { retryAfterSeconds?: number };
+    const url = loginReturnUrl(request, body.next, false);
+    url.searchParams.delete("error");
+    url.searchParams.set("cooldown", String(data.retryAfterSeconds ?? 60));
+    return NextResponse.redirect(url, 303);
+  }
   return NextResponse.redirect(loginReturnUrl(request, body.next, response.ok), 303);
 }

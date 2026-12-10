@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useLoginCooldown } from "@/lib/login-cooldown-client";
+import { loginCooldownNotice } from "@/lib/login-cooldown-copy";
 import { LOGIN_CODE_SENT_HINT } from "@/lib/login-code-copy";
 import { LOGIN_WAIT_POLL_MS, loginWaitShouldPoll } from "@/lib/login-wait";
 
@@ -29,6 +31,7 @@ export function LoginForm({
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const [sent, setSent] = useState(initialSent);
+  const cooldown = useLoginCooldown();
   const destination = next || "/fragebogen";
   const buttonLabel =
     resolveOwner && maskedEmail ? `Link an ${maskedEmail} senden` : submitLabel || "Anmeldelink senden";
@@ -55,7 +58,13 @@ export function LoginForm({
         error?: string;
         ok?: boolean;
         message?: string;
+        cooldown?: boolean;
+        retryAfterSeconds?: number;
       };
+      if (data.cooldown && typeof data.retryAfterSeconds === "number") {
+        cooldown.start(data.retryAfterSeconds);
+        return;
+      }
       if (!response.ok || !data.ok) {
         setError(
           data.error ||
@@ -160,7 +169,12 @@ export function LoginForm({
         </div>
       )}
       {error && <p className="error">{error}</p>}
-      {sent && (
+      {cooldown.seconds > 0 && (
+        <p className="banner" role="status">
+          {loginCooldownNotice(cooldown.seconds)}
+        </p>
+      )}
+      {sent && cooldown.seconds === 0 && (
         <>
           <p className="banner">
             Wenn ein Konto existiert, ist ein Link unterwegs. Er ist 24 Stunden gültig und lässt sich einmal verwenden.
@@ -171,7 +185,7 @@ export function LoginForm({
           </p>
         </>
       )}
-      <button className="btn" type="submit" disabled={pending}>
+      <button className="btn" type="submit" disabled={pending || cooldown.seconds > 0}>
         {pending ? "Bitte warten…" : buttonLabel}
       </button>
       {maskedEmail ? (
