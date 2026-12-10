@@ -459,6 +459,12 @@ async function main(): Promise<void> {
     assert.equal(SESSION_TTL_MS, 30 * 24 * 60 * 60 * 1000);
     assert.equal(SESSION_MAX_AGE_SECONDS, 30 * 24 * 60 * 60);
 
+    // 12b) Andere Mails nennen dieselbe Gültigkeit des Anmeldelinks (24 Stunden), nicht 20 Minuten.
+    assert.equal(MAGIC_TTL_MS, 24 * 60 * 60 * 1000);
+    const ops = readFileSync("lib/ops.ts", "utf8");
+    assert.equal(ops.includes("Magic Link, 20 Minuten gültig"), false, "ops.ts no longer says 20 minutes");
+    assert.equal((ops.match(/Magic Link, 24 Stunden gültig/g) ?? []).length, 4, "four labels say 24 hours");
+
     // 13) Quellen: Seite „Link bereits verwendet“, Codefeld, Vergleich in konstanter Zeit.
     const page = readFileSync("app/auth/abgelaufen/page.tsx", "utf8");
     assert.ok(page.includes("USED_LINK_LEAD") && page.includes('href="/account"') && page.includes("USED_LINK_ACCOUNT_LABEL"), "used page: hint + account button");
