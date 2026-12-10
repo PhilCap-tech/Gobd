@@ -362,7 +362,7 @@ function storedPurpose(token: string): { purpose?: string; exp?: number; members
 
 async function checkAuthLinks(): Promise<void> {
   assert.equal(MAGIC_TTL_MS, 24 * 60 * 60 * 1000);
-  assert.equal(INVITE_TTL_MS, 20 * 60 * 1000);
+  assert.equal(INVITE_TTL_MS, 7 * 24 * 60 * 60 * 1000);
   assert.equal(MAGIC_LINK_WINDOW_MS, 60_000);
   assert.equal(INVITE_RESEND_WINDOW_MS, 60_000);
 
