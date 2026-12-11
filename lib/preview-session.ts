@@ -16,6 +16,7 @@
  * nicht als Vorschau.
  */
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { cookies } from "next/headers";
 import { customerMailOrigin, getMagicLinkSecret } from "@/lib/env";
 import { CASE_OWNER } from "@/lib/czichos-case";
 import { claimMailLinkTokenUse, loadMailLinkToken, newOpaqueMailLinkToken, saveMailLinkToken } from "@/lib/mail-link-token-store";
@@ -108,4 +109,14 @@ export async function sessionFromPreviewLink(
 /** Adresse der Vorschau-Sitzung, sonst null. Kein Widerrufs-Abgleich: die Sitzung endet mit ihrer Frist. */
 export function previewSessionEmail(token: string | undefined | null, now = Date.now()): string | null {
   return verify(token, now)?.email ?? null;
+}
+
+/** True, wenn dieser Request die befristete Nur-Lese-Vorschau ist. Dann darf ein GET nichts schreiben. */
+export async function isPreviewSession(): Promise<boolean> {
+  try {
+    const store = await cookies();
+    return previewSessionEmail(store.get(PREVIEW_COOKIE)?.value) !== null;
+  } catch {
+    return false;
+  }
 }

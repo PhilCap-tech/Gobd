@@ -14,7 +14,8 @@ import { SchnellversionKonto } from "@/components/schnellversion-konto";
 import { RefreshStoredView } from "@/components/refresh-stored-view";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { prepareAccountCheckout } from "@/lib/account-checkout-prefill";
+import { prepareAccountCheckout, readAccountCheckout } from "@/lib/account-checkout-prefill";
+import { isPreviewSession } from "@/lib/preview-session";
 import { PAID_INTAKE_LABEL, paidIntakePathForOwner } from "@/lib/account-paid-intake";
 import { accountCompanyCards, draftsNotOnCompanyCard } from "@/lib/account-hub";
 import { FIRMA_ADD_LABEL } from "@/lib/account-labels";
@@ -71,6 +72,8 @@ export default async function AccountPage({
   searchParams: Promise<{ portal?: string | string[]; kauf?: string | string[] }>;
 }) {
   const email = await getSessionEmail();
+  // Nur-Lese-Vorschau: /account darf beim Laden nichts schreiben.
+  const previewReadOnly = await isPreviewSession();
   if (!email) {
     redirect("/login");
   }
@@ -87,11 +90,11 @@ export default async function AccountPage({
   const loaded = await runWithSheetsMeasure("GET /account", async () => {
     const prepare = async () => {
       try {
-        return await prepareAccountCheckout(email);
+        return previewReadOnly ? await readAccountCheckout(email) : await prepareAccountCheckout(email);
       } catch (error) {
         if (!isSheetsOutage(error)) throw error;
         await new Promise((resolve) => setTimeout(resolve, 800));
-        return prepareAccountCheckout(email);
+        return previewReadOnly ? readAccountCheckout(email) : prepareAccountCheckout(email);
       }
     };
     let entities: Awaited<ReturnType<typeof prepareAccountCheckout>>["entities"] = [];
@@ -111,7 +114,7 @@ export default async function AccountPage({
       entities = prepared.entities;
       docs = prepared.documents;
       profile = prepared.profile;
-      const hub = accountCompanyCards(entities, docs, await listOpenDraftsForEmail(email));
+      const hub = accountCompanyCards(entities, docs, await listOpenDraftsForEmail(email, { readOnly: previewReadOnly }));
       groups = hub.groups;
       openDrafts = hub.openDrafts;
       looseDrafts = draftsNotOnCompanyCard(hub);

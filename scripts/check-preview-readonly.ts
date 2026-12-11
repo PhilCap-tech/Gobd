@@ -116,6 +116,37 @@ async function main() {
   const form = readFileSync(path.join(REPO, "app/checkout/checkout-form.tsx"), "utf8");
   ok((form.match(/fetch\(/g) ?? []).length === 1 && form.includes('fetch("/api/checkout"'), "Paketwahl-Formular ruft nur POST /api/checkout auf (gesperrt), keine Lese-API nötig");
 
+  // --- /account und /fragebogen schreiben in der Vorschau nichts
+  const { listOpenDraftsForEmail, rememberOpenDraft } = await import("../lib/open-drafts");
+  const { saveIntakeDraft } = await import("../lib/intake-draft");
+  const idxEmail = "index.vorschau@example.invalid";
+  const liveDraft = { draftKey: `email:${idxEmail}:default:gesamt`, email: idxEmail, stripeSessionId: "", documentId: "", entityId: "", step: 1, answers: { katalog: { A01: { values: { company: "Synthetic" } } } }, revision: 1, updatedAt: "2026-12-01T10:00:00.000Z" } as never;
+  await saveIntakeDraft(liveDraft);
+  await rememberOpenDraft(liveDraft);
+  const idxFile = path.join(process.cwd(), ".data", "draft-index", (await import("node:crypto")).createHash("sha256").update(idxEmail).digest("hex").slice(0, 40) + ".json");
+  const idx = JSON.parse(readFileSync(idxFile, "utf8")) as { entries: { draftKey: string; updatedAt: string }[] };
+  idx.entries.push({ draftKey: `email:${idxEmail}:verwaist:gesamt`, updatedAt: "2026-12-01T10:00:00.000Z" });
+  const { writeFileSync } = await import("node:fs");
+  writeFileSync(idxFile, JSON.stringify(idx));
+  const stale = readFileSync(idxFile, "utf8");
+  const listed = await listOpenDraftsForEmail(idxEmail, { readOnly: true });
+  ok(listed.length === 1, "Vorschau: verwaister Index-Eintrag wird nicht angezeigt");
+  ok(readFileSync(idxFile, "utf8") === stale, "Vorschau: Index wird nicht neu geschrieben");
+  await listOpenDraftsForEmail(idxEmail);
+  const cleaned = JSON.parse(readFileSync(idxFile, "utf8")) as { entries: { draftKey: string }[] };
+  ok(cleaned.entries.length === 1 && cleaned.entries[0]!.draftKey === `email:${idxEmail}:default:gesamt`, "normale Sitzung: Index wird wie bisher bereinigt");
+
+  const account = readFileSync(path.join(REPO, "app/account/page.tsx"), "utf8");
+  ok(account.includes("const previewReadOnly = await isPreviewSession();"), "/account ermittelt die Vorschau über isPreviewSession");
+  ok(account.includes("previewReadOnly ? await readAccountCheckout(email) : await prepareAccountCheckout(email)"), "/account: Vorschau liest nur, normale Sitzung bereitet wie bisher vor");
+  ok(account.includes("listOpenDraftsForEmail(email, { readOnly: previewReadOnly })"), "/account: Index-Bereinigung in der Vorschau aus");
+  const fragebogen = readFileSync(path.join(REPO, "app/fragebogen/page.tsx"), "utf8");
+  ok(fragebogen.includes("readOnly: await isPreviewSession()"), "/fragebogen: Index-Bereinigung in der Vorschau aus");
+  const prefill = readFileSync(path.join(REPO, "lib/account-checkout-prefill.ts"), "utf8");
+  const readFn = prefill.slice(prefill.indexOf("export async function readAccountCheckout"), prefill.indexOf("export async function prepareAccountCheckout"));
+  ok(readFn.length > 100 && !/ensureAccountEntities|upsertAccountProfile|updateEntity|setDocumentsEntityId|createEntity/.test(readFn), "readAccountCheckout ruft keine Schreibfunktion auf");
+  ok(prefill.includes("ensureAccountEntities(email)") && prefill.includes("upsertAccountProfile") && prefill.includes("updateEntity("), "normale Vorbereitung unverändert (Firmen-Anlage, Profil- und Firmen-Vorausfüllung)");
+
   // --- Gegenprobe gegen den Code: jede Route unter app/api
   const routes: { file: string; url: string; methods: string[] }[] = [];
   const walk = (dir: string) => {
