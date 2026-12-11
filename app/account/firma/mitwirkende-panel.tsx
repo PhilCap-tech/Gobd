@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useRouter } from "next/navigation";
+import { moduleSummary } from "@/lib/membership-summary";
 import {
   REVOKE_ALREADY_MESSAGE,
   REVOKE_CONFIRM,
@@ -22,15 +23,6 @@ export type ModuleChoice = {
   nr: number;
   titel: string;
 };
-
-function moduleSummary(ids: string[]): string {
-  if (ids.length === 0) return "Alle aktiven Module";
-  const numbers = ids
-    .map((id) => Number.parseInt(id.slice(1), 10))
-    .filter((nr) => Number.isFinite(nr))
-    .sort((a, b) => a - b);
-  return numbers.length > 0 ? `Module ${numbers.join(", ")}` : "Ausgewählte Module";
-}
 
 export function MitwirkendePanel({
   entityId,

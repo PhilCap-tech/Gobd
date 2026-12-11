@@ -23,6 +23,12 @@ export type Entity = {
   updatedAt: string;
   /** Set once from checkout. A later user save is `done` and is not filled again. */
   checkoutPrefill: CheckoutPrefillState;
+  /**
+   * Spalte `offer_dauerhaft_card`: "1" blendet im Konto der Inhaber:in die
+   * Buchungskarte „Dauerhaft“ ein. Leer oder fehlende Spalte = aus. Gesetzt
+   * wird sie nur von Hand oder per Admin-Weg, nie von der App-Oberfläche.
+   */
+  offerDauerhaftCard?: string;
 };
 
 export type EntityInput = {
@@ -46,6 +52,7 @@ export const ENTITY_SHEET_COLUMNS = [
   "created_at",
   "updated_at",
   "checkout_prefill",
+  "offer_dauerhaft_card",
 ] as const;
 
 export type EntitySheetColumn = (typeof ENTITY_SHEET_COLUMNS)[number];
@@ -62,6 +69,7 @@ export const ENTITY_SHEET_COLUMN_FIELDS = {
   created_at: "createdAt",
   updated_at: "updatedAt",
   checkout_prefill: "checkoutPrefill",
+  offer_dauerhaft_card: "offerDauerhaftCard",
 } as const satisfies Record<EntitySheetColumn, keyof Entity>;
 
 export class EntityLimitError extends Error {
@@ -87,6 +95,7 @@ export function emptyEntity(): Entity {
     createdAt: "",
     updatedAt: "",
     checkoutPrefill: "",
+    offerDauerhaftCard: "",
   };
 }
 
@@ -120,6 +129,7 @@ export function toEntity(
     createdAt,
     updatedAt: createdAt,
     checkoutPrefill: "",
+    offerDauerhaftCard: "",
   };
 }
 
@@ -155,7 +165,7 @@ export function entitySheetValues(
   return header.map((col) => {
     const field =
       entityFieldForHeader(col) ?? ENTITY_SHEET_COLUMN_FIELDS[col as EntitySheetColumn];
-    return field ? entity[field] : "";
+    return field ? (entity[field] ?? "") : "";
   });
 }
 
@@ -211,6 +221,9 @@ export function coerceEntity(value: unknown): Entity | null {
   if (!entity.updatedAt && typeof raw.updated_at === "string") {
     entity.updatedAt = raw.updated_at;
   }
+  if (!entity.offerDauerhaftCard && typeof raw.offer_dauerhaft_card === "string") {
+    entity.offerDauerhaftCard = raw.offer_dauerhaft_card;
+  }
   if (!entity.checkoutPrefill && typeof raw.checkout_prefill === "string") {
     entity.checkoutPrefill = normalizeCheckoutPrefill(raw.checkout_prefill);
   }
@@ -225,7 +238,13 @@ export function coerceEntity(value: unknown): Entity | null {
   entity.createdAt = entityText(entity.createdAt);
   entity.updatedAt = entityText(entity.updatedAt);
   entity.checkoutPrefill = normalizeCheckoutPrefill(entity.checkoutPrefill);
+  entity.offerDauerhaftCard = entityText(entity.offerDauerhaftCard);
   return entity.entityId ? entity : null;
+}
+
+/** Nur der Wert "1" schaltet die Karte ein. */
+export function entityOffersDauerhaftCard(entity: Pick<Entity, "offerDauerhaftCard">): boolean {
+  return entityText(entity.offerDauerhaftCard).trim() === "1";
 }
 
 export function latestEntities(rows: Entity[]): Entity[] {
