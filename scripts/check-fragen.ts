@@ -120,6 +120,7 @@ async function main() {
     { slug: "umfang-verfahrensdokumentation", stand: "2026-12-08", gruppe: "verfahrensdokumentation-begriff-inhalt" },
     { slug: "pdf-rechnung-e-rechnung", stand: "2026-12-09", gruppe: "belege-e-rechnung" },
     { slug: "aufbewahrungsfrist-verfahrensdokumentation", stand: "2026-12-10", gruppe: "aufbewahrung-archiv" },
+    { slug: "zeitgerechte-erfassung-gobd", stand: "2026-12-11", gruppe: "grundlagen-gobd" },
   ];
   const wave1Pages = seiten.filter((seite) => seite.welle === 1).length;
   const expectedLatestStand = explicitSeiten.reduce(

@@ -87,6 +87,8 @@ export const FRAGEN_SEITEN_NR: Record<string, number> = {
   "gobd-unveraenderbarkeit": 7,
   "dv-system-gobd": 8,
   "sachverstaendiger-dritter": 9,
+  // Abgeleitete Frage, nicht im Katalog. 104 liegt außerhalb der Katalognummern und sortiert in Grundlagen der GoBD ans Ende.
+  "zeitgerechte-erfassung-gobd": 104,
   "ist-verfahrensdokumentation-pflicht": 10,
   "wer-muss-verfahrensdokumentation": 11,
   "gobd-kleine-unternehmen": 12,

@@ -139,3 +139,4 @@ Die Unterlagen des Herstellers sind ein Baustein. Sie erläutern das Kassensyste
 - [GoBD Verfahrensdokumentation erstellen](/blog/gobd-verfahrensdokumentation-erstellen)
 - [GoBD Verfahrensdokumentation für die Kasse](/blog/verfahrensdokumentation-kasse)
 - [GoBD Verfahrensdokumentation in der Gastronomie](/blog/verfahrensdokumentation-gastronomie)
+- [Verfahrensdokumentation Metzger: Theke, Waage, Kasse und Partyservice](/blog/verfahrensdokumentation-metzger)
