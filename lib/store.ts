@@ -22,7 +22,6 @@ import {
   entityFieldForHeader,
   entityOwnedByEmail,
   entitySheetValues,
-  preserveUnknownColumns,
   latestEntities,
   normalizeCheckoutPrefill,
   parseEntity,
@@ -1590,13 +1589,7 @@ async function updateEntitySheetRow(entity: Entity): Promise<boolean> {
     if (!row.entityId || row.entityId !== entity.entityId) continue;
     updates.push({
       range: `${tab}!A${i + 2}`,
-      values: [
-        preserveUnknownColumns(
-          header,
-          entitySheetValues(entity, header),
-          (values[i] ?? []).map((cell) => String(cell ?? "")),
-        ),
-      ],
+      values: [entitySheetValues(entity, header)],
     });
   }
   if (updates.length === 0) return false;

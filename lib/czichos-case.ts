@@ -16,6 +16,11 @@ export const CASE_MEMBERS = ["manfred.czichos@jakob-distler.de", CASE_SOURCE] as
 export const CASE_MANFRED = CASE_MEMBERS[0];
 export const CASE_EMAILS: readonly string[] = [CASE_OWNER, ...CASE_MEMBERS];
 export const CASE_ID = "czichos-2026-12";
+
+/** Genau eine Testfirma für die Abnahme (Tester-Postfächer). Nie Kundendaten. */
+export const TEST_OWNER = "gobd-test+d417o@mail.grokbot.com";
+export const TEST_MEMBERS = ["gobd-test+d417m1@mail.grokbot.com", "gobd-test+d417m2@mail.grokbot.com"] as const;
+export const TEST_COMPANY_NAME = "Testfirma Karte (gobd-test)";
 export const CASE_BACKUP_PREFIX = `gobd/backups/${CASE_ID}`;
 export const OFFER_FLAG_COLUMN = "offer_dauerhaft_card";
 
@@ -37,6 +42,14 @@ export const sha256 = (text: string): string => createHash("sha256").update(text
 export function stableId(label: string): string {
   const hex = sha256(`${CASE_ID}:${label}`);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
+export function testEntityId(): string {
+  return stableId("testfirma-entity");
+}
+
+export function testMembershipId(memberEmail: string): string {
+  return stableId(`testfirma-membership:${memberEmail}`);
 }
 
 export function canonicalJson(value: unknown): string {

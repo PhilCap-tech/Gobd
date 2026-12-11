@@ -1,7 +1,8 @@
 /**
  * Admin-Endpunkt für die einmalige Datenkorrektur einer Firma (Dezember 2026).
  * POST /api/admin/czichos, Bearer ADMIN_TOKEN (wie die übrigen Admin-Routen).
- * Modi: dryrun, apply, preview-link, set-offer-flag.
+ * Modi: dryrun, apply, owner-preview-link, set-offer-flag (target czichos|testfirma),
+ * test-company-setup, test-company-teardown (genau eine Testfirma der Tester).
  *
  * Fest auf drei Adressen aus `czichos-case.ts` begrenzt. Keine Mails, kein
  * Plan, kein Entitlement, kein Löschen. Wird in einem Folge-PR entfernt.
@@ -15,6 +16,11 @@ import {
   CASE_MEMBERS,
   CASE_OWNER,
   columnLetter,
+  TEST_COMPANY_NAME,
+  TEST_MEMBERS,
+  TEST_OWNER,
+  testEntityId,
+  testMembershipId,
   defaultDraftKey,
   OFFER_FLAG_COLUMN,
   parseDraftSource,
@@ -41,11 +47,12 @@ export type CaseIo = {
   writeBlob(path: string, body: string): Promise<void>;
   listEntities(email: string): Promise<Entity[]>;
   listMemberships(): Promise<Membership[]>;
-  createEntity(entityId: string, name: string): Promise<void>;
+  createEntity(entityId: string, name: string, ownerEmail?: string): Promise<void>;
   saveDraft(draft: IntakeDraft): Promise<void>;
   rememberDraft(draft: IntakeDraft): Promise<boolean>;
   forgetDraft(email: string, draftKey: string): Promise<void>;
   insertMembership(row: Membership): Promise<void>;
+  replaceMembership(row: Membership): Promise<void>;
   audit(row: Membership): Promise<void>;
   readEntityRow(entityId: string): Promise<EntityRowRaw | null>;
   /** Eine Zelle der Firmen-Tabelle, A1-Adresse ohne Tabellenname. */
@@ -54,8 +61,8 @@ export type CaseIo = {
 
 const NO_STORE = { "Cache-Control": "private, no-store" } as const;
 export const CZICHOS_ADMIN_HEADERS = NO_STORE;
-const MODES = new Set(["dryrun", "apply", "preview-link", "set-offer-flag"]);
-const BODY_KEYS = new Set(["mode", "planHash", "value", "linkMinutes", "sessionMinutes"]);
+const MODES = new Set(["dryrun", "apply", "owner-preview-link", "set-offer-flag", "test-company-setup", "test-company-teardown"]);
+const BODY_KEYS = new Set(["mode", "planHash", "value", "target", "linkMinutes", "sessionMinutes"]);
 
 const indexPath = (email: string) => `gobd/draft-index/${intakeDraftHash(email.trim().toLowerCase())}.json`;
 const reply = (status: number, body: Record<string, unknown>): CaseResult => ({ status, body });
@@ -155,6 +162,10 @@ async function writeBackup(
     },
     ...extra,
   ];
+  return writeFiles(io, dir, files);
+}
+
+async function writeFiles(io: CaseIo, dir: string, files: { path: string; body: string }[]) {
   const manifest = files.map((file) => ({ path: file.path, sha256: sha256(file.body), bytes: Buffer.byteLength(file.body) }));
   for (const file of files) await io.writeBlob(`${dir}/${file.path}`, file.body);
   await io.writeBlob(`${dir}/manifest.json`, JSON.stringify(manifest, null, 2));
@@ -221,27 +232,139 @@ async function apply(io: CaseIo, now: Date, planHash: string): Promise<CaseResul
   return reply(200, { ok: true, mode: "apply", done, entityId: plan.entityId, newDraftKey: plan.newKey, backup });
 }
 
-async function setOfferFlag(io: CaseIo, now: Date, value: unknown): Promise<CaseResult> {
+async function writeFlagCell(io: CaseIo, row: EntityRowRaw, value: string) {
+  let index = row.header.findIndex((c) => c.trim().toLowerCase() === OFFER_FLAG_COLUMN);
+  let headerAdded = false;
+  if (index < 0) {
+    index = row.header.length;
+    if (index > 51) return null;
+    await io.writeCell(`${columnLetter(index)}1`, OFFER_FLAG_COLUMN);
+    headerAdded = true;
+  }
+  await io.writeCell(`${columnLetter(index)}${row.rowNumber}`, value);
+  return { headerAdded };
+}
+
+async function setOfferFlag(io: CaseIo, now: Date, value: unknown, target: unknown): Promise<CaseResult> {
   if (value !== "1" && value !== "") return reply(400, { ok: false, error: "value_must_be_1_or_empty" });
+  if (target !== undefined && target !== "czichos" && target !== "testfirma") return reply(400, { ok: false, error: "unknown_target" });
+  const row0 = (entityId: string) => io.readEntityRow(entityId);
+  if (target === "testfirma") {
+    const state = await readTestState(io);
+    if (!testReady(state)) return reply(409, { ok: false, error: "not_set_up" });
+    const entityRow = await row0(testEntityId());
+    if (!entityRow) return reply(409, { ok: false, error: "entity_row_missing" });
+    const backup = await writeFiles(io, `${CASE_BACKUP_PREFIX}/${stamp(now)}-testfirma-offer-flag`, [
+      { path: "entity-row-before-offer-flag.json", body: JSON.stringify(entityRow, null, 2) },
+    ]);
+    const written = await writeFlagCell(io, entityRow, value);
+    if (!written) return reply(409, { ok: false, error: "no_free_column" });
+    return reply(200, { ok: true, mode: "set-offer-flag", target, column: OFFER_FLAG_COLUMN, value, ...written, backup: backup.dir });
+  }
   const sources = await readSources(io);
   const plan = buildCasePlan(sources, now.toISOString());
   const state = await readState(io, plan);
   if (!applied(state)) return reply(409, { ok: false, error: "not_applied" });
-  const entityRow = await io.readEntityRow(plan.entityId);
+  const entityRow = await row0(plan.entityId);
   if (!entityRow) return reply(409, { ok: false, error: "entity_row_missing" });
   const backup = await writeBackup(io, now, "offer-flag", sources, state, [
     { path: "entity-row-before-offer-flag.json", body: JSON.stringify(entityRow, null, 2) },
   ]);
-  let index = entityRow.header.findIndex((c) => c.trim().toLowerCase() === OFFER_FLAG_COLUMN);
-  let headerAdded = false;
-  if (index < 0) {
-    index = entityRow.header.length;
-    if (index > 51) return reply(409, { ok: false, error: "no_free_column" });
-    await io.writeCell(`${columnLetter(index)}1`, OFFER_FLAG_COLUMN);
-    headerAdded = true;
+  const written = await writeFlagCell(io, entityRow, value);
+  if (!written) return reply(409, { ok: false, error: "no_free_column" });
+  return reply(200, { ok: true, mode: "set-offer-flag", target: "czichos", column: OFFER_FLAG_COLUMN, value, ...written, backup: backup.dir });
+}
+
+type TestState = { entityExists: boolean; otherEntity: boolean; rows: Membership[] };
+
+async function readTestState(io: CaseIo): Promise<TestState> {
+  const entities = await io.listEntities(TEST_OWNER);
+  const rows = (await io.listMemberships()).filter(
+    (row) => row.ownerEmail === TEST_OWNER && row.entityId === testEntityId(),
+  );
+  return {
+    entityExists: entities.some((e) => e.entityId === testEntityId()),
+    otherEntity: entities.some((e) => e.entityId !== testEntityId()),
+    rows,
+  };
+}
+
+const activeTestRow = (state: TestState, email: string) =>
+  state.rows.find((row) => row.memberEmail === email && row.status === "active");
+
+const testReady = (state: TestState) =>
+  state.entityExists && TEST_MEMBERS.every((email) => Boolean(activeTestRow(state, email)));
+
+/** Legt die Testfirma und ihre zwei aktiven Mitwirkenden an. Mehrfach aufrufbar. Keine Mail, kein Plan. */
+async function testCompanySetup(io: CaseIo, now: Date): Promise<CaseResult> {
+  const state = await readTestState(io);
+  if (state.otherEntity) return reply(409, { ok: false, error: "test_owner_has_other_entity" });
+  const at = now.toISOString();
+  const done: string[] = [];
+  try {
+    if (!state.entityExists) {
+      await io.createEntity(testEntityId(), TEST_COMPANY_NAME, TEST_OWNER);
+      done.push("entity");
+    }
+    for (const memberEmail of TEST_MEMBERS) {
+      const existing = state.rows.find((row) => row.memberEmail === memberEmail);
+      if (existing?.status === "active") continue;
+      if (existing) {
+        await io.replaceMembership({ ...existing, status: "active", tokenHash: "", moduleIds: "", acceptedAt: at, revokedAt: "", updatedAt: at });
+        done.push("membership-reactivated");
+        continue;
+      }
+      await io.insertMembership({
+        membershipId: testMembershipId(memberEmail),
+        ownerEmail: TEST_OWNER,
+        memberEmail,
+        entityId: testEntityId(),
+        status: "active",
+        moduleIds: "",
+        tokenHash: "",
+        invitedAt: at,
+        acceptedAt: at,
+        revokedAt: "",
+        invitedBy: TEST_OWNER,
+        updatedAt: at,
+      });
+      done.push("membership");
+    }
+  } catch (error) {
+    logError("[czichos] Testfirma anlegen abgebrochen", error);
+    return reply(500, { ok: false, error: "setup_failed", done });
   }
-  await io.writeCell(`${columnLetter(index)}${entityRow.rowNumber}`, value);
-  return reply(200, { ok: true, mode: "set-offer-flag", column: OFFER_FLAG_COLUMN, value, headerAdded, backup: backup.dir });
+  return reply(200, { ok: true, mode: "test-company-setup", entityId: testEntityId(), owner: TEST_OWNER, members: [...TEST_MEMBERS], done });
+}
+
+/** Merkmal weg, beide Testmitgliedschaften auf `revoked`. Zeilen und Firma bleiben. */
+async function testCompanyTeardown(io: CaseIo, now: Date): Promise<CaseResult> {
+  const state = await readTestState(io);
+  if (!state.entityExists) return reply(409, { ok: false, error: "not_set_up" });
+  const at = now.toISOString();
+  const done: string[] = [];
+  try {
+    const entityRow = await io.readEntityRow(testEntityId());
+    if (entityRow) {
+      const index = entityRow.header.findIndex((c) => c.trim().toLowerCase() === OFFER_FLAG_COLUMN);
+      if (index >= 0 && (entityRow.row[index] ?? "") !== "") {
+        await writeFiles(io, `${CASE_BACKUP_PREFIX}/${stamp(now)}-testfirma-teardown`, [
+          { path: "entity-row-before-teardown.json", body: JSON.stringify(entityRow, null, 2) },
+        ]);
+        await io.writeCell(`${columnLetter(index)}${entityRow.rowNumber}`, "");
+        done.push("flag-cleared");
+      }
+    }
+    for (const row of state.rows) {
+      if (row.status === "revoked") continue;
+      await io.replaceMembership({ ...row, status: "revoked", tokenHash: "", revokedAt: at, updatedAt: at });
+      done.push("membership-revoked");
+    }
+  } catch (error) {
+    logError("[czichos] Testfirma abbauen abgebrochen", error);
+    return reply(500, { ok: false, error: "teardown_failed", done });
+  }
+  return reply(200, { ok: true, mode: "test-company-teardown", done });
 }
 
 export async function handleCzichosAdmin(
@@ -270,16 +393,24 @@ export async function handleCzichosAdmin(
   if (!MODES.has(mode)) return reply(400, { error: "unknown_mode" });
 
   const now = deps.now ?? new Date();
-  if (mode === "preview-link") {
-    const link = createPreviewLink({ linkMinutes: body.linkMinutes, sessionMinutes: body.sessionMinutes }, now.getTime());
-    logError("[czichos] Vorschau-Link ausgestellt", "preview.link", { level: "info", extra: { sessionMinutes: link.sessionMinutes } });
-    return reply(200, { ok: true, mode, ...link });
+  if (mode === "owner-preview-link") {
+    try {
+      const link = await createPreviewLink({ linkMinutes: body.linkMinutes, sessionMinutes: body.sessionMinutes }, now.getTime());
+      if (!link) return reply(503, { ok: false, error: "link_store_unavailable" });
+      logError("[czichos] Vorschau-Link ausgestellt", "preview.link", { level: "info", extra: { sessionMinutes: link.sessionMinutes } });
+      return reply(200, { ok: true, mode, ...link });
+    } catch (error) {
+      logError("[czichos] Vorschau-Link fehlgeschlagen", error);
+      return reply(503, { ok: false, error: "link_store_unavailable" });
+    }
   }
   try {
     const io = deps.io ?? (await import("@/lib/czichos-io")).realCaseIo();
     if (mode === "dryrun") return await dryrun(io, now);
     if (mode === "apply") return await apply(io, now, typeof body.planHash === "string" ? body.planHash : "");
-    return await setOfferFlag(io, now, body.value);
+    if (mode === "test-company-setup") return await testCompanySetup(io, now);
+    if (mode === "test-company-teardown") return await testCompanyTeardown(io, now);
+    return await setOfferFlag(io, now, body.value, body.target);
   } catch (error) {
     logError("[czichos] Anfrage fehlgeschlagen", error);
     return reply(503, { ok: false, error: "storage_unavailable" });

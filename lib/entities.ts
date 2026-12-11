@@ -169,20 +169,6 @@ export function entitySheetValues(
   });
 }
 
-/**
- * Spalten, die die App nicht kennt (z. B. ein vom Support gesetztes Merkmal),
- * behalten beim Überschreiben einer Firmenzeile ihren Zellwert.
- */
-export function preserveUnknownColumns(
-  header: readonly string[],
-  fresh: string[],
-  existing: readonly string[],
-): string[] {
-  return fresh.map((value, index) =>
-    entityFieldForHeader(header[index] ?? "") ? value : String(existing[index] ?? ""),
-  );
-}
-
 export function parseEntity(header: string[], values: string[]): Entity {
   const entity = emptyEntity();
   header.forEach((col, index) => {

@@ -7,11 +7,13 @@
  *   npx tsx scripts/check-preview-readonly.ts
  */
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { NextRequest } from "next/server";
-import { createSessionToken, SESSION_COOKIE, sessionEmailFromCookieHeader } from "../lib/auth";
+import { createMagicToken, createSessionToken, SESSION_COOKIE, sessionEmailFromCookieHeader } from "../lib/auth";
 import { CASE_OWNER } from "../lib/czichos-case";
+import { newOpaqueMailLinkToken, saveMailLinkToken } from "../lib/mail-link-token-store";
 import { previewRequestAllowed } from "../lib/preview-guard";
 import {
   PREVIEW_COOKIE,
@@ -27,34 +29,48 @@ function ok(cond: unknown, msg: string) {
   console.log("ok:", msg);
 }
 
+const REPO = process.cwd();
 const T0 = 1_800_000_000_000;
 const MIN = 60_000;
 const tokenOf = (url: string) => new URL(url).searchParams.get("t");
 
 async function main() {
   process.env.MAGIC_LINK_SECRET = "check-preview-readonly-secret";
-  // --- Link und Sitzung
-  const link = createPreviewLink({}, T0);
+  process.chdir(mkdtempSync(path.join(tmpdir(), "preview-readonly-")));
+  // --- Einmal-Link und Sitzung
+  const link = (await createPreviewLink({}, T0))!;
   const t = tokenOf(link.url);
-  ok(link.url.includes("/api/preview/start?t=") && link.sessionMinutes === 60, "Link mit Standard-Sitzung 60 min");
-  ok(sessionFromPreviewLink(t, T0 + 14 * MIN) !== null, "Link gilt innerhalb von 15 min");
-  ok(sessionFromPreviewLink(t, T0 + 16 * MIN) === null, "Link abgelaufen nach 15 min");
-  ok(sessionFromPreviewLink(`${t}x`, T0) === null && sessionFromPreviewLink("a.b", T0) === null && sessionFromPreviewLink(null, T0) === null, "manipulierter oder fehlender Link abgelehnt");
-  const long = createPreviewLink({ linkMinutes: 9999, sessionMinutes: 9999 }, T0);
-  const session = sessionFromPreviewLink(tokenOf(long.url), T0)!;
+  ok(link.url.includes("/api/preview/start?t=") && link.sessionMinutes === 60 && link.singleUse === true, "Link mit Standard-Sitzung 60 min, Einmal-Link");
+  ok(!link.url.includes(CASE_OWNER) && !link.url.includes("."), "Link enthält weder Adresse noch Signatur-Körper (zufällige ID)");
+  ok((await sessionFromPreviewLink(`${t}x`, T0)) === null && (await sessionFromPreviewLink("a.b", T0)) === null && (await sessionFromPreviewLink(null, T0)) === null, "manipulierter oder fehlender Link abgelehnt");
+  const first = await sessionFromPreviewLink(t, T0 + 14 * MIN);
+  ok(first !== null && first.expiresAt === T0 + 60 * MIN, "Link gilt innerhalb der Frist, Sitzung endet nach 60 min ab Ausstellung");
+  ok((await sessionFromPreviewLink(t, T0 + 15 * MIN)) === null, "Link ist nach dem ersten Öffnen verbraucht");
+  const late = (await createPreviewLink({}, T0))!;
+  ok((await sessionFromPreviewLink(tokenOf(late.url), T0 + 16 * MIN)) === null, "Link abgelaufen nach 15 min");
+  const long = (await createPreviewLink({ linkMinutes: 9999, sessionMinutes: 9999 }, T0))!;
+  const session = (await sessionFromPreviewLink(tokenOf(long.url), T0))!;
   ok(session.expiresAt - T0 === PREVIEW_MAX_SESSION_MINUTES * MIN, "Sitzung höchstens 120 min");
+  const lateOpen = (await createPreviewLink({ linkMinutes: 120, sessionMinutes: 120 }, T0))!;
+  const lateSession = (await sessionFromPreviewLink(tokenOf(lateOpen.url), T0 + 100 * MIN))!;
+  ok(lateSession.expiresAt === T0 + 120 * MIN, "spätes Öffnen verlängert die Sitzung nicht über 2 h ab Ausstellung");
   ok(previewSessionEmail(session.cookie, T0 + 119 * MIN) === CASE_OWNER, "Sitzung gilt für die feste Adresse");
   ok(previewSessionEmail(session.cookie, T0 + 121 * MIN) === null, "Sitzung endet nach der Frist");
-  ok(previewSessionEmail(t, T0) === null, "Link ist keine Sitzung");
-  ok(sessionFromPreviewLink(session.cookie, T0) === null, "Sitzung ist kein Link");
+  ok(previewSessionEmail(t, T0) === null, "Link-ID ist keine Sitzung");
+  ok((await sessionFromPreviewLink(session.cookie, T0)) === null, "Sitzung ist kein Link");
   const normal = createSessionToken(CASE_OWNER);
   ok(previewSessionEmail(normal) === null, "normales Sitzungs-Cookie ist keine Vorschau");
   ok(previewSessionEmail(`${session.cookie.split(".")[0]}.AAAA`, T0) === null, "falsche Signatur abgelehnt");
+  const foreignId = newOpaqueMailLinkToken();
+  await saveMailLinkToken(foreignId, { purpose: "owner-preview", email: "other@example.invalid", exp: T0 + MIN, sessionExp: T0 + MIN, iat: T0 });
+  ok((await sessionFromPreviewLink(foreignId, T0)) === null, "Link für eine andere Adresse wird nie eingelöst");
+  const magicId = (await createMagicToken("someone@example.invalid", T0))!;
+  ok((await sessionFromPreviewLink(magicId, T0)) === null, "Magic-Link ist kein Vorschau-Link");
 
   // --- Lesepfad der App
   const realNow = Date.now();
-  const live = createPreviewLink({}, realNow);
-  const liveSession = sessionFromPreviewLink(tokenOf(live.url), realNow)!;
+  const live = (await createPreviewLink({}, realNow))!;
+  const liveSession = (await sessionFromPreviewLink(tokenOf(live.url), realNow))!;
   ok((await sessionEmailFromCookieHeader(`${PREVIEW_COOKIE}=${liveSession.cookie}`)) === CASE_OWNER, "App liest die Vorschau als Konto der festen Adresse");
   ok((await sessionEmailFromCookieHeader(`${PREVIEW_COOKIE}=${liveSession.cookie}x`)) === null, "gefälschtes Vorschau-Cookie öffnet kein Konto");
   ok((await sessionEmailFromCookieHeader(`${SESSION_COOKIE}=${normal}`)) === CASE_OWNER, "normale Sitzung unverändert");
@@ -86,12 +102,12 @@ async function main() {
         const methods = ["GET", "POST", "PUT", "PATCH", "DELETE"].filter((m) =>
           new RegExp(`export (?:async )?function ${m}\\b|export const ${m}\\b`).test(src),
         );
-        const url = "/" + path.relative("app", path.dirname(full)).replaceAll(path.sep, "/").replace(/\[[^\]]+\]/g, "abc");
+        const url = "/" + path.relative(path.join(REPO, "app"), path.dirname(full)).replaceAll(path.sep, "/").replace(/\[[^\]]+\]/g, "abc");
         routes.push({ file: full, url, methods });
       }
     }
   };
-  walk("app/api");
+  walk(path.join(REPO, "app/api"));
   ok(routes.length > 40, `${routes.length} API-Routen gefunden`);
   const readAllowed = new Set(["/api/auth/session", "/api/intake/draft", "/api/preview/start", "/api/preview/ende"]);
   for (const route of routes) {
@@ -118,8 +134,8 @@ async function main() {
 
   // --- keine Mail aus Link/Start
   for (const file of ["lib/preview-session.ts", "app/api/preview/start/route.ts", "app/api/preview/ende/route.ts"]) {
-    const src = readFileSync(file, "utf8");
-    ok(!/resend|sendMail|magicLinkUrl|createMagicToken|applySessionCookie|revokeSessions/i.test(src), `${file}: keine Mail, kein echtes Login, kein Widerruf`);
+    const src = readFileSync(path.join(REPO, file), "utf8");
+    ok(!/resend|sendMail|magicLinkUrl|createMagicToken|applySessionCookie|revokeSessions|login-mail/i.test(src), `${file}: keine Mail, kein echtes Login, kein Widerruf`);
   }
 
   console.log("\ncheck-preview-readonly: alle Prüfungen bestanden");

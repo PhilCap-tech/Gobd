@@ -1,12 +1,12 @@
 /** Echter Speicherzugriff für `czichos-admin.ts`. Nur zur Laufzeit geladen. */
 import { get, put } from "@vercel/blob";
-import { CASE_OWNER as CASE_OWNER_EMAIL } from "@/lib/czichos-case";
+import { CASE_OWNER as CASE_OWNER_EMAIL, TEST_OWNER } from "@/lib/czichos-case";
 import type { CaseIo } from "@/lib/czichos-admin";
 import { recordAudit } from "@/lib/audit-store";
 import { getEntitiesSheetsTab, isBlobConfigured } from "@/lib/env";
 import { forgetOpenDraft, rememberOpenDraft } from "@/lib/open-drafts";
 import { saveIntakeDraft } from "@/lib/intake-draft";
-import { insertMembership, listMemberships } from "@/lib/membership-store";
+import { insertMembership, listMemberships, replaceMembership } from "@/lib/membership-store";
 import { createSheetsClient } from "@/lib/sheets-client";
 import { createEntity, listEntitiesByEmail } from "@/lib/store";
 
@@ -20,6 +20,11 @@ function spreadsheetId(): string {
   const id = process.env.GOOGLE_SHEETS_SPREADSHEET_ID?.trim();
   if (!id) throw new Error("sheets_not_configured");
   return id;
+}
+
+/** Der Speicherzugriff schreibt nur für den Fall und die Testfirma, auch wenn ein Aufrufer mehr verlangt. */
+function inScope(email: string): void {
+  if (email !== CASE_OWNER_EMAIL && email !== TEST_OWNER) throw new Error("out_of_scope");
 }
 
 export function realCaseIo(): CaseIo {
@@ -46,8 +51,9 @@ export function realCaseIo(): CaseIo {
     },
     listEntities: (email) => listEntitiesByEmail(email),
     listMemberships: () => listMemberships({ fresh: true }),
-    async createEntity(entityId, name) {
-      await createEntity(CASE_OWNER_EMAIL, { name }, { checkoutPrefill: "done", entityId });
+    async createEntity(entityId, name, ownerEmail = CASE_OWNER_EMAIL) {
+      inScope(ownerEmail);
+      await createEntity(ownerEmail, { name }, { checkoutPrefill: "done", entityId });
     },
     async saveDraft(draft) {
       await saveIntakeDraft(draft);
@@ -55,7 +61,13 @@ export function realCaseIo(): CaseIo {
     rememberDraft: (draft) => rememberOpenDraft(draft),
     forgetDraft: (email, key) => forgetOpenDraft(email, key),
     async insertMembership(row) {
+      inScope(row.ownerEmail);
       await insertMembership(row);
+    },
+    async replaceMembership(row) {
+      inScope(row.ownerEmail);
+      const saved = await replaceMembership(row);
+      if (!saved) throw new Error("membership_replace");
     },
     async audit(row) {
       await recordAudit({

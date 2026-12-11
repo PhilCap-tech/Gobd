@@ -9,18 +9,24 @@
  *   npx tsx scripts/check-czichos-admin.ts
  */
 import assert from "node:assert/strict";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { handleCzichosAdmin, type CaseIo, type EntityRowRaw } from "../lib/czichos-admin";
 import {
   CASE_BACKUP_PREFIX,
   CASE_MEMBERS,
   CASE_OWNER,
+  TEST_COMPANY_NAME,
+  TEST_MEMBERS,
+  TEST_OWNER,
   columnLetter,
+  testEntityId,
   defaultDraftKey,
   entityDraftKey,
   stableId,
 } from "../lib/czichos-case";
 import { intakeDraftBlobPath, intakeDraftHash } from "../lib/draft-path";
-import { preserveUnknownColumns } from "../lib/entities";
 import type { Entity } from "../lib/entities";
 import type { Membership } from "../lib/memberships";
 
@@ -120,9 +126,9 @@ function rig(): Rig {
     async listMemberships() {
       return r.memberships;
     },
-    async createEntity(entityId, name) {
-      r.entities.push({ entityId, userEmail: CASE_OWNER, name, street: "", zip: "", city: "", stnr: "", ustId: "", createdAt: "x", updatedAt: "x", checkoutPrefill: "done" });
-      r.grid.rows.push([entityId, CASE_OWNER, name, "", "", "", "", "", "x", "x", "done", "keep-me"]);
+    async createEntity(entityId, name, ownerEmail = CASE_OWNER) {
+      r.entities.push({ entityId, userEmail: ownerEmail, name, street: "", zip: "", city: "", stnr: "", ustId: "", createdAt: "x", updatedAt: "x", checkoutPrefill: "done" });
+      r.grid.rows.push([entityId, ownerEmail, name, "", "", "", "", "", "x", "x", "done", "keep-me"]);
     },
     async saveDraft(d) {
       blobs.set(intakeDraftBlobPath(d.draftKey), JSON.stringify(d));
@@ -141,6 +147,11 @@ function rig(): Rig {
     },
     async insertMembership(row) {
       r.memberships.push(row);
+    },
+    async replaceMembership(row) {
+      const i = r.memberships.findIndex((m) => m.membershipId === row.membershipId);
+      assert.ok(i >= 0, "replace trifft vorhandene Zeile");
+      r.memberships[i] = row;
     },
     async audit() {
       r.audits += 1;
@@ -178,6 +189,8 @@ async function call(r: Rig, body: unknown, headers?: Record<string, string>) {
 }
 
 async function main() {
+  process.chdir(mkdtempSync(path.join(tmpdir(), "czichos-admin-")));
+  process.env.MAGIC_LINK_SECRET = "check-czichos-admin-secret";
   // --- Geheimnis und Begrenzung
   const r0 = rig();
   ok((await handleCzichosAdmin(req({ mode: "dryrun" }), { io: r0.io, token: "" })).status === 404, "ohne ADMIN_TOKEN 404");
@@ -189,6 +202,16 @@ async function main() {
   ok((await call(r0, { mode: "dryrun", entityId: "x" })).status === 400, "entityId im Body abgelehnt");
   ok((await call(r0, { mode: "wipe" })).status === 400, "unbekannter Modus abgelehnt");
   ok(r0.writes.length === 0 && r0.entities.length === 0, "abgelehnte Aufrufe schreiben nichts");
+
+  // --- Besitzer-Vorschau-Link
+  ok((await call(r0, { mode: "owner-preview-link" }, {})).status === 401, "owner-preview-link ohne Geheimnis 401");
+  ok((await call(r0, { mode: "owner-preview-link" }, { authorization: "Bearer falsch" })).status === 401, "owner-preview-link mit falschem Geheimnis 401");
+  ok((await call(r0, { mode: "preview-link" })).status === 400, "alter Modusname nicht mehr vorhanden");
+  const pl = await call(r0, { mode: "owner-preview-link", sessionMinutes: 500 });
+  const plb = pl.body as { url: string; sessionMinutes: number; singleUse: boolean };
+  ok(pl.status === 200 && plb.url.includes("/api/preview/start?t=") && plb.singleUse === true && plb.sessionMinutes === 120, "owner-preview-link: Einmal-Link, Sitzung auf 120 min gedeckelt");
+  ok(!JSON.stringify(pl.body).includes(CASE_OWNER) && r0.writes.length === 0 && r0.entities.length === 0, "Antwort ohne Adresse, kein Daten- oder Backup-Schreiben");
+  ok((await call(r0, { mode: "owner-preview-link", email: CASE_OWNER })).status === 400, "owner-preview-link nimmt keine Adresse aus dem Body");
 
   // --- Probelauf
   const r = rig();
@@ -260,10 +283,43 @@ async function main() {
   const clear = await call(r, { mode: "set-offer-flag", value: "" });
   ok(clear.status === 200 && (clear.body as { headerAdded: boolean }).headerAdded === false && r.grid.rows[0]![12] === "", "Merkmal wieder entfernt, Spalte bleibt");
 
+  // --- Testfirma für die Abnahme
+  const t = rig();
+  const customerBlobs = new Map(t.blobs);
+  ok((await call(t, { mode: "test-company-teardown" })).status === 409, "teardown vor setup abgelehnt");
+  ok((await call(t, { mode: "set-offer-flag", target: "testfirma", value: "1" })).status === 409, "Testfirma-Merkmal vor setup abgelehnt");
+  ok((await call(t, { mode: "set-offer-flag", target: "anders", value: "1" })).status === 400, "unbekanntes target abgelehnt");
+  ok(TEST_OWNER === "gobd-test+d417o@mail.grokbot.com" && TEST_MEMBERS.join() === "gobd-test+d417m1@mail.grokbot.com,gobd-test+d417m2@mail.grokbot.com", "Testadressen sind die Tester-Postfächer");
+  const setup = await call(t, { mode: "test-company-setup" });
+  ok(setup.status === 200, "setup");
+  ok(t.entities.length === 1 && t.entities[0]!.userEmail === TEST_OWNER && t.entities[0]!.entityId === testEntityId() && t.entities[0]!.name === TEST_COMPANY_NAME, "Testfirma für den Test-Inhaber");
+  ok(t.memberships.length === 2 && t.memberships.every((m) => m.status === "active" && m.tokenHash === "" && m.moduleIds === "" && m.ownerEmail === TEST_OWNER && m.entityId === testEntityId()), "zwei aktive Test-Mitgliedschaften ohne Token, alle Module");
+  ok(t.memberships.map((m) => m.memberEmail).sort().join() === [...TEST_MEMBERS].sort().join(), "Mitglieder sind genau die zwei Test-Adressen");
+  ok(t.audits === 0 && t.writes.length === 0, "setup: kein Audit, kein Backup-Schreiben, nichts von den Kundendaten");
+  const again = await call(t, { mode: "test-company-setup" });
+  ok(again.status === 200 && t.entities.length === 1 && t.memberships.length === 2, "setup ist idempotent");
+  const tflag = await call(t, { mode: "set-offer-flag", target: "testfirma", value: "1" });
+  ok(tflag.status === 200 && t.grid.rows[0]![12] === "1" && t.grid.header[12] === "offer_dauerhaft_card" && t.grid.rows[0]![11] === "keep-me", "Testfirma-Merkmal gesetzt, andere Spalten unberührt");
+  ok(t.writes.every((p) => p.includes("-testfirma-")), "Testfirma-Backups getrennt, keine Kunden-Entwürfe darin");
+  ok(t.entities.every((e) => e.userEmail === TEST_OWNER) && t.memberships.every((m) => m.ownerEmail === TEST_OWNER), "keine Kundenzeile angefasst");
+  for (const [path, body] of customerBlobs) ok(t.blobs.get(path) === body, `Kunden-Blob unverändert: ${path.slice(0, 22)}…`);
+  const down = await call(t, { mode: "test-company-teardown" });
+  ok(down.status === 200 && t.grid.rows[0]![12] === "", "teardown: Merkmal entfernt");
+  ok(t.memberships.length === 2 && t.memberships.every((m) => m.status === "revoked" && m.revokedAt !== ""), "teardown: beide Mitgliedschaften revoked, Zeilen bleiben");
+  ok(t.entities.length === 1 && t.grid.rows.length === 1, "teardown: Firmenzeile bleibt");
+  const downAgain = await call(t, { mode: "test-company-teardown" });
+  ok(downAgain.status === 200 && (downAgain.body as { done: string[] }).done.length === 0, "teardown ist idempotent");
+  ok((await call(t, { mode: "set-offer-flag", target: "testfirma", value: "1" })).status === 409, "nach teardown kein Merkmal ohne neues setup");
+  ok((await call(t, { mode: "test-company-setup" })).status === 200 && t.memberships.length === 2 && t.memberships.every((m) => m.status === "active"), "erneutes setup aktiviert dieselben Zeilen wieder");
+  ok((await call(t, { mode: "test-company-setup", email: TEST_OWNER })).status === 400, "setup nimmt keine Adresse aus dem Body");
+  const foreign = rig();
+  foreign.entities.push({ entityId: "fremd", userEmail: TEST_OWNER, name: "x", street: "", zip: "", city: "", stnr: "", ustId: "", createdAt: "", updatedAt: "", checkoutPrefill: "" });
+  ok((await call(foreign, { mode: "test-company-setup" })).status === 409, "setup bricht ab, wenn der Test-Inhaber eine andere Firma hat");
+  const czichosFlagBlocked = await call(foreign, { mode: "set-offer-flag", target: "czichos", value: "1" });
+  ok(czichosFlagBlocked.status === 409, "czichos-Merkmal braucht weiter apply");
+
   // --- Hilfsfunktionen
   ok(columnLetter(0) === "A" && columnLetter(25) === "Z" && columnLetter(26) === "AA" && columnLetter(12) === "M", "Spaltenbuchstaben");
-  const header = ["entity_id", "name", "offer_dauerhaft_card"];
-  ok(JSON.stringify(preserveUnknownColumns(header, ["a", "b", ""], ["a", "old", "1"])) === JSON.stringify(["a", "b", "1"]), "Firmenzeilen-Update erhält unbekannte Spalten");
   ok(stableId("entity") === stableId("entity") && stableId("entity") !== stableId("x"), "stabile IDs");
 
   console.log("\ncheck-czichos-admin: alle Prüfungen bestanden");

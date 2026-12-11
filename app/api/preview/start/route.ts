@@ -5,12 +5,12 @@ import { PREVIEW_COOKIE, PREVIEW_MARKER_COOKIE, sessionFromPreviewLink } from "@
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** Löst den kurzlebigen Vorschau-Link ein. Setzt nur Cookies, schreibt nichts, sendet keine Mail. */
+/** Löst den Einmal-Vorschau-Link ein (wird dabei verbraucht). Setzt nur Cookies, schreibt nichts, sendet keine Mail. */
 export async function GET(request: Request) {
   const url = new URL(request.url);
-  const session = sessionFromPreviewLink(url.searchParams.get("t"));
+  const session = await sessionFromPreviewLink(url.searchParams.get("t"));
   if (!session) {
-    return new NextResponse("Der Link ist abgelaufen oder ungültig.", {
+    return new NextResponse("Der Link ist abgelaufen, bereits verwendet oder ungültig.", {
       status: 403,
       headers: { "Cache-Control": "private, no-store", "Content-Type": "text/plain; charset=utf-8" },
     });
