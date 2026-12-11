@@ -47,7 +47,7 @@ export type CaseIo = {
   writeBlob(path: string, body: string): Promise<void>;
   listEntities(email: string): Promise<Entity[]>;
   listMemberships(): Promise<Membership[]>;
-  createEntity(entityId: string, name: string, ownerEmail?: string): Promise<void>;
+  createEntity(entityId: string, name: string, ownerEmail?: string, address?: { street: string; zip: string; city: string }): Promise<void>;
   saveDraft(draft: IntakeDraft): Promise<void>;
   rememberDraft(draft: IntakeDraft): Promise<boolean>;
   forgetDraft(email: string, draftKey: string): Promise<void>;
@@ -204,7 +204,7 @@ async function apply(io: CaseIo, now: Date, planHash: string): Promise<CaseResul
   const done: string[] = [];
   try {
     if (!state.entityExists) {
-      await io.createEntity(plan.entityId, plan.company);
+      await io.createEntity(plan.entityId, plan.company, undefined, plan.address);
       done.push("entity");
     }
     if (!state.draftExists) {

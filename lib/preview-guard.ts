@@ -5,8 +5,13 @@
 
 const STATIC_PREFIXES = ["/_next/"];
 const STATIC_FILES = new Set(["/favicon.ico", "/icon.png", "/apple-icon.png", "/robots.txt", "/sitemap.xml"]);
-const PAGE_EXACT = new Set(["/", "/fragebogen", "/fragebogen/paket", "/intake", "/meine-dokumente", "/impressum", "/datenschutz", "/agb"]);
+const PAGE_EXACT = new Set(["/", "/fragebogen", "/fragebogen/paket", "/intake", "/meine-dokumente", "/checkout", "/impressum", "/datenschutz", "/agb"]);
 const PAGE_PREFIXES = ["/account"];
+/**
+ * `GET /checkout?entity_id=…&paket=mitglied` ist die Variante des Karten-Knopfs ohne Entwurf.
+ * Die Seite liest nur (Firmen, Abdeckung, Schnellversion-Käufe). Die Stripe-Session entsteht
+ * erst mit `POST /api/checkout`, und der bleibt gesperrt.
+ */
 const API_GET = new Set(["/api/auth/session", "/api/intake/draft", "/api/preview/start", "/api/preview/ende"]);
 
 /**

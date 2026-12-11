@@ -51,9 +51,13 @@ export function realCaseIo(): CaseIo {
     },
     listEntities: (email) => listEntitiesByEmail(email),
     listMemberships: () => listMemberships({ fresh: true }),
-    async createEntity(entityId, name, ownerEmail = CASE_OWNER_EMAIL) {
+    async createEntity(entityId, name, ownerEmail = CASE_OWNER_EMAIL, address) {
       inScope(ownerEmail);
-      await createEntity(ownerEmail, { name }, { checkoutPrefill: "done", entityId });
+      await createEntity(
+        ownerEmail,
+        { name, street: address?.street ?? "", zip: address?.zip ?? "", city: address?.city ?? "" },
+        { checkoutPrefill: "done", entityId },
+      );
     },
     async saveDraft(draft) {
       await saveIntakeDraft(draft);

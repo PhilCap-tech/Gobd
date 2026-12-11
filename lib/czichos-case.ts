@@ -143,6 +143,63 @@ export function parseDraftSource(raw: string | null): DraftSource | null {
   }
 }
 
+export type CaseAddress = {
+  street: string;
+  zip: string;
+  city: string;
+  /** Woher die Anschrift stammt: `fibu`, `goldmail` oder `manfred`. Leer, wenn keine gefunden. */
+  source: "" | "fibu" | "goldmail" | "manfred";
+  /** Pfad im Entwurf, aus dem die Anschrift stammt. */
+  path: string;
+};
+
+const EMPTY_ADDRESS: CaseAddress = { street: "", zip: "", city: "", source: "", path: "" };
+
+const text = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
+
+/** Zerlegt „Straße Nr, PLZ Ort“ bzw. „PLZ Ort“. Was nicht eindeutig ist, bleibt als Ganzes in `street`. */
+export function splitAddressLine(line: string): { street: string; zip: string; city: string } {
+  const whole = line.trim();
+  const parts = whole.split(",").map((part) => part.trim()).filter(Boolean);
+  const place = /^(\d{5})\s+(.+)$/;
+  if (parts.length === 2) {
+    const m = place.exec(parts[1]!);
+    if (m) return { street: parts[0]!, zip: m[1]!, city: m[2]!.trim() };
+  }
+  if (parts.length === 1) {
+    const m = place.exec(parts[0]!);
+    if (m) return { street: "", zip: m[1]!, city: m[2]!.trim() };
+  }
+  return { street: whole, zip: "", city: "" };
+}
+
+/** Anschrift eines Entwurfs: getrennte Felder `street`/`zip`/`city`, sonst die Zeile A01 `standort`. Immer nur aus diesem einen Entwurf. */
+function addressInDraft(draft: IntakeDraft | null | undefined): Omit<CaseAddress, "source"> | null {
+  if (!draft) return null;
+  const answers = draft.answers as unknown as Record<string, unknown>;
+  const direct = { street: text(answers.street), zip: text(answers.zip), city: text(answers.city) };
+  if (direct.street || direct.zip || direct.city) return { ...direct, path: "answers.street/zip/city" };
+  const katalog = answers.katalog as { A01?: { values?: Record<string, unknown> } } | undefined;
+  const line = text(katalog?.A01?.values?.standort) || text(answers.standort);
+  if (!line) return null;
+  const path = text(katalog?.A01?.values?.standort) ? "answers.katalog.A01.values.standort" : "answers.standort";
+  return { ...splitAddressLine(line), path };
+}
+
+/** Reihenfolge: Inhaber, dann goldmail, dann manfred. Die erste gefundene Anschrift gilt vollständig. */
+export function pickCaseAddress(sources: { owner: DraftSource | null; source: DraftSource | null; manfred: DraftSource | null }): CaseAddress {
+  const order: [CaseAddress["source"], DraftSource | null][] = [
+    ["fibu", sources.owner],
+    ["goldmail", sources.source],
+    ["manfred", sources.manfred],
+  ];
+  for (const [label, src] of order) {
+    const found = addressInDraft(src?.draft);
+    if (found) return { ...found, source: label };
+  }
+  return { ...EMPTY_ADDRESS };
+}
+
 export function draftCompany(draft: IntakeDraft | null | undefined): string {
   const value = (draft?.answers as { katalog?: { A01?: { values?: { company?: unknown } } } } | undefined)
     ?.katalog?.A01?.values?.company;
@@ -161,6 +218,7 @@ export type CasePlan = {
   oldKey: string;
   newKey: string;
   company: string;
+  address: CaseAddress;
   newDraft: IntakeDraft | null;
   report: MergeReport;
   memberships: Membership[];
@@ -183,6 +241,7 @@ export function buildCasePlan(
   const oldKey = defaultDraftKey(CASE_OWNER);
   const owner = sources.owner;
   const company = draftCompany(owner?.draft);
+  const address = pickCaseAddress(sources);
   if (!owner) problems.push("owner_draft_missing");
   if (owner && owner.draft.draftKey !== oldKey) problems.push("owner_draft_key");
   if (owner && !company) problems.push("owner_company_missing");
@@ -240,6 +299,7 @@ export function buildCasePlan(
       source: sources.source
         ? { sha: sha256(sources.source.raw), revision: Number(sources.source.draft.revision) || 0 }
         : null,
+      address: { street: address.street, zip: address.zip, city: address.city, source: address.source },
       fills: report.filled.map((f) => ({ path: f.path, sha: sha256(canonicalJson(f.value)) })),
       skippedUpload: report.skippedUpload,
       memberships: memberships.map(({ invitedAt, acceptedAt, updatedAt, ...rest }) => rest),
@@ -252,6 +312,7 @@ export function buildCasePlan(
     oldKey,
     newKey,
     company,
+    address,
     newDraft,
     report,
     memberships,
@@ -263,7 +324,10 @@ export function buildCasePlan(
 /** Diff für die Antwort: Pfade und maskierte Werte, keine Klartext-Inhalte. */
 export function planDiff(plan: CasePlan) {
   return {
-    entity: { entityId: plan.entityId, userEmail: CASE_OWNER, name: maskValue(plan.company), checkoutPrefill: "done" },
+    entity: { entityId: plan.entityId, userEmail: CASE_OWNER, name: maskValue(plan.company), checkoutPrefill: "done",
+      address: plan.address.source
+        ? { source: plan.address.source, path: plan.address.path, street: maskValue(plan.address.street), zip: maskValue(plan.address.zip), city: maskValue(plan.address.city) }
+        : { source: "keine", path: "", note: "keine Anschrift in den drei Entwürfen, bleibt leer" } },
     draft: { oldKey: plan.oldKey, newKey: plan.newKey, revisionAfter: plan.newDraft?.revision ?? null },
     filled: plan.report.filled.map((f) => ({ path: f.path, value: maskValue(f.value) })),
     skippedUpload: plan.report.skippedUpload,

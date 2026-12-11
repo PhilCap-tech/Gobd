@@ -126,8 +126,8 @@ function rig(): Rig {
     async listMemberships() {
       return r.memberships;
     },
-    async createEntity(entityId, name, ownerEmail = CASE_OWNER) {
-      r.entities.push({ entityId, userEmail: ownerEmail, name, street: "", zip: "", city: "", stnr: "", ustId: "", createdAt: "x", updatedAt: "x", checkoutPrefill: "done" });
+    async createEntity(entityId, name, ownerEmail = CASE_OWNER, address) {
+      r.entities.push({ entityId, userEmail: ownerEmail, name, street: address?.street ?? "", zip: address?.zip ?? "", city: address?.city ?? "", stnr: "", ustId: "", createdAt: "x", updatedAt: "x", checkoutPrefill: "done" });
       r.grid.rows.push([entityId, ownerEmail, name, "", "", "", "", "", "x", "x", "done", "keep-me"]);
     },
     async saveDraft(d) {
@@ -317,6 +317,54 @@ async function main() {
   ok((await call(foreign, { mode: "test-company-setup" })).status === 409, "setup bricht ab, wenn der Test-Inhaber eine andere Firma hat");
   const czichosFlagBlocked = await call(foreign, { mode: "set-offer-flag", target: "czichos", value: "1" });
   ok(czichosFlagBlocked.status === 409, "czichos-Merkmal braucht weiter apply");
+
+  // --- Anschrift der Firmenzeile
+  const setStandort = (r: Rig, email: string, standort: string) => {
+    const p = intakeDraftBlobPath(defaultDraftKey(email));
+    const d = JSON.parse(r.blobs.get(p)!);
+    d.answers.katalog.A01.values.standort = standort;
+    r.blobs.set(p, JSON.stringify(d));
+  };
+  const applyWith = async (r: Rig) => {
+    const h = ((await call(r, { mode: "dryrun" })).body as { planHash: string }).planHash;
+    return call(r, { mode: "apply", planHash: h });
+  };
+    ok(r.entities[0]!.street === "Teststadt" && r.entities[0]!.zip === "" && r.entities[0]!.city === "", "Inhaber ohne Anschrift: Standort von goldmail als Ganzes übernommen");
+  const a0 = rig();
+  for (const email of [GOLD]) {
+    const pth = intakeDraftBlobPath(defaultDraftKey(email));
+    const d = JSON.parse(a0.blobs.get(pth)!);
+    d.answers.katalog.A01.values.standort = "";
+    a0.blobs.set(pth, JSON.stringify(d));
+  }
+  ok((await applyWith(a0)).status === 200 && a0.entities[0]!.street === "" && a0.entities[0]!.zip === "" && a0.entities[0]!.city === "", "ohne Anschrift in den drei Entwürfen bleibt die Adresse leer");
+  const a1 = rig();
+  setStandort(a1, CASE_OWNER, "Testweg 5, 12345 Teststadt");
+  setStandort(a1, GOLD, "Anderer Weg 9, 54321 Andersort");
+  const d1 = (await call(a1, { mode: "dryrun" })).body as { planHash: string; diff: { entity: { address: { source: string; street: string } } } };
+  ok(d1.diff.entity.address.source === "fibu", "Anschrift: Inhaber zuerst, Quelle im Diff");
+  ok(!JSON.stringify(d1.diff.entity.address).includes("Testweg") && d1.diff.entity.address.street.startsWith("Tes"), "Anschrift im Diff maskiert");
+  ok((await call(a1, { mode: "apply", planHash: d1.planHash })).status === 200 && a1.entities[0]!.street === "Testweg 5" && a1.entities[0]!.zip === "12345" && a1.entities[0]!.city === "Teststadt", "Anschrift des Inhabers vollständig übernommen");
+  const a2 = rig();
+  setStandort(a2, GOLD, "Goldweg 3, 20095 Hamburg");
+  setStandort(a2, MANFRED, "Manfredweg 1, 30159 Hannover");
+  const d2 = (await call(a2, { mode: "dryrun" })).body as { diff: { entity: { address: { source: string } } } };
+  ok(d2.diff.entity.address.source === "goldmail", "ohne Inhaber-Anschrift: goldmail vor manfred");
+  ok((await applyWith(a2)).status === 200 && a2.entities[0]!.street === "Goldweg 3" && a2.entities[0]!.city === "Hamburg", "Anschrift aus goldmail, nicht gemischt");
+  const a3 = rig();
+  setStandort(a3, GOLD, "");
+  setStandort(a3, MANFRED, "30159 Hannover");
+  const d3 = (await call(a3, { mode: "dryrun" })).body as { diff: { entity: { address: { source: string } } } };
+  ok(d3.diff.entity.address.source === "manfred", "nur manfred hat eine Anschrift");
+  ok((await applyWith(a3)).status === 200 && a3.entities[0]!.street === "" && a3.entities[0]!.zip === "30159" && a3.entities[0]!.city === "Hannover", "PLZ und Ort ohne Straße");
+  const a4 = rig();
+  setStandort(a4, CASE_OWNER, "nur ein Ortsname");
+  ok((await applyWith(a4)).status === 200 && a4.entities[0]!.street === "nur ein Ortsname" && a4.entities[0]!.zip === "" && a4.entities[0]!.city === "", "uneindeutige Zeile bleibt als Ganzes erhalten");
+  const a5 = rig();
+  setStandort(a5, GOLD, "Goldweg 3, 20095 Hamburg");
+  const h5 = ((await call(a5, { mode: "dryrun" })).body as { planHash: string }).planHash;
+  setStandort(a5, GOLD, "Goldweg 4, 20095 Hamburg");
+  ok((await call(a5, { mode: "apply", planHash: h5 })).status === 409, "geänderte Anschrift ändert den planHash: apply abgelehnt");
 
   // --- Hilfsfunktionen
   ok(columnLetter(0) === "A" && columnLetter(25) === "Z" && columnLetter(26) === "AA" && columnLetter(12) === "M", "Spaltenbuchstaben");

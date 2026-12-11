@@ -86,10 +86,35 @@ async function main() {
     ["GET", "/api/stripe/portal"], ["GET", "/api/checkout/grant"], ["POST", "/api/auth/invite"], ["POST", "/api/auth/invite/revoke"], ["POST", "/api/auth/magic-link"],
     ["POST", "/api/auth/code"], ["POST", "/api/auth/logout"], ["POST", "/api/module-upload"], ["GET", "/api/module-upload/file"], ["POST", "/api/entities"],
     ["POST", "/api/profile"], ["POST", "/api/document"], ["GET", "/api/docs/abc/download"], ["GET", "/api/account/export"], ["GET", "/api/schnellversion/pdf"],
-    ["GET", "/api/cron/loeschlauf"], ["POST", "/api/admin/czichos"], ["GET", "/fragebogen/bezahlt"], ["GET", "/success"], ["GET", "/checkout"],
+    ["GET", "/api/cron/loeschlauf"], ["POST", "/api/admin/czichos"], ["GET", "/fragebogen/bezahlt"], ["GET", "/success"],
     ["POST", "/account"], ["POST", "/fragebogen"], ["GET", "/auth/verify"], ["GET", "/api/ampel/abmelden"],
   ];
   for (const [m, p] of denied) ok(!previewRequestAllowed(m, p), `gesperrt: ${m} ${p}`);
+
+  // --- Weg der Karte „Jetzt Paket buchen“ bis zur Paketwahl
+  const cardPaths: [string, string][] = [
+    ["GET", "/account"],
+    ["GET", "/fragebogen/paket"],
+   
+  ];
+  for (const [m, p] of cardPaths) ok(previewRequestAllowed(m, p), `Kartenweg offen: ${m} ${p}`);
+  ok(!previewRequestAllowed("POST", "/api/checkout"), "POST /api/checkout (Stripe-Session) bleibt gesperrt");
+  ok(!previewRequestAllowed("GET", "/api/checkout"), "GET /api/checkout gesperrt");
+  ok(!previewRequestAllowed("POST", "/fragebogen/paket"), "POST auf die Paketwahl gesperrt");
+  ok(!previewRequestAllowed("GET", "/checkout/jahrespaket") && !previewRequestAllowed("GET", "/checkout/reaktivieren"), "Unterseiten von /checkout bleiben gesperrt");
+  ok(!previewRequestAllowed("GET", "/fragebogen/bezahlt"), "/fragebogen/bezahlt (übernimmt bezahlten Entwurf) bleibt gesperrt");
+  const hrefDraft = `/fragebogen/paket?${new URLSearchParams({ draftKey: "email:x:y:gesamt", entity_id: "y", paket: "mitglied" })}`;
+  const hrefNoDraft = `/checkout?${new URLSearchParams({ entity_id: "y", paket: "mitglied" })}`;
+  ok(previewRequestAllowed("GET", new URL(hrefDraft, "https://example.invalid").pathname), "Karten-Ziel mit Entwurf: Pfad erlaubt (Query zählt nicht)");
+  ok(previewRequestAllowed("GET", new URL(hrefNoDraft, "https://example.invalid").pathname), "Karten-Ziel ohne Entwurf: Pfad erlaubt");
+  const card = readFileSync(path.join(REPO, "components/account-dauerhaft.tsx"), "utf8");
+  ok(card.includes("href={checkoutHref}") && !card.includes("fetch("), "Karten-Knopf ist ein Link, kein fetch");
+  const checkoutPage = readFileSync(path.join(REPO, "app/checkout/page.tsx"), "utf8");
+  ok(!/stripe\.checkout|sessions\.create|saveIntakeDraft|rememberOpenDraft|createEntity|updateEntity|insertMembership|recordAudit/i.test(checkoutPage), "GET /checkout legt keine Stripe-Session an und schreibt nichts");
+  const paketPage = readFileSync(path.join(REPO, "app/fragebogen/paket/page.tsx"), "utf8");
+  ok(!/sessions\.create|saveIntakeDraft|rememberOpenDraft|createEntity|updateEntity|insertMembership|recordAudit/i.test(paketPage), "GET /fragebogen/paket schreibt nichts");
+  const form = readFileSync(path.join(REPO, "app/checkout/checkout-form.tsx"), "utf8");
+  ok((form.match(/fetch\(/g) ?? []).length === 1 && form.includes('fetch("/api/checkout"'), "Paketwahl-Formular ruft nur POST /api/checkout auf (gesperrt), keine Lese-API nötig");
 
   // --- Gegenprobe gegen den Code: jede Route unter app/api
   const routes: { file: string; url: string; methods: string[] }[] = [];
@@ -129,6 +154,9 @@ async function main() {
   ok((await call("POST", "/api/module-upload")).status === 403, "proxy: Upload 403");
   ok((await call("GET", "/api/stripe/portal")).status === 403, "proxy: Stripe-Portal 403");
   ok((await call("GET", "/account")).status === 200 && (await call("GET", "/account")).headers.get("x-middleware-next") === "1", "proxy: Lesen auf /account weiter");
+  ok((await call("GET", "/fragebogen/paket?draftKey=x&entity_id=y&paket=mitglied")).headers.get("x-middleware-next") === "1", "proxy: Paketwahl weiter");
+  ok((await call("GET", "/checkout?entity_id=y&paket=mitglied")).headers.get("x-middleware-next") === "1", "proxy: /checkout weiter");
+  ok((await call("POST", "/api/checkout")).status === 403, "proxy: POST /api/checkout 403");
   const matcher = config.matcher[0] as { source: string; has: { type: string; key: string }[] };
   ok(matcher.has.length === 1 && matcher.has[0]!.type === "cookie" && matcher.has[0]!.key === PREVIEW_COOKIE && matcher.source === "/:path*", "Matcher: nur Anfragen mit Cookie gobd_preview");
 
