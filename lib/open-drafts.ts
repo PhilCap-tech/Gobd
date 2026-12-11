@@ -254,7 +254,13 @@ export async function deleteDraftIndexForRetention(email: string): Promise<void>
 }
 
 /** Open Entwürfe of this login. A draft whose stored email differs is dropped. */
-export async function listOpenDraftsForEmail(email: string): Promise<IntakeDraft[]> {
+export async function listOpenDraftsForEmail(
+  email: string,
+  options?: {
+    /** Nur lesen: verwaiste Index-Einträge werden nicht aus dem Index entfernt (Nur-Lese-Vorschau). */
+    readOnly?: boolean;
+  },
+): Promise<IntakeDraft[]> {
   const owner = email.trim().toLowerCase();
   if (!owner) return [];
   try {
@@ -267,7 +273,7 @@ export async function listOpenDraftsForEmail(email: string): Promise<IntakeDraft
       drafts.push(draft);
       keep.push(entry);
     }
-    if (keep.length !== index.entries.length) {
+    if (keep.length !== index.entries.length && !options?.readOnly) {
       await writeIndex(owner, { entries: keep });
     }
     drafts.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));

@@ -5,6 +5,7 @@ import { ConsentBanner } from "@/components/consent-banner";
 import { IntakeDraftSweep } from "@/components/intake-draft-sweep";
 import { JsonLd } from "@/components/json-ld";
 import { MarketingPixel } from "@/components/marketing-pixel";
+import { PreviewBanner } from "@/components/preview-banner";
 import { SensitiveQueryStrip } from "@/components/sensitive-query-strip";
 import { VercelAnalytics } from "@/components/vercel-analytics";
 import { VerweildauerBeacon } from "@/components/verweildauer-beacon";
@@ -54,6 +55,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {intakeGuestStartEnabled() ? <IntakeDraftSweep /> : null}
         <JsonLd data={organizationJsonLd()} />
         {/* Im Fluss vor dem Inhalt: der Banner überdeckt nie Buttons oder Links. */}
+        <PreviewBanner />
         <ConsentBanner />
         {children}
         <VercelAnalytics />

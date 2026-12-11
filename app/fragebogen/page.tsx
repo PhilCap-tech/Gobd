@@ -14,6 +14,7 @@ import { GUEST_LEAD, type GuestAdoptFacts } from "@/lib/guest-start";
 import { loadIntakeDraft } from "@/lib/intake-draft";
 import { draftIsEmpty, draftRevision, isUnpaidLoginDraft, normalizeDraftKey } from "@/lib/intake-draft-shared";
 import { listOpenDraftsForEmail } from "@/lib/open-drafts";
+import { isPreviewSession } from "@/lib/preview-session";
 import { PLAN_OFFER_OBJECTION_NOTICE } from "@/lib/plan-copy";
 import { intakeGuestStartEnabled, intakeLoginFirstEnabled } from "@/lib/pricing-model";
 import { firstQueryValue } from "@/lib/query";
@@ -141,7 +142,7 @@ async function guestAdoptFacts(email: string, entityId: string): Promise<GuestAd
     openUnpaidCount: 0,
   };
   try {
-    const open = await listOpenDraftsForEmail(email);
+    const open = await listOpenDraftsForEmail(email, { readOnly: await isPreviewSession() });
     const unpaid = open.filter((draft) => isUnpaidLoginDraft(draft));
     const stored = await loadIntakeDraft(draftKey);
     const target = stored && !draftIsEmpty(stored) ? stored : null;

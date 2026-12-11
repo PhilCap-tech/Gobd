@@ -1646,9 +1646,9 @@ export async function getOwnedEntity(
 export async function createEntity(
   email: string,
   input: EntityInput,
-  options?: { checkoutPrefill?: CheckoutPrefillState },
+  options?: { checkoutPrefill?: CheckoutPrefillState; entityId?: string },
 ): Promise<EntityStoreResult> {
-  const entity = toEntity(email, input, randomUUID());
+  const entity = toEntity(email, input, options?.entityId?.trim() || randomUUID());
   entity.checkoutPrefill = normalizeCheckoutPrefill(options?.checkoutPrefill);
   if (!entity.name) {
     throw new Error("Bitte einen Firmennamen angeben.");

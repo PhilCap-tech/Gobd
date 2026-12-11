@@ -18,6 +18,8 @@ import {
   ensureAccountEntities,
   updateEntity,
   upsertAccountProfile,
+  listDocumentsByEmail,
+  listEntitiesByEmail,
   type AccountEntitiesLoad,
 } from "@/lib/store";
 import { resolveCheckoutSession } from "@/lib/stripe";
@@ -195,6 +197,21 @@ export type PreparedAccount = AccountEntitiesLoad & {
  * One pass on account load. Stripe is consulted only while the profile row
  * is missing or the first company has not been prefilled yet.
  */
+/**
+ * Nur lesen: Firmen, Dokumente und Profil ohne Firmen-Anlage, ohne Zuordnung
+ * ungebundener Dokumente und ohne Vorausfüllung aus einem früheren Checkout.
+ * Für die befristete Nur-Lese-Vorschau.
+ */
+export async function readAccountCheckout(email: string): Promise<PreparedAccount> {
+  if (!email.trim()) return { entities: [], documents: [], createdDefault: false, backfilled: 0, profile: null };
+  const [entities, documents, profile] = await Promise.all([
+    listEntitiesByEmail(email),
+    listDocumentsByEmail(email),
+    getAccountProfile(email),
+  ]);
+  return { entities, documents, createdDefault: false, backfilled: 0, profile };
+}
+
 export async function prepareAccountCheckout(email: string): Promise<PreparedAccount> {
   const loaded = await ensureAccountEntities(email);
   let profile = await getAccountProfile(email);
