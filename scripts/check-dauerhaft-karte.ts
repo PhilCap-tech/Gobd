@@ -7,7 +7,6 @@
  *  - Flag überlebt das Zurückschreiben der Zeile; fehlende Spalte wird nicht erzeugt.
  */
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -196,16 +195,33 @@ ok(
   "netto/brutto im ersten Jahr = lib/pricing.ts",
 );
 
-// 7) Firmenkarte: ohne Flag byte-gleich zur Basis -----------------------------------
+// 7) Firmenkarte: ohne Flag unverändert ------------------------------------------
+// Kein eingefrorener Snapshot: das Markup hängt vom Preismodell ab (Prod: PRICING_MODEL=v2,
+// „Weiter ausfüllen“ → /fragebogen statt /intake). Verglichen wird deshalb innerhalb
+// desselben Laufs: ohne Statusmarke = leere Statusmarke, und ohne Flag kein Markup der neuen Karten.
 {
-  const base = readFileSync(new URL("./fixtures/account-company-card.base.html", import.meta.url), "utf8").trimEnd();
-  const now = renderCompanyCard();
-  const hash = (text: string) => createHash("sha256").update(text).digest("hex").slice(0, 16);
-  ok(now === base, `Firmenkarte ohne Flag unverändert (sha256 ${hash(now)})`);
-  ok(renderCompanyCard({ statusLabel: "" }) === base, "leere Statusmarke = unverändert");
+  const off = renderCompanyCard();
+  ok(renderCompanyCard({ statusLabel: "" }) === off, "leere Statusmarke = ohne Statusmarke");
+  const NEU = /pay-|member-list|account-mitwirkende|dauerhaft|mitwirkende-konto/i;
+  ok(!NEU.test(off), "ohne Flag: kein Markup der Buchungs- oder Mitwirkenden-Karte in der Firmenkarte");
+  ok(off.startsWith('<article class="card entity-card"><h2>'), "ohne Flag: Firmenkarte beginnt wie bisher mit <article><h2>");
   const flaggedHtml = renderCompanyCard({ statusLabel: DAUERHAFT_KARTE.companyStatus });
   ok(flaggedHtml.includes(`<span class="pay-status">${DAUERHAFT_KARTE.companyStatus}</span>`), "mit Flag: Marke „Noch nicht bestellt“");
   ok(flaggedHtml.includes("Beispiel Handel GmbH"), "mit Flag: Firmenname bleibt");
+  // Einziger Unterschied mit Flag: die Kopfzeile mit der Marke. Zurückgebaut muss sie der Karte ohne Flag entsprechen.
+  const unwrapped = flaggedHtml.replace(
+    /<div class="pay-head"><div>([\s\S]*?)<\/div><span class="pay-status">[^<]*<\/span><\/div>/,
+    "$1",
+  );
+  ok(unwrapped !== flaggedHtml, "mit Flag: Kopfzeile mit Marke vorhanden");
+  ok(unwrapped === off, "mit Flag: außer Kopfzeile und Marke ist die Firmenkarte identisch");
+
+  // Seite: beide neuen Karten und die Marke hängen an karteEntity (nur mit Flag).
+  const page = readFileSync(new URL("../app/account/page.tsx", import.meta.url), "utf8");
+  ok(/\{karteEntity \? \(\s*<AccountDauerhaftCard/.test(page), "Seite: Buchungskarte nur bei karteEntity");
+  ok(/\{karteEntity \? \(\s*<AccountMitwirkendeCard/.test(page), "Seite: Mitwirkenden-Karte nur bei karteEntity");
+  ok(/statusLabel=\{\s*karteEntity &&/.test(page), "Seite: Statusmarke nur bei karteEntity");
+  ok((page.match(/<AccountDauerhaftCard|<AccountMitwirkendeCard/g) ?? []).length === 2, "Seite: je eine Stelle für beide neuen Karten");
 }
 
 // 8) Mitwirkende-Karte aus echten Mitgliedschaften --------------------------------------
