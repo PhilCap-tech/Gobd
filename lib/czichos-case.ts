@@ -1,0 +1,279 @@
+/**
+ * Einmalige Datenkorrektur für genau eine Firma (Dezember 2026).
+ * Reine Logik ohne Speicherzugriff. Der Endpunkt steht in `czichos-admin.ts`
+ * und wird in einem Folge-PR wieder entfernt.
+ *
+ * Die drei Adressen sind die einzigen Kundendaten im Code. Entwurfsinhalte,
+ * Namen und Anschriften stehen nie hier.
+ */
+import { createHash } from "node:crypto";
+import type { IntakeDraft } from "@/lib/intake-draft-shared";
+import type { Membership } from "@/lib/memberships";
+
+export const CASE_OWNER = "fibu@jakob-distler.de";
+export const CASE_SOURCE = "jakob.distler@goldmail.de";
+export const CASE_MEMBERS = ["manfred.czichos@jakob-distler.de", CASE_SOURCE] as const;
+export const CASE_MANFRED = CASE_MEMBERS[0];
+export const CASE_EMAILS: readonly string[] = [CASE_OWNER, ...CASE_MEMBERS];
+export const CASE_ID = "czichos-2026-12";
+export const CASE_BACKUP_PREFIX = `gobd/backups/${CASE_ID}`;
+export const OFFER_FLAG_COLUMN = "offer_dauerhaft_card";
+
+export function caseEmail(value: string): boolean {
+  return CASE_EMAILS.includes(value.trim().toLowerCase());
+}
+
+export function defaultDraftKey(email: string): string {
+  return `email:${email}:default:gesamt`;
+}
+
+export function entityDraftKey(entityId: string): string {
+  return `email:${CASE_OWNER}:${entityId}:gesamt`;
+}
+
+export const sha256 = (text: string): string => createHash("sha256").update(text).digest("hex");
+
+/** Feste UUID-Form aus dem Fallnamen: Probelauf und Apply meinen dieselbe ID. */
+export function stableId(label: string): string {
+  const hex = sha256(`${CASE_ID}:${label}`);
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
+export function canonicalJson(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
+  if (value && typeof value === "object") {
+    const entries = Object.entries(value as Record<string, unknown>)
+      .filter(([, v]) => v !== undefined)
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+    return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${canonicalJson(v)}`).join(",")}}`;
+  }
+  return JSON.stringify(value) ?? "null";
+}
+
+export function maskValue(value: unknown): string {
+  const text = typeof value === "string" ? value : JSON.stringify(value);
+  return text.length <= 3 ? `*** (${text.length})` : `${text.slice(0, 3)}… (${text.length})`;
+}
+
+type Obj = Record<string, unknown>;
+const isObj = (value: unknown): value is Obj =>
+  Boolean(value) && typeof value === "object" && !Array.isArray(value);
+
+export function isEmptyValue(value: unknown): boolean {
+  return (
+    value === undefined ||
+    value === null ||
+    value === "" ||
+    (Array.isArray(value) && value.length === 0) ||
+    (isObj(value) && Object.keys(value).length === 0)
+  );
+}
+
+const UPLOAD_KEY = /upload|blob|datei|file|anhang/i;
+const UPLOAD_VALUE = /gobd\/uploads|blob\.vercel-storage|^https?:\/\//i;
+/** Identität der Quell-Adresse, nie übernehmen. */
+const IDENTITY_PATHS = new Set(["change.changedBy"]);
+
+export type MergeReport = {
+  filled: { path: string; value: unknown }[];
+  skippedUpload: string[];
+  skippedIdentity: string[];
+  conflicts: string[];
+};
+
+/** Übernimmt nur dort, wo das Ziel leer ist. Gefüllte Zielfelder bleiben unberührt. */
+export function mergeEmptyOnly(
+  target: unknown,
+  source: unknown,
+  path: string,
+  report: MergeReport,
+): unknown {
+  if (isObj(source)) {
+    const next: Obj = isObj(target) ? { ...target } : {};
+    for (const [key, value] of Object.entries(source)) {
+      const sub = path ? `${path}.${key}` : key;
+      if (IDENTITY_PATHS.has(sub)) {
+        if (!isEmptyValue(value)) report.skippedIdentity.push(sub);
+        continue;
+      }
+      if (UPLOAD_KEY.test(key)) {
+        if (!isEmptyValue(value)) report.skippedUpload.push(sub);
+        continue;
+      }
+      const merged = mergeEmptyOnly(next[key], value, sub, report);
+      if (merged !== undefined) next[key] = merged;
+    }
+    return isEmptyValue(next) && !isObj(target) ? target : next;
+  }
+  if (isEmptyValue(source)) return target;
+  if (typeof source === "string" && UPLOAD_VALUE.test(source)) {
+    report.skippedUpload.push(path);
+    return target;
+  }
+  if (isEmptyValue(target)) {
+    report.filled.push({ path, value: source });
+    return source;
+  }
+  if (canonicalJson(target) !== canonicalJson(source)) report.conflicts.push(path);
+  return target;
+}
+
+export type DraftSource = { raw: string; draft: IntakeDraft };
+
+export function parseDraftSource(raw: string | null): DraftSource | null {
+  if (raw == null) return null;
+  try {
+    const draft = JSON.parse(raw) as IntakeDraft;
+    return draft && typeof draft === "object" && draft.answers ? { raw, draft } : null;
+  } catch {
+    return null;
+  }
+}
+
+export function draftCompany(draft: IntakeDraft | null | undefined): string {
+  const value = (draft?.answers as { katalog?: { A01?: { values?: { company?: unknown } } } } | undefined)
+    ?.katalog?.A01?.values?.company;
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function leafCount(value: unknown): number {
+  if (isObj(value)) return Object.values(value).reduce<number>((n, v) => n + leafCount(v), 0);
+  return isEmptyValue(value) ? 0 : 1;
+}
+
+export type CasePlan = {
+  ok: boolean;
+  problems: string[];
+  entityId: string;
+  oldKey: string;
+  newKey: string;
+  company: string;
+  newDraft: IntakeDraft | null;
+  report: MergeReport;
+  memberships: Membership[];
+  planHash: string;
+  manfred: { present: boolean; revision: number; updatedAt: string; filledFields: number };
+};
+
+/**
+ * Plan aus den drei Quell-Entwürfen. `now` fließt nur in Zeitstempel,
+ * nicht in den planHash. Der Hash deckt Quellstände, IDs, Feldänderungen
+ * und Mitgliedschaftszeilen ab.
+ */
+export function buildCasePlan(
+  sources: { owner: DraftSource | null; source: DraftSource | null; manfred: DraftSource | null },
+  now: string,
+): CasePlan {
+  const problems: string[] = [];
+  const entityId = stableId("entity");
+  const newKey = entityDraftKey(entityId);
+  const oldKey = defaultDraftKey(CASE_OWNER);
+  const owner = sources.owner;
+  const company = draftCompany(owner?.draft);
+  if (!owner) problems.push("owner_draft_missing");
+  if (owner && owner.draft.draftKey !== oldKey) problems.push("owner_draft_key");
+  if (owner && !company) problems.push("owner_company_missing");
+  if (!sources.source) problems.push("source_draft_missing");
+
+  const report: MergeReport = { filled: [], skippedUpload: [], skippedIdentity: [], conflicts: [] };
+  let newDraft: IntakeDraft | null = null;
+  if (owner) {
+    const answers = sources.source
+      ? mergeEmptyOnly(owner.draft.answers, sources.source.draft.answers ?? {}, "answers", report)
+      : owner.draft.answers;
+    const change = sources.source
+      ? mergeEmptyOnly(owner.draft.change ?? {}, sources.source.draft.change ?? {}, "change", report)
+      : owner.draft.change;
+    newDraft = {
+      ...owner.draft,
+      draftKey: newKey,
+      entityId,
+      answers: answers as IntakeDraft["answers"],
+      ...(change !== undefined && !isEmptyValue(change) ? { change: change as IntakeDraft["change"] } : {}),
+      revision: (Number(owner.draft.revision) || 0) + 1,
+      updatedAt: now,
+    };
+  }
+
+  const memberships: Membership[] = CASE_MEMBERS.map((memberEmail) => ({
+    membershipId: stableId(`membership:${memberEmail}`),
+    ownerEmail: CASE_OWNER,
+    memberEmail,
+    entityId,
+    status: "active",
+    moduleIds: "",
+    tokenHash: "",
+    invitedAt: now,
+    acceptedAt: now,
+    revokedAt: "",
+    invitedBy: CASE_OWNER,
+    updatedAt: now,
+  }));
+
+  const manfredDraft = sources.manfred?.draft;
+  const manfred = {
+    present: Boolean(manfredDraft),
+    revision: Number(manfredDraft?.revision) || 0,
+    updatedAt: manfredDraft?.updatedAt ?? "",
+    filledFields: leafCount(manfredDraft?.answers),
+  };
+
+  const planHash = sha256(
+    canonicalJson({
+      v: 1,
+      entityId,
+      newKey,
+      owner: owner ? { sha: sha256(owner.raw), revision: Number(owner.draft.revision) || 0 } : null,
+      source: sources.source
+        ? { sha: sha256(sources.source.raw), revision: Number(sources.source.draft.revision) || 0 }
+        : null,
+      fills: report.filled.map((f) => ({ path: f.path, sha: sha256(canonicalJson(f.value)) })),
+      skippedUpload: report.skippedUpload,
+      memberships: memberships.map(({ invitedAt, acceptedAt, updatedAt, ...rest }) => rest),
+    }),
+  );
+  return {
+    ok: problems.length === 0,
+    problems,
+    entityId,
+    oldKey,
+    newKey,
+    company,
+    newDraft,
+    report,
+    memberships,
+    planHash,
+    manfred,
+  };
+}
+
+/** Diff für die Antwort: Pfade und maskierte Werte, keine Klartext-Inhalte. */
+export function planDiff(plan: CasePlan) {
+  return {
+    entity: { entityId: plan.entityId, userEmail: CASE_OWNER, name: maskValue(plan.company), checkoutPrefill: "done" },
+    draft: { oldKey: plan.oldKey, newKey: plan.newKey, revisionAfter: plan.newDraft?.revision ?? null },
+    filled: plan.report.filled.map((f) => ({ path: f.path, value: maskValue(f.value) })),
+    skippedUpload: plan.report.skippedUpload,
+    skippedIdentity: plan.report.skippedIdentity,
+    conflicts: plan.report.conflicts,
+    memberships: plan.memberships.map((m) => ({
+      membershipId: m.membershipId,
+      memberEmail: m.memberEmail,
+      status: m.status,
+      moduleIds: m.moduleIds || "(alle aktiven Module)",
+      tokenHash: "",
+    })),
+    manfred: plan.manfred,
+  };
+}
+
+/** Spaltenbuchstabe (0 = A) für A1-Adressen bis AZ. */
+export function columnLetter(index: number): string {
+  let n = index;
+  let out = "";
+  do {
+    out = String.fromCharCode(65 + (n % 26)) + out;
+    n = Math.floor(n / 26) - 1;
+  } while (n >= 0);
+  return out;
+}

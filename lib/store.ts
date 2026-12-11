@@ -22,6 +22,7 @@ import {
   entityFieldForHeader,
   entityOwnedByEmail,
   entitySheetValues,
+  preserveUnknownColumns,
   latestEntities,
   normalizeCheckoutPrefill,
   parseEntity,
@@ -1589,7 +1590,13 @@ async function updateEntitySheetRow(entity: Entity): Promise<boolean> {
     if (!row.entityId || row.entityId !== entity.entityId) continue;
     updates.push({
       range: `${tab}!A${i + 2}`,
-      values: [entitySheetValues(entity, header)],
+      values: [
+        preserveUnknownColumns(
+          header,
+          entitySheetValues(entity, header),
+          (values[i] ?? []).map((cell) => String(cell ?? "")),
+        ),
+      ],
     });
   }
   if (updates.length === 0) return false;
@@ -1646,9 +1653,9 @@ export async function getOwnedEntity(
 export async function createEntity(
   email: string,
   input: EntityInput,
-  options?: { checkoutPrefill?: CheckoutPrefillState },
+  options?: { checkoutPrefill?: CheckoutPrefillState; entityId?: string },
 ): Promise<EntityStoreResult> {
-  const entity = toEntity(email, input, randomUUID());
+  const entity = toEntity(email, input, options?.entityId?.trim() || randomUUID());
   entity.checkoutPrefill = normalizeCheckoutPrefill(options?.checkoutPrefill);
   if (!entity.name) {
     throw new Error("Bitte einen Firmennamen angeben.");

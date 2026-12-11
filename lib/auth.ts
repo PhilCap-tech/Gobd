@@ -9,6 +9,7 @@ import {
   newOpaqueMailLinkToken,
   saveMailLinkToken,
 } from "@/lib/mail-link-token-store";
+import { PREVIEW_COOKIE, previewSessionEmail } from "@/lib/preview-session";
 import { isSessionRevoked } from "@/lib/session-revocation";
 
 export const SESSION_COOKIE = "gobd_session";
@@ -348,6 +349,8 @@ export async function sessionEmailFromCookieHeader(
   header: string | null | undefined,
 ): Promise<string | null> {
   if (!header) return null;
+  const preview = previewSessionEmail(cookieFromHeader(header, PREVIEW_COOKIE));
+  if (preview) return preview;
   for (const part of header.split(";")) {
     const index = part.indexOf("=");
     if (index < 0) continue;
@@ -523,6 +526,8 @@ function cookieFromHeader(header: string | null, name: string): string | null {
  * einschließlich serverseitigem Widerruf nach Abmelden.
  */
 export async function sessionEmailFromRequest(request: Request): Promise<string | null> {
+  const preview = previewSessionEmail(cookieFromHeader(request.headers.get("cookie"), PREVIEW_COOKIE));
+  if (preview) return preview;
   return liveSessionEmail(cookieFromHeader(request.headers.get("cookie"), SESSION_COOKIE));
 }
 
@@ -688,6 +693,8 @@ function authReadFailed(error: unknown): null {
 export async function getSessionEmail(): Promise<string | null> {
   try {
     const store = await cookies();
+    const preview = previewSessionEmail(store.get(PREVIEW_COOKIE)?.value);
+    if (preview) return preview;
     return liveSessionEmail(store.get(SESSION_COOKIE)?.value);
   } catch (error) {
     return authReadFailed(error);
