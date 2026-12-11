@@ -123,7 +123,8 @@ async function main() {
   const liveDraft = { draftKey: `email:${idxEmail}:default:gesamt`, email: idxEmail, stripeSessionId: "", documentId: "", entityId: "", step: 1, answers: { katalog: { A01: { values: { company: "Synthetic" } } } }, revision: 1, updatedAt: "2026-12-01T10:00:00.000Z" } as never;
   await saveIntakeDraft(liveDraft);
   await rememberOpenDraft(liveDraft);
-  const idxFile = path.join(process.cwd(), ".data", "draft-index", (await import("node:crypto")).createHash("sha256").update(idxEmail).digest("hex").slice(0, 40) + ".json");
+  const { getFileFallbackDir } = await import("../lib/store");
+  const idxFile = path.join(getFileFallbackDir(), "draft-index", (await import("node:crypto")).createHash("sha256").update(idxEmail).digest("hex").slice(0, 40) + ".json");
   const idx = JSON.parse(readFileSync(idxFile, "utf8")) as { entries: { draftKey: string; updatedAt: string }[] };
   idx.entries.push({ draftKey: `email:${idxEmail}:verwaist:gesamt`, updatedAt: "2026-12-01T10:00:00.000Z" });
   const { writeFileSync } = await import("node:fs");
