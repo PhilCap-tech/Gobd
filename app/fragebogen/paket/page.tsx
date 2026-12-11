@@ -20,6 +20,7 @@ import { emailDraftEntityId } from "@/lib/intake-draft-shared";
 import { PLAN_OFFER_OBJECTION_NOTICE, planPackageTextsV3 } from "@/lib/plan-copy";
 import { intakeGuestStartEnabled, intakeLoginFirstEnabled, memberPreselected } from "@/lib/pricing-model";
 import { firstQueryValue } from "@/lib/query";
+import { memberFromPackage } from "@/lib/plan-checkout";
 import { listEntitiesByEmail } from "@/lib/store";
 import { schnellversionOffered } from "@/lib/schnellversion-flag";
 import { creditHintVisible } from "@/lib/schnellversion-credit";
@@ -37,7 +38,7 @@ export const metadata: Metadata = {
 export default async function PaketPage({
   searchParams,
 }: {
-  searchParams: Promise<{ draftKey?: string | string[]; entity_id?: string | string[] }>;
+  searchParams: Promise<{ draftKey?: string | string[]; entity_id?: string | string[]; paket?: string | string[] }>;
 }) {
   if (!intakeLoginFirstEnabled()) redirect("/checkout");
   const email = await getSessionEmail();
@@ -99,7 +100,9 @@ export default async function PaketPage({
           initialEmail={email}
           draftKey={draftKey}
           planOffer={{
-            initialPackage: memberPreselected() ? "mitglied" : "einstieg",
+            initialPackage: memberFromPackage(firstQueryValue(params.paket), memberPreselected())
+              ? "mitglied"
+              : "einstieg",
             packageTexts: planPackageTextsV3(),
           }}
         />

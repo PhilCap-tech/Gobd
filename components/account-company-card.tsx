@@ -135,6 +135,7 @@ export function AccountCompanyCard({
   compAccess = false,
   coveredIntakeHref = "",
   extraFirmNote = false,
+  statusLabel = "",
 }: {
   group: EntityDocumentGroup & { continueDrafts?: IntakeDraft[] };
   email: string;
@@ -156,6 +157,8 @@ export function AccountCompanyCard({
   coveredIntakeHref?: string;
   /** Firm 6 and later: checkout stays, with the extra-subscription note. */
   extraFirmNote?: boolean;
+  /** Kleine Statusmarke neben dem Firmennamen. Leer = Karte wie bisher. */
+  statusLabel?: string;
 }) {
   const entity = group.entity ? presentEntity(group.entity) : null;
   const families = (group.families ?? []).map((family) => {
@@ -185,17 +188,31 @@ export function AccountCompanyCard({
   const firstMissing = BEREICHE.find((item) => !present.has(item.id))?.id ?? BELEGFLUSS;
   const basisId = families[0]?.latest.documentId ?? "";
 
+  const addressLine = address ? (
+    <p className="doc-meta">{address}</p>
+  ) : entity ? (
+    <p className="doc-meta">Keine Adresse hinterlegt.</p>
+  ) : (
+    <p className="doc-meta">
+      Dokumente ohne Firmenzuordnung — bis zur Zuordnung ungebunden.
+    </p>
+  );
+
   return (
     <article className="card entity-card">
-      <h2>{title}</h2>
-      {address ? (
-        <p className="doc-meta">{address}</p>
-      ) : entity ? (
-        <p className="doc-meta">Keine Adresse hinterlegt.</p>
+      {statusLabel ? (
+        <div className="pay-head">
+          <div>
+            <h2>{title}</h2>
+            {addressLine}
+          </div>
+          <span className="pay-status">{statusLabel}</span>
+        </div>
       ) : (
-        <p className="doc-meta">
-          Dokumente ohne Firmenzuordnung — bis zur Zuordnung ungebunden.
-        </p>
+        <>
+          <h2>{title}</h2>
+          {addressLine}
+        </>
       )}
       {entity?.checkoutPrefill === "review" && (
         <p className="hint checkout-note" role="status">

@@ -6,6 +6,7 @@ import { isPricingV2 } from "@/lib/pricing-model";
 import { AccountPlanCard } from "@/components/account-plan";
 import { loadAccountPlanView } from "@/lib/plan-view";
 import { AccountCompanyCard } from "@/components/account-company-card";
+import { AccountDauerhaftCard, AccountMitwirkendeCard } from "@/components/account-dauerhaft";
 import { AccountResourcesCard } from "@/components/account-free";
 import { AccountProfileForm } from "@/components/account-profile-form";
 import { LogoutButton } from "@/components/logout-button";
@@ -36,6 +37,14 @@ import { lifecycleNotice } from "@/lib/kuendigung";
 import { MEMBER_PDF_HINT } from "@/lib/membership-copy";
 import { memberAddressLine } from "@/lib/membership-draft";
 import { loadMemberFirms } from "@/lib/membership-view";
+import {
+  DAUERHAFT_KARTE,
+  dauerhaftCheckoutHref,
+  dauerhaftKarteEntity,
+  mitwirkendeKarteItems,
+  type MitwirkendeKarteItem,
+} from "@/lib/dauerhaft-karte";
+import { listMembershipsByEntity } from "@/lib/membership-store";
 import { listLifecycleByEmail } from "@/lib/kuendigung-store";
 import { accountDraftContinueHref, accountDraftProgressFromDraft } from "@/lib/account-progress";
 import {
@@ -189,6 +198,25 @@ export default async function AccountPage({
     );
   }
   const memberFirms = await loadMemberFirms(email);
+  // Buchungskarte „Dauerhaft“: nur mit Flag an der Firma, nur für die Inhaber:in, nie nach Kauf.
+  const karteEntity = dauerhaftKarteEntity({
+    sessionEmail: email,
+    entities,
+    compAccess,
+    alreadyPurchased: Boolean(planView) || Boolean(openPaidSession),
+  });
+  let karteMembers: MitwirkendeKarteItem[] | null = [];
+  if (karteEntity) {
+    try {
+      karteMembers = mitwirkendeKarteItems(await listMembershipsByEntity(karteEntity.entityId));
+    } catch (error) {
+      karteMembers = null;
+      console.error(
+        "[account] Mitwirkende nicht geladen",
+        error instanceof Error ? error.name : "error",
+      );
+    }
+  }
   const writesOpen = notice.writesOpen;
   const downloadsOpen = notice.downloadsOpen;
   const draftCoversPurchase = openDrafts.some(
@@ -259,6 +287,10 @@ export default async function AccountPage({
             {portalCopy.text}
           </p>
         )}
+
+        {karteEntity ? (
+          <AccountDauerhaftCard checkoutHref={dauerhaftCheckoutHref(karteEntity.entityId, openDrafts)} />
+        ) : null}
 
         {looseDrafts.length > 0 && (
           <section className="card" id="offene-entwuerfe" aria-labelledby="offene-entwuerfe-heading">
@@ -380,6 +412,11 @@ export default async function AccountPage({
                       extraFirmNote={
                         !compAccess && !coverage.planFirms && position > MAX_ENTITIES_PER_ACCOUNT
                       }
+                      statusLabel={
+                        karteEntity && entityId === karteEntity.entityId
+                          ? DAUERHAFT_KARTE.companyStatus
+                          : ""
+                      }
                     />
                   );
                 })}
@@ -402,6 +439,10 @@ export default async function AccountPage({
             </>
           )}
         </div>
+
+        {karteEntity ? (
+          <AccountMitwirkendeCard entityId={karteEntity.entityId} members={karteMembers} />
+        ) : null}
 
         <div className="account-tiles">
           {planView ? <AccountPlanCard view={planView} purchase={purchaseNotice} /> : null}
