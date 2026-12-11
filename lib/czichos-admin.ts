@@ -22,6 +22,8 @@ import {
   testEntityId,
   testMembershipId,
   defaultDraftKey,
+  stableId,
+  entityDraftKey,
   OFFER_FLAG_COLUMN,
   parseDraftSource,
   planDiff,
@@ -73,7 +75,21 @@ type Sources = {
   source: DraftSource | null;
   manfred: DraftSource | null;
   raw: { path: string; body: string }[];
+  /** Index-Einträge des Inhabers (draftKeys). */
+  ownerIndexKeys: string[];
+  /** Alle Entwürfe des Inhabers, die gefunden wurden, nach Schlüssel. */
+  ownerDrafts: Record<string, DraftSource>;
 };
+
+function indexKeys(body: string | null): string[] {
+  if (body == null) return [];
+  try {
+    const entries = (JSON.parse(body) as { entries?: { draftKey?: unknown }[] }).entries ?? [];
+    return entries.map((e) => (typeof e.draftKey === "string" ? e.draftKey : "")).filter(Boolean);
+  } catch {
+    return [];
+  }
+}
 
 async function readSources(io: CaseIo): Promise<Sources> {
   const raw: Sources["raw"] = [];
@@ -101,7 +117,61 @@ async function readSources(io: CaseIo): Promise<Sources> {
       // Index nicht lesbar: der Rohtext steht trotzdem im Backup.
     }
   }
-  return { owner, source, manfred, raw };
+  const ownerIndexKeys = indexKeys(await io.readBlob(indexPath(CASE_OWNER)));
+  const ownerDrafts: Record<string, DraftSource> = {};
+  if (owner) ownerDrafts[defaultDraftKey(CASE_OWNER)] = owner;
+  for (const key of ownerIndexKeys) {
+    if (!key.startsWith(`email:${CASE_OWNER}:`) || ownerDrafts[key]) continue;
+    const parsed = parseDraftSource(await io.readBlob(intakeDraftBlobPath(key)));
+    if (parsed) ownerDrafts[key] = parsed;
+  }
+  return { owner, source, manfred, raw, ownerIndexKeys, ownerDrafts };
+}
+
+type Prepared = {
+  sources: Sources;
+  plan: CasePlan;
+  state: State;
+  /** Schlüssel des Inhaber-Entwurfs, der als Quelle dient. */
+  ownerKey: string;
+  ownedIds: string[];
+};
+
+/**
+ * Ziel bestimmen und Plan bauen. Wird von dryrun und apply gleich benutzt,
+ * damit beide dieselben Probleme sehen.
+ */
+async function prepare(io: CaseIo, now: Date): Promise<Prepared> {
+  const sources = await readSources(io);
+  const entities = (await Promise.all(CASE_EMAILS.map((email) => io.listEntities(email)))).flat();
+  const ownedIds = [...new Set(entities.filter((e) => e.userEmail === CASE_OWNER).map((e) => e.entityId))];
+
+  // Quelle des Inhabers: der default-Entwurf, sonst sein Entwurf an der vorhandenen Firma.
+  let ownerKey = defaultDraftKey(CASE_OWNER);
+  let ownerSource = sources.owner;
+  const extraProblems: string[] = [];
+  if (ownedIds.length === 1) {
+    const boundKey = entityDraftKey(ownedIds[0]!);
+    const bound = sources.ownerDrafts[boundKey] ?? null;
+    if (bound && sources.owner) extraProblems.push("owner_has_two_drafts");
+    else if (bound) {
+      ownerKey = boundKey;
+      ownerSource = bound;
+    }
+  }
+  const targetId = ownedIds.length === 1 ? ownedIds[0]! : stableId("entity");
+  const targetKey = entityDraftKey(targetId);
+  const targetDraftExists = ownerKey !== targetKey && (await io.readBlob(intakeDraftBlobPath(targetKey))) != null;
+
+  const plan = buildCasePlan({ ...sources, owner: ownerSource }, now.toISOString(), {
+    ownerEntityIds: ownedIds,
+    ownerDraftKey: ownerKey,
+    targetDraftExists,
+  });
+  plan.problems.push(...extraProblems);
+  plan.ok = plan.problems.length === 0;
+  const state = await readState(io, plan);
+  return { sources, plan, state, ownerKey, ownedIds };
 }
 
 type State = {
@@ -173,12 +243,12 @@ async function writeFiles(io: CaseIo, dir: string, files: { path: string; body: 
 }
 
 async function dryrun(io: CaseIo, now: Date): Promise<CaseResult> {
-  const sources = await readSources(io);
-  const plan = buildCasePlan(sources, now.toISOString());
-  const state = await readState(io, plan);
+  const { sources, plan, state, ownerKey, ownedIds } = await prepare(io, now);
   const backup = await writeBackup(io, now, "dryrun", sources, state);
   return reply(200, {
     ok: plan.ok,
+    ownerDraft: ownerKey === defaultDraftKey(CASE_OWNER) ? "default" : "entity-bound",
+    ownedEntities: ownedIds.length,
     mode: "dryrun",
     problems: plan.problems,
     applied: applied(state),
@@ -190,31 +260,29 @@ async function dryrun(io: CaseIo, now: Date): Promise<CaseResult> {
 }
 
 async function apply(io: CaseIo, now: Date, planHash: string): Promise<CaseResult> {
-  const sources = await readSources(io);
-  const plan = buildCasePlan(sources, now.toISOString());
+  const { sources, plan, state, ownerKey } = await prepare(io, now);
   if (!plan.ok || !plan.newDraft) return reply(409, { ok: false, error: "plan_not_ok", problems: plan.problems });
   if (!/^[0-9a-f]{64}$/.test(planHash) || planHash !== plan.planHash) {
     return reply(409, { ok: false, error: "plan_hash_mismatch" });
   }
-  const state = await readState(io, plan);
-  if (state.otherEntity) return reply(409, { ok: false, error: "owner_has_other_entity" });
   if (applied(state)) return reply(409, { ok: false, error: "already_applied" });
 
   const backup = await writeBackup(io, now, "apply", sources, state);
   const done: string[] = [];
   try {
-    if (!state.entityExists) {
+    if (!state.entityExists && plan.entityMode === "new") {
       await io.createEntity(plan.entityId, plan.company, undefined, plan.address);
       done.push("entity");
     }
-    if (!state.draftExists) {
+    // Quelle ist der Entwurf am Ziel selbst: er wird mit dem Merge überschrieben (vorher gesichert).
+    if (!state.draftExists || ownerKey === plan.newKey) {
       await io.saveDraft(plan.newDraft);
       const back = await io.readBlob(intakeDraftBlobPath(plan.newKey));
       if (!back || canonicalJson(JSON.parse(back)) !== canonicalJson(plan.newDraft)) throw new Error("draft_readback");
       done.push("draft");
     }
     if (!(await io.rememberDraft(plan.newDraft))) throw new Error("index_remember");
-    await io.forgetDraft(CASE_OWNER, plan.oldKey);
+    if (ownerKey !== plan.newKey) await io.forgetDraft(CASE_OWNER, ownerKey);
     done.push("index");
     for (const row of plan.memberships) {
       const exists = state.memberships.some(

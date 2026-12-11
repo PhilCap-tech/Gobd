@@ -87,11 +87,42 @@ const UPLOAD_VALUE = /gobd\/uploads|blob\.vercel-storage|^https?:\/\//i;
 /** Identität der Quell-Adresse, nie übernehmen. */
 const IDENTITY_PATHS = new Set(["change.changedBy"]);
 
+const FILE_LIKE = /\.(pdf|docx?|xlsx?|png|jpe?g|zip|txt|csv)\b/i;
+
+/** `ref` gehört zu einem Upload, wenn das Objekt Upload-Felder hat oder der Verweis selbst auf eine Datei zeigt. */
+function refTiedToUpload(container: Obj, value: unknown): boolean {
+  if (Object.keys(container).some((k) => UPLOAD_KEY.test(k) && !isEmptyValue(container[k]))) return true;
+  return typeof value === "string" && (UPLOAD_VALUE.test(value) || FILE_LIKE.test(value));
+}
+
+/** Katalog-Status nur übernehmen, wenn in diesem Merge auch Werte derselben Frage aus der Quelle kamen. */
+function dropUnbackedStatus(node: unknown, path: string, report: MergeReport): void {
+  if (!isObj(node)) return;
+  for (const [key, value] of Object.entries(node)) {
+    const sub = path ? `${path}.${key}` : key;
+    if (key === "status" && isObj(node.values)) {
+      const filled = report.filled.find((f) => f.path === sub);
+      const backed = report.filled.some((f) => f.path.startsWith(`${path}.values.`));
+      if (filled && !backed) {
+        delete node.status;
+        report.filled = report.filled.filter((f) => f !== filled);
+        report.skippedStatus.push(sub);
+      }
+      continue;
+    }
+    dropUnbackedStatus(value, sub, report);
+  }
+}
+
 export type MergeReport = {
   filled: { path: string; value: unknown }[];
   skippedUpload: string[];
   skippedIdentity: string[];
   conflicts: string[];
+  /** Status-Felder, deren Werte nicht aus der Quelle übernommen wurden. */
+  skippedStatus: string[];
+  /** Verweise (`ref`), die zu einem übersprungenen Upload gehören. */
+  skippedRef: string[];
 };
 
 /** Übernimmt nur dort, wo das Ziel leer ist. Gefüllte Zielfelder bleiben unberührt. */
@@ -111,6 +142,10 @@ export function mergeEmptyOnly(
       }
       if (UPLOAD_KEY.test(key)) {
         if (!isEmptyValue(value)) report.skippedUpload.push(sub);
+        continue;
+      }
+      if (key === "ref" && refTiedToUpload(source, value)) {
+        if (!isEmptyValue(value)) report.skippedRef.push(sub);
         continue;
       }
       const merged = mergeEmptyOnly(next[key], value, sub, report);
@@ -170,7 +205,18 @@ export function splitAddressLine(line: string): { street: string; zip: string; c
     const m = place.exec(parts[0]!);
     if (m) return { street: "", zip: m[1]!, city: m[2]!.trim() };
   }
-  return { street: whole, zip: "", city: "" };
+  // Nur ein Ortsname ohne Hausnummer und ohne PLZ/Ort: gehört nach `city`.
+  if (parts.length === 1 && isPlaceName(whole)) return { street: "", zip: "", city: whole };
+  // Alles andere, was sich nicht eindeutig zerlegen lässt, wird nicht übernommen.
+  return { street: "", zip: "", city: "" };
+}
+
+/** Ortsname: Buchstaben, Leerzeichen, Bindestrich, Punkt; keine Ziffer, kein Straßenwort. */
+export function isPlaceName(value: string): boolean {
+  const v = value.trim();
+  if (!v || v.length > 80 || /\d/.test(v)) return false;
+  if (!/^[\p{L}][\p{L}\s.\-'’()\/]*$/u.test(v)) return false;
+  return !/(stra(ss|ß)e|\bstr\.|weg\b|platz\b|allee\b|gasse\b|ring\b|ufer\b|damm\b|chaussee\b|postfach)/i.test(v);
 }
 
 /** Anschrift eines Entwurfs: getrennte Felder `street`/`zip`/`city`, sonst die Zeile A01 `standort`. Immer nur aus diesem einen Entwurf. */
@@ -178,12 +224,20 @@ function addressInDraft(draft: IntakeDraft | null | undefined): Omit<CaseAddress
   if (!draft) return null;
   const answers = draft.answers as unknown as Record<string, unknown>;
   const direct = { street: text(answers.street), zip: text(answers.zip), city: text(answers.city) };
-  if (direct.street || direct.zip || direct.city) return { ...direct, path: "answers.street/zip/city" };
+  if (direct.street || direct.zip || direct.city) {
+    if (direct.street && !direct.zip && !direct.city && isPlaceName(direct.street)) {
+      return { street: "", zip: "", city: direct.street, path: "answers.street/zip/city" };
+    }
+    if (direct.street && !direct.zip && !direct.city) return null;
+    return { ...direct, path: "answers.street/zip/city" };
+  }
   const katalog = answers.katalog as { A01?: { values?: Record<string, unknown> } } | undefined;
   const line = text(katalog?.A01?.values?.standort) || text(answers.standort);
   if (!line) return null;
   const path = text(katalog?.A01?.values?.standort) ? "answers.katalog.A01.values.standort" : "answers.standort";
-  return { ...splitAddressLine(line), path };
+  const split = splitAddressLine(line);
+  if (!split.street && !split.zip && !split.city) return null;
+  return { ...split, path };
 }
 
 /** Reihenfolge: Inhaber, dann goldmail, dann manfred. Die erste gefundene Anschrift gilt vollständig. */
@@ -224,6 +278,19 @@ export type CasePlan = {
   memberships: Membership[];
   planHash: string;
   manfred: { present: boolean; revision: number; updatedAt: string; filledFields: number };
+  /** `new`: Firmenzeile wird angelegt. `existing`: eine vorhandene Firma des Inhabers wird verwendet. */
+  entityMode: "new" | "existing";
+  /** Vorhandene Firmen des Inhabers (Anzahl). */
+  ownerEntityCount: number;
+};
+
+export type CaseTarget = {
+  /** Firmen-IDs, deren Inhaber fibu@ ist. */
+  ownerEntityIds: string[];
+  /** Schlüssel des Inhaber-Entwurfs, der als Quelle dient. */
+  ownerDraftKey?: string;
+  /** Ziel-Entwurf unter dem neuen Schlüssel existiert schon (vor dem Apply). */
+  targetDraftExists?: boolean;
 };
 
 /**
@@ -234,11 +301,19 @@ export type CasePlan = {
 export function buildCasePlan(
   sources: { owner: DraftSource | null; source: DraftSource | null; manfred: DraftSource | null },
   now: string,
+  target: CaseTarget = { ownerEntityIds: [] },
 ): CasePlan {
   const problems: string[] = [];
-  const entityId = stableId("entity");
+  const owned = [...new Set(target.ownerEntityIds.map((id) => id.trim()).filter(Boolean))];
+  const planned = stableId("entity");
+  // Hat der Inhaber genau eine andere Firma, wird sie verwendet statt eine zweite anzulegen.
+  const reuse = owned.length === 1 && owned[0] !== planned;
+  const entityId = reuse ? owned[0]! : planned;
+  const entityMode: "new" | "existing" = reuse || owned.includes(planned) ? "existing" : "new";
+  if (owned.length > 1) problems.push("owner_has_multiple_entities");
+  if (target.targetDraftExists) problems.push("target_draft_exists");
   const newKey = entityDraftKey(entityId);
-  const oldKey = defaultDraftKey(CASE_OWNER);
+  const oldKey = target.ownerDraftKey ?? defaultDraftKey(CASE_OWNER);
   const owner = sources.owner;
   const company = draftCompany(owner?.draft);
   const address = pickCaseAddress(sources);
@@ -247,7 +322,7 @@ export function buildCasePlan(
   if (owner && !company) problems.push("owner_company_missing");
   if (!sources.source) problems.push("source_draft_missing");
 
-  const report: MergeReport = { filled: [], skippedUpload: [], skippedIdentity: [], conflicts: [] };
+  const report: MergeReport = { filled: [], skippedUpload: [], skippedIdentity: [], conflicts: [], skippedStatus: [], skippedRef: [] };
   let newDraft: IntakeDraft | null = null;
   if (owner) {
     const answers = sources.source
@@ -256,6 +331,8 @@ export function buildCasePlan(
     const change = sources.source
       ? mergeEmptyOnly(owner.draft.change ?? {}, sources.source.draft.change ?? {}, "change", report)
       : owner.draft.change;
+    dropUnbackedStatus(answers, "answers", report);
+    dropUnbackedStatus(change, "change", report);
     newDraft = {
       ...owner.draft,
       draftKey: newKey,
@@ -294,6 +371,7 @@ export function buildCasePlan(
     canonicalJson({
       v: 1,
       entityId,
+      entityMode,
       newKey,
       owner: owner ? { sha: sha256(owner.raw), revision: Number(owner.draft.revision) || 0 } : null,
       source: sources.source
@@ -318,13 +396,15 @@ export function buildCasePlan(
     memberships,
     planHash,
     manfred,
+    entityMode,
+    ownerEntityCount: owned.length,
   };
 }
 
 /** Diff für die Antwort: Pfade und maskierte Werte, keine Klartext-Inhalte. */
 export function planDiff(plan: CasePlan) {
   return {
-    entity: { entityId: plan.entityId, userEmail: CASE_OWNER, name: maskValue(plan.company), checkoutPrefill: "done",
+    entity: { entityId: plan.entityId, mode: plan.entityMode, ownerEntityCount: plan.ownerEntityCount, userEmail: CASE_OWNER, name: maskValue(plan.company), checkoutPrefill: "done",
       address: plan.address.source
         ? { source: plan.address.source, path: plan.address.path, street: maskValue(plan.address.street), zip: maskValue(plan.address.zip), city: maskValue(plan.address.city) }
         : { source: "keine", path: "", note: "keine Anschrift in den drei Entwürfen, bleibt leer" } },
@@ -332,6 +412,8 @@ export function planDiff(plan: CasePlan) {
     filled: plan.report.filled.map((f) => ({ path: f.path, value: maskValue(f.value) })),
     skippedUpload: plan.report.skippedUpload,
     skippedIdentity: plan.report.skippedIdentity,
+    skippedStatus: plan.report.skippedStatus,
+    skippedRef: plan.report.skippedRef,
     conflicts: plan.report.conflicts,
     memberships: plan.memberships.map((m) => ({
       membershipId: m.membershipId,

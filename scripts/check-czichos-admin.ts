@@ -329,7 +329,7 @@ async function main() {
     const h = ((await call(r, { mode: "dryrun" })).body as { planHash: string }).planHash;
     return call(r, { mode: "apply", planHash: h });
   };
-    ok(r.entities[0]!.street === "Teststadt" && r.entities[0]!.zip === "" && r.entities[0]!.city === "", "Inhaber ohne Anschrift: Standort von goldmail als Ganzes übernommen");
+    ok(r.entities[0]!.street === "" && r.entities[0]!.zip === "" && r.entities[0]!.city === "Teststadt", "Inhaber ohne Anschrift: Ortsname von goldmail steht in city");
   const a0 = rig();
   for (const email of [GOLD]) {
     const pth = intakeDraftBlobPath(defaultDraftKey(email));
@@ -359,12 +359,157 @@ async function main() {
   ok((await applyWith(a3)).status === 200 && a3.entities[0]!.street === "" && a3.entities[0]!.zip === "30159" && a3.entities[0]!.city === "Hannover", "PLZ und Ort ohne Straße");
   const a4 = rig();
   setStandort(a4, CASE_OWNER, "nur ein Ortsname");
-  ok((await applyWith(a4)).status === 200 && a4.entities[0]!.street === "nur ein Ortsname" && a4.entities[0]!.zip === "" && a4.entities[0]!.city === "", "uneindeutige Zeile bleibt als Ganzes erhalten");
+  ok((await applyWith(a4)).status === 200 && a4.entities[0]!.street === "" && a4.entities[0]!.zip === "" && a4.entities[0]!.city === "nur ein Ortsname", "nur ein Ortsname in street landet in city");
   const a5 = rig();
   setStandort(a5, GOLD, "Goldweg 3, 20095 Hamburg");
   const h5 = ((await call(a5, { mode: "dryrun" })).body as { planHash: string }).planHash;
   setStandort(a5, GOLD, "Goldweg 4, 20095 Hamburg");
   ok((await call(a5, { mode: "apply", planHash: h5 })).status === 409, "geänderte Anschrift ändert den planHash: apply abgelehnt");
+
+  // --- Prod-Probelauf 1: Nachbesserungen
+  type Dry = {
+    ok: boolean;
+    planHash: string;
+    problems: string[];
+    ownerDraft: string;
+    ownedEntities: number;
+    diff: {
+      entity: { entityId: string; mode: string; address: { source: string; street?: string; city?: string } };
+      filled: { path: string }[];
+      skippedUpload: string[];
+      skippedStatus: string[];
+      skippedRef: string[];
+    };
+  };
+  const dryOf = async (r: Rig) => (await call(r, { mode: "dryrun" })).body as Dry;
+  const editDraft = (r: Rig, key: string, fn: (d: { answers: Record<string, any>; draftKey: string; entityId: string }) => void) => {
+    const p = intakeDraftBlobPath(key);
+    const d = JSON.parse(r.blobs.get(p)!);
+    fn(d);
+    r.blobs.set(p, JSON.stringify(d));
+  };
+  const addIndex = (r: Rig, key: string) => {
+    const p = `gobd/draft-index/${intakeDraftHash(CASE_OWNER)}.json`;
+    const cur = JSON.parse(r.blobs.get(p)!) as { entries: { draftKey: string }[] };
+    cur.entries.push({ draftKey: key });
+    r.blobs.set(p, JSON.stringify(cur));
+  };
+  const ownEntity = (r: Rig, id: string) =>
+    r.entities.push({ entityId: id, userEmail: CASE_OWNER, name: "Synthetic Vorhanden", street: "Alt", zip: "1", city: "Alt", stnr: "", ustId: "", createdAt: "", updatedAt: "", checkoutPrefill: "" });
+
+  // 1a: Inhaber hat genau eine vorhandene Firma -> diese wird Ziel
+  const e1 = rig();
+  ownEntity(e1, "vorhanden-1");
+  const de1 = await dryOf(e1);
+  ok(de1.ok && de1.problems.length === 0 && de1.ownedEntities === 1 && de1.diff.entity.mode === "existing" && de1.diff.entity.entityId === "vorhanden-1", "vorhandene Firma des Inhabers wird Ziel, Probelauf ohne Problem");
+  ok(de1.ownerDraft === "default", "Quelle des Inhabers ist der default-Entwurf");
+  const ae1 = await call(e1, { mode: "apply", planHash: de1.planHash });
+  ok(ae1.status === 200 && e1.entities.length === 1 && e1.entities[0]!.entityId === "vorhanden-1", "apply legt keine zweite Firma an, vorhandene Zeile bleibt");
+  ok(e1.entities[0]!.street === "Alt", "vorhandene Firmenzeile wird nicht überschrieben");
+  const movedE1 = JSON.parse(e1.blobs.get(intakeDraftBlobPath(entityDraftKey("vorhanden-1")))!);
+  ok(movedE1.entityId === "vorhanden-1" && movedE1.draftKey === entityDraftKey("vorhanden-1"), "Entwurf liegt unter der vorhandenen Firma");
+  ok(e1.memberships.length === 2 && e1.memberships.every((m) => m.entityId === "vorhanden-1"), "Mitgliedschaften an der vorhandenen Firma");
+  ok((await call(e1, { mode: "apply", planHash: de1.planHash })).status === 409, "zweites apply auf vorhandener Firma abgelehnt");
+
+  // 1b: Inhaber hat zwei Firmen -> Problem in Probelauf und Apply
+  const e2 = rig();
+  ownEntity(e2, "vorhanden-1");
+  ownEntity(e2, "vorhanden-2");
+  const de2 = await dryOf(e2);
+  ok(!de2.ok && de2.problems.includes("owner_has_multiple_entities"), "zwei Firmen des Inhabers: Probelauf meldet Problem");
+  const we2 = e2.writes.filter((p) => !p.startsWith(`${CASE_BACKUP_PREFIX}/`)).length;
+  ok((await call(e2, { mode: "apply", planHash: de2.planHash })).status === 409 && e2.entities.length === 2 && e2.memberships.length === 0 && we2 === 0, "apply lehnt denselben Fall ab, nichts geschrieben");
+
+  // 1c: Ziel-Entwurf unter der vorhandenen Firma existiert schon, Quelle ist der default-Entwurf
+  const e3 = rig();
+  ownEntity(e3, "vorhanden-1");
+  e3.blobs.set(intakeDraftBlobPath(entityDraftKey("vorhanden-1")), JSON.stringify({ ...draft(CASE_OWNER, {}, 2), draftKey: entityDraftKey("vorhanden-1") }));
+  const de3 = await dryOf(e3);
+  ok(!de3.ok && de3.problems.includes("target_draft_exists"), "fremder Ziel-Entwurf: Probelauf meldet Problem");
+  ok((await call(e3, { mode: "apply", planHash: de3.planHash })).status === 409, "fremder Ziel-Entwurf: apply abgelehnt");
+
+  // 1d: kein default-Entwurf, Inhaber-Entwurf hängt an der vorhandenen Firma
+  const e4 = rig();
+  ownEntity(e4, "vorhanden-1");
+  const bound = { ...draft(CASE_OWNER, { katalog: { A01: { values: { company: "Synthetic Alpha GmbH", standort: "" } }, F01: { buchhaltung: "" } } }, 20), draftKey: entityDraftKey("vorhanden-1"), entityId: "vorhanden-1" };
+  e4.blobs.delete(intakeDraftBlobPath(defaultDraftKey(CASE_OWNER)));
+  e4.blobs.set(intakeDraftBlobPath(entityDraftKey("vorhanden-1")), JSON.stringify(bound));
+  e4.blobs.set(`gobd/draft-index/${intakeDraftHash(CASE_OWNER)}.json`, JSON.stringify({ entries: [{ draftKey: entityDraftKey("vorhanden-1") }] }));
+  const de4 = await dryOf(e4);
+  ok(de4.ok && de4.ownerDraft === "entity-bound" && !de4.problems.includes("target_draft_exists"), "Inhaber-Entwurf an der Firma wird Quelle, kein Ziel-Konflikt");
+  const boundBefore = e4.blobs.get(intakeDraftBlobPath(entityDraftKey("vorhanden-1")));
+  ok(e4.writes.some((p) => p.endsWith(`/drafts/${intakeDraftHash(entityDraftKey("vorhanden-1"))}.json`)), "Entwurf an der Firma im Backup");
+  ok((await call(e4, { mode: "apply", planHash: de4.planHash })).status === 200 && e4.entities.length === 1, "apply auf Entwurf an der Firma");
+  const afterE4 = JSON.parse(e4.blobs.get(intakeDraftBlobPath(entityDraftKey("vorhanden-1")))!);
+  ok(boundBefore !== JSON.stringify(afterE4) && afterE4.answers.katalog.F01.buchhaltung === "Programm X" && afterE4.revision === 21, "Entwurf an der Firma mit Merge fortgeschrieben");
+  ok(e4.forgotten.length === 0, "kein Index-Eintrag entfernt, wenn Quelle und Ziel gleich sind");
+  ok((await call(e4, { mode: "apply", planHash: de4.planHash })).status === 409, "zweites apply danach abgelehnt");
+
+  // 1e: default-Entwurf und Entwurf an der Firma beide vorhanden -> Problem
+  const e5 = rig();
+  ownEntity(e5, "vorhanden-1");
+  e5.blobs.set(intakeDraftBlobPath(entityDraftKey("vorhanden-1")), JSON.stringify(bound));
+  addIndex(e5, entityDraftKey("vorhanden-1"));
+  const de5 = await dryOf(e5);
+  ok(!de5.ok && de5.problems.includes("owner_has_two_drafts"), "zwei Inhaber-Entwürfe: Probelauf meldet Problem");
+  ok((await call(e5, { mode: "apply", planHash: de5.planHash })).status === 409, "zwei Inhaber-Entwürfe: apply abgelehnt");
+
+  // 2: Status nur mit übernommenen Werten
+  const s1 = rig();
+  editDraft(s1, defaultDraftKey(CASE_OWNER), (d) => {
+    d.answers.katalog.KA01 = { status: "", values: { art: "eigene Art" } };
+    d.answers.katalog.UO02 = { status: "", values: { frage: "Antwort des Inhabers" } };
+  });
+  editDraft(s1, defaultDraftKey(GOLD), (d) => {
+    d.answers.katalog.KA01 = { status: "bestaetigt", values: { art: "", system: "System G" } };
+    d.answers.katalog.UO02 = { status: "bestaetigt", values: { frage: "andere Antwort" } };
+  });
+  const ds1 = await dryOf(s1);
+  const filledS1 = ds1.diff.filled.map((f) => f.path);
+  ok(filledS1.includes("answers.katalog.KA01.status") && filledS1.includes("answers.katalog.KA01.values.system"), "Status übernommen, wenn Werte derselben Frage aus der Quelle kommen");
+  ok(!filledS1.includes("answers.katalog.UO02.status") && ds1.diff.skippedStatus.includes("answers.katalog.UO02.status"), "Status ohne übernommene Werte weggelassen");
+  await call(s1, { mode: "apply", planHash: ds1.planHash });
+  const ms1 = JSON.parse(s1.blobs.get(intakeDraftBlobPath(entityDraftKey(stableId("entity"))))!);
+  ok(ms1.answers.katalog.UO02.status === undefined && ms1.answers.katalog.UO02.values.frage === "Antwort des Inhabers", "eigene unbestätigte Antwort bleibt unbestätigt");
+  ok(ms1.answers.katalog.KA01.status === "bestaetigt", "bestätigter Status mit Quelle gesetzt");
+
+  // 3: ref zu einem Upload
+  const f1 = rig();
+  editDraft(f1, defaultDraftKey(CASE_OWNER), (d) => {
+    d.answers.module.status.m08 = { uploadUrl: "", uploadName: "", ref: "", note: "" };
+    d.answers.module.status.m09 = { ref: "" };
+    d.answers.module.status.m10 = { ref: "" };
+  });
+  editDraft(f1, defaultDraftKey(GOLD), (d) => {
+    d.answers.module.status.m08 = { uploadUrl: "https://example.invalid/gobd/uploads/g/m08/a.pdf", uploadName: "a.pdf", ref: "Kassenbericht extern", note: "Notiz" };
+    d.answers.module.status.m09 = { ref: "Ablage/Handbuch.pdf" };
+    d.answers.module.status.m10 = { ref: "Handbuch Kasse, Ordner 3" };
+  });
+  const df1 = await dryOf(f1);
+  const filledF1 = df1.diff.filled.map((f) => f.path);
+  ok(!filledF1.includes("answers.module.status.m08.ref") && df1.diff.skippedRef.includes("answers.module.status.m08.ref"), "ref neben Upload weggelassen");
+  ok(!filledF1.includes("answers.module.status.m09.ref") && df1.diff.skippedRef.includes("answers.module.status.m09.ref"), "ref auf Dateinamen weggelassen");
+  ok(filledF1.includes("answers.module.status.m10.ref"), "reiner Textverweis ohne Upload bleibt übernommen");
+
+  // 4: Anschrift
+  const a6 = rig();
+  setStandort(a6, CASE_OWNER, "Musterstraße");
+  setStandort(a6, GOLD, "");
+  const da6 = await dryOf(a6);
+  ok(da6.diff.entity.address.source === "keine", "Straßenwort ohne Hausnummer, PLZ, Ort: keine Anschrift");
+  ok((await call(a6, { mode: "apply", planHash: da6.planHash })).status === 200 && a6.entities[0]!.street === "" && a6.entities[0]!.city === "", "unklare Anschrift bleibt leer");
+  const a7 = rig();
+  setStandort(a7, CASE_OWNER, "Testort 12");
+  setStandort(a7, GOLD, "");
+  ok((await applyWith(a7)).status === 200 && a7.entities[0]!.street === "" && a7.entities[0]!.city === "", "einzelner Teil mit Ziffer wird nicht übernommen");
+  const a7b = rig();
+  setStandort(a7b, CASE_OWNER, "Testort 12");
+  const da7b = await dryOf(a7b);
+  ok(da7b.diff.entity.address.source === "goldmail", "unklare Anschrift des Inhabers: nächste Quelle, ganze Anschrift aus einer Quelle");
+
+  const a8 = rig();
+  setStandort(a8, CASE_OWNER, "Bad Test-Ort");
+  ok((await applyWith(a8)).status === 200 && a8.entities[0]!.street === "" && a8.entities[0]!.city === "Bad Test-Ort", "Ortsname mit Bindestrich landet in city");
 
   // --- Hilfsfunktionen
   ok(columnLetter(0) === "A" && columnLetter(25) === "Z" && columnLetter(26) === "AA" && columnLetter(12) === "M", "Spaltenbuchstaben");
