@@ -1,0 +1,107 @@
+import { NextResponse } from "next/server";
+import { applySessionCookie, mayIssueSessionCookie, safeNextPath } from "@/lib/auth";
+import { authBrowserFamily } from "@/lib/auth-ua-class";
+import { verifyPostIsSameOrigin } from "@/lib/auth-same-origin";
+import { checkoutSessionGrant } from "@/lib/checkout-session-grant";
+import { ownerEmailForLoginNext } from "@/lib/checkout-session";
+import { consumeLoginCode } from "@/lib/login-code";
+import { hadValidSession, recordConfirmedLogin } from "@/lib/login-complete";
+import { LOGIN_CODE_FAILED_NOTICE, LOGIN_CODE_LIMITED_NOTICE } from "@/lib/login-code-copy";
+import { renewEmailFromToken } from "@/app/api/auth/magic-link/route";
+import { findDocumentById, findLatestDocumentByStripeSessionId } from "@/lib/store";
+import { resolveCheckoutSession } from "@/lib/stripe";
+
+export const runtime = "nodejs";
+
+type CodeBody = { email?: string; renewToken?: string; next?: string; code?: string };
+type CodeLogResult = "ok_first" | "ok_repeat" | "invalid" | "limited" | "bad_request" | "cross_origin";
+
+function logCode(fields: {
+  result: CodeLogResult;
+  hadSession: boolean;
+  browser: string;
+  region: string | null;
+}): void {
+  console.info("[auth] code " + JSON.stringify(fields));
+}
+
+async function resolveOwnerFromNext(next: string | null | undefined): Promise<string> {
+  return ownerEmailForLoginNext(next, {
+    findDocumentById,
+    findLatestBySession: findLatestDocumentByStripeSessionId,
+    resolveCheckout: resolveCheckoutSession,
+    grantEmail: async (sessionId) => (await checkoutSessionGrant(sessionId))?.email ?? null,
+  });
+}
+
+/**
+ * Anmeldung mit dem sechsstelligen Code aus der Anmeldemail. Die Adresse
+ * kommt getippt, über den alten Link (renewToken) oder aus dem Ziel (next),
+ * wie beim Anfordern des Links. Jeder Fehler sieht gleich aus.
+ */
+export async function completeLoginCodeRequest(
+  request: Request,
+  body: CodeBody,
+  deps: {
+    resolveOwner: (next: string | null | undefined) => Promise<string>;
+    resolveRenew: (token: string) => Promise<string>;
+  },
+): Promise<NextResponse> {
+  const userAgent = request.headers.get("user-agent");
+  const browser = authBrowserFamily(userAgent);
+  const hadSession = await hadValidSession(request);
+  const region = process.env.VERCEL_REGION?.trim() || null;
+  let result: CodeLogResult = "invalid";
+  try {
+    if (!verifyPostIsSameOrigin(request)) {
+      result = "cross_origin";
+      return NextResponse.json({ ok: false, error: LOGIN_CODE_FAILED_NOTICE }, { status: 400 });
+    }
+    const typed = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+    const renewToken = typeof body.renewToken === "string" ? body.renewToken.trim() : "";
+    const next = typeof body.next === "string" ? body.next : undefined;
+    const email =
+      typed ||
+      (renewToken ? (await deps.resolveRenew(renewToken)).trim().toLowerCase() : "") ||
+      (await deps.resolveOwner(next)).trim().toLowerCase();
+    if (!email || !email.includes("@") || /\s/.test(email)) {
+      result = "bad_request";
+      return NextResponse.json({ ok: false, error: "Bitte eine gültige E-Mail angeben." }, { status: 400 });
+    }
+    const checked = await consumeLoginCode({ email, code: body.code });
+    if (checked.state === "limited") {
+      result = "limited";
+      return NextResponse.json({ ok: false, error: LOGIN_CODE_LIMITED_NOTICE }, { status: 429 });
+    }
+    if (checked.state !== "ok" || !mayIssueSessionCookie({ channel: "magic", targetEmail: checked.email })) {
+      result = "invalid";
+      return NextResponse.json({ ok: false, error: LOGIN_CODE_FAILED_NOTICE }, { status: 400 });
+    }
+    const response = NextResponse.json({ ok: true, redirect: safeNextPath(next) ?? "/account" });
+    applySessionCookie(response, checked.email);
+    result = await recordConfirmedLogin({
+      email: checked.email,
+      referrerHeader: null,
+      gobdTest: null,
+    });
+    return response;
+  } finally {
+    logCode({ result, hadSession, browser, region });
+  }
+}
+
+export async function POST(request: Request): Promise<NextResponse> {
+  let body: CodeBody;
+  try {
+    body = (await request.json()) as CodeBody;
+  } catch {
+    return NextResponse.json({ ok: false, error: "Ungültige Anfrage" }, { status: 400 });
+  }
+  if (!body || typeof body !== "object") {
+    return NextResponse.json({ ok: false, error: "Ungültige Anfrage" }, { status: 400 });
+  }
+  return completeLoginCodeRequest(request, body, {
+    resolveOwner: resolveOwnerFromNext,
+    resolveRenew: renewEmailFromToken,
+  });
+}

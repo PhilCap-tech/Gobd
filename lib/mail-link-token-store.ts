@@ -240,14 +240,33 @@ function usedMarkerHash(token: string): string {
   return mailLinkTokenHash(`used:${token}`);
 }
 
+/** Schlüssel des Einmal-Markers eines Anmeldelinks. Der Code aus derselben Mail verweist darauf. */
+export function mailLinkUsedMarkerHash(token: string): string | null {
+  if (!token || !usableTokenShape(token)) return null;
+  return usedMarkerHash(token);
+}
+
 function usableTokenShape(token: string): boolean {
   return isOpaqueMailLinkToken(token) || /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token);
 }
 
+/** Ob der Marker unter diesem Schlüssel schon gesetzt ist. */
+export async function isMailLinkUsedByHash(hash: string): Promise<boolean> {
+  if (!hashKey(hash)) return false;
+  return (await mailLinkTokenStore().read(hash)) !== null;
+}
+
+/** Setzt den Marker genau einmal (create-only). Nur der erste Aufruf liefert true. */
+export async function claimMailLinkUseByHash(hash: string, now = Date.now()): Promise<boolean> {
+  if (!hashKey(hash)) return false;
+  const body = JSON.stringify({ purpose: "used", hash, usedAt: now });
+  return (await mailLinkTokenStore().write(hash, body)) === "created";
+}
+
 /** Ob der Anmeldelink bereits für einen Login verbraucht wurde. */
 export async function isMailLinkTokenUsed(token: string): Promise<boolean> {
-  if (!token || !usableTokenShape(token)) return false;
-  return (await mailLinkTokenStore().read(usedMarkerHash(token))) !== null;
+  const hash = mailLinkUsedMarkerHash(token);
+  return hash ? isMailLinkUsedByHash(hash) : false;
 }
 
 /**
@@ -255,9 +274,7 @@ export async function isMailLinkTokenUsed(token: string): Promise<boolean> {
  * nur der erste Aufruf liefert true. Der Marker enthält weder Token noch Adresse.
  */
 export async function claimMailLinkTokenUse(token: string, now = Date.now()): Promise<boolean> {
-  if (!token || !usableTokenShape(token)) return false;
-  const hash = usedMarkerHash(token);
-  const body = JSON.stringify({ purpose: "used", hash, usedAt: now });
-  if (body.includes(token)) return false;
-  return (await mailLinkTokenStore().write(hash, body)) === "created";
+  const hash = mailLinkUsedMarkerHash(token);
+  if (!hash) return false;
+  return claimMailLinkUseByHash(hash, now);
 }
