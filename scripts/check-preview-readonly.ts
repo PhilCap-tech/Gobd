@@ -41,7 +41,7 @@ async function main() {
   const link = (await createPreviewLink({}, T0))!;
   const t = tokenOf(link.url);
   ok(link.url.includes("/api/preview/start?t=") && link.sessionMinutes === 60 && link.singleUse === true, "Link mit Standard-Sitzung 60 min, Einmal-Link");
-  ok(!link.url.includes(CASE_OWNER) && !link.url.includes("."), "Link enthält weder Adresse noch Signatur-Körper (zufällige ID)");
+  ok(!link.url.includes(CASE_OWNER) && !/[.@]/.test(t ?? "x."), "Link enthält weder Adresse noch Signatur-Körper (zufällige ID)");
   ok((await sessionFromPreviewLink(`${t}x`, T0)) === null && (await sessionFromPreviewLink("a.b", T0)) === null && (await sessionFromPreviewLink(null, T0)) === null, "manipulierter oder fehlender Link abgelehnt");
   const first = await sessionFromPreviewLink(t, T0 + 14 * MIN);
   ok(first !== null && first.expiresAt === T0 + 60 * MIN, "Link gilt innerhalb der Frist, Sitzung endet nach 60 min ab Ausstellung");
