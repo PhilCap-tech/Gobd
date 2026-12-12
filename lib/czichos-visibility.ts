@@ -528,7 +528,18 @@ export function buildAllPlan(input: {
     const eff0 = effective(before as Obj, modul.id);
     const effMerged = effective(afterMerge, modul.id);
     let storedAfter = storedModuleStatus({ ...target, answers: finalAnswers as unknown as IntakeDraft["answers"] })[modul.id] ?? "";
-    if (effMerged === "offen" && leaves.length > 0) {
+    // m08: Übernimmt der Plan den goldmail-Upload (Kopie oder nur Verweis), wird m08 „extern“, damit die UI den Upload zeigt.
+    // Fehlt der Upload oder wird er nicht übernommen, gilt die normale Regel, und der Plan meldet m08_upload_missing.
+    const m08Upload = modul.id === "m08" ? uploads.find((u) => u.modul === "m08" && u.decision !== "target-has-upload") : undefined;
+    const m08Included = m08Upload?.decision === "copy" || m08Upload?.decision === "ref-only";
+    if (modul.id === "m08" && m08Upload && !m08Included) problems.push("m08_upload_missing");
+    if (modul.id === "m08" && m08Included) {
+      if (effMerged !== "extern") {
+        const prev = isObj(statusMap[modul.id]) ? (statusMap[modul.id] as Obj) : {};
+        statusMap[modul.id] = { ...prev, status: "extern" };
+        storedAfter = "extern";
+      }
+    } else if (effMerged === "offen" && leaves.length > 0) {
       const prev = isObj(statusMap[modul.id]) ? (statusMap[modul.id] as Obj) : {};
       statusMap[modul.id] = { ...prev, status: "tool" };
       modulesToTool.push(modul.id);

@@ -685,7 +685,7 @@ async function main() {
   };
   const GOLD_OWNER = "jakobdistlergoldmailde";
   const GOLD_UPLOAD = `gobd/uploads/${GOLD_OWNER}/m08/abc-datei.pdf`;
-  const allRig = (opts: { manfred?: boolean | "indexed"; uploadOwner?: string; uploadMissing?: boolean } = {}) => {
+  const allRig = (opts: { manfred?: boolean | "indexed"; uploadOwner?: string; uploadMissing?: boolean; targetM08?: string; noGoldUpload?: boolean } = {}) => {
     const r = rig();
     r.entities.push({ entityId: "firma-1", userEmail: CASE_OWNER, name: "Synthetic", street: "", zip: "", city: "", stnr: "", ustId: "", createdAt: "", updatedAt: "", checkoutPrefill: "" });
     const target = {
@@ -700,7 +700,7 @@ async function main() {
           module: {
             version: 1,
             check: {},
-            status: { m01: { status: "tool" }, m08: { status: "offen" }, m09: { status: "offen" }, m10: { status: "tool" }, m11: { status: "extern", ref: "eigene Ref" }, m12: { status: "nicht_vorhanden", reason: "keine" }, m16: { status: "offen" } },
+            status: { m01: { status: "tool" }, m08: { status: opts.targetM08 ?? "offen" }, m09: { status: "offen" }, m10: { status: "tool" }, m11: { status: "extern", ref: "eigene Ref" }, m12: { status: "nicht_vorhanden", reason: "keine" }, m16: { status: "offen" } },
             stammdaten: { kasse: "", gf: "Fibu GF" },
           },
         },
@@ -729,7 +729,7 @@ async function main() {
           version: 1,
           check: {},
           status: {
-            m08: { status: "extern", ref: "datei.pdf", uploadUrl: customerUploadHref(uploadPath), uploadName: "datei.pdf", uploadAt: "2026-11-20T10:00:00.000Z", uploadSize: 10, uploadType: "application/pdf" },
+            m08: opts.noGoldUpload ? { status: "extern", ref: "datei.pdf" } : { status: "extern", ref: "datei.pdf", uploadUrl: customerUploadHref(uploadPath), uploadName: "datei.pdf", uploadAt: "2026-11-20T10:00:00.000Z", uploadSize: 10, uploadType: "application/pdf" },
             m11: { status: "extern", ref: "gold ref" },
           },
           stammdaten: { kasse: "Gold Kasse", gf: "Gold GF" },
@@ -761,8 +761,8 @@ async function main() {
   ok(!JSON.stringify(vda1).includes("Gold Kasse") && !JSON.stringify(vda1).includes("Ablauf der") && !JSON.stringify(vda1).includes("Fibu Kasse"), "Probelauf ohne Klartext");
   ok(va1.writes.slice(wBefore).every((p) => p.includes("-visibility-all-dryrun/")), "Probelauf schreibt nur sein Backup");
   ok(vda1.diff.conflicts.some((c) => c.path === "answers.katalog.KA01.values.system" && c.targetLength === 10 && c.sourceLength === 10 && c.source === "goldmail"), "Konflikt: Pfad und Längen, kein Klartext");
-  ok(mod(vda1, "m08").storedBefore === "offen" && mod(vda1, "m08").storedAfter === "tool" && mod(vda1, "m09").storedAfter === "tool" && mod(vda1, "m16").storedAfter === "tool", "offen mit Werten wird tool, auch m08");
-  ok(vda1.diff.modulesToTool.includes("m08") && vda1.diff.modulesToTool.includes("m09") && vda1.diff.modulesToTool.includes("m16"), "modulesToTool nennt m08, m09, m16");
+  ok(mod(vda1, "m08").storedBefore === "offen" && mod(vda1, "m08").storedAfter === "extern" && mod(vda1, "m09").storedAfter === "tool" && mod(vda1, "m16").storedAfter === "tool", "offen mit Werten wird tool, auch m08");
+  ok(!vda1.diff.modulesToTool.includes("m08") && vda1.diff.modulesToTool.includes("m09") && vda1.diff.modulesToTool.includes("m16"), "modulesToTool nennt m08, m09, m16");
   ok(mod(vda1, "m11").storedAfter === "extern" && !vda1.diff.modulesToTool.includes("m11"), "extern bleibt");
   ok(vda1.diff.untouchedByRule.some((m) => m.modul === "m12" && m.status === "nicht_vorhanden" && m.values === 1), "nicht vorhanden bleibt und wird gelistet");
   ok(mod(vda1, "m08").origin.fibu === 1 && mod(vda1, "m08").origin.goldmail >= 2 && mod(vda1, "m16").origin.goldmail === 1 && mod(vda1, "m16").origin.fibu === 0, "Herkunft je Modul: fibu/goldmail");
@@ -778,7 +778,7 @@ async function main() {
   ok(vt1.answers.katalog.AF01.status === undefined && vt1.answers.katalog.KA01.status === "" && vt1.answers.katalog.A01.status === "bestaetigt" && vt1.answers.katalog.BU01.status === undefined, "kein Katalog-Status gesetzt, fibus eigener bleibt");
   ok(vt1.change.validFrom === "2026-12-01" && vt1.change.changedBy === undefined, "changedBy wird nicht kopiert");
   const vs1 = vt1.answers.module.status;
-  ok(vs1.m08.status === "tool" && vs1.m09.status === "tool" && vs1.m16.status === "tool" && vs1.m11.status === "extern" && vs1.m11.ref === "eigene Ref" && vs1.m12.status === "nicht_vorhanden" && vs1.m10.status === "tool", "Modulstatus im Entwurf wie geplant");
+  ok(vs1.m08.status === "extern" && vs1.m09.status === "tool" && vs1.m16.status === "tool" && vs1.m11.status === "extern" && vs1.m11.ref === "eigene Ref" && vs1.m12.status === "nicht_vorhanden" && vs1.m10.status === "tool", "Modulstatus im Entwurf wie geplant");
   ok(vt1.answers.katalog.LO01.values.system === "Lohn G", "Werte hinter nicht vorhanden werden trotzdem kopiert, Status bleibt");
 
   // Upload: Datei gehört goldmail -> Kopie unter fibus Firma, Original bleibt
@@ -796,14 +796,30 @@ async function main() {
   const va2 = allRig({ uploadOwner: "fibujakob-distlerde" });
   const vda2 = await allDry(va2);
   ok(vda2.diff.uploads[0]!.decision === "ref-only" && vda2.diff.uploads[0]!.ownerKind === "fibu-email", "Upload: gehört fibu -> nur Verweis");
+  ok(vda2.ok && mod(vda2, "m08").storedAfter === "extern", "ref-only: m08 wird extern");
   ok((await call(va2, { mode: "visibility-all-apply", planHash: vda2.planHash })).status === 200 && va2.blobCopies.length === 0 && tgt(va2).answers.module.status.m08.uploadUrl === customerUploadHref("gobd/uploads/fibujakob-distlerde/m08/abc-datei.pdf"), "ref-only: keine Kopie, Verweis unverändert");
 
   // Upload: Datei fehlt -> nicht übernehmen
   const va3 = allRig({ uploadMissing: true });
   const vda3 = await allDry(va3);
-  ok(vda3.ok && vda3.diff.uploads[0]!.decision === "missing-skip" && !vda3.diff.uploads[0]!.exists, "Upload: Datei fehlt -> übersprungen");
-  await call(va3, { mode: "visibility-all-apply", planHash: vda3.planHash });
-  ok(tgt(va3).answers.module.status.m08.uploadUrl === undefined && va3.blobCopies.length === 0 && tgt(va3).answers.module.status.m08.status === "tool", "fehlende Datei: kein Verweis, m08 trotzdem tool");
+  ok(!vda3.ok && vda3.problems.includes("m08_upload_missing") && vda3.diff.uploads[0]!.decision === "missing-skip" && !vda3.diff.uploads[0]!.exists, "Upload: Datei fehlt -> übersprungen, Problem m08_upload_missing");
+  ok(mod(vda3, "m08").storedAfter === "tool", "fehlender Upload: m08 folgt der normalen Regel -> tool");
+  const va3Before = JSON.stringify(tgt(va3));
+  const vaa3 = await call(va3, { mode: "visibility-all-apply", planHash: vda3.planHash });
+  ok(vaa3.status === 409 && (vaa3.body as { error: string }).error === "plan_not_ok" && JSON.stringify(tgt(va3)) === va3Before && va3.blobCopies.length === 0, "fehlender Upload: apply abgelehnt, nichts geändert");
+
+  // m08 ist schon extern -> bleibt extern
+  const va7 = allRig({ targetM08: "extern" });
+  const vda7 = await allDry(va7);
+  ok(vda7.ok && mod(vda7, "m08").storedBefore === "extern" && mod(vda7, "m08").storedAfter === "extern", "vorhandenes extern bleibt (Upload vorhanden)");
+  const va8 = allRig({ targetM08: "extern", uploadMissing: true });
+  const vda8 = await allDry(va8);
+  ok(mod(vda8, "m08").storedAfter === "extern" && vda8.problems.includes("m08_upload_missing"), "vorhandenes extern bleibt auch bei fehlendem Upload");
+
+  // goldmail ohne Upload -> normale Regel, kein Upload-Problem
+  const va9 = allRig({ noGoldUpload: true });
+  const vda9 = await allDry(va9);
+  ok(vda9.ok && vda9.diff.uploads.length === 0 && mod(vda9, "m08").storedAfter === "tool", "goldmail ohne Upload: m08 offen mit Werten -> tool, kein Problem");
 
   // manfred vorhanden: im default-Schlüssel und über den Index
   for (const where of [true, "indexed"] as const) {
