@@ -181,7 +181,9 @@ export function betriebFacts(answers: IntakeAnswers): BetriebFacts {
     shop: described(answers, "m13"),
     lohn: described(answers, "m12"),
     kanzlei: kanzleiBestaetigt(answers),
-    kanzleiDenied: kanzleiAbgelehnt(answers) && !kanzleiWiderspruch(answers),
+    // Ein gespeicherter Kanzleiname bleibt im Dokument sichtbar, auch wenn die Kanzlei verneint wurde.
+    kanzleiDenied:
+      kanzleiAbgelehnt(answers) && !kanzleiWiderspruch(answers) && !text(entry(answers, "F05")?.values?.kanzleiName),
     sichtungTurnus: sichtungTurnus(answers),
     backup: backupGenannt(answers),
     kontrollen: kontrollenGenannt(answers),
