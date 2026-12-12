@@ -26,6 +26,8 @@ import {
   entityDraftKey,
   stableId,
 } from "../lib/czichos-case";
+import { PREVIOUS_APPLY_BACKUP, VISIBILITY_MARKER } from "../lib/czichos-visibility";
+import { CASE_BACKUP_PREFIX as CBP } from "../lib/czichos-case";
 import { intakeDraftBlobPath, intakeDraftHash } from "../lib/draft-path";
 import type { Entity } from "../lib/entities";
 import type { Membership } from "../lib/memberships";
@@ -510,6 +512,97 @@ async function main() {
   const a8 = rig();
   setStandort(a8, CASE_OWNER, "Bad Test-Ort");
   ok((await applyWith(a8)).status === 200 && a8.entities[0]!.street === "" && a8.entities[0]!.city === "Bad Test-Ort", "Ortsname mit Bindestrich landet in city");
+
+  // --- Modulsichtbarkeit
+  type Vis = {
+    ok: boolean;
+    planHash: string;
+    problems: string[];
+    diff: {
+      rule: string;
+      fields: Record<string, { present: boolean; length: number }>;
+      moduleStatus: { modul: string; before: string; after: string; beforeMerge: string }[];
+      modulesToTool: string[];
+      copyKassenart: boolean;
+    };
+  };
+  const visRig = async (opts: { withBackup?: boolean; kassenart?: string; m10?: string | null } = {}) => {
+    const r = rig();
+    r.entities.push({ entityId: "firma-1", userEmail: CASE_OWNER, name: "Synthetic", street: "", zip: "", city: "", stnr: "", ustId: "", createdAt: "", updatedAt: "", checkoutPrefill: "" });
+    const before: Record<string, unknown> = { m01: { status: "tool" }, m08: { status: "offen" }, m09: { status: "offen" } };
+    if (opts.m10 !== null) before.m10 = { status: opts.m10 ?? "offen" };
+    const target = {
+      ...draft(CASE_OWNER, {
+        katalog: {
+          KA01: { status: "", values: { art: "Art aus Quelle", system: "Kasse S", ...(opts.kassenart ? { kassenart: opts.kassenart } : {}) } },
+          WW01: { status: "", values: { system: "WaWi W" } },
+          AF01: { values: { ablauf: "Ablauf der Fristen" } },
+          BU01: { values: {} },
+        },
+        module: { version: 1, check: {}, status: { ...before, m16: { status: "offen" }, m17: { status: "extern" } } },
+      }, 367),
+      draftKey: entityDraftKey("firma-1"),
+      entityId: "firma-1",
+    };
+    r.blobs.set(intakeDraftBlobPath(entityDraftKey("firma-1")), JSON.stringify(target));
+    r.blobs.delete(intakeDraftBlobPath(defaultDraftKey(CASE_OWNER)));
+    if (opts.withBackup !== false) {
+      // fibu vor dem Merge: KA01/WW01/AF01 leer; goldmail mit Werten.
+      const ownerBefore = draft(CASE_OWNER, { katalog: { KA01: { values: {} } }, module: { version: 1, check: {}, status: { m10: { status: "offen" }, m16: { status: "offen" } } } }, 366);
+      const gold = draft(GOLD, { katalog: { KA01: { values: { art: "Art aus Quelle", system: "Kasse S" } }, WW01: { values: { system: "WaWi W" } }, AF01: { values: { ablauf: "Ablauf der Fristen" } } } }, 361);
+      r.blobs.set(`${PREVIOUS_APPLY_BACKUP}/drafts/${intakeDraftHash(defaultDraftKey(CASE_OWNER))}.json`, JSON.stringify(ownerBefore));
+      r.blobs.set(`${PREVIOUS_APPLY_BACKUP}/drafts/${intakeDraftHash(defaultDraftKey(GOLD))}.json`, JSON.stringify(gold));
+    }
+    return r;
+  };
+  const visDraft = (r: Rig) => JSON.parse(r.blobs.get(intakeDraftBlobPath(entityDraftKey("firma-1")))!);
+  const v1 = await visRig();
+  const writesBefore = v1.writes.length;
+  const dv = (await call(v1, { mode: "module-visibility-dryrun" })).body as Vis;
+  const st = Object.fromEntries(dv.diff.moduleStatus.map((m) => [m.modul, m]));
+  ok(dv.ok && dv.diff.rule === "merge-filled", "Sichtbarkeit: Regel aus dem Apply-Backup (übernommene Werte)");
+  ok(dv.diff.modulesToTool.includes("m10") && dv.diff.modulesToTool.includes("m16"), "offen mit übernommenen Werten wird tool (m10, m16)");
+  ok(st.m09!.after === "offen", "offen ohne Werte bleibt unverändert");
+  ok(st.m08!.before === "offen" && st.m08!.after === "offen" && !dv.diff.modulesToTool.includes("m08"), "m08 bleibt unberührt");
+  ok(st.m17!.after === "extern" && st.m01!.after === "tool", "extern und tool bleiben");
+  ok(st.m10!.beforeMerge === "offen" && st.m02!.beforeMerge === "(leer)", "Modulstatus aus dem Apply-Backup vor dem Merge");
+  ok(dv.diff.fields["AF01.values.ablauf"]!.present && dv.diff.fields["AF01.values.ablauf"]!.length === "Ablauf der Fristen".length && dv.diff.fields["KA01.values.kassenart"]!.present === false, "Felder: vorhanden und Länge");
+  ok(dv.diff.copyKassenart === true, "kassenart leer: art wird übernommen");
+  ok(!JSON.stringify(dv).includes("Ablauf der") && !JSON.stringify(dv).includes("WaWi W"), "Probelauf ohne Klartext");
+  ok(v1.writes.slice(writesBefore).every((p) => p.startsWith(`${CBP}/`) && p.includes("-module-visibility-dryrun/")), "Probelauf schreibt nur sein Backup");
+  ok((await call(v1, { mode: "module-visibility-apply", planHash: "0".repeat(64) })).status === 409, "falscher planHash: 409");
+  ok((await call(v1, { mode: "module-visibility-apply" })).status === 409, "ohne planHash: 409");
+  ok(visDraft(v1).revision === 367, "abgelehntes apply ändert nichts");
+  const av = await call(v1, { mode: "module-visibility-apply", planHash: dv.planHash });
+  const vd = visDraft(v1);
+  ok(av.status === 200 && vd.answers.module.status.m10.status === "tool" && vd.answers.module.status.m16.status === "tool" && vd.revision === 368, "apply setzt m10 und m16 auf tool, Revision +1");
+  ok(vd.answers.module.status.m08.status === "offen" && vd.answers.module.status.m09.status === "offen", "apply lässt m08 und m09 unverändert");
+  ok(vd.answers.katalog.KA01.values.kassenart === "Art aus Quelle", "kassenart aus art übernommen");
+  const kat = vd.answers.katalog;
+  ok(kat.KA01.status === "" && kat.WW01.status === "" && kat.AF01.status === undefined, "kein Katalog-Status gesetzt");
+  ok(v1.writes.some((p) => p.includes("-module-visibility-apply/") && p.includes("/drafts/")), "apply sichert den Entwurf vorher");
+  ok(v1.blobs.has(`${CBP}/${VISIBILITY_MARKER}`), "Merkmal für einmaliges apply");
+  const second = await call(v1, { mode: "module-visibility-apply", planHash: dv.planHash });
+  ok(second.status === 409 && (second.body as { error: string }).error === "already_applied" && visDraft(v1).revision === 368, "zweites apply abgelehnt");
+  ok(((await call(v1, { mode: "module-visibility-dryrun" })).body as Vis).problems.includes("already_applied"), "Probelauf meldet bereits angewendet");
+
+  const v2 = await visRig({ kassenart: "Eigene Art" });
+  const dv2 = (await call(v2, { mode: "module-visibility-dryrun" })).body as Vis;
+  ok(dv2.diff.copyKassenart === false, "kassenart gefüllt: nicht überschreiben");
+  ok((await call(v2, { mode: "module-visibility-apply", planHash: dv2.planHash })).status === 200 && visDraft(v2).answers.katalog.KA01.values.kassenart === "Eigene Art", "apply lässt gefülltes kassenart stehen");
+
+  const v3 = await visRig({ withBackup: false });
+  const dv3 = (await call(v3, { mode: "module-visibility-dryrun" })).body as Vis;
+  ok(dv3.diff.rule === "any-non-empty" && dv3.diff.moduleStatus.every((m) => m.beforeMerge === "not found"), "ohne Apply-Backup: Regel vorhandene Werte, vorher not found");
+  ok(dv3.diff.modulesToTool.includes("m10") && dv3.diff.modulesToTool.includes("m16"), "Ersatzregel findet m10 und m16");
+
+  const v4 = await visRig();
+  const dv4 = (await call(v4, { mode: "module-visibility-dryrun" })).body as Vis;
+  const changed = visDraft(v4);
+  changed.revision = 370;
+  v4.blobs.set(intakeDraftBlobPath(entityDraftKey("firma-1")), JSON.stringify(changed));
+  ok((await call(v4, { mode: "module-visibility-apply", planHash: dv4.planHash })).status === 409, "Entwurf seit Probelauf geändert: 409");
+  ok((await call(v4, { mode: "module-visibility-dryrun", entityId: "x" })).status === 400, "entityId im Body abgelehnt");
 
   // --- Hilfsfunktionen
   ok(columnLetter(0) === "A" && columnLetter(25) === "Z" && columnLetter(26) === "AA" && columnLetter(12) === "M", "Spaltenbuchstaben");
