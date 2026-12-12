@@ -31,6 +31,13 @@ import {
   type CasePlan,
   type DraftSource,
 } from "@/lib/czichos-case";
+import {
+  PREVIOUS_APPLY_BACKUP,
+  VISIBILITY_MARKER,
+  buildVisibilityPlan,
+  moduleStatusOf,
+  visibilityDiff,
+} from "@/lib/czichos-visibility";
 import { intakeDraftBlobPath, intakeDraftHash } from "@/lib/draft-path";
 import type { Entity } from "@/lib/entities";
 import type { IntakeDraft } from "@/lib/intake-draft-shared";
@@ -63,7 +70,7 @@ export type CaseIo = {
 
 const NO_STORE = { "Cache-Control": "private, no-store" } as const;
 export const CZICHOS_ADMIN_HEADERS = NO_STORE;
-const MODES = new Set(["dryrun", "apply", "owner-preview-link", "set-offer-flag", "test-company-setup", "test-company-teardown"]);
+const MODES = new Set(["dryrun", "apply", "module-visibility-dryrun", "module-visibility-apply", "owner-preview-link", "set-offer-flag", "test-company-setup", "test-company-teardown"]);
 const BODY_KEYS = new Set(["mode", "planHash", "value", "target", "linkMinutes", "sessionMinutes"]);
 
 const indexPath = (email: string) => `gobd/draft-index/${intakeDraftHash(email.trim().toLowerCase())}.json`;
@@ -435,6 +442,78 @@ async function testCompanyTeardown(io: CaseIo, now: Date): Promise<CaseResult> {
   return reply(200, { ok: true, mode: "test-company-teardown", done });
 }
 
+const visibilityMarkerPath = `${CASE_BACKUP_PREFIX}/${VISIBILITY_MARKER}`;
+
+/** Ziel und Plan der Modulsichtbarkeit. Von Probelauf und Apply gemeinsam benutzt. */
+async function prepareVisibility(io: CaseIo) {
+  const entities = (await Promise.all(CASE_EMAILS.map((email) => io.listEntities(email)))).flat();
+  const entityIds = [...new Set(entities.filter((e) => e.userEmail === CASE_OWNER).map((e) => e.entityId))];
+  const targetKey = entityDraftKey(entityIds.length === 1 ? entityIds[0]! : stableId("entity"));
+  const targetRaw = entityIds.length === 1 ? await io.readBlob(intakeDraftBlobPath(targetKey)) : null;
+  const target = parseDraftSource(targetRaw)?.draft ?? null;
+  const ownerBeforeRaw = await io.readBlob(`${PREVIOUS_APPLY_BACKUP}/drafts/${intakeDraftHash(defaultDraftKey(CASE_OWNER))}.json`);
+  const goldmailRaw = await io.readBlob(`${PREVIOUS_APPLY_BACKUP}/drafts/${intakeDraftHash(defaultDraftKey(CASE_MEMBERS[1]))}.json`);
+  const ownerBefore = parseDraftSource(ownerBeforeRaw)?.draft ?? null;
+  const goldmail = parseDraftSource(goldmailRaw)?.draft ?? null;
+  const alreadyApplied = (await io.readBlob(visibilityMarkerPath)) != null;
+  const plan = buildVisibilityPlan({ target, targetKey, entityIds, ownerBefore, goldmail, alreadyApplied });
+  return { plan, target, targetRaw, targetKey, ownerBeforeRaw, goldmailRaw, beforeMerge: moduleStatusOf(ownerBefore) };
+}
+
+async function backupVisibility(io: CaseIo, now: Date, label: string, p: Awaited<ReturnType<typeof prepareVisibility>>) {
+  const files: { path: string; body: string }[] = [];
+  if (p.targetRaw != null) files.push({ path: `drafts/${intakeDraftHash(p.targetKey)}.json`, body: p.targetRaw });
+  if (p.ownerBeforeRaw != null) files.push({ path: "previous-apply/owner-before.json", body: p.ownerBeforeRaw });
+  if (p.goldmailRaw != null) files.push({ path: "previous-apply/goldmail.json", body: p.goldmailRaw });
+  return writeFiles(io, `${CASE_BACKUP_PREFIX}/${stamp(now)}-${label}`, files);
+}
+
+async function visibilityDryrun(io: CaseIo, now: Date): Promise<CaseResult> {
+  const p = await prepareVisibility(io);
+  const backup = await backupVisibility(io, now, "module-visibility-dryrun", p);
+  return reply(200, {
+    ok: p.plan.ok,
+    mode: "module-visibility-dryrun",
+    problems: p.plan.problems,
+    planHash: p.plan.planHash,
+    backup,
+    diff: visibilityDiff(p.plan, p.target, p.beforeMerge),
+  });
+}
+
+async function visibilityApply(io: CaseIo, now: Date, planHash: string): Promise<CaseResult> {
+  const p = await prepareVisibility(io);
+  if (p.plan.problems.includes("already_applied")) return reply(409, { ok: false, error: "already_applied" });
+  if (!p.plan.ok || !p.plan.nextDraft) return reply(409, { ok: false, error: "plan_not_ok", problems: p.plan.problems });
+  if (!/^[0-9a-f]{64}$/.test(planHash) || planHash !== p.plan.planHash) {
+    return reply(409, { ok: false, error: "plan_hash_mismatch" });
+  }
+  const backup = await backupVisibility(io, now, "module-visibility-apply", p);
+  const done: string[] = [];
+  try {
+    await io.saveDraft(p.plan.nextDraft);
+    const back = await io.readBlob(intakeDraftBlobPath(p.targetKey));
+    if (!back || canonicalJson(JSON.parse(back)) !== canonicalJson(p.plan.nextDraft)) throw new Error("draft_readback");
+    done.push("draft");
+    await io.writeBlob(
+      visibilityMarkerPath,
+      JSON.stringify({ appliedAt: now.toISOString(), planHash: p.plan.planHash, modulesToTool: p.plan.modulesToTool, copyKassenart: p.plan.copyKassenart, backup: backup.dir }),
+    );
+    done.push("marker");
+  } catch (error) {
+    logError("[czichos] module-visibility abgebrochen", error);
+    return reply(500, { ok: false, error: "apply_failed", done, backup: backup.dir });
+  }
+  const after = parseDraftSource(await io.readBlob(intakeDraftBlobPath(p.targetKey)))?.draft ?? null;
+  return reply(200, {
+    ok: true,
+    mode: "module-visibility-apply",
+    done,
+    backup,
+    readback: { moduleStatus: moduleStatusOf(after), revision: after?.revision ?? null },
+  });
+}
+
 export async function handleCzichosAdmin(
   request: Request,
   deps: { io?: CaseIo; token?: string; now?: Date } = {},
@@ -476,6 +555,8 @@ export async function handleCzichosAdmin(
     const io = deps.io ?? (await import("@/lib/czichos-io")).realCaseIo();
     if (mode === "dryrun") return await dryrun(io, now);
     if (mode === "apply") return await apply(io, now, typeof body.planHash === "string" ? body.planHash : "");
+    if (mode === "module-visibility-dryrun") return await visibilityDryrun(io, now);
+    if (mode === "module-visibility-apply") return await visibilityApply(io, now, typeof body.planHash === "string" ? body.planHash : "");
     if (mode === "test-company-setup") return await testCompanySetup(io, now);
     if (mode === "test-company-teardown") return await testCompanyTeardown(io, now);
     return await setOfferFlag(io, now, body.value, body.target);
