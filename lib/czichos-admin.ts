@@ -40,6 +40,13 @@ import {
   M08_MARKER,
   buildM08Plan,
   m08Diff,
+  ALL_MARKER,
+  allDiff,
+  buildAllPlan,
+  uploadBlobPath,
+  type AllSource,
+  type BlobProbe,
+  type LocationCheck,
 } from "@/lib/czichos-visibility";
 import { intakeDraftBlobPath, intakeDraftHash } from "@/lib/draft-path";
 import type { Entity } from "@/lib/entities";
@@ -69,11 +76,15 @@ export type CaseIo = {
   readEntityRow(entityId: string): Promise<EntityRowRaw | null>;
   /** Eine Zelle der Firmen-Tabelle, A1-Adresse ohne Tabellenname. */
   writeCell(cell: string, value: string): Promise<void>;
+  /** Lesend: gibt es die Datei, wie groß. Nur unter gobd/uploads/. */
+  blobInfo(path: string): Promise<{ size: number; contentType: string } | null>;
+  /** Kopiert eine Upload-Datei auf einen neuen Pfad. Überschreibt nichts, löscht nichts. */
+  copyBlob(from: string, to: string): Promise<void>;
 };
 
 const NO_STORE = { "Cache-Control": "private, no-store" } as const;
 export const CZICHOS_ADMIN_HEADERS = NO_STORE;
-const MODES = new Set(["dryrun", "apply", "module-visibility-dryrun", "module-visibility-apply", "module-visibility-m08-dryrun", "module-visibility-m08-apply", "owner-preview-link", "set-offer-flag", "test-company-setup", "test-company-teardown"]);
+const MODES = new Set(["dryrun", "apply", "module-visibility-dryrun", "module-visibility-apply", "module-visibility-m08-dryrun", "module-visibility-m08-apply", "visibility-all-dryrun", "visibility-all-apply", "owner-preview-link", "set-offer-flag", "test-company-setup", "test-company-teardown"]);
 const BODY_KEYS = new Set(["mode", "planHash", "value", "target", "linkMinutes", "sessionMinutes"]);
 
 const indexPath = (email: string) => `gobd/draft-index/${intakeDraftHash(email.trim().toLowerCase())}.json`;
@@ -580,6 +591,132 @@ async function m08Apply(io: CaseIo, now: Date, planHash: string): Promise<CaseRe
   });
 }
 
+const allMarkerPath = `${CASE_BACKUP_PREFIX}/${ALL_MARKER}`;
+
+/** Quellen und Fundorte. Goldmail aus dem Apply-Backup, manfred aus allen bekannten Orten. */
+async function readAllSources(io: CaseIo, entityId: string) {
+  const sources: AllSource[] = [];
+  const checks: LocationCheck[] = [];
+  const seen = new Set<string>();
+  const load = async (label: AllSource["label"], location: string, path: string, key = "") => {
+    if (key && seen.has(key)) return null;
+    if (key) seen.add(key);
+    const raw = await io.readBlob(path);
+    const draft = parseDraftSource(raw)?.draft ?? null;
+    checks.push({ location, found: draft != null, bytes: raw == null ? 0 : Buffer.byteLength(raw) });
+    if (raw != null && draft) sources.push({ label, location, raw, draft });
+    return draft;
+  };
+  const goldKey = defaultDraftKey(CASE_MEMBERS[1]);
+  const fromBackup = await load("goldmail", "goldmail: Apply-Backup 2026-12-12", `${PREVIOUS_APPLY_BACKUP}/drafts/${intakeDraftHash(goldKey)}.json`);
+  if (!fromBackup) await load("goldmail", "goldmail: aktueller default-Schlüssel", intakeDraftBlobPath(goldKey), goldKey);
+
+  const manfred = CASE_MEMBERS[0];
+  const manfredKeys: [string, string][] = [
+    ["manfred: default-Schlüssel", defaultDraftKey(manfred)],
+    ["manfred: Schlüssel an der Firma", `email:${manfred}:${entityId || "none"}:gesamt`],
+  ];
+  for (const [location, key] of manfredKeys) await load("manfred", location, intakeDraftBlobPath(key), key);
+  const indexBody = await io.readBlob(indexPath(manfred));
+  checks.push({ location: "manfred: Draft-Index", found: indexBody != null, bytes: indexBody == null ? 0 : Buffer.byteLength(indexBody) });
+  const indexed = indexKeys(indexBody).filter((key) => key.startsWith(`email:${manfred}:`));
+  let n = 0;
+  for (const key of indexed) {
+    n += 1;
+    await load("manfred", `manfred: Index-Eintrag ${n}`, intakeDraftBlobPath(key), key);
+  }
+  // Mehrere Entwürfe von manfred: jüngster zuerst, damit er in der Reihenfolge Vorrang hat.
+  sources.sort((a, b) => (a.label === b.label ? String(b.draft.updatedAt).localeCompare(String(a.draft.updatedAt)) : 0));
+  return { sources, checks };
+}
+
+/** Blob-Zustand der Upload-Dateien in den Quellen, nur lesend. */
+async function probeUploads(io: CaseIo, sources: AllSource[]): Promise<Record<string, BlobProbe>> {
+  const probes: Record<string, BlobProbe> = {};
+  for (const src of sources) {
+    const module = (src.draft.answers as unknown as { module?: { status?: Record<string, { uploadUrl?: unknown }> } }).module;
+    for (const entry of Object.values(module?.status ?? {})) {
+      const url = entry && typeof entry.uploadUrl === "string" ? entry.uploadUrl : "";
+      const path = url ? uploadBlobPath(url) : null;
+      if (!path || probes[path]) continue;
+      const info = await io.blobInfo(path);
+      probes[path] = { exists: info != null, size: info?.size ?? 0 };
+    }
+  }
+  return probes;
+}
+
+async function prepareAll(io: CaseIo) {
+  const t = await readVisibilityTarget(io);
+  const { sources, checks } = await readAllSources(io, t.entityIds.length === 1 ? t.entityIds[0]! : "");
+  const probes = await probeUploads(io, sources);
+  const alreadyApplied = (await io.readBlob(allMarkerPath)) != null;
+  const plan = buildAllPlan({ target: t.target, targetKey: t.targetKey, entityIds: t.entityIds, sources, probes, alreadyApplied });
+  return { ...t, sources, checks, plan };
+}
+
+async function backupAll(io: CaseIo, now: Date, label: string, p: Awaited<ReturnType<typeof prepareAll>>) {
+  const files: { path: string; body: string }[] = [];
+  if (p.targetRaw != null) files.push({ path: `drafts/${intakeDraftHash(p.targetKey)}.json`, body: p.targetRaw });
+  p.sources.forEach((src, i) => files.push({ path: `sources/${i + 1}-${src.label}.json`, body: src.raw }));
+  return writeFiles(io, `${CASE_BACKUP_PREFIX}/${stamp(now)}-${label}`, files);
+}
+
+async function allDryrun(io: CaseIo, now: Date): Promise<CaseResult> {
+  const p = await prepareAll(io);
+  const backup = await backupAll(io, now, "visibility-all-dryrun", p);
+  return reply(200, {
+    ok: p.plan.ok,
+    mode: "visibility-all-dryrun",
+    problems: p.plan.problems,
+    planHash: p.plan.planHash,
+    backup,
+    diff: allDiff(p.plan, p.checks),
+  });
+}
+
+async function allApply(io: CaseIo, now: Date, planHash: string): Promise<CaseResult> {
+  const p = await prepareAll(io);
+  if (p.plan.problems.includes("already_applied")) return reply(409, { ok: false, error: "already_applied" });
+  if (!p.plan.ok || !p.plan.nextDraft) return reply(409, { ok: false, error: "plan_not_ok", problems: p.plan.problems });
+  if (!/^[0-9a-f]{64}$/.test(planHash) || planHash !== p.plan.planHash) {
+    return reply(409, { ok: false, error: "plan_hash_mismatch" });
+  }
+  const backup = await backupAll(io, now, "visibility-all-apply", p);
+  const done: string[] = [];
+  try {
+    for (const copy of p.plan.copies) {
+      const source = await io.blobInfo(copy.from);
+      if (!source) throw new Error("upload_source_missing");
+      const existing = await io.blobInfo(copy.to);
+      if (!existing) await io.copyBlob(copy.from, copy.to);
+      const check = await io.blobInfo(copy.to);
+      if (!check || check.size !== source.size) throw new Error("upload_copy_verify");
+      done.push("upload-copy");
+    }
+    await io.saveDraft(p.plan.nextDraft);
+    const back = await io.readBlob(intakeDraftBlobPath(p.targetKey));
+    if (!back || canonicalJson(JSON.parse(back)) !== canonicalJson(p.plan.nextDraft)) throw new Error("draft_readback");
+    done.push("draft");
+    await io.writeBlob(
+      allMarkerPath,
+      JSON.stringify({ appliedAt: now.toISOString(), planHash: p.plan.planHash, modulesToTool: p.plan.modulesToTool, copies: p.plan.copies.length, backup: backup.dir }),
+    );
+    done.push("marker");
+  } catch (error) {
+    logError("[czichos] visibility-all abgebrochen", error);
+    return reply(500, { ok: false, error: "apply_failed", done, backup: backup.dir, hint: "Erneut dryrun, dann apply: bereits kopierte Dateien werden nicht erneut geschrieben." });
+  }
+  const after = parseDraftSource(await io.readBlob(intakeDraftBlobPath(p.targetKey)))?.draft ?? null;
+  return reply(200, {
+    ok: true,
+    mode: "visibility-all-apply",
+    done,
+    backup,
+    readback: { moduleStatus: moduleStatusOf(after), revision: after?.revision ?? null },
+  });
+}
+
 export async function handleCzichosAdmin(
   request: Request,
   deps: { io?: CaseIo; token?: string; now?: Date } = {},
@@ -625,6 +762,8 @@ export async function handleCzichosAdmin(
     if (mode === "module-visibility-apply") return await visibilityApply(io, now, typeof body.planHash === "string" ? body.planHash : "");
     if (mode === "module-visibility-m08-dryrun") return await m08Dryrun(io, now);
     if (mode === "module-visibility-m08-apply") return await m08Apply(io, now, typeof body.planHash === "string" ? body.planHash : "");
+    if (mode === "visibility-all-dryrun") return await allDryrun(io, now);
+    if (mode === "visibility-all-apply") return await allApply(io, now, typeof body.planHash === "string" ? body.planHash : "");
     if (mode === "test-company-setup") return await testCompanySetup(io, now);
     if (mode === "test-company-teardown") return await testCompanyTeardown(io, now);
     return await setOfferFlag(io, now, body.value, body.target);
