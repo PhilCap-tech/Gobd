@@ -27,6 +27,11 @@ function inScope(email: string): void {
   if (email !== CASE_OWNER_EMAIL && email !== TEST_OWNER) throw new Error("out_of_scope");
 }
 
+/** Nur Kunden-Uploads, nie andere Blobs. */
+function uploadPathOk(path: string): boolean {
+  return path.startsWith("gobd/uploads/") && !path.includes("..") && !path.includes("\\") && !path.includes("\0");
+}
+
 export function realCaseIo(): CaseIo {
   return {
     async readBlob(path) {
@@ -99,6 +104,34 @@ export function realCaseIo(): CaseIo {
         .filter((item) => item.row[idCol] === entityId);
       if (matches.length !== 1) return null;
       return { header, ...matches[0]! };
+    },
+    async blobInfo(path) {
+      if (!uploadPathOk(path)) throw new Error("out_of_scope");
+      try {
+        const result = await get(path, { access: "private", useCache: false, token: blobToken() });
+        if (!result) return null;
+        if (result.statusCode !== 200 || !result.stream) throw new Error("blob_read");
+        const info = { size: result.blob.size, contentType: result.blob.contentType || "" };
+        await result.stream.cancel();
+        return info;
+      } catch (error) {
+        if (error instanceof Error && error.name === "BlobNotFoundError") return null;
+        throw error;
+      }
+    },
+    async copyBlob(from, to) {
+      if (!uploadPathOk(from) || !uploadPathOk(to)) throw new Error("out_of_scope");
+      const token = blobToken();
+      const result = await get(from, { access: "private", useCache: false, token });
+      if (!result || result.statusCode !== 200 || !result.stream) throw new Error("blob_read");
+      const buffer = Buffer.from(await new Response(result.stream).arrayBuffer());
+      await put(to, buffer, {
+        access: "private",
+        contentType: result.blob.contentType || "application/octet-stream",
+        addRandomSuffix: false,
+        allowOverwrite: false,
+        token,
+      });
     },
     async writeCell(cell, value) {
       const sheets = createSheetsClient();

@@ -26,8 +26,9 @@ import {
   entityDraftKey,
   stableId,
 } from "../lib/czichos-case";
-import { M08_MARKER, PREVIOUS_APPLY_BACKUP, VISIBILITY_MARKER } from "../lib/czichos-visibility";
+import { ALL_MARKER, M08_MARKER, PREVIOUS_APPLY_BACKUP, VISIBILITY_MARKER } from "../lib/czichos-visibility";
 import { CASE_BACKUP_PREFIX as CBP } from "../lib/czichos-case";
+import { customerUploadHref } from "../lib/blob-ref";
 import { intakeDraftBlobPath, intakeDraftHash } from "../lib/draft-path";
 import type { Entity } from "../lib/entities";
 import type { Membership } from "../lib/memberships";
@@ -69,6 +70,7 @@ type Rig = {
   grid: { header: string[]; rows: string[][] };
   cells: string[];
   forgotten: string[];
+  blobCopies: string[];
 };
 
 function rig(): Rig {
@@ -111,6 +113,7 @@ function rig(): Rig {
     grid: { header: ["entity_id", "user_email", "name", "street", "zip", "city", "stnr", "ust_id", "created_at", "updated_at", "checkout_prefill", "other_col"], rows: [] },
     cells: [],
     forgotten: [],
+    blobCopies: [],
     io: null as unknown as CaseIo,
   };
   r.io = {
@@ -161,6 +164,17 @@ function rig(): Rig {
     async readEntityRow(entityId): Promise<EntityRowRaw | null> {
       const idx = r.grid.rows.findIndex((row) => row[0] === entityId);
       return idx < 0 ? null : { header: [...r.grid.header], row: [...r.grid.rows[idx]!], rowNumber: idx + 2 };
+    },
+    async blobInfo(p) {
+      assert.ok(p.startsWith("gobd/uploads/"), "blobInfo nur für Uploads");
+      const body = blobs.get(p);
+      return body == null ? null : { size: body.length, contentType: "application/pdf" };
+    },
+    async copyBlob(from, to) {
+      assert.ok(from.startsWith("gobd/uploads/") && to.startsWith("gobd/uploads/"), "copyBlob nur für Uploads");
+      assert.ok(!blobs.has(to), "Ziel wird nie überschrieben");
+      blobs.set(to, blobs.get(from)!);
+      r.blobCopies.push(to);
     },
     async writeCell(cell, value) {
       r.cells.push(`${cell}=${value}`);
@@ -653,6 +667,188 @@ async function main() {
   const m4 = await m08Rig(null, { system: "Kasse S" });
   const dm4 = (await call(m4, { mode: "module-visibility-m08-dryrun" })).body as M08;
   ok(!dm4.ok && dm4.problems.includes("m08_status_not_offen"), "m08 ohne gespeicherten Status: Problem (nur genau offen)");
+
+  // --- Alles Ausgefüllte sichtbar machen
+  type AllDry = {
+    ok: boolean;
+    planHash: string;
+    problems: string[];
+    diff: {
+      locationsChecked: { location: string; found: boolean; bytes: number }[];
+      modules: { modul: string; storedBefore: string; effectiveAfterMerge: string; storedAfter: string; effectiveAfter: string; values: number; origin: { fibu: number; goldmail: number; manfred: number } }[];
+      modulesToTool: string[];
+      untouchedByRule: { modul: string; status: string; values: number }[];
+      filledCount: { goldmail: number; manfred: number };
+      conflicts: { path: string; source: string; targetLength: number; sourceLength: number }[];
+      uploads: { modul: string; decision: string; ownerKind: string; exists: boolean; size: number }[];
+    };
+  };
+  const GOLD_OWNER = "jakobdistlergoldmailde";
+  const GOLD_UPLOAD = `gobd/uploads/${GOLD_OWNER}/m08/abc-datei.pdf`;
+  const allRig = (opts: { manfred?: boolean | "indexed"; uploadOwner?: string; uploadMissing?: boolean; targetM08?: string; noGoldUpload?: boolean } = {}) => {
+    const r = rig();
+    r.entities.push({ entityId: "firma-1", userEmail: CASE_OWNER, name: "Synthetic", street: "", zip: "", city: "", stnr: "", ustId: "", createdAt: "", updatedAt: "", checkoutPrefill: "" });
+    const target = {
+      ...draft(
+        CASE_OWNER,
+        {
+          katalog: {
+            KA01: { status: "", values: { system: "Fibu Kasse", kassenart: "" } },
+            WW01: { status: "", values: { system: "WaWi F" } },
+            A01: { status: "bestaetigt", values: { gf: "Fibu GF" } },
+          },
+          module: {
+            version: 1,
+            check: {},
+            status: { m01: { status: "tool" }, m08: { status: opts.targetM08 ?? "offen" }, m09: { status: "offen" }, m10: { status: "tool" }, m11: { status: "extern", ref: "eigene Ref" }, m12: { status: "nicht_vorhanden", reason: "keine" }, m16: { status: "offen" } },
+            stammdaten: { kasse: "", gf: "Fibu GF" },
+          },
+        },
+        368,
+        {},
+      ),
+      draftKey: entityDraftKey("firma-1"),
+      entityId: "firma-1",
+    };
+    r.blobs.set(intakeDraftBlobPath(entityDraftKey("firma-1")), JSON.stringify(target));
+    r.blobs.delete(intakeDraftBlobPath(defaultDraftKey(CASE_OWNER)));
+    const uploadOwner = opts.uploadOwner ?? GOLD_OWNER;
+    const uploadPath = `gobd/uploads/${uploadOwner}/m08/abc-datei.pdf`;
+    const gold = draft(
+      GOLD,
+      {
+        katalog: {
+          KA01: { status: "bestaetigt", values: { system: "Gold Kasse", kassenart: "Elektronisch", anzahl: "2" } },
+          AF01: { status: "bestaetigt", values: { ablauf: "Ablauf der Fristen" } },
+          BU01: { status: "bestaetigt", values: { kontenrahmen: "SKR04" } },
+          AN01: { status: "bestaetigt", values: { system: "Anlagen G" } },
+          LO01: { status: "bestaetigt", values: { system: "Lohn G" } },
+          A01: { status: "bestaetigt", values: { gf: "Gold GF" } },
+        },
+        module: {
+          version: 1,
+          check: {},
+          status: {
+            m08: opts.noGoldUpload ? { status: "extern", ref: "datei.pdf" } : { status: "extern", ref: "datei.pdf", uploadUrl: customerUploadHref(uploadPath), uploadName: "datei.pdf", uploadAt: "2026-11-20T10:00:00.000Z", uploadSize: 10, uploadType: "application/pdf" },
+            m11: { status: "extern", ref: "gold ref" },
+          },
+          stammdaten: { kasse: "Gold Kasse", gf: "Gold GF" },
+        },
+      },
+      361,
+      { validFrom: "2026-12-01", changedBy: GOLD },
+    );
+    r.blobs.set(`${PREVIOUS_APPLY_BACKUP}/drafts/${intakeDraftHash(defaultDraftKey(GOLD))}.json`, JSON.stringify(gold));
+    if (!opts.uploadMissing) r.blobs.set(uploadPath, "0123456789");
+    r.blobs.delete(intakeDraftBlobPath(defaultDraftKey(MANFRED)));
+    if (opts.manfred) {
+      const md = draft(MANFRED, { katalog: { WW01: { values: { system: "M WaWi", vorgaenge: "M Vorgaenge" } } }, module: { version: 1, check: {}, status: {} } }, 4, { changedBy: MANFRED });
+      const key = opts.manfred === "indexed" ? `email:${MANFRED}:firma-1:gesamt` : defaultDraftKey(MANFRED);
+      r.blobs.set(intakeDraftBlobPath(key), JSON.stringify({ ...md, draftKey: key }));
+      if (opts.manfred === "indexed") r.blobs.set(`gobd/draft-index/${intakeDraftHash(MANFRED)}.json`, JSON.stringify({ entries: [{ draftKey: key, updatedAt: "x" }] }));
+    }
+    return r;
+  };
+  const tgt = (r: Rig) => JSON.parse(r.blobs.get(intakeDraftBlobPath(entityDraftKey("firma-1")))!);
+  const allDry = async (r: Rig) => (await call(r, { mode: "visibility-all-dryrun" })).body as AllDry;
+  const mod = (d: AllDry, id: string) => d.diff.modules.find((m) => m.modul === id)!;
+
+  const va1 = allRig();
+  const a1Before = tgt(va1);
+  const wBefore = va1.writes.length;
+  const vda1 = await allDry(va1);
+  ok(vda1.ok && vda1.problems.length === 0, "visibility-all: Probelauf ohne Problem");
+  ok(!JSON.stringify(vda1).includes("Gold Kasse") && !JSON.stringify(vda1).includes("Ablauf der") && !JSON.stringify(vda1).includes("Fibu Kasse"), "Probelauf ohne Klartext");
+  ok(va1.writes.slice(wBefore).every((p) => p.includes("-visibility-all-dryrun/")), "Probelauf schreibt nur sein Backup");
+  ok(vda1.diff.conflicts.some((c) => c.path === "answers.katalog.KA01.values.system" && c.targetLength === 10 && c.sourceLength === 10 && c.source === "goldmail"), "Konflikt: Pfad und Längen, kein Klartext");
+  ok(mod(vda1, "m08").storedBefore === "offen" && mod(vda1, "m08").storedAfter === "extern" && mod(vda1, "m09").storedAfter === "tool" && mod(vda1, "m16").storedAfter === "tool", "offen mit Werten wird tool, auch m08");
+  ok(!vda1.diff.modulesToTool.includes("m08") && vda1.diff.modulesToTool.includes("m09") && vda1.diff.modulesToTool.includes("m16"), "modulesToTool nennt m08, m09, m16");
+  ok(mod(vda1, "m11").storedAfter === "extern" && !vda1.diff.modulesToTool.includes("m11"), "extern bleibt");
+  ok(vda1.diff.untouchedByRule.some((m) => m.modul === "m12" && m.status === "nicht_vorhanden" && m.values === 1), "nicht vorhanden bleibt und wird gelistet");
+  ok(mod(vda1, "m08").origin.fibu === 1 && mod(vda1, "m08").origin.goldmail >= 2 && mod(vda1, "m16").origin.goldmail === 1 && mod(vda1, "m16").origin.fibu === 0, "Herkunft je Modul: fibu/goldmail");
+  ok(vda1.diff.locationsChecked.some((l) => l.location.startsWith("goldmail: Apply-Backup") && l.found) && vda1.diff.locationsChecked.filter((l) => l.location.startsWith("manfred")).every((l) => !l.found), "Fundorte: goldmail im Backup, manfred nirgends");
+  ok((await call(va1, { mode: "visibility-all-apply", planHash: "0".repeat(64) })).status === 409, "visibility-all: falscher planHash 409");
+  ok(JSON.stringify(tgt(va1)) === JSON.stringify(a1Before), "abgelehntes apply ändert nichts");
+  const vaa1 = await call(va1, { mode: "visibility-all-apply", planHash: vda1.planHash });
+  const vt1 = tgt(va1);
+  ok(vaa1.status === 200 && vt1.revision === 369, "visibility-all apply: Revision +1");
+  ok(vt1.answers.katalog.KA01.values.kassenart === "Elektronisch" && vt1.answers.katalog.KA01.values.anzahl === "2" && vt1.answers.katalog.AF01.values.ablauf === "Ablauf der Fristen", "leer wird kopiert");
+  ok(vt1.answers.katalog.KA01.values.system === "Fibu Kasse" && vt1.answers.katalog.A01.values.gf === "Fibu GF" && vt1.answers.module.stammdaten.gf === "Fibu GF", "Konflikt: fibu behält seinen Wert");
+  ok(vt1.answers.module.stammdaten.kasse === "Gold Kasse", "Stammdaten leer wird kopiert");
+  ok(vt1.answers.katalog.AF01.status === undefined && vt1.answers.katalog.KA01.status === "" && vt1.answers.katalog.A01.status === "bestaetigt" && vt1.answers.katalog.BU01.status === undefined, "kein Katalog-Status gesetzt, fibus eigener bleibt");
+  ok(vt1.change.validFrom === "2026-12-01" && vt1.change.changedBy === undefined, "changedBy wird nicht kopiert");
+  const vs1 = vt1.answers.module.status;
+  ok(vs1.m08.status === "extern" && vs1.m09.status === "tool" && vs1.m16.status === "tool" && vs1.m11.status === "extern" && vs1.m11.ref === "eigene Ref" && vs1.m12.status === "nicht_vorhanden" && vs1.m10.status === "tool", "Modulstatus im Entwurf wie geplant");
+  ok(vt1.answers.katalog.LO01.values.system === "Lohn G", "Werte hinter nicht vorhanden werden trotzdem kopiert, Status bleibt");
+
+  // Upload: Datei gehört goldmail -> Kopie unter fibus Firma, Original bleibt
+  const vup = vda1.diff.uploads[0]!;
+  ok(vda1.diff.uploads.length === 1 && vup.decision === "copy" && vup.ownerKind === "other" && vup.exists && vup.size === 10, "Upload: Besitzer goldmail, Datei da -> Kopie");
+  ok(va1.blobs.get(GOLD_UPLOAD) === "0123456789" && va1.blobCopies.length === 1 && va1.blobCopies[0] === "gobd/uploads/firma-1/m08/abc-datei.pdf", "Upload kopiert unter den Pfad der Firma, Original bleibt");
+  ok(vs1.m08.uploadUrl === customerUploadHref("gobd/uploads/firma-1/m08/abc-datei.pdf") && vs1.m08.uploadName === "datei.pdf" && vs1.m08.uploadSize === 10 && vs1.m08.ref === "datei.pdf", "Upload-Felder und ref zeigen auf die Kopie");
+  ok(va1.writes.some((p) => p.includes("-visibility-all-apply/") && p.includes("/sources/1-goldmail.json")), "apply sichert Ziel und Quellen vorher");
+  ok(va1.blobs.has(`${CBP}/${ALL_MARKER}`), "eigenes Merkmal visibility-all-applied.json");
+  const vaa1b = await call(va1, { mode: "visibility-all-apply", planHash: vda1.planHash });
+  ok(vaa1b.status === 409 && (vaa1b.body as { error: string }).error === "already_applied" && tgt(va1).revision === 369, "visibility-all: zweites apply abgelehnt");
+  ok(((await allDry(va1)).problems).includes("already_applied"), "Probelauf meldet bereits angewendet");
+
+  // Upload: gehört schon fibu -> nur der Verweis
+  const va2 = allRig({ uploadOwner: "fibujakob-distlerde" });
+  const vda2 = await allDry(va2);
+  ok(vda2.diff.uploads[0]!.decision === "ref-only" && vda2.diff.uploads[0]!.ownerKind === "fibu-email", "Upload: gehört fibu -> nur Verweis");
+  ok(vda2.ok && mod(vda2, "m08").storedAfter === "extern", "ref-only: m08 wird extern");
+  ok((await call(va2, { mode: "visibility-all-apply", planHash: vda2.planHash })).status === 200 && va2.blobCopies.length === 0 && tgt(va2).answers.module.status.m08.uploadUrl === customerUploadHref("gobd/uploads/fibujakob-distlerde/m08/abc-datei.pdf"), "ref-only: keine Kopie, Verweis unverändert");
+
+  // Upload: Datei fehlt -> nicht übernehmen
+  const va3 = allRig({ uploadMissing: true });
+  const vda3 = await allDry(va3);
+  ok(!vda3.ok && vda3.problems.includes("m08_upload_missing") && vda3.diff.uploads[0]!.decision === "missing-skip" && !vda3.diff.uploads[0]!.exists, "Upload: Datei fehlt -> übersprungen, Problem m08_upload_missing");
+  ok(mod(vda3, "m08").storedAfter === "tool", "fehlender Upload: m08 folgt der normalen Regel -> tool");
+  const va3Before = JSON.stringify(tgt(va3));
+  const vaa3 = await call(va3, { mode: "visibility-all-apply", planHash: vda3.planHash });
+  ok(vaa3.status === 409 && (vaa3.body as { error: string }).error === "plan_not_ok" && JSON.stringify(tgt(va3)) === va3Before && va3.blobCopies.length === 0, "fehlender Upload: apply abgelehnt, nichts geändert");
+
+  // m08 ist schon extern -> bleibt extern
+  const va7 = allRig({ targetM08: "extern" });
+  const vda7 = await allDry(va7);
+  ok(vda7.ok && mod(vda7, "m08").storedBefore === "extern" && mod(vda7, "m08").storedAfter === "extern", "vorhandenes extern bleibt (Upload vorhanden)");
+  const va8 = allRig({ targetM08: "extern", uploadMissing: true });
+  const vda8 = await allDry(va8);
+  ok(mod(vda8, "m08").storedAfter === "extern" && vda8.problems.includes("m08_upload_missing"), "vorhandenes extern bleibt auch bei fehlendem Upload");
+
+  // goldmail ohne Upload -> normale Regel, kein Upload-Problem
+  const va9 = allRig({ noGoldUpload: true });
+  const vda9 = await allDry(va9);
+  ok(vda9.ok && vda9.diff.uploads.length === 0 && mod(vda9, "m08").storedAfter === "tool", "goldmail ohne Upload: m08 offen mit Werten -> tool, kein Problem");
+
+  // manfred vorhanden: im default-Schlüssel und über den Index
+  for (const where of [true, "indexed"] as const) {
+    const m = allRig({ manfred: where });
+    const dm = await allDry(m);
+    ok(dm.diff.locationsChecked.some((l) => l.location.startsWith("manfred") && l.found), `manfred gefunden (${where === true ? "default-Schlüssel" : "Index"})`);
+    ok(dm.diff.filledCount.manfred === 1 && mod(dm, "m10").origin.manfred === 1 && mod(dm, "m10").origin.fibu === 1, "manfred füllt nur leere Felder (vorgaenge), system bleibt fibu");
+    ok(dm.diff.conflicts.some((c) => c.source === "manfred" && c.path === "answers.katalog.WW01.values.system"), "manfred-Konflikt gelistet");
+    await call(m, { mode: "visibility-all-apply", planHash: dm.planHash });
+    const tm = tgt(m);
+    ok(tm.answers.katalog.WW01.values.vorgaenge === "M Vorgaenge" && tm.answers.katalog.WW01.values.system === "WaWi F" && tm.change.changedBy === undefined, "manfred: Wert übernommen, fibu bleibt, changedBy nicht");
+  }
+  ok(vda1.diff.filledCount.manfred === 0, "manfred fehlt: nichts zu füllen");
+
+  // nichts zu tun, kein Ziel, kein goldmail
+  const va4 = allRig();
+  va4.blobs.delete(`${PREVIOUS_APPLY_BACKUP}/drafts/${intakeDraftHash(defaultDraftKey(GOLD))}.json`);
+  va4.blobs.delete(intakeDraftBlobPath(defaultDraftKey(GOLD)));
+  ok((await allDry(va4)).problems.includes("goldmail_draft_missing"), "ohne goldmail-Entwurf: Problem");
+  const va5 = allRig();
+  va5.entities.length = 0;
+  ok((await allDry(va5)).problems.includes("owner_entity_missing"), "ohne Firma: Problem");
+  ok((await call(va5, { mode: "visibility-all-apply", planHash: "0".repeat(64) })).status === 409, "ohne Firma: apply abgelehnt");
+  const va6 = allRig();
+  const dd = await allDry(va6);
+  await call(va6, { mode: "visibility-all-apply", planHash: dd.planHash });
+  va6.blobs.delete(`${CBP}/${ALL_MARKER}`);
+  ok((await allDry(va6)).problems.includes("nothing_to_change"), "nach dem Apply ohne Marker: nichts zu ändern");
+  ok((await call(va1, { mode: "visibility-all-dryrun", entityId: "x" })).status === 400, "visibility-all: entityId im Body abgelehnt");
 
   // --- Hilfsfunktionen
   ok(columnLetter(0) === "A" && columnLetter(25) === "Z" && columnLetter(26) === "AA" && columnLetter(12) === "M", "Spaltenbuchstaben");
