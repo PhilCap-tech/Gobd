@@ -212,3 +212,72 @@ export function visibilityDiff(plan: VisibilityPlan, target: IntakeDraft | null,
 export function moduleStatusOf(draft: IntakeDraft | null): Record<string, string> | null {
   return draft ? storedModuleStatus(draft) : null;
 }
+
+export const M08_MARKER = "module-visibility-m08-applied.json";
+
+export type M08Plan = {
+  ok: boolean;
+  problems: string[];
+  statusBefore: string;
+  statusAfter: string;
+  ka01HasValue: boolean;
+  nextDraft: IntakeDraft | null;
+  planHash: string;
+};
+
+/** m08 von „offen“ auf „tool“, nur wenn KA01 mindestens einen Wert hat. Sonst nichts. */
+export function buildM08Plan(input: {
+  target: IntakeDraft | null;
+  targetKey: string;
+  entityIds: string[];
+  alreadyApplied: boolean;
+}): M08Plan {
+  const problems: string[] = [];
+  const { target } = input;
+  if (input.entityIds.length !== 1) problems.push(input.entityIds.length === 0 ? "owner_entity_missing" : "owner_has_multiple_entities");
+  if (!target) problems.push("target_draft_missing");
+  if (target && target.draftKey !== input.targetKey) problems.push("target_draft_key");
+  if (input.alreadyApplied) problems.push("already_applied");
+
+  const statusBefore = storedModuleStatus(target).m08 ?? "";
+  const ka01HasValue = Object.values(valuesOf(target, "KA01")).some(nonEmpty);
+  let change = false;
+  if (target) {
+    if (statusBefore !== "offen") problems.push("m08_status_not_offen");
+    if (!ka01HasValue) problems.push("ka01_empty");
+    change = statusBefore === "offen" && ka01HasValue;
+  }
+
+  let nextDraft: IntakeDraft | null = null;
+  if (target && change) {
+    const answers = JSON.parse(JSON.stringify(answersOf(target))) as Obj;
+    const module = answers.module as Obj;
+    const status = module.status as Obj;
+    const prev = isObj(status.m08) ? status.m08 : {};
+    status.m08 = { ...prev, status: "tool" };
+    nextDraft = { ...target, answers: answers as IntakeDraft["answers"], revision: (Number(target.revision) || 0) + 1 };
+  }
+  const statusAfter = change ? "tool" : statusBefore;
+  const planHash = sha256(
+    canonicalJson({
+      v: "module-visibility-m08-1",
+      targetKey: input.targetKey,
+      targetSha: target ? sha256(canonicalJson(target)) : null,
+      change,
+      next: nextDraft ? sha256(canonicalJson(nextDraft)) : null,
+    }),
+  );
+  return { ok: problems.length === 0, problems, statusBefore, statusAfter, ka01HasValue, nextDraft, planHash };
+}
+
+export function m08Diff(plan: M08Plan, target: IntakeDraft | null) {
+  return {
+    m08: { before: plan.statusBefore || "(leer)", after: plan.statusAfter || "(leer)" },
+    fields: {
+      "KA01.values.kassenart": presence(target, "KA01", "kassenart"),
+      "KA01.values.system": presence(target, "KA01", "system"),
+    },
+    ka01HasValue: plan.ka01HasValue,
+    revisionAfter: plan.nextDraft?.revision ?? null,
+  };
+}
