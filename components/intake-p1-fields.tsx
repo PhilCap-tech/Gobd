@@ -1085,6 +1085,18 @@ function P1QuestionFieldsInner({
           />
         </div>
         {gate === "nein" ? <p className="hint">Dann entfallen die Fragen zur Kanzlei.</p> : null}
+        {/* „Welche Kanzlei?“ erscheint bei „ja“ wie bisher und sonst, sobald ein Name gespeichert ist. */}
+        {gate !== "ja" && text(values.kanzleiName).trim() ? (
+          <div className="field">
+            <TextField
+          questionId={questionId}
+          fieldKey="kanzleiName"
+              label="Welche Kanzlei?"
+              value={text(values.kanzleiName)}
+              onChange={(kanzleiName) => commit({ kanzleiName })}
+            />
+          </div>
+        ) : null}
         {gate === "ja" ? (
           <>
             <div className="field">
