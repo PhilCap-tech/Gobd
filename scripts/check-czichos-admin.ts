@@ -26,7 +26,7 @@ import {
   entityDraftKey,
   stableId,
 } from "../lib/czichos-case";
-import { PREVIOUS_APPLY_BACKUP, VISIBILITY_MARKER } from "../lib/czichos-visibility";
+import { M08_MARKER, PREVIOUS_APPLY_BACKUP, VISIBILITY_MARKER } from "../lib/czichos-visibility";
 import { CASE_BACKUP_PREFIX as CBP } from "../lib/czichos-case";
 import { intakeDraftBlobPath, intakeDraftHash } from "../lib/draft-path";
 import type { Entity } from "../lib/entities";
@@ -603,6 +603,56 @@ async function main() {
   v4.blobs.set(intakeDraftBlobPath(entityDraftKey("firma-1")), JSON.stringify(changed));
   ok((await call(v4, { mode: "module-visibility-apply", planHash: dv4.planHash })).status === 409, "Entwurf seit Probelauf geändert: 409");
   ok((await call(v4, { mode: "module-visibility-dryrun", entityId: "x" })).status === 400, "entityId im Body abgelehnt");
+
+  // --- m08 sichtbar machen
+  type M08 = { ok: boolean; planHash: string; problems: string[]; diff: { m08: { before: string; after: string }; fields: Record<string, { present: boolean; length: number }> } };
+  const m08Rig = async (status: string | null, ka01: Record<string, string>) => {
+    const r = await visRig();
+    const d = visDraft(r);
+    d.revision = 368;
+    if (status === null) delete d.answers.module.status.m08;
+    else d.answers.module.status.m08 = { status, ref: "bleibt" };
+    d.answers.module.status.m10 = { status: "tool" };
+    d.answers.katalog.KA01 = { status: "", values: ka01 };
+    r.blobs.set(intakeDraftBlobPath(entityDraftKey("firma-1")), JSON.stringify(d));
+    return r;
+  };
+  const m1 = await m08Rig("offen", { kassenart: "Elektronisch", system: "Kasse S" });
+  const m1Before = visDraft(m1);
+  const dm1 = (await call(m1, { mode: "module-visibility-m08-dryrun" })).body as M08;
+  ok(dm1.ok && dm1.diff.m08.before === "offen" && dm1.diff.m08.after === "tool", "m08 offen mit KA01-Wert: Plan tool");
+  ok(dm1.diff.fields["KA01.values.kassenart"]!.present && dm1.diff.fields["KA01.values.system"]!.length === 7, "Diff: kassenart und system vorhanden mit Länge");
+  ok(!JSON.stringify(dm1.diff).includes("Kasse S") && !JSON.stringify(dm1.diff).includes("Elektronisch"), "Diff ohne Klartext");
+  ok((await call(m1, { mode: "module-visibility-m08-apply", planHash: "0".repeat(64) })).status === 409, "m08: falscher planHash 409");
+  const am1 = await call(m1, { mode: "module-visibility-m08-apply", planHash: dm1.planHash });
+  const m1After = visDraft(m1);
+  ok(am1.status === 200 && m1After.answers.module.status.m08.status === "tool" && m1After.answers.module.status.m08.ref === "bleibt" && m1After.revision === 369, "m08 apply: tool, Revision +1");
+  const strip = (d: { revision: number; answers: { module: { status: Record<string, { status: string }> } } }) => {
+    const c = JSON.parse(JSON.stringify(d));
+    c.revision = 0;
+    c.answers.module.status.m08.status = "";
+    return JSON.stringify(c);
+  };
+  ok(strip(m1Before) === strip(m1After), "kein anderes Feld geändert");
+  ok(m1.writes.some((p) => p.includes("-module-visibility-m08-apply/") && p.includes("/drafts/")), "m08 apply sichert vorher");
+  ok(m1.blobs.has(`${CBP}/${M08_MARKER}`) && (M08_MARKER as string) !== (VISIBILITY_MARKER as string), "eigenes Merkmal für m08");
+  const am1b = await call(m1, { mode: "module-visibility-m08-apply", planHash: dm1.planHash });
+  ok(am1b.status === 409 && (am1b.body as { error: string }).error === "already_applied" && visDraft(m1).revision === 369, "m08: zweites apply abgelehnt");
+
+  const m2 = await m08Rig("offen", { kassenart: "", system: "  " });
+  const dm2 = (await call(m2, { mode: "module-visibility-m08-dryrun" })).body as M08;
+  ok(!dm2.ok && dm2.problems.includes("ka01_empty") && dm2.diff.m08.after === "offen", "m08 offen, KA01 leer: Problem");
+  ok((await call(m2, { mode: "module-visibility-m08-apply", planHash: dm2.planHash })).status === 409 && visDraft(m2).answers.module.status.m08.status === "offen" && visDraft(m2).revision === 368, "KA01 leer: apply abgelehnt, nichts geändert");
+
+  for (const st of ["extern", "tool"]) {
+    const m3 = await m08Rig(st, { system: "Kasse S" });
+    const dm3 = (await call(m3, { mode: "module-visibility-m08-dryrun" })).body as M08;
+    ok(!dm3.ok && dm3.problems.includes("m08_status_not_offen") && dm3.diff.m08.after === st, `m08 ${st}: Problem, Plan ändert nichts`);
+    ok((await call(m3, { mode: "module-visibility-m08-apply", planHash: dm3.planHash })).status === 409 && visDraft(m3).answers.module.status.m08.status === st, `m08 ${st}: apply abgelehnt, nichts geändert`);
+  }
+  const m4 = await m08Rig(null, { system: "Kasse S" });
+  const dm4 = (await call(m4, { mode: "module-visibility-m08-dryrun" })).body as M08;
+  ok(!dm4.ok && dm4.problems.includes("m08_status_not_offen"), "m08 ohne gespeicherten Status: Problem (nur genau offen)");
 
   // --- Hilfsfunktionen
   ok(columnLetter(0) === "A" && columnLetter(25) === "Z" && columnLetter(26) === "AA" && columnLetter(12) === "M", "Spaltenbuchstaben");

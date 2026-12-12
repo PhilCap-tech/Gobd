@@ -37,6 +37,9 @@ import {
   buildVisibilityPlan,
   moduleStatusOf,
   visibilityDiff,
+  M08_MARKER,
+  buildM08Plan,
+  m08Diff,
 } from "@/lib/czichos-visibility";
 import { intakeDraftBlobPath, intakeDraftHash } from "@/lib/draft-path";
 import type { Entity } from "@/lib/entities";
@@ -70,7 +73,7 @@ export type CaseIo = {
 
 const NO_STORE = { "Cache-Control": "private, no-store" } as const;
 export const CZICHOS_ADMIN_HEADERS = NO_STORE;
-const MODES = new Set(["dryrun", "apply", "module-visibility-dryrun", "module-visibility-apply", "owner-preview-link", "set-offer-flag", "test-company-setup", "test-company-teardown"]);
+const MODES = new Set(["dryrun", "apply", "module-visibility-dryrun", "module-visibility-apply", "module-visibility-m08-dryrun", "module-visibility-m08-apply", "owner-preview-link", "set-offer-flag", "test-company-setup", "test-company-teardown"]);
 const BODY_KEYS = new Set(["mode", "planHash", "value", "target", "linkMinutes", "sessionMinutes"]);
 
 const indexPath = (email: string) => `gobd/draft-index/${intakeDraftHash(email.trim().toLowerCase())}.json`;
@@ -446,11 +449,7 @@ const visibilityMarkerPath = `${CASE_BACKUP_PREFIX}/${VISIBILITY_MARKER}`;
 
 /** Ziel und Plan der Modulsichtbarkeit. Von Probelauf und Apply gemeinsam benutzt. */
 async function prepareVisibility(io: CaseIo) {
-  const entities = (await Promise.all(CASE_EMAILS.map((email) => io.listEntities(email)))).flat();
-  const entityIds = [...new Set(entities.filter((e) => e.userEmail === CASE_OWNER).map((e) => e.entityId))];
-  const targetKey = entityDraftKey(entityIds.length === 1 ? entityIds[0]! : stableId("entity"));
-  const targetRaw = entityIds.length === 1 ? await io.readBlob(intakeDraftBlobPath(targetKey)) : null;
-  const target = parseDraftSource(targetRaw)?.draft ?? null;
+  const { entityIds, targetKey, targetRaw, target } = await readVisibilityTarget(io);
   const ownerBeforeRaw = await io.readBlob(`${PREVIOUS_APPLY_BACKUP}/drafts/${intakeDraftHash(defaultDraftKey(CASE_OWNER))}.json`);
   const goldmailRaw = await io.readBlob(`${PREVIOUS_APPLY_BACKUP}/drafts/${intakeDraftHash(defaultDraftKey(CASE_MEMBERS[1]))}.json`);
   const ownerBefore = parseDraftSource(ownerBeforeRaw)?.draft ?? null;
@@ -514,6 +513,73 @@ async function visibilityApply(io: CaseIo, now: Date, planHash: string): Promise
   });
 }
 
+const m08MarkerPath = `${CASE_BACKUP_PREFIX}/${M08_MARKER}`;
+
+/** Ziel wie bei der Modulsichtbarkeit: Entwurf an der einen Firma des Inhabers. */
+async function readVisibilityTarget(io: CaseIo) {
+  const entities = (await Promise.all(CASE_EMAILS.map((email) => io.listEntities(email)))).flat();
+  const entityIds = [...new Set(entities.filter((e) => e.userEmail === CASE_OWNER).map((e) => e.entityId))];
+  const targetKey = entityDraftKey(entityIds.length === 1 ? entityIds[0]! : stableId("entity"));
+  const targetRaw = entityIds.length === 1 ? await io.readBlob(intakeDraftBlobPath(targetKey)) : null;
+  const target = parseDraftSource(targetRaw)?.draft ?? null;
+  return { entityIds, targetKey, targetRaw, target };
+}
+
+async function prepareM08(io: CaseIo) {
+  const t = await readVisibilityTarget(io);
+  const alreadyApplied = (await io.readBlob(m08MarkerPath)) != null;
+  const plan = buildM08Plan({ target: t.target, targetKey: t.targetKey, entityIds: t.entityIds, alreadyApplied });
+  return { ...t, plan };
+}
+
+async function backupM08(io: CaseIo, now: Date, label: string, p: Awaited<ReturnType<typeof prepareM08>>) {
+  const files = p.targetRaw != null ? [{ path: `drafts/${intakeDraftHash(p.targetKey)}.json`, body: p.targetRaw }] : [];
+  return writeFiles(io, `${CASE_BACKUP_PREFIX}/${stamp(now)}-${label}`, files);
+}
+
+async function m08Dryrun(io: CaseIo, now: Date): Promise<CaseResult> {
+  const p = await prepareM08(io);
+  const backup = await backupM08(io, now, "module-visibility-m08-dryrun", p);
+  return reply(200, {
+    ok: p.plan.ok,
+    mode: "module-visibility-m08-dryrun",
+    problems: p.plan.problems,
+    planHash: p.plan.planHash,
+    backup,
+    diff: m08Diff(p.plan, p.target),
+  });
+}
+
+async function m08Apply(io: CaseIo, now: Date, planHash: string): Promise<CaseResult> {
+  const p = await prepareM08(io);
+  if (p.plan.problems.includes("already_applied")) return reply(409, { ok: false, error: "already_applied" });
+  if (!p.plan.ok || !p.plan.nextDraft) return reply(409, { ok: false, error: "plan_not_ok", problems: p.plan.problems });
+  if (!/^[0-9a-f]{64}$/.test(planHash) || planHash !== p.plan.planHash) {
+    return reply(409, { ok: false, error: "plan_hash_mismatch" });
+  }
+  const backup = await backupM08(io, now, "module-visibility-m08-apply", p);
+  const done: string[] = [];
+  try {
+    await io.saveDraft(p.plan.nextDraft);
+    const back = await io.readBlob(intakeDraftBlobPath(p.targetKey));
+    if (!back || canonicalJson(JSON.parse(back)) !== canonicalJson(p.plan.nextDraft)) throw new Error("draft_readback");
+    done.push("draft");
+    await io.writeBlob(m08MarkerPath, JSON.stringify({ appliedAt: now.toISOString(), planHash: p.plan.planHash, backup: backup.dir }));
+    done.push("marker");
+  } catch (error) {
+    logError("[czichos] module-visibility-m08 abgebrochen", error);
+    return reply(500, { ok: false, error: "apply_failed", done, backup: backup.dir });
+  }
+  const after = parseDraftSource(await io.readBlob(intakeDraftBlobPath(p.targetKey)))?.draft ?? null;
+  return reply(200, {
+    ok: true,
+    mode: "module-visibility-m08-apply",
+    done,
+    backup,
+    readback: { m08: moduleStatusOf(after)?.m08 ?? null, revision: after?.revision ?? null },
+  });
+}
+
 export async function handleCzichosAdmin(
   request: Request,
   deps: { io?: CaseIo; token?: string; now?: Date } = {},
@@ -557,6 +623,8 @@ export async function handleCzichosAdmin(
     if (mode === "apply") return await apply(io, now, typeof body.planHash === "string" ? body.planHash : "");
     if (mode === "module-visibility-dryrun") return await visibilityDryrun(io, now);
     if (mode === "module-visibility-apply") return await visibilityApply(io, now, typeof body.planHash === "string" ? body.planHash : "");
+    if (mode === "module-visibility-m08-dryrun") return await m08Dryrun(io, now);
+    if (mode === "module-visibility-m08-apply") return await m08Apply(io, now, typeof body.planHash === "string" ? body.planHash : "");
     if (mode === "test-company-setup") return await testCompanySetup(io, now);
     if (mode === "test-company-teardown") return await testCompanyTeardown(io, now);
     return await setOfferFlag(io, now, body.value, body.target);
