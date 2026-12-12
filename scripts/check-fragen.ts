@@ -121,6 +121,7 @@ async function main() {
     { slug: "pdf-rechnung-e-rechnung", stand: "2026-12-09", gruppe: "belege-e-rechnung" },
     { slug: "aufbewahrungsfrist-verfahrensdokumentation", stand: "2026-12-10", gruppe: "aufbewahrung-archiv" },
     { slug: "zeitgerechte-erfassung-gobd", stand: "2026-12-11", gruppe: "grundlagen-gobd" },
+    { slug: "beleg-inhalt-gobd", stand: "2026-12-12", gruppe: "belege-e-rechnung" },
   ];
   const wave1Pages = seiten.filter((seite) => seite.welle === 1).length;
   const expectedLatestStand = explicitSeiten.reduce(
