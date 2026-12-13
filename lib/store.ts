@@ -1476,6 +1476,7 @@ async function readEntitySheetRows(): Promise<Entity[]> {
     valuesCache: entityValuesCache,
     materializeHeader: async (header) => header,
     reuseValues: false,
+    staleOnError: true,
   });
   return grid.values
     .filter((row) => row.some((cell) => cell.trim()))
