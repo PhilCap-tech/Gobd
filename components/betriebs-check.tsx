@@ -80,7 +80,10 @@ export function BetriebsCheckStep({
       <IntakeQuestionHint />
       <div className="card">
         <h2>Branchenvorlage (optional)</h2>
-        <p className="hint">Vorbelegung der Antworten — bitte prüfen und anpassen.</p>
+        <p className="hint">
+          Vorbelegung der Antworten — bitte prüfen und anpassen. Passt keine Vorlage zu Ihrem Betrieb, lassen
+          Sie die Auswahl leer; dann wird nichts vorbelegt.
+        </p>
         <div className="chips">
           {BRANCHEN_VORLAGEN.map((item) => (
             <button

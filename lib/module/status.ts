@@ -59,6 +59,12 @@ export const BRANCHEN_VORLAGEN = [
     moduleHint: ["m08", "m10", "m12", "m14"],
   },
   {
+    id: "baeckerei",
+    label: "Bäckerei / Lebensmittelhandwerk",
+    check: { bargeld: "ja", lager: "ja", personal: "ja", zeiterfassung: "ja", online: "unbekannt", retouren: "nein", papier: "ja", erechnung: "ja", anlagen: "ja", kanzlei: "ja", branche: "ja", zahlungsdienstleister: "ja" },
+    moduleHint: ["m08", "m10", "m12", "m14"],
+  },
+  {
     id: "handwerk",
     label: "Handwerk / Bau",
     check: { bargeld: "nein", lager: "unbekannt", personal: "ja", zeiterfassung: "ja", online: "nein", retouren: "nein", papier: "ja", erechnung: "ja", anlagen: "ja", kanzlei: "ja", branche: "ja", zahlungsdienstleister: "unbekannt" },
@@ -305,6 +311,11 @@ const VORLAGE_VALUES: Record<string, Record<string, Record<string, unknown>>> = 
     UO02: { kunden: ["Privatkunden (B2C)"], taetigkeiten: "Gastronomie / Hotel mit Tagesgeschäft und Veranstaltungen" },
     KA01: { kassenart: "Elektronisches Kassensystem mit TSE" },
     BS01: { art: ["Gastronomie / Hotel"], vorgaenge: "Kasse/TSE, Wareneinkauf Küche, Personalzeiten, Kartenzahlung" },
+  },
+  baeckerei: {
+    UO02: { kunden: ["Privatkunden (B2C)"], taetigkeiten: "Herstellung und Verkauf von Backwaren im Ladengeschäft, mit Tagesabschluss an der Kasse" },
+    KA01: { kassenart: "Elektronisches Kassensystem mit TSE" },
+    BS01: { art: ["Produktion und Fertigung"], vorgaenge: "Herstellung und Verkauf von Backwaren, Kasse/TSE, Wareneinkauf (Mehl, Zutaten), Personalzeiten, Kartenzahlung" },
   },
   handwerk: {
     UO02: { kunden: ["Geschäftskunden (B2B)", "Privatkunden (B2C)"], taetigkeiten: "Handwerk / Bau mit Projekten, Abschlägen und Material" },
