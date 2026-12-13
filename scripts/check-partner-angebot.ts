@@ -83,7 +83,7 @@ async function main(): Promise<void> {
     ok(!agb.includes(term), `agb-v3.md has no ${term}`);
   }
   ok(agb.includes("(3) (weggefallen)"), "AGB § 12c Abs. 3 is marked weggefallen");
-  ok(agb.includes("**Stand:** November 2026"), "AGB stand is November 2026");
+  ok(agb.includes("**Stand:** Dezember 2026"), "AGB stand is Dezember 2026");
   ok(agb.includes("## § 12d Schnellversion (Standard-PDF)"), "AGB § 12d stays");
   ok(agb.includes("<!-- if:schnellversion -->"), "AGB schnellversion markers stay");
 
