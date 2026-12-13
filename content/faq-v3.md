@@ -8,7 +8,7 @@ Sie geben Ihre E-Mail-Adresse ein und erhalten einen Login-Link. Über diesen Li
 
 ## 3. Welche Pakete gibt es?
 - **Paket „Einmalig“:** 99 € netto (117,81 € brutto) einmalig je Firma. Sie haben 30 Tage Zugang zum Dashboard, können Angaben anpassen und Personen einladen. Danach wird das Konto gesperrt.
-- **Paket „Dauerhaft“:** 99 € netto (117,81 € brutto) einmalig plus 49 € netto (58,31 € brutto) pro Jahr je Firma, beim Kauf also 148 € netto (176,12 € brutto). Sie behalten Zugang, solange das Jahrespaket läuft, können Änderungen einpflegen, neue Versionen erstellen und jederzeit Personen einladen.
+- **Paket „Dauerhaft“:** 99 € netto (117,81 € brutto) einmalig plus 49 € netto (58,31 € brutto) pro Jahr je Firma, beim Kauf also 148 € netto (176,12 € brutto). Das Jahrespaket läuft zwölf Monate und verlängert sich automatisch um jeweils weitere zwölf Monate, wenn Sie nicht spätestens drei Monate vor Ablauf kündigen. Sie behalten Zugang, solange das Jahrespaket läuft, können Änderungen einpflegen, neue Versionen erstellen und jederzeit Personen einladen.
 
 Alle Preise netto zzgl. 19 % USt; in Klammern steht jeweils der Bruttobetrag.
 
@@ -16,7 +16,7 @@ Alle Preise netto zzgl. 19 % USt; in Klammern steht jeweils der Bruttobetrag.
 Nach 30 Tagen wird das Konto gesperrt, auch der PDF-Download. Bitte speichern Sie Ihre PDFs vorher auf Ihrem Rechner. 7 Tage vor Ablauf erhalten Sie eine E-Mail mit dem Hinweis auf das Ende des Zugangs und, sofern Sie dem nicht widersprochen haben, dem Angebot, das Jahrespaket für 49 € netto (58,31 € brutto) pro Jahr hinzuzubuchen. Das erste Jahr läuft dann ab Ihrem ersten Kauf.
 
 ## 5. Kann ich ein gesperrtes Konto wieder öffnen?
-Ja. Mit der Reaktivierung für 99 € netto (117,81 € brutto) plus 49 € netto (58,31 € brutto) pro Jahr öffnen Sie Ihr Konto wieder, mit allen bisherigen Angaben. Das Jahrespaket läuft ab dem Tag der Reaktivierung und verlängert sich automatisch. Ohne Reaktivierung löschen wir Ihre Dokumentation im Paket „Einmalig“ 12 Monate nach dem Kauf, nach Ende eines Jahrespakets 12 Monate nach dessen Ende. Wir erinnern Sie 30 und 7 Tage vorher per E-Mail. Rechnungsdaten bewahren wir nach den gesetzlichen Fristen auf.
+Ja. Mit der Reaktivierung für 99 € netto (117,81 € brutto) plus 49 € netto (58,31 € brutto) pro Jahr öffnen Sie Ihr Konto wieder, mit allen bisherigen Angaben. Das Jahrespaket läuft ab dem Tag der Reaktivierung und verlängert sich automatisch um jeweils weitere zwölf Monate, wenn Sie nicht spätestens drei Monate vor Ablauf kündigen. Ohne Reaktivierung löschen wir Ihre Dokumentation im Paket „Einmalig“ 12 Monate nach dem Kauf, nach Ende eines Jahrespakets 12 Monate nach dessen Ende. Wir erinnern Sie 30 und 7 Tage vorher per E-Mail. Rechnungsdaten bewahren wir nach den gesetzlichen Fristen auf.
 
 ## 6. Ich weiß nicht alle Antworten. Was nun?
 Füllen Sie aus, was Sie wissen. Offene Punkte können Sie als unbekannt markieren und trotzdem bezahlen; sie erscheinen in der Liste offener Punkte in Ihrer Dokumentation. Nach Abschluss Ihrer Bestellung laden Sie über Ihr Konto Personen ein, zum Beispiel aus Buchhaltung oder IT oder Ihr Steuerbüro.
