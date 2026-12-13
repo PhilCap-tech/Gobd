@@ -11,6 +11,7 @@ import { effectiveModulStatus, modulFortschritt } from "@/lib/module/status";
 import type { ModulTeil } from "@/lib/module/typen";
 import { moduleIdList } from "@/lib/memberships";
 import type { IntakeAnswers } from "@/lib/types";
+import { offeneVorschlaegeAnzahl } from "@/lib/vorschlag-status";
 
 import { type DashFilter, type DashKategorie } from "@/lib/account-dashboard-filter";
 
@@ -33,6 +34,8 @@ export type DashModul = {
   /** „x von y Fragen beantwortet“, „Bestehende Dokumentation verknüpft …“ oder „Noch keine Angaben“. */
   fortschritt: string;
   lastEdit: DashLastEdit | null;
+  /** Offene Vorschläge in diesem Modul (vorausgefüllt, noch nicht bestätigt). */
+  vorschlaege: number;
   href: string;
 };
 
@@ -203,6 +206,7 @@ export function buildDashboard(
       fortschritt,
       // Nur Module mit Angaben (oder extern verknüpft) können „zuletzt bearbeitet“ zeigen.
       lastEdit: beantwortet > 0 || extern ? (options.lastEdits?.get(modul.id) ?? null) : null,
+      vorschlaege: offeneVorschlaegeAnzahl(answers, modul.id),
       href: options.hrefFor(modul.id),
     };
   });

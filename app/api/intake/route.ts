@@ -54,6 +54,7 @@ import { deliverLoginLinkReportingDuplicate } from "@/lib/login-mail";
 import type { SubmitLoginMail } from "@/lib/login-mail-shared";
 import { normalizeIntakeAnswers } from "@/lib/intake-present";
 import { applyDateSinceAtCompletion } from "@/lib/intake-field-copy";
+import { vorschlagSperre } from "@/lib/vorschlag-status";
 import { isTestEntity } from "@/lib/test-entities";
 import { queryIdsEqual } from "@/lib/query";
 import { intakeEntityBinding } from "@/lib/session-issue";
@@ -603,6 +604,10 @@ async function writeIntake(
       },
       { status: 400 },
     );
+  }
+  const sperre = vorschlagSperre(answers);
+  if (sperre) {
+    return NextResponse.json({ error: sperre.text, code: "vorschlaege_offen", module: sperre.module }, { status: 409 });
   }
   const validFromCleared = body.validFromCleared === true;
   const submittedFrom = typeof body.validFrom === "string" ? body.validFrom.trim() : "";

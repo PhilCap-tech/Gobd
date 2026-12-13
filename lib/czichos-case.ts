@@ -17,6 +17,9 @@ export const CASE_MANFRED = CASE_MEMBERS[0];
 export const CASE_EMAILS: readonly string[] = [CASE_OWNER, ...CASE_MEMBERS];
 export const CASE_ID = "czichos-2026-12";
 
+/** Feste Firma des Falls für den Vorausfüll-Import (prefill-import). Nur diese ID wird angefasst. */
+export const PREFILL_ENTITY_ID = "b4a73b0a-788d-41f5-8dd3-80dd1b111a36";
+
 /** Genau eine Testfirma für die Abnahme (Tester-Postfächer). Nie Kundendaten. */
 export const TEST_OWNER = "gobd-test+d417o@mail.grokbot.com";
 export const TEST_MEMBERS = ["gobd-test+d417m1@mail.grokbot.com", "gobd-test+d417m2@mail.grokbot.com"] as const;
