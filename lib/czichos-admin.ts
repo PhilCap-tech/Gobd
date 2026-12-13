@@ -350,9 +350,8 @@ async function setOfferFlag(io: CaseIo, now: Date, value: unknown, target: unkno
     if (!written) return reply(409, { ok: false, error: "no_free_column" });
     return reply(200, { ok: true, mode: "set-offer-flag", target, column: OFFER_FLAG_COLUMN, value, ...written, backup: backup.dir });
   }
-  const sources = await readSources(io);
-  const plan = buildCasePlan(sources, now.toISOString());
-  const state = await readState(io, plan);
+  // Ziel wie bei dryrun/apply: die vorhandene Firma des Inhabers, sonst die feste ID.
+  const { sources, plan, state } = await prepare(io, now);
   if (!applied(state)) return reply(409, { ok: false, error: "not_applied" });
   const entityRow = await row0(plan.entityId);
   if (!entityRow) return reply(409, { ok: false, error: "entity_row_missing" });
