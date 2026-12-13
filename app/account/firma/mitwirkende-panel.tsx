@@ -25,6 +25,60 @@ export type ModuleChoice = {
   titel: string;
 };
 
+function ModuleChoiceFields({
+  name,
+  scope,
+  selected,
+  modules,
+  onScope,
+  onToggle,
+}: {
+  name: string;
+  scope: "all" | "some";
+  selected: string[];
+  modules: ModuleChoice[];
+  onScope: (scope: "all" | "some") => void;
+  onToggle: (id: string) => void;
+}) {
+  return (
+    <fieldset className="field">
+      <legend>Module</legend>
+      <label>
+        <input
+          type="radio"
+          name={name}
+          checked={scope === "all"}
+          onChange={() => onScope("all")}
+        />{" "}
+        Alle aktiven Module
+      </label>
+      <label style={{ display: "block", marginTop: 8 }}>
+        <input
+          type="radio"
+          name={name}
+          checked={scope === "some"}
+          onChange={() => onScope("some")}
+        />{" "}
+        Nur diese
+      </label>
+      {scope === "some" ? (
+        <div style={{ maxHeight: 240, overflow: "auto", marginTop: 8 }}>
+          {modules.map((modul) => (
+            <label key={modul.id} style={{ display: "block" }}>
+              <input
+                type="checkbox"
+                checked={selected.includes(modul.id)}
+                onChange={() => onToggle(modul.id)}
+              />{" "}
+              {modul.nr} {modul.titel}
+            </label>
+          ))}
+        </div>
+      ) : null}
+    </fieldset>
+  );
+}
+
 export function MitwirkendePanel({
   entityId,
   firmName,
@@ -56,6 +110,9 @@ export function MitwirkendePanel({
   const [pending, setPending] = useState(false);
   const [target, setTarget] = useState<MitwirkendeListItem | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [editScope, setEditScope] = useState<"all" | "some">("all");
+  const [editSelected, setEditSelected] = useState<string[]>([]);
 
   const active = members.filter((item) => item.status === "active");
   const invited = members.filter((item) => item.status === "pending");
@@ -103,6 +160,55 @@ export function MitwirkendePanel({
     setSelected((current) =>
       current.includes(id) ? current.filter((item) => item !== id) : [...current, id],
     );
+  }
+
+  function startEdit(item: MitwirkendeListItem) {
+    if (pending) return;
+    setError("");
+    setNotice("");
+    setEditing(item.membershipId);
+    setEditScope(item.moduleIds.length === 0 ? "all" : "some");
+    setEditSelected(item.moduleIds);
+  }
+
+  function toggleEdit(id: string) {
+    setEditSelected((current) =>
+      current.includes(id) ? current.filter((entry) => entry !== id) : [...current, id],
+    );
+  }
+
+  async function saveEdit(item: MitwirkendeListItem) {
+    if (pending) return;
+    if (editScope === "some" && editSelected.length === 0) {
+      setError("Bitte wählen Sie mindestens ein Modul oder alle aktiven Module.");
+      return;
+    }
+    setError("");
+    setNotice("");
+    setPending(true);
+    try {
+      const response = await fetch("/api/auth/invite/modules", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          entityId,
+          membershipId: item.membershipId,
+          moduleIds: editScope === "all" ? [] : editSelected,
+        }),
+      });
+      const data = (await response.json()) as { error?: string; ok?: boolean };
+      if (!response.ok || !data.ok) {
+        setError(data.error?.trim() || "Die Module konnten nicht gespeichert werden. Bitte versuchen Sie es erneut.");
+        return;
+      }
+      setNotice("Die Module wurden gespeichert.");
+      setEditing(null);
+      router.refresh();
+    } catch {
+      setError("Die Verbindung ist abgebrochen. Bitte versuchen Sie es erneut.");
+    } finally {
+      setPending(false);
+    }
   }
 
   function askRevoke(item: MitwirkendeListItem) {
@@ -184,41 +290,14 @@ export function MitwirkendePanel({
             required
           />
         </div>
-        <fieldset className="field">
-          <legend>Module</legend>
-          <label>
-            <input
-              type="radio"
-              name="modul-umfang"
-              checked={scope === "all"}
-              onChange={() => setScope("all")}
-            />{" "}
-            Alle aktiven Module
-          </label>
-          <label style={{ display: "block", marginTop: 8 }}>
-            <input
-              type="radio"
-              name="modul-umfang"
-              checked={scope === "some"}
-              onChange={() => setScope("some")}
-            />{" "}
-            Nur diese
-          </label>
-          {scope === "some" ? (
-            <div style={{ maxHeight: 240, overflow: "auto", marginTop: 8 }}>
-              {modules.map((modul) => (
-                <label key={modul.id} style={{ display: "block" }}>
-                  <input
-                    type="checkbox"
-                    checked={selected.includes(modul.id)}
-                    onChange={() => toggle(modul.id)}
-                  />{" "}
-                  {modul.nr} {modul.titel}
-                </label>
-              ))}
-            </div>
-          ) : null}
-        </fieldset>
+        <ModuleChoiceFields
+          name="modul-umfang"
+          scope={scope}
+          selected={selected}
+          modules={modules}
+          onScope={setScope}
+          onToggle={toggle}
+        />
         {error ? <p className="error">{error}</p> : null}
         {notice ? <p className="hint">{notice}</p> : null}
         <button className="btn" type="submit" disabled={pending}>
@@ -237,9 +316,30 @@ export function MitwirkendePanel({
           {active.map((item) => (
             <li key={item.membershipId}>
               {item.memberEmail} · {moduleSummary(item.moduleIds)}{" "}
+              <button className="btn ghost" type="button" disabled={pending} onClick={() => startEdit(item)}>
+                Module ändern
+              </button>{" "}
               <button className="btn ghost" type="button" disabled={pending} onClick={() => askRevoke(item)}>
                 Zugriff entziehen
               </button>
+              {editing === item.membershipId ? (
+                <div data-mitwirkende-module-aendern>
+                  <ModuleChoiceFields
+                    name={"modul-umfang-" + item.membershipId}
+                    scope={editScope}
+                    selected={editSelected}
+                    modules={modules}
+                    onScope={setEditScope}
+                    onToggle={toggleEdit}
+                  />
+                  <button className="btn" type="button" disabled={pending} onClick={() => void saveEdit(item)}>
+                    {pending ? "Bitte warten…" : "Speichern"}
+                  </button>{" "}
+                  <button className="btn ghost" type="button" disabled={pending} onClick={() => setEditing(null)}>
+                    Abbrechen
+                  </button>
+                </div>
+              ) : null}
             </li>
           ))}
         </ul>
