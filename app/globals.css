@@ -2378,6 +2378,53 @@ tr.modul-focus td {
   background: var(--warn-bg);
 }
 
+/* Modulübersicht: Status-Auswahl bleibt lesbar („Im Tool beschreiben“, „Später ausfüllen“). */
+.modul-table .modul-status-select {
+  min-width: 15rem;
+}
+
+@media (max-width: 720px) {
+  .modul-table,
+  .modul-table tbody,
+  .modul-table tr,
+  .modul-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .modul-table thead {
+    display: none;
+  }
+
+  .modul-table tr {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .modul-table td {
+    border: 0;
+    padding: 4px 0;
+  }
+
+  .modul-table td::before {
+    content: attr(data-label);
+    display: block;
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 650;
+    color: var(--muted);
+    margin-bottom: 2px;
+  }
+
+  .modul-table td:first-child::before {
+    display: none;
+  }
+
+  .modul-table .modul-status-select {
+    min-width: 0;
+  }
+}
+
 .version-history {
   margin-top: 16px;
 }

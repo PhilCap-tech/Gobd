@@ -27,6 +27,7 @@ import {
   type OpenDraftContinueOptions,
 } from "@/lib/open-drafts";
 import { buildDashboard, dashSummary } from "@/lib/account-dashboard";
+import { modulStepId, openModulSprung } from "@/lib/modul-sprung";
 import { suggestionCountsAsAnswered } from "@/lib/modul-verstaendnis";
 import { emptyAnswers, type IntakeAnswers } from "@/lib/types";
 
@@ -290,6 +291,18 @@ export function moduleResumeStepId(answers: IntakeAnswers, modulId: string): str
 }
 
 /**
+ * Ziel eines „Beginnen“/„Weiter ausfüllen“: die Stelle, an der es im Modul weitergeht.
+ * Steht das Modul auf „Später“ oder „nicht vorhanden“, gilt der Stand nach dem Öffnen
+ * (Status „Im Tool beschreiben“, siehe lib/modul-sprung). Bestehende Dokumentation wird
+ * angesehen, nicht umgestellt: leer = Modulübersicht mit dem Modul markiert.
+ */
+export function moduleOpenStepId(answers: IntakeAnswers, modulId: string): string {
+  if (effectiveModulStatus(answers, modulId).status === "extern") return "";
+  const opened = openModulSprung(answers, undefined, modulId).answers;
+  return moduleResumeStepId(opened, modulId) || modulStepId(modulId);
+}
+
+/**
  * Konto-Übersicht: Link in ein Modul dieses Entwurfs. Schritt, an dem Sie
  * aufgehört haben (siehe moduleResumeStepId); sonst die Modul-Übersicht mit dem
  * Modul markiert.
@@ -301,7 +314,7 @@ export function accountDraftModuleHref(
 ): string {
   const raw = draft.answers && typeof draft.answers === "object" ? draft.answers : emptyAnswers();
   const answers = isGesamt(raw) ? raw : ensureGesamt(raw);
-  const stepId = moduleResumeStepId(answers, modulId);
+  const stepId = moduleOpenStepId(answers, modulId);
   const url = new URL(openDraftContinuePath(draft, options), "http://local.invalid");
   if (stepId) {
     url.searchParams.set("schritt", stepId);
