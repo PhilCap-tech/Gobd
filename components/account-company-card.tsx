@@ -17,10 +17,8 @@ import {
   type EntityDocumentGroup,
 } from "@/lib/documents";
 import type { IntakeDraft } from "@/lib/intake-draft-shared";
-import { accountDraftProgressFromDraft, moduleResumeStepId } from "@/lib/account-progress";
+import { accountDraftProgressFromDraft, moduleOpenStepId } from "@/lib/account-progress";
 import type { IntakeAnswers } from "@/lib/types";
-import {
-} from "@/lib/open-drafts";
 import { CHECKOUT_PREFILL_NOTE, EXTRA_FIRM_NOTE, FIRMA_EDIT_LABEL } from "@/lib/account-labels";
 import { PAID_INTAKE_LABEL } from "@/lib/account-paid-intake";
 import { compIntakePath } from "@/lib/comp-access";
@@ -117,7 +115,7 @@ export const PAKETWAHL_LABEL = "Zur Paketwahl";
 /** Intake of this draft, optionally on one module. Does not start a new document. */
 export function accountModuleHref(documentId: string, modulId?: string, answers?: IntakeAnswers): string {
   // Mit Angaben: direkt an die Stelle, an der es weitergeht (wie beim Entwurf).
-  const resume = modulId && answers ? moduleResumeStepId(answers, modulId) : "";
+  const resume = modulId && answers ? moduleOpenStepId(answers, modulId) : "";
   const params = new URLSearchParams({
     document_id: documentId,
     schritt: resume || MODUL_UEBERSICHT_STEP_ID,
@@ -357,7 +355,7 @@ export function AccountCompanyCard({
                                 {row.nr}. {row.titel}
                               </span>
                               {writesOpen ? (
-                                <a href={accountModuleHref(editRow.documentId, row.modul)}>
+                                <a href={accountModuleHref(editRow.documentId, row.modul, answers)}>
                                   {ACCOUNT_CONTINUE_LABEL}
                                 </a>
                               ) : null}

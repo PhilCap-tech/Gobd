@@ -131,6 +131,134 @@ nav,
   }
 }
 
+.site-header {
+  position: relative;
+}
+
+.site-menu {
+  display: none;
+}
+
+.site-menu-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.site-menu-icon,
+.site-menu-icon::before,
+.site-menu-icon::after {
+  display: block;
+  width: 16px;
+  height: 2px;
+  background: currentColor;
+  border-radius: 1px;
+}
+
+.site-menu-icon {
+  position: relative;
+}
+
+.site-menu-icon::before,
+.site-menu-icon::after {
+  content: "";
+  position: absolute;
+  left: 0;
+}
+
+.site-menu-icon::before {
+  top: -5px;
+}
+
+.site-menu-icon::after {
+  top: 5px;
+}
+
+.site-menu-panel {
+  position: absolute;
+  z-index: 60;
+  left: 0;
+  right: 0;
+  top: 100%;
+  padding: 8px var(--gutter) 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 12px 24px rgba(36, 48, 43, 0.12);
+}
+
+.site-menu-panel[hidden] {
+  display: none;
+}
+
+.site-menu-panel ul {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+}
+
+.site-menu-panel li a {
+  display: block;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+  text-decoration: none;
+  font-size: 16px;
+}
+
+.open-points {
+  margin-bottom: 18px;
+}
+
+.open-points-group {
+  border-top: 1px solid var(--line);
+  padding: 8px 0;
+}
+
+.open-points-group summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+
+.open-points-group ul {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+
+.open-points-group li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding: 6px 0;
+}
+
+.open-points-kind {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.site-menu-panel .btn {
+  display: block;
+  text-align: center;
+}
+
 .nav a:not(.btn) {
   color: var(--muted);
   text-decoration: none;
@@ -2250,6 +2378,53 @@ tr.modul-focus td {
   background: var(--warn-bg);
 }
 
+/* Modulübersicht: Status-Auswahl bleibt lesbar („Im Tool beschreiben“, „Später ausfüllen“). */
+.modul-table .modul-status-select {
+  min-width: 15rem;
+}
+
+@media (max-width: 720px) {
+  .modul-table,
+  .modul-table tbody,
+  .modul-table tr,
+  .modul-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .modul-table thead {
+    display: none;
+  }
+
+  .modul-table tr {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .modul-table td {
+    border: 0;
+    padding: 4px 0;
+  }
+
+  .modul-table td::before {
+    content: attr(data-label);
+    display: block;
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 650;
+    color: var(--muted);
+    margin-bottom: 2px;
+  }
+
+  .modul-table td:first-child::before {
+    display: none;
+  }
+
+  .modul-table .modul-status-select {
+    min-width: 0;
+  }
+}
+
 .version-history {
   margin-top: 16px;
 }
@@ -2416,6 +2591,10 @@ code {
   .nav .hide-sm,
   .header-price {
     display: none;
+  }
+
+  .site-menu {
+    display: block;
   }
 
   .sticky-cta {

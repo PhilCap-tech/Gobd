@@ -80,7 +80,10 @@ export function BetriebsCheckStep({
       <IntakeQuestionHint />
       <div className="card">
         <h2>Branchenvorlage (optional)</h2>
-        <p className="hint">Vorbelegung der Antworten — bitte prüfen und anpassen.</p>
+        <p className="hint">
+          Vorbelegung der Antworten — bitte prüfen und anpassen. Passt keine Vorlage zu Ihrem Betrieb, lassen
+          Sie die Auswahl leer; dann wird nichts vorbelegt.
+        </p>
         <div className="chips">
           {BRANCHEN_VORLAGEN.map((item) => (
             <button
@@ -265,7 +268,7 @@ export function ModulUebersichtStep({
       <div className="card">
         <IntakeQuestionHint />
         <div className="intake-table-wrap">
-        <table className="summary-table">
+        <table className="summary-table modul-table">
           <thead>
             <tr>
               <th>Modul</th>
@@ -286,7 +289,7 @@ export function ModulUebersichtStep({
                     .filter(Boolean)
                     .join(" ") || undefined}
                 >
-                  <td>
+                  <td data-label="Modul">
                     {row.nr}. {row.titel}
                     {gap ? (
                       <p className="field-error" role="alert">
@@ -294,9 +297,10 @@ export function ModulUebersichtStep({
                       </p>
                     ) : null}
                   </td>
-                  <td>
+                  <td data-label="Status">
                     <select
                       id={`modul-${row.modul}-status`}
+                      className="modul-status-select"
                       aria-invalid={Boolean(gap) || undefined}
                       value={current?.status ?? row.status}
                       onChange={(event) => {
@@ -304,6 +308,7 @@ export function ModulUebersichtStep({
                         const nextStatus = {
                           ...(answers.module?.status ?? {}),
                           [row.modul]: {
+                            ...current,
                             status,
                             reason: current?.reason ?? "",
                             ref: current?.ref ?? "",
@@ -323,7 +328,7 @@ export function ModulUebersichtStep({
                       ))}
                     </select>
                   </td>
-                  <td>
+                  <td data-label="Angabe">
                     {(current?.status ?? row.status) === "extern" ? (
                       <div style={{ display: "grid", gap: 6 }}>
                         <div id={`modul-${row.modul}-ref`}>
@@ -498,7 +503,7 @@ export function ModulUebersichtStep({
                       ? STATUS_OPTION_LABEL[current?.status ?? row.status]
                       : null}
                   </td>
-                  <td>
+                  <td data-label="Stand">
                     {(() => {
                       if ((current?.status ?? row.status) !== "tool") return "—";
                       const stand = modulFortschritt(answers, row.modul);
