@@ -26,7 +26,7 @@ import {
   openDraftIsBereich,
   type OpenDraftContinueOptions,
 } from "@/lib/open-drafts";
-import { buildDashboard, dashSummary } from "@/lib/account-dashboard";
+import { buildDashboard, dashSummary, nurVorbelegt, type DashFirm } from "@/lib/account-dashboard";
 import { modulStepId, openModulSprung } from "@/lib/modul-sprung";
 import { suggestionCountsAsAnswered } from "@/lib/modul-verstaendnis";
 import { emptyAnswers, type IntakeAnswers } from "@/lib/types";
@@ -263,17 +263,23 @@ export function accountDraftContinueHref(
  * wird nicht gespeichert; die letzte beantwortete Frage in Fragebogen-Reihenfolge
  * ist der Stand, an dem man aufgehört hat.
  */
-export function moduleResumeStepId(answers: IntakeAnswers, modulId: string): string {
+export function moduleResumeStepId(
+  answers: IntakeAnswers,
+  modulId: string,
+  /** Firmendaten: unveränderte Vorbelegung (Firmenname, Standort) zählt nicht als beantwortet. */
+  firm?: DashFirm | null,
+): string {
   const state = catalogState(answers);
   const rows = moduleSteps(modulId)
     .filter((step) => catalogStepApplies(step, answers))
     .flatMap((step) =>
       visibleQuestions(step, answers).map((question) => ({
         stepId: step.id,
-        answered: suggestionCountsAsAnswered(
-          state[question.id],
-          question.fields.map((field) => field.key),
-        ),
+        answered:
+          suggestionCountsAsAnswered(
+            state[question.id],
+            question.fields.map((field) => field.key),
+          ) && !(firm && nurVorbelegt(answers, question.id, firm)),
       })),
     );
   if (rows.length === 0) return "";
@@ -327,10 +333,10 @@ export function hrefWithStep(href: string, stepId: string): string {
  * (Status „Im Tool beschreiben“, siehe lib/modul-sprung). Bestehende Dokumentation wird
  * angesehen, nicht umgestellt: leer = Modulübersicht mit dem Modul markiert.
  */
-export function moduleOpenStepId(answers: IntakeAnswers, modulId: string): string {
+export function moduleOpenStepId(answers: IntakeAnswers, modulId: string, firm?: DashFirm | null): string {
   if (effectiveModulStatus(answers, modulId).status === "extern") return "";
   const opened = openModulSprung(answers, undefined, modulId).answers;
-  return moduleResumeStepId(opened, modulId) || modulStepId(modulId);
+  return moduleResumeStepId(opened, modulId, firm) || modulStepId(modulId);
 }
 
 /**
@@ -342,10 +348,11 @@ export function accountDraftModuleHref(
   draft: Pick<IntakeDraft, "draftKey" | "answers" | "documentId" | "stripeSessionId" | "entityId">,
   modulId: string,
   options?: OpenDraftContinueOptions,
+  firm?: DashFirm | null,
 ): string {
   const raw = draft.answers && typeof draft.answers === "object" ? draft.answers : emptyAnswers();
   const answers = isGesamt(raw) ? raw : ensureGesamt(raw);
-  const stepId = moduleOpenStepId(answers, modulId);
+  const stepId = moduleOpenStepId(answers, modulId, firm);
   const url = new URL(openDraftContinuePath(draft, options), "http://local.invalid");
   if (stepId) {
     url.searchParams.set("schritt", stepId);

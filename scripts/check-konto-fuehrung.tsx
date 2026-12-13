@@ -24,7 +24,7 @@ import {
   MAX_MODULE_PRO_BEARBEITUNG,
   nurVorbelegt,
 } from "../lib/account-dashboard";
-import { accountDraftModuleHref, hrefWithStep, moduleFirstOpenStepId, moduleResumeStepId } from "../lib/account-progress";
+import { accountDraftModuleHref, hrefWithStep, moduleFirstOpenStepId, moduleOpenStepId, moduleResumeStepId } from "../lib/account-progress";
 import { DAUERHAFT_KARTE } from "../lib/dauerhaft-karte";
 import { prefillKnownFacts } from "../lib/intake-catalog";
 import {
@@ -203,6 +203,35 @@ ok(board.module.find((item) => item.modul === "m06")!.lastEdit === null, "S3: Mo
   ok(nextOhne?.title.startsWith("Modul 1 "), "ohne Protokoll bleibt es beim ersten begonnenen Modul");
   const page = readFileSync("app/account/page.tsx", "utf8");
   ok(page.includes("latestEditedModule(board, lastEdits)") && page.includes("continueHrefFor={companyContinue.get(entityId)}"), "S2 modulübergreifend: Konto-Seite nutzt das zuletzt bearbeitete Modul für Karte und Firmenkarte");
+}
+
+
+// Modul 1 „Beginnen“ nach Vorbelegung (Fund 13.12.2026, #438+#439) ----------------------------
+{
+  const firm = { name: "Testfirma (gobd-test)", street: "Teststr. 1", zip: "12345", city: "Teststadt", stnr: "", ustId: "" };
+  const prefilled = prefillKnownFacts(ensureGesamt(emptyAnswers()), firm);
+  const d = (answers: IntakeAnswers) =>
+    ({ draftKey: "email:x:ent:gesamt", entityId: "ent", documentId: "", stripeSessionId: "", answers }) as unknown as Pick<
+      IntakeDraft,
+      "draftKey" | "answers" | "documentId" | "stripeSessionId" | "entityId"
+    >;
+  const schritt = (href: string) => new URL(href, "http://x").searchParams.get("schritt");
+  ok(moduleOpenStepId(prefilled, "m01") !== m01Steps[0].id, "Vorbedingung: ohne Firmendaten zählt die Vorbelegung wie bisher als beantwortet");
+  ok(moduleOpenStepId(prefilled, "m01", firm) === m01Steps[0].id, "Beginnen: nur vorbelegter Firmenname und Standort: Modul 1 öffnet am Anfang");
+  ok(schritt(accountDraftModuleHref(d(prefilled), "m01", undefined, firm)) === m01Steps[0].id, "Beginnen: Konto-Link des Entwurfs führt an den Anfang von Modul 1");
+  ok(new URL(accountModuleHref("doc_1", "m01", prefilled, firm), "http://x").searchParams.get("schritt") === m01Steps[0].id, "Beginnen: Konto-Link des Dokuments ebenso");
+  const gf = JSON.parse(JSON.stringify(prefilled));
+  gf.katalog.A01 = { ...gf.katalog.A01, values: { ...gf.katalog.A01.values, gf: "Erika Beispiel" } };
+  ok(moduleOpenStepId(gf, "m01", firm) === m01Steps[0].id || m01Steps.some((s) => s.id === moduleOpenStepId(gf, "m01", firm)), "Beginnen: eigene Angabe in Modul 1 führt in Modul 1 (" + moduleOpenStepId(gf, "m01", firm) + ")");
+  ok(moduleOpenStepId(gf, "m01", firm) !== "step-M01c" || m01Steps[0].id === "step-M01c", "Beginnen: eigene Angabe in A01, UO01 nur vorbelegt: nicht hinter die offenen Fragen springen");
+  const anders = JSON.parse(JSON.stringify(prefilled));
+  anders.katalog.A01 = { ...anders.katalog.A01, values: { ...anders.katalog.A01.values, company: "Anderer Name" } };
+  ok(nurVorbelegt(anders, "A01", firm) === false && m01Steps.some((s) => s.id === moduleOpenStepId(anders, "m01", firm)), "Beginnen: geänderter Firmenname zählt als Angabe, Link bleibt in Modul 1");
+  for (const m of ["m02", "m04"]) {
+    ok(moduleOpenStepId(prefilled, m, firm) === moduleOpenStepId(prefilled, m), "Beginnen: " + m + " unverändert gegenüber #438");
+  }
+  const page = readFileSync("app/account/page.tsx", "utf8");
+  ok(page.includes("accountDraftModuleHref(draft, modulId, { covered }, entity)") && page.includes("accountModuleHref(row.documentId, modulId, answers, entity)"), "Beginnen: Konto-Seite gibt die Firmendaten an die Modul-Links");
 }
 
 async function zeitCheck() {

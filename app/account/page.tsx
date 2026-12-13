@@ -303,7 +303,7 @@ export default async function AccountPage({
         {
           entity,
           answers: isGesamt(raw) ? raw : ensureGesamt(raw),
-          hrefFor: (modulId: string) => accountDraftModuleHref(draft, modulId, { covered }),
+          hrefFor: (modulId: string) => accountDraftModuleHref(draft, modulId, { covered }, entity),
           draft,
           covered,
           betriebsCheckOffen: progress.stepId === BETRIEBS_CHECK_STEP_ID,
@@ -322,7 +322,7 @@ export default async function AccountPage({
         {
           entity,
           answers,
-          hrefFor: (modulId: string) => accountModuleHref(row.documentId, modulId, answers),
+          hrefFor: (modulId: string) => accountModuleHref(row.documentId, modulId, answers, entity),
           draft: null as IntakeDraft | null,
           covered: false,
           betriebsCheckOffen: false,
