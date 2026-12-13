@@ -6,6 +6,7 @@ import { checkoutSessionGrant } from "@/lib/checkout-session-grant";
 import { ownerEmailForLoginNext } from "@/lib/checkout-session";
 import { consumeLoginCode } from "@/lib/login-code";
 import { hadValidSession, recordConfirmedLogin } from "@/lib/login-complete";
+import { recordLogin } from "@/lib/login-verlauf";
 import { LOGIN_CODE_FAILED_NOTICE, LOGIN_CODE_LIMITED_NOTICE } from "@/lib/login-code-copy";
 import { renewEmailFromToken } from "@/app/api/auth/magic-link/route";
 import { findDocumentById, findLatestDocumentByStripeSessionId } from "@/lib/store";
@@ -79,6 +80,7 @@ export async function completeLoginCodeRequest(
     }
     const response = NextResponse.json({ ok: true, redirect: safeNextPath(next) ?? "/account" });
     applySessionCookie(response, checked.email);
+    await recordLogin({ email: checked.email, kind: "code" });
     result = await recordConfirmedLogin({
       email: checked.email,
       referrerHeader: null,

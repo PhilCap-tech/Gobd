@@ -16,6 +16,7 @@ import {
 } from "@/lib/auth";
 import { verifyPostIsSameOrigin } from "@/lib/auth-same-origin";
 import { hadValidSession, recordConfirmedLogin } from "@/lib/login-complete";
+import { recordLogin } from "@/lib/login-verlauf";
 import { readMailLinkResendId } from "@/lib/mail-link-token-store";
 import { recordAuthDailyCount, scheduleMeasureWrite } from "@/lib/measure-record";
 
@@ -155,6 +156,7 @@ async function handleAuthVerify(request: Request, method: VerifyMethod): Promise
       target = pathOnly(next ?? "/account");
       const redirect = NextResponse.redirect(new URL(next ?? "/account", request.url), 303);
       applySessionCookie(redirect, email);
+      await recordLogin({ email, kind: "link" });
       response = redirect;
       result = await recordConfirmedLogin({
         email,
