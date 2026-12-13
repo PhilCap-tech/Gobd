@@ -19,7 +19,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { customerMailOrigin, getMagicLinkSecret } from "@/lib/env";
 import { CASE_OWNER } from "@/lib/czichos-case";
-import { claimMailLinkTokenUse, loadMailLinkToken, newOpaqueMailLinkToken, saveMailLinkToken } from "@/lib/mail-link-token-store";
+import { claimMailLinkTokenUse, isMailLinkTokenUsed, loadMailLinkToken, newOpaqueMailLinkToken, saveMailLinkToken } from "@/lib/mail-link-token-store";
 
 export const PREVIEW_COOKIE = "gobd_preview";
 export const PREVIEW_MARKER_COOKIE = "gobd_preview_ro";
@@ -86,14 +86,10 @@ export async function createPreviewLink(
   };
 }
 
-/**
- * Löst den Link ein und verbraucht ihn. Nur der erste gültige Aufruf liefert eine
- * Sitzung. Ende = Ablauf der Sitzung, nie später als 2 Stunden nach Ausstellung.
- */
-export async function sessionFromPreviewLink(
-  token: string | null,
-  now = Date.now(),
-): Promise<{ cookie: string; expiresAt: number } | null> {
+type LinkRecordTimes = { exp: number; sessionExp: number; iat: number };
+
+/** Prüft den Link-Eintrag ohne ihn zu verbrauchen. */
+async function validLinkRecord(token: string | null, now: number): Promise<LinkRecordTimes | null> {
   if (!token) return null;
   const record = await loadMailLinkToken(token);
   if (!record || record.purpose !== PREVIEW_LINK_PURPOSE || record.email !== CASE_OWNER) return null;
@@ -102,6 +98,30 @@ export async function sessionFromPreviewLink(
   if (exp < now) return null;
   const end = Math.min(sessionExp, iat + PREVIEW_MAX_SESSION_MINUTES * 60_000);
   if (!Number.isFinite(end) || end <= now) return null;
+  return { exp, sessionExp, iat };
+}
+
+/**
+ * Prüft den Einmal-Link, ohne ihn zu verbrauchen (für die Bestätigungsseite).
+ * Ungültig, abgelaufen oder bereits verwendet liefert false.
+ */
+export async function previewLinkUsable(token: string | null, now = Date.now()): Promise<boolean> {
+  if (!token) return false;
+  if (!(await validLinkRecord(token, now))) return false;
+  return !(await isMailLinkTokenUsed(token));
+}
+
+/**
+ * Löst den Link ein und verbraucht ihn. Nur der erste gültige Aufruf liefert eine
+ * Sitzung. Ende = Ablauf der Sitzung, nie später als 2 Stunden nach Ausstellung.
+ */
+export async function sessionFromPreviewLink(
+  token: string | null,
+  now = Date.now(),
+): Promise<{ cookie: string; expiresAt: number } | null> {
+  const record = await validLinkRecord(token, now);
+  if (!token || !record) return null;
+  const end = Math.min(record.sessionExp, record.iat + PREVIEW_MAX_SESSION_MINUTES * 60_000);
   if (!(await claimMailLinkTokenUse(token, now))) return null;
   return { cookie: sign({ typ: "preview", email: CASE_OWNER, iat: now, exp: end }), expiresAt: end };
 }
