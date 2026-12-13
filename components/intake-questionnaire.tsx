@@ -51,6 +51,15 @@ import {
   type FirmFacts,
 } from "@/lib/intake-catalog";
 import { applyAnswerFieldChange } from "@/lib/intake-field-change";
+import {
+  istImportierterVorschlag,
+  offeneVorschlaegeAnzahl,
+  uebernehmeAlleVorschlaege,
+  VORSCHLAG_ALLE_UEBERNEHMEN,
+  VORSCHLAG_LABEL,
+  VORSCHLAG_UEBERNEHMEN,
+  vorschlaegeOffenText,
+} from "@/lib/vorschlag-status";
 import { BetriebsCheckStep, ModulUebersichtStep } from "@/components/betriebs-check";
 import { IntakeStepHeading } from "@/components/intake-step-heading";
 import { P1_QUESTION_IDS, P1QuestionFields, ProcessStatus } from "@/components/intake-p1-fields";
@@ -152,6 +161,22 @@ function FieldShell({
   );
 }
 
+type VorschlagEntry =
+  | { values?: Record<string, unknown>; vorschlag?: Record<string, unknown>; vorschlagOk?: string[]; vorschlagQuelle?: Record<string, string> }
+  | undefined;
+
+/** Marke „Vorschlag – bitte prüfen“ mit Knopf „Übernehmen“, am Feld oder an der Karte. Nur für importierte Vorschläge. */
+function VorschlagZeile({ ariaLabel, onConfirm }: { ariaLabel: string; onConfirm: () => void }) {
+  return (
+    <p className="hint vorschlag-zeile">
+      <span className="vorschlag-label">{VORSCHLAG_LABEL}</span>{" "}
+      <button type="button" className="btn ghost btn-sm" aria-label={ariaLabel} onClick={onConfirm}>
+        {VORSCHLAG_UEBERNEHMEN}
+      </button>
+    </p>
+  );
+}
+
 function P1SuggestionBlock({
   questionId,
   entry,
@@ -161,22 +186,27 @@ function P1SuggestionBlock({
   children,
 }: {
   questionId: string;
-  entry: { values?: Record<string, unknown>; vorschlag?: Record<string, unknown>; vorschlagOk?: string[] } | undefined;
+  entry: VorschlagEntry;
   fields: Array<{ key: string; label?: string }>;
   highlight: boolean;
-  onConfirm: (confirmed: boolean) => void;
+  onConfirm: (confirmed: boolean, quelle: "import" | "vorlage") => void;
   children: ReactNode;
 }) {
   const order = fields.map((field) => field.key);
   const pending = orderSuggestionKeys(order, unconfirmedSuggestionKeys(entry, order));
-  const matching = orderSuggestionKeys(order, matchingSuggestionKeys(entry, order));
+  const imported = pending.filter((key) => istImportierterVorschlag(entry, key));
+  // Branchenvorlage: unverändert wie vor dem Vorschlag-Status (Marke und Kästchen).
+  const vorlagePending = pending.filter((key) => !imported.includes(key));
+  const vorlageMatching = orderSuggestionKeys(order, matchingSuggestionKeys(entry, order)).filter(
+    (key) => entry?.vorschlagQuelle?.[key] !== "import",
+  );
   return (
     <div
       id={p1SuggestionBlockId(questionId)}
       tabIndex={-1}
       className={highlight ? "field-vorschlag-focus" : undefined}
     >
-      {pending.map((key) => {
+      {vorlagePending.map((key) => {
         const field = fields.find((item) => item.key === key);
         return (
           <p className="hint" key={key}>
@@ -184,13 +214,21 @@ function P1SuggestionBlock({
           </p>
         );
       })}
+      {imported.length ? (
+        <VorschlagZeile
+          ariaLabel={`Vorschlag übernehmen: ${imported
+            .map((key) => fieldLabel(questionId, key, fields.find((item) => item.key === key)?.label))
+            .join(", ")}`}
+          onConfirm={() => onConfirm(true, "import")}
+        />
+      ) : null}
       {highlight ? <p className="hint">{VORSCHLAG_ANPASSEN_HINWEIS}</p> : null}
-      {matching.length ? (
+      {vorlageMatching.length ? (
         <label className="check">
           <input
             type="checkbox"
-            checked={pending.length === 0}
-            onChange={(event) => onConfirm(event.target.checked)}
+            checked={vorlagePending.length === 0}
+            onChange={(event) => onConfirm(event.target.checked, "vorlage")}
           />
           <span>{VORSCHLAG_CHECKBOX}</span>
         </label>
@@ -690,6 +728,8 @@ export function IntakeQuestionnaire({
   }
   const questions = visibleCatalogQuestions(step, answers);
   const stepLabel = intakeStepLabel(step, answers);
+  const modulId = catalogStep.when?.modul?.[0] ?? "";
+  const modulVorschlaege = modulId ? offeneVorschlaegeAnzahl(answers, modulId) : 0;
 
   function commitValue(questionId: string, key: string, value: unknown) {
     onChange(applyAnswerFieldChange(answers, questionId, key, value, firm));
@@ -710,6 +750,20 @@ export function IntakeQuestionnaire({
         onChange={onChange}
       />
       <OpenOnPage issues={issues} />
+      {modulVorschlaege > 0 ? (
+        <div className="banner vorschlag-modul" role="status">
+          <p>
+            In diesem Modul: {vorschlaegeOffenText(modulVorschlaege)}. Bitte prüfen Sie die vorausgefüllten Felder.
+          </p>
+          <button
+            type="button"
+            className="btn ghost btn-sm"
+            onClick={() => onChange(uebernehmeAlleVorschlaege(answers, modulId))}
+          >
+            {VORSCHLAG_ALLE_UEBERNEHMEN}
+          </button>
+        </div>
+      ) : null}
       <AngabenVorschlagProvider answers={answers} onAnswersChange={onChange}>
       {betriebsCheckNeinKeys(answers, catalogStep.when?.modul?.[0] ?? "").length > 0 &&
       !catalogStepApplies(catalogStep, answers) ? null : (
@@ -849,9 +903,11 @@ export function IntakeQuestionnaire({
                         question.fields.map((item) => item.key),
                       ).length > 0
                     }
-                    onConfirm={(confirmed) => {
+                    onConfirm={(confirmed, quelle) => {
                       const order = question.fields.map((item) => item.key);
-                      const keys = orderSuggestionKeys(order, matchingSuggestionKeys(entry, order));
+                      const keys = orderSuggestionKeys(order, matchingSuggestionKeys(entry, order)).filter(
+                        (key) => (entry?.vorschlagQuelle?.[key] === "import") === (quelle === "import"),
+                      );
                       let next = answers;
                       for (const key of keys) next = setVorschlagFieldOk(next, question.id, key, confirmed);
                       onChange(next);
@@ -887,10 +943,14 @@ export function IntakeQuestionnaire({
                         ? Boolean(gfName) && asText(values.zustaendigkeiten).includes(`Geschäftsleitung: ${gfName}`)
                         : matchesPrefill(values[field.key], source);
                     const suggestionField = fieldIsUnconfirmedSuggestion(entry, field.key);
-                    const suggestionMatches = matchingSuggestionKeys(
-                      entry,
-                      question.fields.map((item) => item.key),
-                    ).includes(field.key);
+                    const importedSuggestion = istImportierterVorschlag(entry, field.key);
+                    const suggestionMatches =
+                      !importedSuggestion &&
+                      entry?.vorschlagQuelle?.[field.key] !== "import" &&
+                      matchingSuggestionKeys(
+                        entry,
+                        question.fields.map((item) => item.key),
+                      ).includes(field.key);
                     const highlighted =
                       suggestionField &&
                       adjustField?.questionId === question.id &&
@@ -927,7 +987,13 @@ export function IntakeQuestionnaire({
                         {question.id === "AF01" && field.key === "ablauf" && af01StatutoryHint(asText(values.ablauf)) ? (
                           <p className="hint">{af01StatutoryHint(asText(values.ablauf))}</p>
                         ) : null}
-                        {suggestionField ? <p className="hint">{vorschlagMark(label)}</p> : null}
+                        {suggestionField && !importedSuggestion ? <p className="hint">{vorschlagMark(label)}</p> : null}
+                        {importedSuggestion ? (
+                          <VorschlagZeile
+                            ariaLabel={`Vorschlag übernehmen: ${label}`}
+                            onConfirm={() => onChange(setVorschlagFieldOk(answers, question.id, field.key, true))}
+                          />
+                        ) : null}
                         {highlighted ? <p className="hint">{VORSCHLAG_ANPASSEN_HINWEIS}</p> : null}
                         {suggestionMatches ? (
                           <label className="check">

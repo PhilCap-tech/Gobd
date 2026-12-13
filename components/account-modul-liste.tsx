@@ -9,6 +9,7 @@ import {
   dashFilterMatches,
   type DashFilter,
 } from "@/lib/account-dashboard-filter";
+import { vorschlaegeOffenText } from "@/lib/vorschlag-status";
 
 /**
  * Alle 24 Bereiche nach den vier Teilen, mit Filter-Chips.
@@ -76,6 +77,11 @@ export function AccountModulListe({
                     </div>
                     <div className="dash-row-prog">
                       <span className="dash-row-pl">{item.fortschritt}</span>
+                      {item.vorschlaege > 0 ? (
+                        <span className="dash-row-vorschlaege" data-vorschlaege-offen={item.vorschlaege}>
+                          {vorschlaegeOffenText(item.vorschlaege)}
+                        </span>
+                      ) : null}
                       {showBar ? (
                         <span className={item.kategorie === "abgeschlossen" ? "dash-mini done" : "dash-mini"} aria-hidden="true">
                           <i style={{ width: `${percent}%` }} />

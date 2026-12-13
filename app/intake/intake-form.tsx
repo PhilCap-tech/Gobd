@@ -45,6 +45,7 @@ import { FirmaSelect } from "@/components/firma-select";
 import { IntakeProgress } from "@/components/intake-progress";
 import { IntakeOffenePunkte } from "@/components/intake-offene-punkte";
 import { reviewOpenItems, type ReviewOpenItem } from "@/lib/intake-offene-punkte";
+import { vorschlagSperre } from "@/lib/vorschlag-status";
 import { IntakeQuestionnaire, StepError } from "@/components/intake-questionnaire";
 import { IntakeStepHeading, useIntakeStepFocus } from "@/components/intake-step-heading";
 import {
@@ -879,6 +880,10 @@ export function IntakeForm({
       setError(changeError);
       return;
     }
+    if (offeneVorschlaege) {
+      setError(offeneVorschlaege.text);
+      return;
+    }
     setError("");
     setNeedsLogin(false);
     if (prepayHref) {
@@ -1023,6 +1028,7 @@ export function IntakeForm({
 
   const summary = useMemo(() => intakeSummary(answers), [answers]);
   const openItems = useMemo(() => (step === INTAKE_STEPS.length ? reviewOpenItems(answers) : []), [answers, step]);
+  const offeneVorschlaege = useMemo(() => (step === INTAKE_STEPS.length ? vorschlagSperre(answers) : null), [answers, step]);
   const [jumpQuestion, setJumpQuestion] = useState("");
   function openItem(item: ReviewOpenItem) {
     setError("");
@@ -1221,6 +1227,11 @@ export function IntakeForm({
         <section>
           <p className="step-label">{INTAKE_REVIEW.stepLabel}</p>
           <IntakeStepHeading>{INTAKE_REVIEW.title}</IntakeStepHeading>
+          {offeneVorschlaege ? (
+            <p className="banner warn" role="status" data-vorschlag-sperre>
+              {offeneVorschlaege.text} Mit „Alle Vorschläge übernehmen“ im jeweiligen Modul bestätigen Sie sie auf einmal.
+            </p>
+          ) : null}
           <IntakeOffenePunkte items={openItems} onOpen={openItem} />
           <div className="card">
             <dl className="summary">
@@ -1340,7 +1351,7 @@ export function IntakeForm({
             </button>
           )}
           {step === INTAKE_STEPS.length && (
-            <button type="button" className="btn" onClick={submit} disabled={pending}>
+            <button type="button" className="btn" onClick={submit} disabled={pending || Boolean(offeneVorschlaege)}>
               {pending
                 ? isEdit
                   ? "Erzeuge Version…"
