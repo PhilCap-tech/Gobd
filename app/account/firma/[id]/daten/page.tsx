@@ -11,6 +11,8 @@ import { getAccountProfile, getOwnedEntity } from "@/lib/store";
 import { SHEETS_RETRY_MESSAGE } from "@/lib/sheets-unavailable";
 import { firmaEditPath } from "@/lib/documents";
 import { MITWIRKENDE_KARTE, mitwirkendeKarteItems } from "@/lib/dauerhaft-karte";
+import { listAuditForEntity } from "@/lib/audit-store";
+import { lastLoginByActor, lastLoginText } from "@/lib/login-verlauf";
 import { FirmaForm } from "../../firma-form";
 
 export const dynamic = "force-dynamic";
@@ -49,11 +51,18 @@ export default async function FirmaDatenPage({ params }: { params: Promise<{ id:
 
   let adminName = "";
   let members: ReturnType<typeof mitwirkendeKarteItems> | null = [];
+  let lastLogin: Map<string, string> | null = null;
   if (entity) {
     try {
       adminName = (await getAccountProfile(email))?.name ?? "";
     } catch (error) {
       console.error("[account] Profil nicht geladen", error instanceof Error ? error.name : "error");
+    }
+    try {
+      // Anmelde-Verlauf aus #436: letzte Anmeldung je Person aus dem Änderungsprotokoll.
+      lastLogin = lastLoginByActor(await listAuditForEntity(entity.entityId));
+    } catch (error) {
+      console.error("[account] Anmelde-Verlauf nicht geladen", error instanceof Error ? error.name : "error");
     }
     try {
       members = mitwirkendeKarteItems(await listMembershipsByEntity(entity.entityId));
@@ -106,6 +115,11 @@ export default async function FirmaDatenPage({ params }: { params: Promise<{ id:
                 {adminName ? `${adminName} · ` : ""}
                 {email}
               </p>
+              {lastLogin ? (
+                <p className="doc-meta" data-last-login>
+                  {lastLoginText(lastLogin.get(email.trim().toLowerCase()))}
+                </p>
+              ) : null}
               <AccountAdminName initialName={adminName} />
             </section>
 
@@ -123,6 +137,12 @@ export default async function FirmaDatenPage({ params }: { params: Promise<{ id:
                       <span className={item.status === "active" ? "dash-badge angaben" : "dash-badge offen"}>
                         {item.status === "active" ? MITWIRKENDE_KARTE.statusActive : MITWIRKENDE_KARTE.statusInvited}
                       </span>
+                      {lastLogin ? (
+                        <span className="doc-meta" data-last-login>
+                          {" · "}
+                          {lastLoginText(lastLogin.get(item.memberEmail.trim().toLowerCase()))}
+                        </span>
+                      ) : null}
                     </li>
                   ))}
                 </ul>

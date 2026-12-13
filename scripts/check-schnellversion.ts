@@ -1797,6 +1797,9 @@ function agbOhneGestricheneAbschnitte(text: string): string {
     "Im Bestellvorgang ist Option 1 vorausgewählt; Sie können stattdessen Option 2 wählen. Rufen Sie die Paketwahl über „Jetzt kompletten Zugang buchen“ in Ihrem Kundenkonto auf, ist Option 2 vorausgewählt; auch dann können Sie vor der Bestellung auf Option 1 wechseln. Weitere Firmen regelt § 12c.",
   );
   drop("**Stand:** November 2026", "**Stand:** Dezember 2026");
+  // Paketnamen (Philip 13.12. 12:26, GLD-10): nur die Klammerzusätze in § 4 Abs. 2 a/b entfallen.
+  drop("Option 1 („Einmalig (30 Tage Zugang)“)", "Option 1 („Einmalig“)");
+  drop("Option 2 („Dauerhaft (mit Jahrespaket)“)", "Option 2 („Dauerhaft“)");
   return next;
 }
 
