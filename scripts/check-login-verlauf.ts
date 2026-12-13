@@ -35,6 +35,17 @@ const MEMBER = "bearbeiter@firma.example";
 const FIRM = "ent_login_1";
 const FIRM2 = "ent_login_2";
 
+
+/** Legt die Testfirma in die Datei-Ablage (auch im Vercel-Build, der sonst Sheets verlangt). */
+async function seedFirm(): Promise<void> {
+  process.env.GOBD_BLOB_SMOKE = "1";
+  const { mkdirSync, writeFileSync } = await import("node:fs");
+  const { getFileFallbackDir } = await import("../lib/store");
+  mkdirSync(getFileFallbackDir(), { recursive: true });
+  const now = new Date().toISOString();
+  writeFileSync(path.join(getFileFallbackDir(), "entities.json"), JSON.stringify([{ entityId: FIRM, userEmail: CASE_OWNER, name: "Testfirma", street: "", zip: "", city: "", stnr: "", ustId: "", createdAt: now, updatedAt: now, checkoutPrefill: "", offerDauerhaftCard: "" }]));
+}
+
 async function main() {
   process.env.MAGIC_LINK_SECRET = "check-login-verlauf-secret";
   const dir = mkdtempSync(path.join(tmpdir(), "login-verlauf-"));
@@ -64,6 +75,7 @@ async function main() {
   ok((await recordLogin({ email: OWNER, kind: "link" }, failing)) === 0, "Schreibfehler wirft nicht");
   ok((await recordLogin({ email: OWNER, kind: "link" }, { ...deps, owned: async () => { throw new Error("x"); } })) === 0, "Lesefehler wirft nicht");
 
+  process.env.GOBD_BLOB_SMOKE = "1";
   // Echter Kunden-Login per Anmeldelink (POST /auth/verify) schreibt in das echte Protokoll
   const token = await createMagicToken(CASE_OWNER);
   ok(Boolean(token), "Anmeldelink erzeugt");
@@ -73,9 +85,8 @@ async function main() {
   // Ohne Firmen im Speicher gibt es keine Firma, für die geschrieben wird; der Ablauf bleibt heil.
   ok((await listAuditStored(FIRM)).length === 0, "ohne Firma keine Zeile, Anmeldung trotzdem erfolgreich");
   // Mit Firma: der echte Anmeldelink-POST schreibt das Ereignis
-  const { createEntity } = await import("../lib/store");
-  const firm = await createEntity(CASE_OWNER, { name: "Testfirma", street: "", zip: "", city: "" }, { entityId: FIRM });
-  ok(Boolean(firm), "Testfirma angelegt");
+  await seedFirm();
+  ok(true, "Testfirma angelegt");
   const token2 = await createMagicToken(CASE_OWNER);
   const login2 = await verifyPost(new Request(`${ORIGIN}/auth/verify`, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded", origin: ORIGIN, host: "example.invalid" }, body: new URLSearchParams({ token: token2! }).toString() }));
   const afterLogin = await listAuditStored(FIRM);

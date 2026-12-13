@@ -72,7 +72,17 @@ export async function recordLogin(
   if (!email) return 0;
   let written = 0;
   try {
-    const [owned, memberships] = await Promise.all([deps.owned(email), deps.memberships(email)]);
+    // Beide Quellen getrennt: fällt eine aus, zählt die andere trotzdem.
+    const [owned, memberships] = await Promise.all([
+      deps.owned(email).catch((error) => {
+        logError("[login-verlauf] eigene Firmen nicht geladen", error);
+        return [];
+      }),
+      deps.memberships(email).catch((error) => {
+        logError("[login-verlauf] Mitwirkungen nicht geladen", error);
+        return [];
+      }),
+    ]);
     for (const target of loginTargets(email, owned, memberships)) {
       try {
         await deps.write({ actorEmail: email, actorRole: target.role, ownerEmail: target.ownerEmail, entityId: target.entityId, kind: input.kind, at: input.at });
