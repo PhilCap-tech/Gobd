@@ -4,6 +4,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { GuestDraftAdopt } from "@/components/guest-draft-adopt";
 import { GuestElsewhereHint } from "@/components/guest-elsewhere-hint";
+import { SheetsRetryNotice } from "@/components/sheets-retry-notice";
 import { IntakeForm } from "@/app/intake/intake-form";
 import { LoginForm } from "@/app/login/login-form";
 import { getSessionEmail } from "@/lib/auth";
@@ -15,6 +16,7 @@ import { loadIntakeDraft } from "@/lib/intake-draft";
 import { draftIsEmpty, draftRevision, isUnpaidLoginDraft, normalizeDraftKey } from "@/lib/intake-draft-shared";
 import { listOpenDraftsForEmail } from "@/lib/open-drafts";
 import { isPreviewSession } from "@/lib/preview-session";
+import { isSheetsOutage } from "@/lib/sheets-unavailable";
 import { PLAN_OFFER_OBJECTION_NOTICE } from "@/lib/plan-copy";
 import { intakeGuestStartEnabled, intakeLoginFirstEnabled } from "@/lib/pricing-model";
 import { firstQueryValue } from "@/lib/query";
@@ -99,7 +101,14 @@ export default async function FragebogenPage({
       </>
     );
   }
-  const entities = await listEntitiesByEmail(email);
+  let entities;
+  try {
+    entities = await listEntitiesByEmail(email);
+  } catch (error) {
+    // Sheets kurz nicht erreichbar (z. B. 429): Hinweis mit „Erneut versuchen“ statt Fehlerseite.
+    if (isSheetsOutage(error)) return <SheetsRetryNotice />;
+    throw error;
+  }
   // entity_id nur aus diesem Konto. `default` lässt den ungebundenen Entwurf.
   // Eine fremde Id fällt auf die erste Firma zurück und wird nicht übernommen.
   const pick = fragebogenEntitiesForQuery(entities, requestedEntityId);
