@@ -71,6 +71,7 @@ export default async function BlogArticlePage({
           { name: "Blog", href: "/blog" },
           { name: post.h1 },
         ]}
+       menu
       />
       <main className="wrap page blog">
         <p className="kicker">Blog</p>

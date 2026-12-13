@@ -37,7 +37,7 @@ import {
 } from "@/lib/subscription-coverage";
 import { runWithSheetsMeasure } from "@/lib/sheets-meter";
 import { isSheetsOutage, SHEETS_RETRY_MESSAGE } from "@/lib/sheets-unavailable";
-import { firmaEditPath, latestOwnedInFamily } from "@/lib/documents";
+import { firmaDatenPath, latestOwnedInFamily } from "@/lib/documents";
 import { entityCapReached, MAX_ENTITIES_PER_ACCOUNT } from "@/lib/entities";
 import { lifecycleNotice } from "@/lib/kuendigung";
 import { MEMBER_PDF_HINT } from "@/lib/membership-copy";
@@ -381,7 +381,7 @@ export default async function AccountPage({
           members: membersByEntity === null ? null : (membersByEntity.get(entityId) ?? []),
           activity,
           lastLogin: lastLoginByActor(events),
-          inviteHref: writesOpen ? `${firmaEditPath(entityId)}#mitwirkende-heading` : "",
+          inviteHref: writesOpen ? `${firmaDatenPath(entityId)}#mitwirkende-heading` : "",
           inviteBlocked: inviteBlockedMessage
             ? { bookingHref: writesOpen && start !== "denied" ? bookingHref : "" }
             : null,

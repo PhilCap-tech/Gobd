@@ -39,7 +39,6 @@ import {
 import { DraftAutosave } from "@/lib/draft-autosave";
 import { runDraftConflictRetries, type DraftConflictAttempt } from "@/lib/draft-conflict-retry";
 import { measurePageHints } from "@/lib/measure-client";
-import { IntakeHintProvider, intakeInviteHref } from "@/components/intake-question-hint";
 import { SHEETS_RETRY_MESSAGE } from "@/lib/sheets-unavailable";
 import { BereichSelect } from "@/components/bereich-select";
 import { FirmaSelect } from "@/components/firma-select";
@@ -133,11 +132,6 @@ type IntakeFormProps = {
    * (Zahlung) wechseln. Erstellt wird erst nach bestätigter Zahlung.
    */
   prepayHref?: string;
-  /**
-   * Einladen ist schon möglich (Bestellung abgeschlossen oder Mitwirkende aktiv),
-   * obwohl der Fragebogen über prepayHref läuft: Hinweis mit Link statt „nach dem Abschluss“.
-   */
-  inviteOpen?: boolean;
   /**
    * Gaststart: nur localStorage, kein Server-Entwurf und kein Upload.
    * Default aus, dann bleibt der bisherige Ablauf.
@@ -256,7 +250,6 @@ export function IntakeForm({
   loginHref = "",
   stripeTestMode = false,
   prepayHref = "",
-  inviteOpen = false,
   guestMode = false,
 }: IntakeFormProps) {
   const facts = firmFactsFor(initialEntityId, entities, firm, session.company);
@@ -1205,13 +1198,6 @@ export function IntakeForm({
               />
             </div>
           )}
-          <IntakeHintProvider
-            value={{
-              // Vor der Zahlung (Paketwahl offen) kein Einladen-Link.
-              paid: !prepayHref || inviteOpen,
-              inviteHref: prepayHref && !inviteOpen ? "" : intakeInviteHref(entityId || initialEntityId),
-            }}
-          >
           <IntakeQuestionnaire
             step={step}
             answers={answers}
@@ -1228,7 +1214,6 @@ export function IntakeForm({
             firm={liveFacts}
             uploadsDisabled={guestMode}
           />
-          </IntakeHintProvider>
         </>
       )}
 

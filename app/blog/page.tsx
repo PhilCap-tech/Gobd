@@ -29,6 +29,7 @@ export default async function BlogIndexPage() {
           { name: "Startseite", href: "/" },
           { name: "Blog" },
         ]}
+       menu
       />
       <main className="wrap page blog">
         <p className="kicker">Ratgeber</p>

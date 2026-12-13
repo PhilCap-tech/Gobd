@@ -84,7 +84,7 @@ export default function PartnerMusterPage() {
           { name: "Musterergebnis", path: PARTNER_MUSTER_PATH },
         ]}
       />
-      <SiteHeader backHref="/steuerberater" backLabel="Für Steuerberater" />
+      <SiteHeader backHref="/steuerberater" backLabel="Für Steuerberater" menu />
       <main className="wrap partner-copy">
         <section className="hero">
           <p className="kicker">Muster · Beispiel · fiktiv</p>

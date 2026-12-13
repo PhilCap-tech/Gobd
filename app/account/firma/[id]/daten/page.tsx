@@ -9,10 +9,15 @@ import { getSessionEmail, loginPath } from "@/lib/auth";
 import { findActiveMembership, listMembershipsByEntity } from "@/lib/membership-store";
 import { getAccountProfile, getOwnedEntity } from "@/lib/store";
 import { SHEETS_RETRY_MESSAGE } from "@/lib/sheets-unavailable";
-import { firmaEditPath } from "@/lib/documents";
-import { MITWIRKENDE_KARTE, mitwirkendeKarteItems } from "@/lib/dauerhaft-karte";
+import { DAUERHAFT_KARTE, MITWIRKENDE_KARTE, dauerhaftCheckoutHref, mitwirkendeKarteItems } from "@/lib/dauerhaft-karte";
 import { listAuditForEntity } from "@/lib/audit-store";
 import { lastLoginByActor, lastLoginText } from "@/lib/login-verlauf";
+import { MODULE } from "@/lib/module/katalog";
+import { moduleIdList } from "@/lib/memberships";
+import { v3InvitePrepayDenial } from "@/lib/v3-firm-limit";
+import { isPreviewSession } from "@/lib/preview-session";
+import { listOpenDraftsForEmail } from "@/lib/open-drafts";
+import { MitwirkendePanel, type MitwirkendeListItem } from "../../mitwirkende-panel";
 import { FirmaForm } from "../../firma-form";
 
 export const dynamic = "force-dynamic";
@@ -24,8 +29,8 @@ export const metadata: Metadata = {
 
 /**
  * Firmenseite (Philip 13.12. 12:42): Firmendaten bearbeiten, Administrator, Mitwirkende.
- * „Firmendaten bearbeiten“ führte bisher auf /account/firma/<id>, die zugleich die
- * Mitwirkenden-Seite ist. Die bleibt unter ihrer Adresse; diese Seite verlinkt dorthin.
+ * Mitwirkende (Philip 13.12. 14:22): Personen einladen und Module zuweisen nur hier, mit dem
+ * bestehenden MitwirkendePanel und /api/auth/invite der bisherigen Mitwirkenden-Seite.
  */
 export default async function FirmaDatenPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -51,6 +56,7 @@ export default async function FirmaDatenPage({ params }: { params: Promise<{ id:
 
   let adminName = "";
   let members: ReturnType<typeof mitwirkendeKarteItems> | null = [];
+  let panelMembers: MitwirkendeListItem[] = [];
   let lastLogin: Map<string, string> | null = null;
   if (entity) {
     try {
@@ -65,11 +71,33 @@ export default async function FirmaDatenPage({ params }: { params: Promise<{ id:
       console.error("[account] Anmelde-Verlauf nicht geladen", error instanceof Error ? error.name : "error");
     }
     try {
-      members = mitwirkendeKarteItems(await listMembershipsByEntity(entity.entityId));
+      const rows = await listMembershipsByEntity(entity.entityId);
+      members = mitwirkendeKarteItems(rows);
+      panelMembers = rows
+        .filter((row) => row.status === "pending" || row.status === "active")
+        .map((row) => ({
+          membershipId: row.membershipId,
+          memberEmail: row.memberEmail,
+          status: row.status === "active" ? "active" : "pending",
+          moduleIds: moduleIdList(row.moduleIds),
+        }));
     } catch (error) {
       members = null;
       console.error("[account] Mitwirkende nicht geladen", error instanceof Error ? error.name : "error");
     }
+  }
+
+  // Gleiche Sperre wie auf der bisherigen Mitwirkenden-Seite: vor der Buchung erklärt, mit Weg zur Buchung.
+  const inviteBlocked = entity ? await v3InvitePrepayDenial(email) : null;
+  let bookingHref = "";
+  if (entity && inviteBlocked) {
+    let drafts: Awaited<ReturnType<typeof listOpenDraftsForEmail>> = [];
+    try {
+      drafts = await listOpenDraftsForEmail(email, { readOnly: await isPreviewSession() });
+    } catch (error) {
+      console.error("[account] Entwürfe nicht geladen", error instanceof Error ? error.name : "error");
+    }
+    bookingHref = dauerhaftCheckoutHref(entity.entityId, drafts);
   }
 
   return (
@@ -147,12 +175,20 @@ export default async function FirmaDatenPage({ params }: { params: Promise<{ id:
                   ))}
                 </ul>
               )}
-              <div className="actions">
-                <Link className="btn ghost" href={`${firmaEditPath(entity.entityId)}#mitwirkende-heading`} data-mitwirkende-verwalten>
-                  Verwalten
-                </Link>
-              </div>
             </section>
+
+            <div data-firma-mitwirkende-verwalten>
+              <MitwirkendePanel
+                entityId={entity.entityId}
+                firmName={entity.name}
+                members={panelMembers}
+                unavailable={members === null}
+                inviteBlocked={inviteBlocked}
+                bookingHref={bookingHref}
+                bookingLabel={DAUERHAFT_KARTE.button}
+                modules={MODULE.map((modul) => ({ id: modul.id, nr: modul.nr, titel: modul.titel }))}
+              />
+            </div>
           </>
         )}
       </main>
