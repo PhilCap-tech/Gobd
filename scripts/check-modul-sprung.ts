@@ -153,7 +153,7 @@ for (const [baseName, base] of bases) {
 // Modulübersicht: Status-Auswahl lesbar (Mindestbreite, Handy: Karten statt Tabelle) und Uploads bleiben beim Statuswechsel.
 {
   const css = readFileSync("app/globals.css", "utf8");
-  ok(/\.modul-table \.modul-status-select \{\s*min-width: 13\.5rem;/.test(css), "Status-Auswahl hat Mindestbreite");
+  ok(/\.modul-table \.modul-status-select \{\s*min-width: 15rem;/.test(css), "Status-Auswahl hat Mindestbreite");
   ok(/@media \(max-width: 720px\) \{\s*\.modul-table,/.test(css), "Handy: Zeilen untereinander");
   const bc = readFileSync("components/betriebs-check.tsx", "utf8");
   ok(bc.includes('className="modul-status-select"') && bc.includes("\n                            ...current,\n                            status,"), "Statuswechsel behält Upload-Felder");

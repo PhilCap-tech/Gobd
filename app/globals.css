@@ -2252,7 +2252,7 @@ tr.modul-focus td {
 
 /* Modulübersicht: Status-Auswahl bleibt lesbar („Im Tool beschreiben“, „Später ausfüllen“). */
 .modul-table .modul-status-select {
-  min-width: 13.5rem;
+  min-width: 15rem;
 }
 
 @media (max-width: 720px) {
