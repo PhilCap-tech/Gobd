@@ -111,6 +111,8 @@ function documentIdFromDraftKey(draftKey: string): string {
 async function resolveMemberDraft(
   io: DraftWriteIo,
   input: { sessionEmail: string | null; draftKey: string; entityId?: string },
+  /** GET only: a recent active membership may be reused, and a 429 is retried longer. A save always reads fresh. */
+  read = false,
 ): Promise<MemberResolve> {
   if (!io.findActiveMembership || !input.sessionEmail) return { kind: "skip" };
   let entityId = input.entityId?.trim() || entityIdFromDraftKey(input.draftKey);
@@ -145,7 +147,11 @@ async function resolveMemberDraft(
   if (!entityId) return { kind: "skip" };
   let membership: Awaited<ReturnType<typeof findActiveMembership>>;
   try {
-    membership = await io.findActiveMembership(input.sessionEmail, entityId);
+    membership = await io.findActiveMembership(
+      input.sessionEmail,
+      entityId,
+      read ? { cached: true, patient: true } : undefined,
+    );
   } catch (error) {
     const outage = sheetsOutageResponse(error);
     if (outage) return { kind: "deny", response: outage };
@@ -381,11 +387,15 @@ async function readIntakeDraftBody(request: Request, io: DraftWriteIo = defaultD
   if (!draftKey) return jsonError("draftKey fehlt.", 400);
 
   const sessionEmail = await sessionEmailFromRequest(request);
-  const member = await resolveMemberDraft(io, {
-    sessionEmail,
-    draftKey,
-    entityId: url.searchParams.get("entityId") ?? undefined,
-  });
+  const member = await resolveMemberDraft(
+    io,
+    {
+      sessionEmail,
+      draftKey,
+      entityId: url.searchParams.get("entityId") ?? undefined,
+    },
+    true,
+  );
   if (member.kind === "deny") return member.response;
   const readKey = member.kind === "allow" ? member.grant.draftKey : draftKey;
 
