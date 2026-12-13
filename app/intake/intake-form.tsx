@@ -1301,8 +1301,8 @@ export function IntakeForm({
             answers={answers}
             onChange={(next) => {
               setUserEdited(true);
-              userInputRef.current = true;
               setAnswers(next);
+              userInputRef.current = true;
             }}
             sessionId={session.stripeSessionId}
             documentId={sourceDocumentId || areaBaseDocumentId || ""}
@@ -1420,8 +1420,8 @@ export function IntakeForm({
                   setShowGaps(false);
                   setNotice("");
                   setUserEdited(true);
-              userInputRef.current = true;
                   setAnswers(next);
+                  userInputRef.current = true;
                   goToStep(nextApplicableStep(step, next));
                 }}
               >
