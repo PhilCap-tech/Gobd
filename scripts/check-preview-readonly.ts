@@ -107,8 +107,8 @@ async function main() {
   const hrefNoDraft = `/checkout?${new URLSearchParams({ entity_id: "y", paket: "mitglied" })}`;
   ok(previewRequestAllowed("GET", new URL(hrefDraft, "https://example.invalid").pathname), "Karten-Ziel mit Entwurf: Pfad erlaubt (Query zählt nicht)");
   ok(previewRequestAllowed("GET", new URL(hrefNoDraft, "https://example.invalid").pathname), "Karten-Ziel ohne Entwurf: Pfad erlaubt");
-  const card = readFileSync(path.join(REPO, "components/account-dauerhaft.tsx"), "utf8");
-  ok(card.includes("href={checkoutHref}") && !card.includes("fetch("), "Karten-Knopf ist ein Link, kein fetch");
+  const card = readFileSync(path.join(REPO, "components/account-dashboard.tsx"), "utf8");
+  ok(card.includes("href={bookingHref}") && !card.includes("fetch("), "Karten-Knopf ist ein Link, kein fetch");
   const checkoutPage = readFileSync(path.join(REPO, "app/checkout/page.tsx"), "utf8");
   ok(!/stripe\.checkout|sessions\.create|saveIntakeDraft|rememberOpenDraft|createEntity|updateEntity|insertMembership|recordAudit/i.test(checkoutPage), "GET /checkout legt keine Stripe-Session an und schreibt nichts");
   const paketPage = readFileSync(path.join(REPO, "app/fragebogen/paket/page.tsx"), "utf8");

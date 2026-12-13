@@ -26,6 +26,7 @@ import {
   openDraftIsBereich,
   type OpenDraftContinueOptions,
 } from "@/lib/open-drafts";
+import { buildDashboard, dashSummary } from "@/lib/account-dashboard";
 import { emptyAnswers, type IntakeAnswers } from "@/lib/types";
 
 const ANSWERED = new Set(["bestaetigt", "geplant", "unbekannt", "nicht_zutreffend"]);
@@ -38,6 +39,7 @@ export type AccountDraftProgress = {
   stepId: string;
   /** Gesetztes Modul, wenn die Lücke ein auf „später“ gesetztes Modul ist. */
   modulId: string;
+  /** Gesamtdokument: „12 von 24 Bereichen begonnen, 0 abgeschlossen“ (wie die Konto-Übersicht). */
   summary: string;
   /** Leer bei 0. */
   openPointsText: string;
@@ -81,14 +83,21 @@ function visibleQuestions(step: CatalogStep, answers: IntakeAnswers): CatalogQue
   return step.questions.filter((question) => catalogQuestionApplies(question, answers));
 }
 
-function pack(done: number, total: number, openPoints: number, stepId: string, modulId: string): AccountDraftProgress {
+function pack(
+  done: number,
+  total: number,
+  openPoints: number,
+  stepId: string,
+  modulId: string,
+  summary = accountProgressSummary(done, total),
+): AccountDraftProgress {
   return {
     done,
     total,
     openPoints,
     stepId,
     modulId,
-    summary: accountProgressSummary(done, total),
+    summary,
     openPointsText: accountOpenPointsText(openPoints),
   };
 }
@@ -160,7 +169,8 @@ function gesamtProgress(answers: IntakeAnswers): AccountDraftProgress {
 
   const stepId = checkOpen ? BETRIEBS_CHECK_STEP_ID : questionGap || (laterModul ? MODUL_UEBERSICHT_STEP_ID : "");
   const modulId = !checkOpen && !questionGap ? laterModul : "";
-  return pack(done, total, openPoints, stepId, modulId);
+  const board = buildDashboard(answers, { hrefFor: () => "" });
+  return pack(done, total, openPoints, stepId, modulId, dashSummary(board.metrics));
 }
 
 /** Bereichsentwurf: nur die Schritte dieses Bereichs, nicht die 24 Module. */
@@ -240,4 +250,26 @@ export function accountDraftContinueHref(
   if (progress.modulId) url.searchParams.set("modul", progress.modulId);
   const query = url.searchParams.toString();
   return query ? `${url.pathname}?${query}` : url.pathname;
+}
+
+/**
+ * Konto-Übersicht: Link in ein Modul dieses Entwurfs. Erster Schritt des Moduls,
+ * der für den Betrieb gilt; sonst die Modul-Übersicht mit dem Modul markiert.
+ */
+export function accountDraftModuleHref(
+  draft: Pick<IntakeDraft, "draftKey" | "answers" | "documentId" | "stripeSessionId" | "entityId">,
+  modulId: string,
+  options?: OpenDraftContinueOptions,
+): string {
+  const raw = draft.answers && typeof draft.answers === "object" ? draft.answers : emptyAnswers();
+  const answers = isGesamt(raw) ? raw : ensureGesamt(raw);
+  const step = moduleSteps(modulId).find((item) => catalogStepApplies(item, answers));
+  const url = new URL(openDraftContinuePath(draft, options), "http://local.invalid");
+  if (step) {
+    url.searchParams.set("schritt", step.id);
+  } else {
+    url.searchParams.set("schritt", MODUL_UEBERSICHT_STEP_ID);
+    url.searchParams.set("modul", modulId);
+  }
+  return `${url.pathname}?${url.searchParams.toString()}`;
 }

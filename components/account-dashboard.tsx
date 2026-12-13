@@ -1,0 +1,217 @@
+import { AccountModulListe } from "@/components/account-modul-liste";
+import type { DashActivity, Dashboard, DashNext } from "@/lib/account-dashboard";
+import { dashLead } from "@/lib/account-dashboard";
+import { DAUERHAFT_KARTE, MITWIRKENDE_KARTE, type MitwirkendeKarteItem } from "@/lib/dauerhaft-karte";
+import { moduleSummary } from "@/lib/membership-summary";
+
+function initials(text: string): string {
+  const base = text.split("@")[0] ?? "";
+  const parts = base.split(/[.\s_-]+/).filter(Boolean);
+  const letters = (parts.length > 1 ? parts[0][0] + parts[1][0] : base.slice(0, 2)) || "?";
+  return letters.toUpperCase();
+}
+
+function activityLine(activity: DashActivity | undefined): string {
+  return activity ? `Zuletzt: Modul ${activity.modulNr} ${activity.modulTitel}, ${activity.when} Uhr` : "";
+}
+
+export type DashMitwirkende = {
+  ownerEmail: string;
+  ownerName: string;
+  /** null: Liste nicht lesbar. */
+  members: readonly MitwirkendeKarteItem[] | null;
+  activity: ReadonlyMap<string, DashActivity>;
+  /** Bestehender Einladungsweg (/account/firma/<id>). Leer: kein Knopf. */
+  inviteHref: string;
+};
+
+/**
+ * Konto-Übersicht einer Firma (Design A): nächster Schritt, Kennzahlen,
+ * alle 24 Bereiche nach Teilen, Mitwirkende und Buchung. Reine Anzeige.
+ */
+export function AccountDashboard({
+  entityId,
+  firmName,
+  board,
+  next,
+  writesOpen,
+  mitwirkende,
+  bookingHref,
+}: {
+  entityId: string;
+  firmName: string;
+  board: Dashboard;
+  next: DashNext | null;
+  writesOpen: boolean;
+  /** null: Mitwirkende nicht zeigen (nicht Inhaber:in). */
+  mitwirkende: DashMitwirkende | null;
+  /** Bestehende Paketwahl „Dauerhaft“. Leer: keine Buchungskarte. */
+  bookingHref: string;
+}) {
+  const m = board.metrics;
+  const listId = `bereiche-${entityId}`;
+  const pct = (n: number) => `${m.gesamt ? (n / m.gesamt) * 100 : 0}%`;
+  const barLabel = `${m.abgeschlossen} abgeschlossen, ${m.mitAngaben} mit Angaben, ${m.extern} extern geliefert, ${m.offen} noch offen`;
+  const members = mitwirkende?.members ?? [];
+  return (
+    <section className="dash" aria-labelledby={`dash-${entityId}`} data-dashboard={entityId}>
+      <div className="dash-head">
+        <p className="dash-kicker">Firma</p>
+        <h2 id={`dash-${entityId}`}>{firmName || "Ihre Firma"}</h2>
+        <p className="dash-lead">{dashLead(m)}</p>
+      </div>
+
+      {next ? (
+        <div className="dash-next">
+          <div>
+            <p className="dash-kicker">Ihr nächster Schritt</p>
+            <h3>{next.title}</h3>
+            <p>{next.text}</p>
+          </div>
+          <div className="dash-next-acts">
+            {writesOpen && next.href ? (
+              <a className="btn dash-brass" href={next.href}>
+                {next.action}
+              </a>
+            ) : null}
+            <a className="btn ghost dash-on-dark" href={`#${listId}`}>
+              Alle Bereiche ansehen
+            </a>
+          </div>
+        </div>
+      ) : null}
+
+      <div className="dash-stats" aria-label="Stand in Zahlen">
+        <div className="dash-stat" data-metric="begonnen">
+          <b>
+            {m.begonnen} von {m.gesamt}
+          </b>
+          <span>Bereiche begonnen</span>
+        </div>
+        <div className="dash-stat" data-metric="angaben">
+          <b>{m.angaben}</b>
+          <span>Angaben erfasst</span>
+        </div>
+        <div className="dash-stat" data-metric="abgeschlossen">
+          <b>{m.abgeschlossen}</b>
+          <span>{m.abgeschlossen === 1 ? "Bereich abgeschlossen" : "Bereiche abgeschlossen"}</span>
+        </div>
+        <div className="dash-stat" data-metric="extern">
+          <b>{m.extern}</b>
+          <span>{m.extern === 1 ? "Bereich extern geliefert" : "Bereiche extern geliefert"}</span>
+        </div>
+      </div>
+      <div className="dash-card dash-prog">
+        <strong>Stand aller {m.gesamt} Bereiche</strong>
+        <div className="dash-bar" role="img" aria-label={barLabel}>
+          <i className="ab" style={{ width: pct(m.abgeschlossen) }} />
+          <i className="an" style={{ width: pct(m.mitAngaben) }} />
+          <i className="ex" style={{ width: pct(m.extern) }} />
+        </div>
+        <ul className="dash-legend">
+          <li>
+            <span className="sw ab" />
+            {m.abgeschlossen} abgeschlossen
+          </li>
+          <li>
+            <span className="sw an" />
+            {m.mitAngaben} mit Angaben
+          </li>
+          <li>
+            <span className="sw ex" />
+            {m.extern} extern geliefert
+          </li>
+          <li>
+            <span className="sw of" />
+            {m.offen} noch offen
+          </li>
+        </ul>
+      </div>
+
+      <div className="dash-layout">
+        <div id={listId}>
+          <AccountModulListe teile={board.teile} filterCounts={board.filterCounts} writesOpen={writesOpen} />
+        </div>
+        <aside className="dash-side" aria-label="Mitwirkende und Buchung">
+          {mitwirkende ? (
+            <section className="dash-card" aria-labelledby={`dash-team-${entityId}`} data-mitwirkende>
+              <h3 id={`dash-team-${entityId}`}>
+                {MITWIRKENDE_KARTE.title} ({members.length})
+              </h3>
+              <p className="hint dash-small">{MITWIRKENDE_KARTE.intro}</p>
+              <div className="dash-person">
+                <span className="dash-avatar" aria-hidden="true">
+                  {initials(mitwirkende.ownerName || mitwirkende.ownerEmail)}
+                </span>
+                <div className="dash-who">
+                  <strong>{mitwirkende.ownerName || mitwirkende.ownerEmail}</strong>
+                  <span className="dash-mail">
+                    {mitwirkende.ownerName ? `${mitwirkende.ownerEmail} · ` : ""}
+                    {MITWIRKENDE_KARTE.owner}
+                  </span>
+                  {activityLine(mitwirkende.activity.get(mitwirkende.ownerEmail.trim().toLowerCase())) ? (
+                    <span className="dash-last">
+                      {activityLine(mitwirkende.activity.get(mitwirkende.ownerEmail.trim().toLowerCase()))}
+                    </span>
+                  ) : null}
+                </div>
+              </div>
+              {mitwirkende.members === null ? (
+                <p className="error">{MITWIRKENDE_KARTE.unavailable}</p>
+              ) : (
+                members.map((item) => {
+                  const active = item.status === "active";
+                  const last = activityLine(mitwirkende.activity.get(item.memberEmail.trim().toLowerCase()));
+                  return (
+                    <div className="dash-person" key={item.membershipId} data-member-status={item.status}>
+                      <span className={active ? "dash-avatar" : "dash-avatar inv"} aria-hidden="true">
+                        {initials(item.memberEmail)}
+                      </span>
+                      <div className="dash-who">
+                        <strong>
+                          {item.memberEmail}{" "}
+                          <span className={active ? "dash-badge angaben" : "dash-badge offen"}>
+                            {active ? MITWIRKENDE_KARTE.statusActive : MITWIRKENDE_KARTE.statusInvited}
+                          </span>
+                        </strong>
+                        <span className="dash-mail">{moduleSummary(item.moduleIds)}</span>
+                        {last ? <span className="dash-last">{last}</span> : null}
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+              {mitwirkende.inviteHref ? (
+                <a className="btn ghost btn-sm" href={mitwirkende.inviteHref}>
+                  {MITWIRKENDE_KARTE.invite}
+                </a>
+              ) : null}
+            </section>
+          ) : null}
+          {bookingHref ? (
+            <section className="dash-buy" aria-labelledby={`dash-buy-${entityId}`} data-buchung>
+              <p className="dash-kicker">{DAUERHAFT_KARTE.kicker}</p>
+              <h3 id={`dash-buy-${entityId}`}>{DAUERHAFT_KARTE.title}</h3>
+              <ul>
+                {DAUERHAFT_KARTE.list.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+              <div className="dash-buy-row">
+                <a className="btn dash-brass" href={bookingHref} data-dauerhaft-checkout>
+                  {DAUERHAFT_KARTE.button}
+                </a>
+                <span className="dash-price">{DAUERHAFT_KARTE.price}</span>
+              </div>
+              <p className="dash-price-note">{DAUERHAFT_KARTE.note}</p>
+            </section>
+          ) : null}
+          <p className="dash-notice">
+            Hinweis: Diese Übersicht zeigt den Stand Ihrer Eingaben. Sie ersetzt keine Beratung; wir erbringen keine
+            Steuerberatung.
+          </p>
+        </aside>
+      </div>
+    </section>
+  );
+}

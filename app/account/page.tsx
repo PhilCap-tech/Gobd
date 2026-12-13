@@ -5,8 +5,14 @@ import { AccountAboCard } from "@/components/account-abo";
 import { isPricingV2 } from "@/lib/pricing-model";
 import { AccountPlanCard } from "@/components/account-plan";
 import { loadAccountPlanView } from "@/lib/plan-view";
-import { AccountCompanyCard } from "@/components/account-company-card";
-import { AccountDauerhaftCard, AccountMitwirkendeCard } from "@/components/account-dauerhaft";
+import { AccountCompanyCard, accountModuleHref } from "@/components/account-company-card";
+import { AccountDashboard } from "@/components/account-dashboard";
+import { buildDashboard, dashNext, lastActivityByActor, lastEditsFromAudit, type DashActivity } from "@/lib/account-dashboard";
+import { listAuditForEntity } from "@/lib/audit-store";
+import type { AuditEvent } from "@/lib/audit-log";
+import { BETRIEBS_CHECK_STEP_ID } from "@/lib/intake-catalog";
+import { isGesamt, ensureGesamt } from "@/lib/module/status";
+import { answersFromSheetRow } from "@/lib/types";
 import { AccountResourcesCard } from "@/components/account-free";
 import { AccountProfileForm } from "@/components/account-profile-form";
 import { LogoutButton } from "@/components/logout-button";
@@ -32,25 +38,32 @@ import {
 } from "@/lib/subscription-coverage";
 import { runWithSheetsMeasure } from "@/lib/sheets-meter";
 import { isSheetsOutage, SHEETS_RETRY_MESSAGE } from "@/lib/sheets-unavailable";
-import { firmaEditPath } from "@/lib/documents";
+import { firmaEditPath, latestOwnedInFamily } from "@/lib/documents";
 import { entityCapReached, MAX_ENTITIES_PER_ACCOUNT } from "@/lib/entities";
 import { lifecycleNotice } from "@/lib/kuendigung";
 import { MEMBER_PDF_HINT } from "@/lib/membership-copy";
 import { memberAddressLine } from "@/lib/membership-draft";
 import { loadMemberFirms } from "@/lib/membership-view";
 import {
+  buchungKarteZeigen,
   DAUERHAFT_KARTE,
   dauerhaftCheckoutHref,
   dauerhaftKarteEntity,
   mitwirkendeKarteItems,
+  mitwirkendeSichtbar,
   type MitwirkendeKarteItem,
 } from "@/lib/dauerhaft-karte";
-import { listMembershipsByEntity } from "@/lib/membership-store";
+import { listMemberships } from "@/lib/membership-store";
 import { listLifecycleByEmail } from "@/lib/kuendigung-store";
-import { accountDraftContinueHref, accountDraftProgressFromDraft } from "@/lib/account-progress";
+import {
+  accountDraftContinueHref,
+  accountDraftModuleHref,
+  accountDraftProgressFromDraft,
+} from "@/lib/account-progress";
 import {
   listOpenDraftsForEmail,
   openDraftContinueEntityId,
+  openDraftIsBereich,
   openDraftLabel,
 } from "@/lib/open-drafts";
 import { firstQueryValue } from "@/lib/query";
@@ -208,12 +221,19 @@ export default async function AccountPage({
     compAccess,
     alreadyPurchased: Boolean(planView) || Boolean(openPaidSession),
   });
-  let karteMembers: MitwirkendeKarteItem[] | null = [];
-  if (karteEntity) {
+  // Mitwirkende je eigener Firma (gleiche Liste wie unter /account/firma/<id>). Nur lesen.
+  let membersByEntity: Map<string, MitwirkendeKarteItem[]> | null = new Map();
+  const ownEntities = entities.filter((entity) => mitwirkendeSichtbar(entity, email));
+  if (ownEntities.length > 0) {
     try {
-      karteMembers = mitwirkendeKarteItems(await listMembershipsByEntity(karteEntity.entityId));
+      const rows = await listMemberships();
+      const map = new Map<string, MitwirkendeKarteItem[]>();
+      for (const entity of ownEntities) {
+        map.set(entity.entityId, mitwirkendeKarteItems(rows.filter((row) => row.entityId === entity.entityId)));
+      }
+      membersByEntity = map;
     } catch (error) {
-      karteMembers = null;
+      membersByEntity = null;
       console.error(
         "[account] Mitwirkende nicht geladen",
         error instanceof Error ? error.name : "error",
@@ -263,6 +283,105 @@ export default async function AccountPage({
   const looseDraftCovered = (draft: (typeof looseDrafts)[number]) =>
     coveredEntityIds.has(openDraftContinueEntityId(draft));
 
+  // Konto-Übersicht (Design A) je eigener Firma mit Gesamt-Entwurf oder Gesamtdokument.
+  // Zahlen aus den gespeicherten Angaben; nichts wird geschrieben.
+  const dashSources = groups.flatMap((group) => {
+    const entity = group.entity;
+    if (!entity || !mitwirkendeSichtbar(entity, email)) return [];
+    const covered = coveredEntityIds.has(entity.entityId);
+    const draft = group.continueDrafts.find((item) => !openDraftIsBereich(item));
+    if (draft) {
+      const raw = draft.answers && typeof draft.answers === "object" ? draft.answers : null;
+      if (!raw) return [];
+      const progress = accountDraftProgressFromDraft(draft);
+      return [
+        {
+          entity,
+          answers: isGesamt(raw) ? raw : ensureGesamt(raw),
+          hrefFor: (modulId: string) => accountDraftModuleHref(draft, modulId, { covered }),
+          betriebsCheckOffen: progress.stepId === BETRIEBS_CHECK_STEP_ID,
+          betriebsCheckHref: accountDraftContinueHref(draft, { covered }),
+          hasDocument: false,
+          hasUnpaidDraft: group.continueDrafts.some((item) => !item.stripeSessionId.trim()),
+        },
+      ];
+    }
+    for (const family of group.families) {
+      const row = latestOwnedInFamily(family.versions, email) ?? family.latest;
+      if (!row?.documentId) continue;
+      const answers = answersFromSheetRow(row);
+      if (!isGesamt(answers)) continue;
+      return [
+        {
+          entity,
+          answers,
+          hrefFor: (modulId: string) => accountModuleHref(row.documentId, modulId),
+          betriebsCheckOffen: false,
+          betriebsCheckHref: "",
+          hasDocument: true,
+          hasUnpaidDraft: false,
+        },
+      ];
+    }
+    return [];
+  });
+  const dashboards = await Promise.all(
+    dashSources.map(async (source) => {
+      const entityId = source.entity.entityId;
+      let events: AuditEvent[] = [];
+      try {
+        events = await listAuditForEntity(entityId);
+      } catch (error) {
+        console.error(
+          "[account] Änderungsprotokoll nicht geladen",
+          error instanceof Error ? error.name : "error",
+        );
+      }
+      const board = buildDashboard(source.answers, { hrefFor: source.hrefFor, lastEdits: lastEditsFromAudit(events) });
+      const next = dashNext(board, {
+        betriebsCheckOffen: source.betriebsCheckOffen,
+        betriebsCheckHref: source.betriebsCheckHref,
+      });
+      const start = compAccess
+        ? "intake"
+        : firmStartDecision({
+            sessionEmail: email,
+            entityOwnerEmail: source.entity.userEmail,
+            entityId,
+            firmPosition: firmPosition(entities, entityId),
+            coverage,
+          });
+      const showBooking = buchungKarteZeigen({
+        owner: mitwirkendeSichtbar(source.entity, email),
+        writesOpen,
+        compAccess,
+        alreadyPurchased: Boolean(planView) || Boolean(openPaidSession),
+        flagged: karteEntity?.entityId === entityId,
+        pricingV2: isPricingV2(),
+        stripeBound,
+        covered: coveredEntityIds.has(entityId),
+        denied: start === "denied",
+        hasDocument: source.hasDocument,
+        hasUnpaidDraft: source.hasUnpaidDraft,
+      });
+      const activity: Map<string, DashActivity> = lastActivityByActor(events);
+      return {
+        entityId,
+        firmName: source.entity.name,
+        board,
+        next,
+        bookingHref: showBooking ? dauerhaftCheckoutHref(entityId, openDrafts) : "",
+        mitwirkende: {
+          ownerEmail: email,
+          ownerName: profile?.name ?? "",
+          members: membersByEntity === null ? null : (membersByEntity.get(entityId) ?? []),
+          activity,
+          inviteHref: writesOpen ? `${firmaEditPath(entityId)}#mitwirkende-heading` : "",
+        },
+      };
+    }),
+  );
+
   return (
     <>
       <SiteHeader backHref="/" backLabel="← Zur Landing" />
@@ -291,9 +410,18 @@ export default async function AccountPage({
           </p>
         )}
 
-        {karteEntity ? (
-          <AccountDauerhaftCard checkoutHref={dauerhaftCheckoutHref(karteEntity.entityId, openDrafts)} />
-        ) : null}
+        {dashboards.map((dash) => (
+          <AccountDashboard
+            key={dash.entityId}
+            entityId={dash.entityId}
+            firmName={dash.firmName}
+            board={dash.board}
+            next={dash.next}
+            writesOpen={writesOpen}
+            mitwirkende={dash.mitwirkende}
+            bookingHref={dash.bookingHref}
+          />
+        ))}
 
         {looseDrafts.length > 0 && (
           <section className="card" id="offene-entwuerfe" aria-labelledby="offene-entwuerfe-heading">
@@ -442,10 +570,6 @@ export default async function AccountPage({
             </>
           )}
         </div>
-
-        {karteEntity ? (
-          <AccountMitwirkendeCard entityId={karteEntity.entityId} members={karteMembers} />
-        ) : null}
 
         <div className="account-tiles">
           {planView ? <AccountPlanCard view={planView} purchase={purchaseNotice} /> : null}

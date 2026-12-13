@@ -25,6 +25,8 @@ import {
 import { CHECKOUT_PREFILL_NOTE, EXTRA_FIRM_NOTE, FIRMA_EDIT_LABEL } from "@/lib/account-labels";
 import { PAID_INTAKE_LABEL } from "@/lib/account-paid-intake";
 import { compIntakePath } from "@/lib/comp-access";
+import { fragebogenHref } from "@/lib/fragebogen";
+import { intakeLoginFirstEnabled } from "@/lib/pricing-model";
 import { formatEntityAddress, type Entity } from "@/lib/entities";
 import { gesamtDocTitle } from "@/lib/gesamt-document";
 import { MODUL_UEBERSICHT_STEP_ID } from "@/lib/intake-catalog";
@@ -107,6 +109,11 @@ import {
  * An unpaid login draft opens /fragebogen instead, unless that firm is covered.
  */
 export const ACCOUNT_CONTINUE_LABEL = "Weiter ausfüllen";
+
+/** Firma ohne Entwurf und ohne Abdeckung, Preismodell v2: Fragebogen zuerst, Buchung später. */
+export const FRAGEBOGEN_START_LABEL = "Fragebogen beginnen";
+/** Firma ohne Entwurf und ohne Abdeckung, altes Modell: zur Paketwahl (/checkout). */
+export const PAKETWAHL_LABEL = "Zur Paketwahl";
 
 /** Intake of this draft, optionally on one module. Does not start a new document. */
 export function accountModuleHref(documentId: string, modulId?: string): string {
@@ -230,17 +237,22 @@ export function AccountCompanyCard({
             <a className="btn" href={paidIntakeHref}>
               {PAID_INTAKE_LABEL}
             </a>
-          ) : families.length === 0 ? (
-            <a
-              className="btn"
-              href={
-                compAccess
-                  ? compIntakePath(entity.entityId)
-                  : coveredIntakeHref || newDocumentPath(entity.entityId)
-              }
-            >
-              Neues Dokument
-            </a>
+          ) : families.length === 0 && continueDrafts.length > 0 ? null : families.length === 0 ? (
+            // „Neues Dokument“ nur ohne Zahlung (Comp, abgedeckte Firma). Mit offenem Entwurf
+            // führt „Weiter ausfüllen“ zum eigenen Dokument; gebucht wird über die Konto-Übersicht.
+            compAccess || coveredIntakeHref ? (
+              <a className="btn" href={compAccess ? compIntakePath(entity.entityId) : coveredIntakeHref}>
+                Neues Dokument
+              </a>
+            ) : intakeLoginFirstEnabled() ? (
+              <a className="btn" href={fragebogenHref(entity.entityId)}>
+                {FRAGEBOGEN_START_LABEL}
+              </a>
+            ) : (
+              <a className="btn" href={newDocumentPath(entity.entityId)}>
+                {PAKETWAHL_LABEL}
+              </a>
+            )
           ) : null}
         </div>
       )}
