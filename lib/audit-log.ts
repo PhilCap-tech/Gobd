@@ -22,6 +22,7 @@ export const AUDIT_ACTIONS = [
   "draft.saved",
   "draft.conflict",
   "upload.added",
+  "login",
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
@@ -63,6 +64,7 @@ const LIMITED_ACTIONS = new Set<AuditAction>([
   "invite.revoked",
   "invite.failed",
   "membership.modules_changed",
+  "login",
 ]);
 
 const ACTION_SET = new Set<string>(AUDIT_ACTIONS);
@@ -203,6 +205,8 @@ export type AuditListItem = {
   when: string;
   actorEmail: string;
   line: string;
+  /** Anmeldung: die Anzeige setzt die Zeile als „… · Mail · angemeldet“. */
+  login?: true;
 };
 
 export function toAuditListItem(event: AuditEvent): AuditListItem {
@@ -210,6 +214,8 @@ export function toAuditListItem(event: AuditEvent): AuditListItem {
     eventId: event.eventId,
     when: formatAuditWhen(event.at),
     actorEmail: event.actorEmail,
-    line: event.summary,
+    // Anmeldung: nur „angemeldet“, die gespeicherte Art bleibt intern.
+    line: event.action === "login" ? "angemeldet" : event.summary,
+    ...(event.action === "login" ? { login: true } : {}),
   };
 }
