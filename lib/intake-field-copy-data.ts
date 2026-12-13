@@ -204,7 +204,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, in welchem Abstand das in Ihrem Betrieb geschieht.",
   },
   "AN90.ausgenommen": {
-    placeholder: "z. B. der Onlineshop, beschrieben in einer eigenen Dokumentation",
+    placeholder: "z. B. ein Standort oder Geschäftsbereich, der in einer eigenen Dokumentation beschrieben ist",
     help: "Gemeint ist, was nicht zu diesem Bereich gehört und wo das beschrieben ist.",
   },
   "AN90.umfang": {
@@ -468,7 +468,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist die Person oder Rolle, die das in Ihrem Betrieb übernimmt.",
   },
   "BA90.ausgenommen": {
-    placeholder: "z. B. der Onlineshop, beschrieben in einer eigenen Dokumentation",
+    placeholder: "z. B. ein Standort oder Geschäftsbereich, der in einer eigenen Dokumentation beschrieben ist",
     help: "Gemeint ist, was nicht zu diesem Bereich gehört und wo das beschrieben ist.",
   },
   "BA90.umfang": {
@@ -952,7 +952,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, nach welcher Ordnung Belege gefunden werden.",
   },
   "EK90.ausgenommen": {
-    placeholder: "z. B. der Onlineshop, beschrieben in einer eigenen Dokumentation",
+    placeholder: "z. B. ein Standort oder Geschäftsbereich, der in einer eigenen Dokumentation beschrieben ist",
     help: "Gemeint ist, was nicht zu diesem Bereich gehört und wo das beschrieben ist.",
   },
   "EK90.umfang": {
@@ -1240,7 +1240,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wer Kassendaten exportieren oder am Kassenrechner lesen darf.",
   },
   "KA90.ausgenommen": {
-    placeholder: "z. B. der Onlineshop, beschrieben in einer eigenen Dokumentation",
+    placeholder: "z. B. ein Standort oder Geschäftsbereich, der in einer eigenen Dokumentation beschrieben ist",
     help: "Gemeint ist, was nicht zu diesem Bereich gehört und wo das beschrieben ist.",
   },
   "KA90.umfang": {
@@ -1432,7 +1432,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist die Person oder Rolle, die als Ansprechpartnerin oder Ansprechpartner genannt wird.",
   },
   "LO90.ausgenommen": {
-    placeholder: "z. B. der Onlineshop, beschrieben in einer eigenen Dokumentation",
+    placeholder: "z. B. ein Standort oder Geschäftsbereich, der in einer eigenen Dokumentation beschrieben ist",
     help: "Gemeint ist, was nicht zu diesem Bereich gehört und wo das beschrieben ist.",
   },
   "LO90.umfang": {
@@ -1664,7 +1664,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, nach welcher Ordnung Belege gefunden werden.",
   },
   "RT90.ausgenommen": {
-    placeholder: "z. B. der Onlineshop, beschrieben in einer eigenen Dokumentation",
+    placeholder: "z. B. ein Standort oder Geschäftsbereich, der in einer eigenen Dokumentation beschrieben ist",
     help: "Gemeint ist, was nicht zu diesem Bereich gehört und wo das beschrieben ist.",
   },
   "RT90.umfang": {
@@ -1816,7 +1816,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist der tatsächliche Ablauf in Ihrem Betrieb, Schritt für Schritt.",
   },
   "SV90.ausgenommen": {
-    placeholder: "z. B. der Onlineshop, beschrieben in einer eigenen Dokumentation",
+    placeholder: "z. B. ein Standort oder Geschäftsbereich, der in einer eigenen Dokumentation beschrieben ist",
     help: "Gemeint ist, was nicht zu diesem Bereich gehört und wo das beschrieben ist.",
   },
   "SV90.umfang": {
@@ -1920,7 +1920,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wer welche Befugnis hat und ob es eine Betragsgrenze gibt.",
   },
   "UO06.ausgenommen": {
-    placeholder: "z. B. der Onlineshop, beschrieben in einer eigenen Dokumentation",
+    placeholder: "z. B. ein Standort oder Geschäftsbereich, der in einer eigenen Dokumentation beschrieben ist",
     help: "Gemeint ist, was nicht zu diesem Bereich gehört und wo das beschrieben ist.",
   },
   "UO06.geltung": {
@@ -2004,7 +2004,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wie und wohin Daten oder Belege übergeben werden.",
   },
   "VK90.ausgenommen": {
-    placeholder: "z. B. der Onlineshop, beschrieben in einer eigenen Dokumentation",
+    placeholder: "z. B. ein Standort oder Geschäftsbereich, der in einer eigenen Dokumentation beschrieben ist",
     help: "Gemeint ist, was nicht zu diesem Bereich gehört und wo das beschrieben ist.",
   },
   "VK90.umfang": {
@@ -2144,7 +2144,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wie und wohin Daten oder Belege übergeben werden.",
   },
   "WW90.ausgenommen": {
-    placeholder: "z. B. der Onlineshop, beschrieben in einer eigenen Dokumentation",
+    placeholder: "z. B. ein Standort oder Geschäftsbereich, der in einer eigenen Dokumentation beschrieben ist",
     help: "Gemeint ist, was nicht zu diesem Bereich gehört und wo das beschrieben ist.",
   },
   "WW90.umfang": {
@@ -2284,7 +2284,7 @@ export const INTAKE_FIELD_COPY: Record<string, IntakeFieldCopy> = {
     help: "Gemeint ist, wo die Unterlagen abgelegt werden.",
   },
   "ZE90.ausgenommen": {
-    placeholder: "z. B. der Onlineshop, beschrieben in einer eigenen Dokumentation",
+    placeholder: "z. B. ein Standort oder Geschäftsbereich, der in einer eigenen Dokumentation beschrieben ist",
     help: "Gemeint ist, was nicht zu diesem Bereich gehört und wo das beschrieben ist.",
   },
   "ZE90.umfang": {
