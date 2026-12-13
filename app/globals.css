@@ -4395,3 +4395,13 @@ body.consent-open .sticky-cta {
 .dash-buy-details ul {
   margin: 8px 0 0;
 }
+
+/* Kleines „Gespeichert“ erst nach einer Änderung (Philip 13.12.). */
+.save-stand.save-stand-klein {
+  position: static;
+  display: inline-block;
+  margin: 0 0 8px;
+  padding: 2px 8px;
+  font-size: 12px;
+  color: var(--muted, #5b6b63);
+}
