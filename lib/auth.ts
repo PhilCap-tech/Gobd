@@ -223,13 +223,15 @@ export function sessionMinIssuedAt(): number {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
-export function createSessionToken(email: string): string {
+/** `ttlMs` kürzt nur: nie länger als die normale Sitzung. Standard bleibt `SESSION_TTL_MS`. */
+export function createSessionToken(email: string, ttlMs: number = SESSION_TTL_MS): string {
   const issuedAt = Date.now();
+  const ttl = Math.min(Math.max(Math.floor(ttlMs), 1000), SESSION_TTL_MS);
   return sign({
     typ: "session",
     email: email.trim().toLowerCase(),
     iat: issuedAt,
-    exp: issuedAt + SESSION_TTL_MS,
+    exp: issuedAt + ttl,
   });
 }
 
@@ -598,15 +600,21 @@ export async function magicLinkUrl(
   return `${customerMailOrigin()}/auth/verify?${params.toString()}`;
 }
 
-export function applySessionCookie(response: NextResponse, email: string): void {
+export function applySessionCookie(
+  response: NextResponse,
+  email: string,
+  /** Nur für den befristeten Inhaber-Login. Reguläre Logins lassen es weg. */
+  options: { ttlMs?: number } = {},
+): void {
+  const ttlMs = Math.min(options.ttlMs ?? SESSION_TTL_MS, SESSION_TTL_MS);
   response.cookies.set({
     name: SESSION_COOKIE,
-    value: createSessionToken(email),
+    value: createSessionToken(email, ttlMs),
     httpOnly: true,
     sameSite: "lax",
     secure: cookieSecure(),
     path: "/",
-    maxAge: SESSION_MAX_AGE_SECONDS,
+    maxAge: Math.floor(ttlMs / 1000),
   });
 }
 
