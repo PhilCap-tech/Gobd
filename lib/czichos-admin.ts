@@ -54,6 +54,9 @@ import type { Entity } from "@/lib/entities";
 import type { IntakeDraft } from "@/lib/intake-draft-shared";
 import { logError } from "@/lib/log-error";
 import { PREFILL_MAX_EINTRAEGE, planPrefillImport } from "@/lib/vorschlag-import";
+import { PREFILL_SICHTBAR_MODE, planPrefillModuleSichtbar } from "@/lib/prefill-module-sichtbar";
+import { buildDashboard } from "@/lib/account-dashboard";
+import { offeneVorschlaegeAnzahl } from "@/lib/vorschlag-status";
 import type { Membership } from "@/lib/memberships";
 import { createOwnerLoginLink } from "@/lib/owner-login";
 import { createPreviewLink } from "@/lib/preview-session";
@@ -87,7 +90,7 @@ export type CaseIo = {
 
 const NO_STORE = { "Cache-Control": "private, no-store" } as const;
 export const CZICHOS_ADMIN_HEADERS = NO_STORE;
-const MODES = new Set(["dryrun", "apply", "module-visibility-dryrun", "module-visibility-apply", "module-visibility-m08-dryrun", "module-visibility-m08-apply", "visibility-all-dryrun", "visibility-all-apply", "owner-preview-link", "owner-login-link", "set-offer-flag", "test-company-setup", "test-company-teardown", "prefill-import"]);
+const MODES = new Set(["dryrun", "apply", "module-visibility-dryrun", "module-visibility-apply", "module-visibility-m08-dryrun", "module-visibility-m08-apply", "visibility-all-dryrun", "visibility-all-apply", "owner-preview-link", "owner-login-link", "set-offer-flag", "test-company-setup", "test-company-teardown", "prefill-import", PREFILL_SICHTBAR_MODE]);
 const BODY_KEYS = new Set(["mode", "planHash", "value", "target", "linkMinutes", "sessionMinutes", "eintraege", "dryRun"]);
 const PREFILL_BODY_MAX = 200_000;
 
@@ -631,6 +634,60 @@ async function prefillImport(io: CaseIo, now: Date, eintraege: unknown, dryRun: 
   return reply(200, { ok: true, mode: "prefill-import", dryRun: false, counts, diff, written: true, revision: nextDraft.revision, backup, mailSent: false });
 }
 
+/**
+ * Module mit Werten von „Später ausfüllen“ auf „Im Tool beschreiben“.
+ * dryRun fehlt oder true: nur Plan, nichts geschrieben. dryRun false: Backup + Audit-Datei, Revision +1.
+ * Idempotent: ohne offenes Modul mit Werten wird nichts geschrieben. Keine Mail.
+ */
+async function prefillModuleSichtbar(io: CaseIo, now: Date, dryRunRaw: unknown): Promise<CaseResult> {
+  if (dryRunRaw !== undefined && dryRunRaw !== true && dryRunRaw !== false) return reply(400, { ok: false, error: "dryRun_must_be_boolean" });
+  const dryRun = dryRunRaw !== false;
+  const owned = (await io.listEntities(CASE_OWNER)).some((e) => e.entityId === PREFILL_ENTITY_ID);
+  if (!owned) return reply(409, { ok: false, error: "entity_not_found" });
+  const key = entityDraftKey(PREFILL_ENTITY_ID);
+  const raw = await io.readBlob(intakeDraftBlobPath(key));
+  const source = parseDraftSource(raw);
+  if (!source || raw == null) return reply(409, { ok: false, error: "draft_not_found" });
+  const plan = planPrefillModuleSichtbar(source.draft);
+  const after = plan.nextDraft ?? source.draft;
+  const board = (answers: IntakeDraft["answers"]) =>
+    buildDashboard(answers, { hrefFor: () => "" }).module.reduce((sum, item) => sum + item.vorschlaege, 0);
+  const zaehler = {
+    vorher: { dashboard: board(source.draft.answers), alleOffenen: offeneVorschlaegeAnzahl(source.draft.answers) },
+    nachher: { dashboard: board(after.answers), alleOffenen: offeneVorschlaegeAnzahl(after.answers) },
+  };
+  const base = {
+    ok: true,
+    mode: PREFILL_SICHTBAR_MODE,
+    dryRun,
+    revision: source.draft.revision ?? null,
+    modulesToTool: plan.modulesToTool,
+    module: plan.module,
+    zaehler,
+    mailSent: false,
+  };
+  if (dryRun) return reply(200, base);
+  if (!plan.nextDraft) return reply(200, { ...base, written: false });
+  let backup: Awaited<ReturnType<typeof writeFiles>>;
+  try {
+    backup = await writeFiles(io, CASE_BACKUP_PREFIX + "/" + stamp(now) + "-" + PREFILL_SICHTBAR_MODE, [
+      { path: "drafts/" + intakeDraftHash(key) + ".json", body: raw },
+      {
+        path: "audit.json",
+        body: JSON.stringify({ mode: PREFILL_SICHTBAR_MODE, at: now.toISOString(), modulesToTool: plan.modulesToTool, module: plan.module, zaehler, mailSent: false }, null, 2),
+      },
+    ]);
+    await io.saveDraft(plan.nextDraft);
+    const back = await io.readBlob(intakeDraftBlobPath(key));
+    if (!back || canonicalJson(JSON.parse(back)) !== canonicalJson(plan.nextDraft)) throw new Error("draft_readback");
+  } catch (error) {
+    logError("[czichos] prefill-module-sichtbar abgebrochen", error);
+    return reply(500, { ok: false, error: "apply_failed" });
+  }
+  const readback = parseDraftSource(await io.readBlob(intakeDraftBlobPath(key)))?.draft ?? null;
+  return reply(200, { ...base, written: true, revisionAfter: plan.nextDraft.revision, backup, readback: { moduleStatus: moduleStatusOf(readback) } });
+}
+
 const allMarkerPath = `${CASE_BACKUP_PREFIX}/${ALL_MARKER}`;
 
 /** Quellen und Fundorte. Goldmail aus dem Apply-Backup, manfred aus allen bekannten Orten. */
@@ -803,7 +860,8 @@ export async function handleCzichosAdmin(
   if (Object.keys(body).some((key) => !BODY_KEYS.has(key))) return reply(400, { error: "unknown_field" });
   const mode = typeof body.mode === "string" ? body.mode : "";
   if (!MODES.has(mode)) return reply(400, { error: "unknown_mode" });
-  if (mode !== "prefill-import" && ("eintraege" in body || "dryRun" in body)) return reply(400, { error: "unknown_field" });
+  if (mode !== "prefill-import" && mode !== PREFILL_SICHTBAR_MODE && ("eintraege" in body || "dryRun" in body)) return reply(400, { error: "unknown_field" });
+  if (mode === PREFILL_SICHTBAR_MODE && "eintraege" in body) return reply(400, { error: "unknown_field" });
 
   const now = deps.now ?? new Date();
   if (mode === "owner-preview-link") {
@@ -829,6 +887,7 @@ export async function handleCzichosAdmin(
     if (mode === "visibility-all-dryrun") return await allDryrun(io, now);
     if (mode === "visibility-all-apply") return await allApply(io, now, typeof body.planHash === "string" ? body.planHash : "");
     if (mode === "prefill-import") return await prefillImport(io, now, body.eintraege, body.dryRun);
+    if (mode === PREFILL_SICHTBAR_MODE) return await prefillModuleSichtbar(io, now, body.dryRun);
     if (mode === "test-company-setup") return await testCompanySetup(io, now);
     if (mode === "test-company-teardown") return await testCompanyTeardown(io, now);
     return await setOfferFlag(io, now, body.value, body.target);
