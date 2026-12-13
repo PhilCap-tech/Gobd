@@ -24,18 +24,22 @@ import { PLAN_PACKAGE_MEMBER_TITLE } from "@/lib/plan-copy";
  */
 export const DAUERHAFT_KARTE = {
   kicker: `Paket „${PLAN_PACKAGE_MEMBER_TITLE}“`,
-  title: "Ihre Angaben sind gespeichert. Gebucht ist noch nichts.",
+  title: "Ihre komplette Verfahrensdokumentation",
   list: [
     "Ihre Verfahrensdokumentation als PDF, mit Liste offener Punkte",
     "Zugang zu Übersicht und PDFs, solange das Jahrespaket läuft",
     "Angaben jederzeit ändern, jede Version mit Datum",
     "Mitwirkende für Ihre Firma verwalten",
   ],
+  details: "Was ist enthalten?",
   button: "Jetzt kompletten Zugang buchen",
   price: `${V3_ENTRY_LABEL} € einmalig + ${V3_YEAR_LABEL} €/Jahr netto`,
-  /** Bruttozeile zur Preiszeile: gleiche Beträge wie in der Paketwahl. */
-  priceGross: `Brutto: ${V3_ENTRY_GROSS_LABEL} € einmalig + ${V3_YEAR_GROSS_LABEL} €/Jahr, beim Kauf ${V3_ENTRY_WITH_YEAR_GROSS_LABEL} €`,
-  note: "Die Zahlung wird erst mit der Buchung fällig. Bisher wurde Ihnen nichts berechnet. Das Jahrespaket verlängert sich jährlich und ist laut AGB kündbar. Preise zuzüglich Umsatzsteuer.",
+  /**
+   * Bruttozeile aus lib/pricing.ts. Das Jahrespaket läuft zwölf Monate und
+   * verlängert sich, wenn nicht spätestens drei Monate vor Ablauf gekündigt
+   * wird (AGB v3 § 12 Abs. 2); deshalb „kündbar laut AGB“.
+   */
+  priceGross: `Brutto ${V3_ENTRY_WITH_YEAR_GROSS_LABEL} € beim Kauf, danach ${V3_YEAR_GROSS_LABEL} €/Jahr · zzgl. USt · kündbar laut AGB`,
   companyStatus: "Noch nicht bestellt",
 } as const;
 

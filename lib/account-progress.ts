@@ -1,3 +1,4 @@
+import { betriebsCheckNeinKeys, ersterModulSchrittId } from "@/lib/betriebs-check-nein";
 /**
  * Fortschritt eines offenen Fragebogen-Entwurfs für das Konto.
  * Gerechnet aus dem gespeicherten Entwurf, ohne ihn zu schreiben.
@@ -303,8 +304,12 @@ export function accountDraftModuleHref(
   const answers = isGesamt(raw) ? raw : ensureGesamt(raw);
   const stepId = moduleResumeStepId(answers, modulId);
   const url = new URL(openDraftContinuePath(draft, options), "http://local.invalid");
+  const neinSchritt = !stepId && betriebsCheckNeinKeys(answers, modulId).length > 0 ? ersterModulSchrittId(modulId) : "";
   if (stepId) {
     url.searchParams.set("schritt", stepId);
+  } else if (neinSchritt) {
+    // Wegen „Nein“ im Betriebs-Check ausgeblendet: das Modul selbst öffnen, dort steht der Hinweis.
+    url.searchParams.set("schritt", neinSchritt);
   } else {
     url.searchParams.set("schritt", MODUL_UEBERSICHT_STEP_ID);
     url.searchParams.set("modul", modulId);

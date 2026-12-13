@@ -10,18 +10,16 @@ import { BEREICHE, BELEGFLUSS, bereichIdOf, bereichLabel } from "@/lib/bereiche"
 import {
   documentDownloadPath,
   documentEditPath,
-  firmaEditPath,
+  firmaDatenPath,
   intakeEditPath,
   latestOwnedInFamily,
   newDocumentPath,
   type EntityDocumentGroup,
 } from "@/lib/documents";
 import type { IntakeDraft } from "@/lib/intake-draft-shared";
-import { accountDraftContinueHref, accountDraftProgressFromDraft, moduleResumeStepId } from "@/lib/account-progress";
+import { accountDraftProgressFromDraft, moduleResumeStepId } from "@/lib/account-progress";
 import type { IntakeAnswers } from "@/lib/types";
 import {
-  openDraftContinueEntityId,
-  openDraftLabel,
 } from "@/lib/open-drafts";
 import { CHECKOUT_PREFILL_NOTE, EXTRA_FIRM_NOTE, FIRMA_EDIT_LABEL } from "@/lib/account-labels";
 import { PAID_INTAKE_LABEL } from "@/lib/account-paid-intake";
@@ -233,7 +231,7 @@ export function AccountCompanyCard({
 
       {entity && writesOpen && (
         <div className="actions entity-actions">
-          <Link className="btn ghost" href={firmaEditPath(entity.entityId)}>
+          <Link className="btn ghost" href={firmaDatenPath(entity.entityId)}>
             {FIRMA_EDIT_LABEL}
           </Link>
           {families.length === 0 && paidIntakeHref ? (
@@ -265,34 +263,15 @@ export function AccountCompanyCard({
 
       {continueDrafts.length > 0 && (
         <div className="entity-docs">
-          <p className="prose">
-            Ihre Angaben sind gespeichert. Sie können den Entwurf weiter ausfüllen.
-          </p>
           {continueDrafts.map((draft) => {
             const progress = accountDraftProgressFromDraft(draft);
             return (
               <div className="draft-progress" key={draft.draftKey}>
-                <p className="doc-meta">{openDraftLabel(draft)}</p>
                 <p className="draft-progress-summary">{progress.summary}</p>
                 {progress.openPointsText ? <p className="doc-meta">{progress.openPointsText}</p> : null}
-                {writesOpen ? (
-                  <div className="actions">
-                    <a
-                      className="btn"
-                      href={accountDraftContinueHref(draft, {
-                        covered: Boolean(
-                          entity &&
-                            openDraftContinueEntityId(draft) === entity.entityId &&
-                            (compAccess || coveredIntakeHref),
-                        ),
-                      })}
-                    >
-                      {ACCOUNT_CONTINUE_LABEL}
-                    </a>
-                  </div>
-                ) : (
+                {!writesOpen ? (
                   <span className="hint">Neue Versionen sind nach dem Vertragsende nicht mehr möglich.</span>
-                )}
+                ) : null}
               </div>
             );
           })}

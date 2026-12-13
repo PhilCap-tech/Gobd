@@ -13,8 +13,6 @@ import type { AuditEvent } from "@/lib/audit-log";
 import { BETRIEBS_CHECK_STEP_ID } from "@/lib/intake-catalog";
 import { isGesamt, ensureGesamt } from "@/lib/module/status";
 import { answersFromSheetRow } from "@/lib/types";
-import { AccountResourcesCard } from "@/components/account-free";
-import { AccountProfileForm } from "@/components/account-profile-form";
 import { LogoutButton } from "@/components/logout-button";
 import { SchnellversionKonto } from "@/components/schnellversion-konto";
 import { RefreshStoredView } from "@/components/refresh-stored-view";
@@ -24,7 +22,7 @@ import { prepareAccountCheckout, readAccountCheckout } from "@/lib/account-check
 import { isPreviewSession } from "@/lib/preview-session";
 import { PAID_INTAKE_LABEL, paidIntakePathForOwner } from "@/lib/account-paid-intake";
 import { accountCompanyCards, draftsNotOnCompanyCard } from "@/lib/account-hub";
-import { FIRMA_ADD_LABEL } from "@/lib/account-labels";
+import { FIRMA_ADD_LABEL, accountExtraFirmEnabled } from "@/lib/account-labels";
 import { getSessionEmail } from "@/lib/auth";
 import { isCompAccessEmail } from "@/lib/comp-access";
 import { hasDs24Access } from "@/lib/digistore24-access";
@@ -568,10 +566,18 @@ export default async function AccountPage({
                         {PAID_INTAKE_LABEL}
                       </Link>
                     ) : null}
-                    <Link className="btn ghost" href="/account/firma/neu">
-                      {entities.length === 0 ? "Firma anlegen" : FIRMA_ADD_LABEL}
-                    </Link>
-                    {atCap ? <p className="hint">{EXTRA_FIRM_NOTE}</p> : null}
+                    {entities.length === 0 ? (
+                      <Link className="btn ghost" href="/account/firma/neu">
+                        Firma anlegen
+                      </Link>
+                    ) : accountExtraFirmEnabled() ? (
+                      <Link className="btn ghost" href="/account/firma/neu">
+                        {FIRMA_ADD_LABEL}
+                      </Link>
+                    ) : null}
+                    {atCap && (entities.length === 0 || accountExtraFirmEnabled()) ? (
+                      <p className="hint">{EXTRA_FIRM_NOTE}</p>
+                    ) : null}
                   </>
                 ) : null}
               </div>
@@ -589,13 +595,6 @@ export default async function AccountPage({
               ds24Access={ds24Access}
             />
           ) : null}
-          <AccountProfileForm
-            email={email}
-            initialName={profile?.name ?? ""}
-            atCap={atCap}
-            firmHref={entities[0] ? firmaEditPath(entities[0].entityId) : null}
-          />
-          <AccountResourcesCard subscribed={stripeBound || compAccess} />
         </div>
 
         <p className="hint account-note">

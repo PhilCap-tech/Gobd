@@ -49,9 +49,9 @@ und dem Kunden („Kunde“, „Sie“).
 
 (2) Wir bieten je Firma zwei Optionen an, die im Bestellvorgang nebeneinander mit ihren Unterschieden dargestellt werden:
 
-a) **Option 1 („Einmalig (30 Tage Zugang)“):** einmalig **99 € (117,81 € brutto)** je Firma für die Erstellung der Verfahrensdokumentation, deren Bereitstellung als PDF (§ 5) und **30 Tage Zugang** zum Kundenkonto mit Anpassungen und Einladungen (§ 12a).
+a) **Option 1 („Einmalig“):** einmalig **99 € (117,81 € brutto)** je Firma für die Erstellung der Verfahrensdokumentation, deren Bereitstellung als PDF (§ 5) und **30 Tage Zugang** zum Kundenkonto mit Anpassungen und Einladungen (§ 12a).
 
-b) **Option 2 („Dauerhaft (mit Jahrespaket)“):** **99 € (117,81 € brutto)** für die Erstellung und zusätzlich das **Jahrespaket** nach § 12 zu **49 € (58,31 € brutto) pro Jahr**, jährlich im Voraus fällig, erstmals mit dem Kauf. Mit dem Kauf werden damit **148 € (176,12 € brutto)** fällig, danach 49 € (58,31 € brutto) pro Jahr.
+b) **Option 2 („Dauerhaft“):** **99 € (117,81 € brutto)** für die Erstellung und zusätzlich das **Jahrespaket** nach § 12 zu **49 € (58,31 € brutto) pro Jahr**, jährlich im Voraus fällig, erstmals mit dem Kauf. Mit dem Kauf werden damit **148 € (176,12 € brutto)** fällig, danach 49 € (58,31 € brutto) pro Jahr.
 
 c) **Jahrespaket zu Option 1 hinzubuchen:** Während der 30 Tage Zugang können Sie das Jahrespaket für **49 € (58,31 € brutto) pro Jahr** im Kundenkonto hinzubuchen (§ 12a Abs. 3); das erste Jahr läuft dann ab dem ersten Kauf.
 

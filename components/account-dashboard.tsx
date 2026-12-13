@@ -67,6 +67,28 @@ export function AccountDashboard({
         <p className="dash-lead">{dashLead(m)}</p>
       </div>
 
+      {bookingHref ? (
+        <section className="dash-buy dash-buy-top" aria-labelledby={`dash-buy-${entityId}`} data-buchung>
+          <p className="dash-kicker">{DAUERHAFT_KARTE.kicker}</p>
+          <h3 id={`dash-buy-${entityId}`}>{DAUERHAFT_KARTE.title}</h3>
+          <div className="dash-buy-row">
+            <span className="dash-price">{DAUERHAFT_KARTE.price}</span>
+            <a className="btn dash-brass" href={bookingHref} data-dauerhaft-checkout>
+              {DAUERHAFT_KARTE.button}
+            </a>
+          </div>
+          <p className="dash-price-gross">{DAUERHAFT_KARTE.priceGross}</p>
+          <details className="dash-buy-details">
+            <summary>{DAUERHAFT_KARTE.details}</summary>
+            <ul>
+              {DAUERHAFT_KARTE.list.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          </details>
+        </section>
+      ) : null}
+
       {next ? (
         <div className="dash-next">
           <div>
@@ -207,25 +229,6 @@ export function AccountDashboard({
                   {MITWIRKENDE_KARTE.invite}
                 </a>
               ) : null}
-            </section>
-          ) : null}
-          {bookingHref ? (
-            <section className="dash-buy" aria-labelledby={`dash-buy-${entityId}`} data-buchung>
-              <p className="dash-kicker">{DAUERHAFT_KARTE.kicker}</p>
-              <h3 id={`dash-buy-${entityId}`}>{DAUERHAFT_KARTE.title}</h3>
-              <ul>
-                {DAUERHAFT_KARTE.list.map((line) => (
-                  <li key={line}>{line}</li>
-                ))}
-              </ul>
-              <div className="dash-buy-row">
-                <a className="btn dash-brass" href={bookingHref} data-dauerhaft-checkout>
-                  {DAUERHAFT_KARTE.button}
-                </a>
-                <span className="dash-price">{DAUERHAFT_KARTE.price}</span>
-                <span className="dash-price-gross">{DAUERHAFT_KARTE.priceGross}</span>
-              </div>
-              <p className="dash-price-note">{DAUERHAFT_KARTE.note}</p>
             </section>
           ) : null}
           <p className="dash-notice">

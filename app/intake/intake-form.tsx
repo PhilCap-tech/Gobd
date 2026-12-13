@@ -1,4 +1,5 @@
 "use client";
+import { betriebsCheckNeinKeys } from "@/lib/betriebs-check-nein";
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -211,6 +212,10 @@ function applicableRequestedStep(
     if (!id) continue;
     const index = CATALOG_STEPS.findIndex((step) => step.id === id);
     if (index >= 0 && catalogStepApplies(CATALOG_STEPS[index], answers)) return index;
+    // Modul, dessen Fragen wegen „Nein“ im Betriebs-Check ausgeblendet sind: gezielt geöffnet
+    // zeigen, ohne die Antwort zu ändern. Der Hinweis im Modul bietet „Antwort ändern“ an.
+    const modul = index >= 0 ? CATALOG_STEPS[index].when?.modul?.[0] ?? "" : "";
+    if (modul && betriebsCheckNeinKeys(answers, modul).length > 0) return index;
   }
   return null;
 }
