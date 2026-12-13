@@ -7,7 +7,7 @@ import { moduleSummary } from "@/lib/membership-summary";
 import { lastLoginText } from "@/lib/login-verlauf";
 import { vorschlaegeOffenText } from "@/lib/vorschlag-status";
 import { AccountVersionen } from "@/components/account-versionen";
-import type { DashboardVersion } from "@/lib/account-versionen";
+import type { DashboardVersionen } from "@/lib/account-versionen";
 
 function initials(text: string): string {
   const base = text.split("@")[0] ?? "";
@@ -61,7 +61,7 @@ export function AccountDashboard({
   /** Bestehende Paketwahl „Dauerhaft“. Leer: keine Buchungskarte. */
   bookingHref: string;
   /** Versionen der Verfahrensdokumentation. undefined: Bereich nicht zeigen. */
-  versionen?: DashboardVersion[];
+  versionen?: DashboardVersionen;
 }) {
   const m = board.metrics;
   const listId = `bereiche-${entityId}`;

@@ -16,52 +16,50 @@ import {
 
 export const VERSIONEN_LEER = "Noch keine Version erstellt";
 
+export const ENTWURF_IN_BEARBEITUNG = "Entwurf in Bearbeitung";
+
 export type DashboardVersion = {
   key: string;
   nummer: string;
   datum: string;
-  status: "Entwurf" | "abgeschlossen";
+  status: "abgeschlossen";
   downloadHref: string;
 };
 
-function draftDate(value: string): string {
-  const iso = value.slice(0, 10);
-  return formatIsoDateDe(iso);
+export type DashboardVersionen = {
+  versionen: DashboardVersion[];
+  /** Offener Entwurf, solange daraus noch keine neue Fassung erzeugt ist. */
+  entwurfInBearbeitung: boolean;
+};
+
+function rowDate(value: string): string {
+  return formatIsoDateDe(value.slice(0, 10));
 }
 
+/**
+ * Nur abgeschlossene Fassungen (mit documentId) sind Versionen. Ein offener Entwurf
+ * bekommt keine Versionsnummer; er erscheint höchstens als „Entwurf in Bearbeitung“.
+ */
 export function dashboardVersionen(
   families: readonly DocumentFamily[],
   drafts: readonly IntakeDraft[],
   downloadsOpen: boolean,
-): DashboardVersion[] {
-  const out: DashboardVersion[] = [];
-  let hoechste = 0;
+): DashboardVersionen {
+  const versionen: DashboardVersion[] = [];
   for (const family of families) {
-    const versions = [...family.versions].sort((a, b) => versionNumber(b) - versionNumber(a));
+    const versions = [...family.versions]
+      .filter((row) => Boolean(row.documentId && row.documentId.trim()))
+      .sort((a, b) => versionNumber(b) - versionNumber(a));
     for (const row of versions) {
-      hoechste = Math.max(hoechste, versionNumber(row));
-      const von = formatIsoDateDe(row.validFrom) || draftDate(row.timestamp);
-      out.push({
+      const von = formatIsoDateDe(row.validFrom) || rowDate(row.timestamp);
+      versionen.push({
         key: row.documentId,
         nummer: "Version " + versionLabelFromRow(row),
         datum: von ? "gültig ab " + von : "Gültig " + formatValidityRange(row, family.versions),
         status: "abgeschlossen",
-        downloadHref: downloadsOpen && row.documentId ? documentDownloadPath(row) : "",
+        downloadHref: downloadsOpen ? documentDownloadPath(row) : "",
       });
     }
   }
-  // Offener Entwurf: die Fassung, an der gerade gearbeitet wird (vor der ersten PDF Version 1.0).
-  const draft = drafts[0];
-  if (draft) {
-    const von = formatIsoDateDe(draft.change?.validFrom ?? "");
-    const datum = von ? "gültig ab " + von : draftDate(draft.updatedAt);
-    out.unshift({
-      key: draft.draftKey,
-      nummer: "Version " + (hoechste + 1) + ".0",
-      datum: datum ? (von ? datum : "Stand " + datum) : "",
-      status: "Entwurf",
-      downloadHref: "",
-    });
-  }
-  return out;
+  return { versionen, entwurfInBearbeitung: drafts.length > 0 };
 }
