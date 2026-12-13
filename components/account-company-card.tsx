@@ -30,6 +30,7 @@ import { intakeLoginFirstEnabled } from "@/lib/pricing-model";
 import { formatEntityAddress, type Entity } from "@/lib/entities";
 import { gesamtDocTitle } from "@/lib/gesamt-document";
 import { MODUL_UEBERSICHT_STEP_ID } from "@/lib/intake-catalog";
+import { modulStepId } from "@/lib/modul-sprung";
 import {
   isGesamt,
   STATUS_LABEL,
@@ -117,9 +118,11 @@ export const PAKETWAHL_LABEL = "Zur Paketwahl";
 
 /** Intake of this draft, optionally on one module. Does not start a new document. */
 export function accountModuleHref(documentId: string, modulId?: string): string {
+  // Mit Modul direkt in dessen Fragen (das Öffnen stellt „Später“ um), ohne Modul die Übersicht.
+  const stepId = modulId ? modulStepId(modulId) : "";
   const params = new URLSearchParams({
     document_id: documentId,
-    schritt: MODUL_UEBERSICHT_STEP_ID,
+    schritt: stepId || MODUL_UEBERSICHT_STEP_ID,
   });
   if (modulId) params.set("modul", modulId);
   return `/intake?${params.toString()}`;

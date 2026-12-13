@@ -27,6 +27,7 @@ import {
   type OpenDraftContinueOptions,
 } from "@/lib/open-drafts";
 import { buildDashboard, dashSummary } from "@/lib/account-dashboard";
+import { modulStepId } from "@/lib/modul-sprung";
 import { emptyAnswers, type IntakeAnswers } from "@/lib/types";
 
 const ANSWERED = new Set(["bestaetigt", "geplant", "unbekannt", "nicht_zutreffend"]);
@@ -263,10 +264,13 @@ export function accountDraftModuleHref(
 ): string {
   const raw = draft.answers && typeof draft.answers === "object" ? draft.answers : emptyAnswers();
   const answers = isGesamt(raw) ? raw : ensureGesamt(raw);
-  const step = moduleSteps(modulId).find((item) => catalogStepApplies(item, answers));
   const url = new URL(openDraftContinuePath(draft, options), "http://local.invalid");
-  if (step) {
-    url.searchParams.set("schritt", step.id);
+  // Bestehende Dokumentation wird angesehen, nicht umgestellt: Modulübersicht mit Zeile.
+  // Sonst direkt in die Fragen des Moduls; das Öffnen stellt „Später“ und „nicht vorhanden“ um.
+  const stepId = effectiveModulStatus(answers, modulId).status === "extern" ? "" : modulStepId(modulId);
+  if (stepId) {
+    url.searchParams.set("schritt", stepId);
+    url.searchParams.set("modul", modulId);
   } else {
     url.searchParams.set("schritt", MODUL_UEBERSICHT_STEP_ID);
     url.searchParams.set("modul", modulId);

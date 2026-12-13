@@ -1,0 +1,145 @@
+/**
+ * Sprung in ein Modul: für alle 24 Module und alle Status ist der Ziel-Schritt
+ * sichtbar und bleibt gewählt; „Später“, „nicht vorhanden“ und „bestehende
+ * Dokumentation“ werden beim Öffnen auf „Im Tool beschreiben“ gestellt, ohne
+ * Begründung, Verweis, Link oder Upload zu verlieren. Synthetische Daten, kein Netz.
+ */
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { invitesOpenFrom } from "../lib/invite-open";
+import { accountDraftModuleHref } from "../lib/account-progress";
+import { CATALOG_STEPS, catalogStepApplies, MODUL_UEBERSICHT_STEP_ID } from "../lib/intake-catalog";
+import type { IntakeDraft } from "../lib/intake-draft-shared";
+import { MODULE } from "../lib/module/katalog";
+import { CHECK_FRAGEN, effectiveModulStatus, ensureGesamt, setCheckAntwort, setModulEintrag } from "../lib/module/status";
+import { MODUL_STATUSES, type ModulEintrag, type ModulStatus } from "../lib/module/typen";
+import { modulSprungHinweis, modulStepId, openModulSprung, requestedStep } from "../lib/modul-sprung";
+import { emptyAnswers, type IntakeAnswers } from "../lib/types";
+
+function ok(cond: unknown, msg: string) {
+  assert.ok(cond, msg);
+}
+
+const EXTRA = {
+  reason: "Begründung (synthetisch)",
+  ref: "Verweis (synthetisch)",
+  link: "https://example.invalid/doku",
+  uploadUrl: "blob://synthetisch/upload.pdf",
+  uploadName: "upload.pdf",
+  uploadSize: 1234,
+};
+
+function withStatus(base: IntakeAnswers, modulId: string, status: ModulStatus): IntakeAnswers {
+  const eintrag: ModulEintrag = { status, ...EXTRA };
+  return setModulEintrag(base, modulId, eintrag);
+}
+
+const bases: Array<[string, IntakeAnswers]> = [
+  ["leer", ensureGesamt(emptyAnswers())],
+  ["Betriebs-Check überall Nein", CHECK_FRAGEN.reduce((a, f) => setCheckAntwort(a, f.key, "nein"), ensureGesamt(emptyAnswers()))],
+  ["Betriebs-Check überall Ja", CHECK_FRAGEN.reduce((a, f) => setCheckAntwort(a, f.key, "ja"), ensureGesamt(emptyAnswers()))],
+];
+
+let cases = 0;
+for (const [baseName, base] of bases) {
+  for (const modul of MODULE) {
+    const stepId = modulStepId(modul.id);
+    ok(stepId, `${modul.id}: hat einen Schritt im Katalog`);
+    for (const status of MODUL_STATUSES) {
+      const answers = withStatus(base, modul.id, status);
+      const label = `${baseName} · ${modul.id} · ${status}`;
+      // Drei Wege in dieselbe Zielseite: Schritt+Modul (Konto-Link), nur Schritt, nur Modul.
+      for (const [schritt, param] of [[stepId, modul.id], [stepId, ""], ["", modul.id]] as const) {
+        const req = requestedStep(answers, schritt, param);
+        ok(req.step !== null, `${label}: Ziel-Schritt vorhanden (${schritt || "-"}/${param || "-"})`);
+        const target = CATALOG_STEPS[req.step!];
+        ok(catalogStepApplies(target, req.answers), `${label}: Ziel-Schritt ${target.id} ist sichtbar`);
+        ok(
+          target.id === `step-M${modul.id.slice(1)}` || target.when?.modul?.includes(modul.id),
+          `${label}: Ziel-Schritt gehört zum Modul`,
+        );
+        ok(effectiveModulStatus(req.answers, modul.id).status === "tool", `${label}: Status Im Tool beschreiben`);
+        const kept = req.answers.module?.status?.[modul.id] as ModulEintrag;
+        for (const [key, value] of Object.entries(EXTRA)) {
+          ok((kept as Record<string, unknown>)[key] === value, `${label}: ${key} bleibt erhalten`);
+        }
+        ok(
+          Boolean(req.geoeffnet) === (status !== "tool" || (req.geoeffnet?.checks.length ?? 0) > 0),
+          `${label}: Umstellung nur wenn nötig`,
+        );
+        const sagtEtwas = status === "extern" || status === "nicht_vorhanden" || (req.geoeffnet?.checks.length ?? 0) > 0;
+        ok((modulSprungHinweis(req.geoeffnet) !== "") === sagtEtwas, `${label}: Hinweis bei extern, nicht vorhanden oder geänderter Betriebs-Check-Antwort`);
+        // Zweiter Aufruf (Wiederherstellung, Zurück-Taste): derselbe Schritt, keine weitere Umstellung.
+        const again = requestedStep(req.answers, schritt, param);
+        ok(again.step === req.step && !again.geoeffnet, `${label}: Ziel bleibt gewählt`);
+        cases += 1;
+      }
+    }
+  }
+}
+
+// Andere Module und Daten bleiben unberührt.
+{
+  const base = withStatus(ensureGesamt(emptyAnswers()), "m02", "offen");
+  const other = withStatus(base, "m03", "extern");
+  const req = requestedStep(other, "step-M02", "m02");
+  ok(effectiveModulStatus(req.answers, "m03").status === "extern", "andere Module bleiben unverändert");
+  ok(JSON.stringify(req.answers.katalog) === JSON.stringify(other.katalog), "Antworten bleiben unverändert");
+}
+
+// Übersicht und Fokus: step-MO öffnet nichts.
+{
+  const answers = withStatus(ensureGesamt(emptyAnswers()), "m02", "offen");
+  const mo = openModulSprung(answers, MODUL_UEBERSICHT_STEP_ID, "m02");
+  ok(mo.step === null && !mo.geoeffnet && mo.answers === answers, "step-MO mit ?modul= ändert nichts");
+  const plain = requestedStep(answers, MODUL_UEBERSICHT_STEP_ID, "m02");
+  ok(plain.step !== null && CATALOG_STEPS[plain.step].id === MODUL_UEBERSICHT_STEP_ID, "step-MO bleibt gewählt");
+  ok(requestedStep(answers, "", "").step === null, "ohne Anfrage bleibt der gespeicherte Stand");
+}
+
+// Konto-Links: direkt in die Fragen; extern wird angesehen, nicht umgestellt.
+{
+  function draftWith(answers: IntakeAnswers): IntakeDraft {
+    return { draftKey: "email:gobd-test+sprung@mail.grokbot.com:ent_x:gesamt", email: "gobd-test+sprung@mail.grokbot.com", stripeSessionId: "", documentId: "", entityId: "ent_x", step: 3, answers, updatedAt: "2026-12-13T10:00:00.000Z" } as IntakeDraft;
+  }
+  for (const modul of MODULE) {
+    for (const status of MODUL_STATUSES) {
+      const href = accountDraftModuleHref(draftWith(withStatus(ensureGesamt(emptyAnswers()), modul.id, status)), modul.id);
+      const url = new URL(href, "http://local.invalid");
+      const schritt = url.searchParams.get("schritt");
+      if (status === "extern") ok(schritt === MODUL_UEBERSICHT_STEP_ID, `Link ${modul.id} extern: Modulübersicht`);
+      else ok(schritt === modulStepId(modul.id) && url.searchParams.get("modul") === modul.id, `Link ${modul.id} ${status}: Fragen des Moduls`);
+    }
+  }
+}
+
+// Wiederherstellung: der angefragte Schritt steht vor dem gespeicherten Stand.
+{
+  const form = readFileSync("app/intake/intake-form.tsx", "utf8");
+  const at = form.indexOf("requestedStep(prefilled, initialStepId, focusModulId)");
+  const resume = form.indexOf("resumeIntakeStep({", at);
+  ok(at > 0 && resume > at && /req\.step \?\?\s*resumeIntakeStep/.test(form), "Wiederherstellung: angefragter Schritt vor dem gespeicherten Stand");
+  ok(/requestedStep\(answersRef\.current, parsed\.schritt, parsed\.modul\)/.test(form), "Zurück-Taste nutzt dieselbe Auflösung");
+}
+
+// Einladungs-Hinweis (Fragebogen): nach Abschluss oder mit aktiven Mitwirkenden mit Link, sonst der alte Satz.
+{
+  ok(invitesOpenFrom({ denied: false, activeMembers: 0 }), "Bestellung abgeschlossen: Einladen offen");
+  ok(invitesOpenFrom({ denied: true, activeMembers: 2 }), "Aktive Mitwirkende: Einladen offen");
+  ok(!invitesOpenFrom({ denied: true, activeMembers: 0 }), "Vor dem Kauf ohne Mitwirkende: alter Satz");
+  const page = readFileSync("app/fragebogen/page.tsx", "utf8");
+  ok(page.includes("invitesOpenForEntity(email") && page.includes("inviteOpen={inviteOpen}"), "Seite reicht inviteOpen an den Fragebogen");
+  const form = readFileSync("app/intake/intake-form.tsx", "utf8");
+  ok(form.includes("paid: !prepayHref || inviteOpen"), "Fragebogen: Link auch bei inviteOpen");
+}
+
+// Modulübersicht: Status-Auswahl lesbar (Mindestbreite, Handy: Karten statt Tabelle) und Uploads bleiben beim Statuswechsel.
+{
+  const css = readFileSync("app/globals.css", "utf8");
+  ok(/\.modul-table \.modul-status-select \{\s*min-width: 13\.5rem;/.test(css), "Status-Auswahl hat Mindestbreite");
+  ok(/@media \(max-width: 720px\) \{\s*\.modul-table,/.test(css), "Handy: Zeilen untereinander");
+  const bc = readFileSync("components/betriebs-check.tsx", "utf8");
+  ok(bc.includes('className="modul-status-select"') && bc.includes("\n                            ...current,\n                            status,"), "Statuswechsel behält Upload-Felder");
+}
+
+console.log(`check-modul-sprung: ${cases} Fälle (3 Ausgangslagen × 24 Module × 4 Status × 3 Wege), alles ok`);
