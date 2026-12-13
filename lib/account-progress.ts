@@ -26,7 +26,7 @@ import {
   openDraftIsBereich,
   type OpenDraftContinueOptions,
 } from "@/lib/open-drafts";
-import { buildDashboard, dashSummary } from "@/lib/account-dashboard";
+import { buildDashboard, dashSummary, nurVorbelegt, type DashFirm } from "@/lib/account-dashboard";
 import { modulStepId, openModulSprung } from "@/lib/modul-sprung";
 import { suggestionCountsAsAnswered } from "@/lib/modul-verstaendnis";
 import { emptyAnswers, type IntakeAnswers } from "@/lib/types";
@@ -263,17 +263,23 @@ export function accountDraftContinueHref(
  * wird nicht gespeichert; die letzte beantwortete Frage in Fragebogen-Reihenfolge
  * ist der Stand, an dem man aufgehört hat.
  */
-export function moduleResumeStepId(answers: IntakeAnswers, modulId: string): string {
+export function moduleResumeStepId(
+  answers: IntakeAnswers,
+  modulId: string,
+  /** Firmendaten: unveränderte Vorbelegung (Firmenname, Standort) zählt nicht als beantwortet. */
+  firm?: DashFirm | null,
+): string {
   const state = catalogState(answers);
   const rows = moduleSteps(modulId)
     .filter((step) => catalogStepApplies(step, answers))
     .flatMap((step) =>
       visibleQuestions(step, answers).map((question) => ({
         stepId: step.id,
-        answered: suggestionCountsAsAnswered(
-          state[question.id],
-          question.fields.map((field) => field.key),
-        ),
+        answered:
+          suggestionCountsAsAnswered(
+            state[question.id],
+            question.fields.map((field) => field.key),
+          ) && !(firm && nurVorbelegt(answers, question.id, firm)),
       })),
     );
   if (rows.length === 0) return "";
@@ -291,15 +297,46 @@ export function moduleResumeStepId(answers: IntakeAnswers, modulId: string): str
 }
 
 /**
+ * Erste offene Frage eines Moduls: Schritt der ersten sichtbaren Frage ohne
+ * Antwort. Alles beantwortet: der erste Schritt des Moduls. Leer, wenn für den
+ * Betrieb kein Schritt des Moduls gilt.
+ */
+export function moduleFirstOpenStepId(answers: IntakeAnswers, modulId: string): string {
+  const state = catalogState(answers);
+  const rows = moduleSteps(modulId)
+    .filter((step) => catalogStepApplies(step, answers))
+    .flatMap((step) =>
+      visibleQuestions(step, answers).map((question) => ({
+        stepId: step.id,
+        answered: suggestionCountsAsAnswered(
+          state[question.id],
+          question.fields.map((field) => field.key),
+        ),
+      })),
+    );
+  if (rows.length === 0) return "";
+  return (rows.find((row) => !row.answered) ?? rows[0]).stepId;
+}
+
+/** Gleicher Link wie `href`, aber auf den Schritt `stepId` (leer: unverändert). */
+export function hrefWithStep(href: string, stepId: string): string {
+  if (!href || !stepId) return href;
+  const url = new URL(href, "http://local.invalid");
+  url.searchParams.set("schritt", stepId);
+  url.searchParams.delete("modul");
+  return `${url.pathname}?${url.searchParams.toString()}`;
+}
+
+/**
  * Ziel eines „Beginnen“/„Weiter ausfüllen“: die Stelle, an der es im Modul weitergeht.
  * Steht das Modul auf „Später“ oder „nicht vorhanden“, gilt der Stand nach dem Öffnen
  * (Status „Im Tool beschreiben“, siehe lib/modul-sprung). Bestehende Dokumentation wird
  * angesehen, nicht umgestellt: leer = Modulübersicht mit dem Modul markiert.
  */
-export function moduleOpenStepId(answers: IntakeAnswers, modulId: string): string {
+export function moduleOpenStepId(answers: IntakeAnswers, modulId: string, firm?: DashFirm | null): string {
   if (effectiveModulStatus(answers, modulId).status === "extern") return "";
   const opened = openModulSprung(answers, undefined, modulId).answers;
-  return moduleResumeStepId(opened, modulId) || modulStepId(modulId);
+  return moduleResumeStepId(opened, modulId, firm) || modulStepId(modulId);
 }
 
 /**
@@ -311,10 +348,11 @@ export function accountDraftModuleHref(
   draft: Pick<IntakeDraft, "draftKey" | "answers" | "documentId" | "stripeSessionId" | "entityId">,
   modulId: string,
   options?: OpenDraftContinueOptions,
+  firm?: DashFirm | null,
 ): string {
   const raw = draft.answers && typeof draft.answers === "object" ? draft.answers : emptyAnswers();
   const answers = isGesamt(raw) ? raw : ensureGesamt(raw);
-  const stepId = moduleOpenStepId(answers, modulId);
+  const stepId = moduleOpenStepId(answers, modulId, firm);
   const url = new URL(openDraftContinuePath(draft, options), "http://local.invalid");
   if (stepId) {
     url.searchParams.set("schritt", stepId);

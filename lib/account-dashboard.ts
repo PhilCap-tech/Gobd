@@ -17,7 +17,7 @@ import { type DashFilter, type DashKategorie } from "@/lib/account-dashboard-fil
 
 export * from "@/lib/account-dashboard-filter";
 
-export type DashLastEdit = { who: string; when: string };
+export type DashLastEdit = { who: string; when: string; /** ISO-Zeit des Speicherns, zum Vergleich über alle Module. */ at: string };
 
 export type DashModul = {
   modul: string;
@@ -91,7 +91,7 @@ export function lastEditsFromAudit(events: readonly AuditEvent[]): Map<string, D
     const ids = moduleIdList(event.moduleIds);
     if (ids.length > MAX_MODULE_PRO_BEARBEITUNG) continue;
     for (const id of ids) {
-      if (!out.has(id)) out.set(id, { who: event.actorEmail.trim(), when });
+      if (!out.has(id)) out.set(id, { who: event.actorEmail.trim(), when, at: event.at });
     }
   }
   return out;
@@ -117,12 +117,70 @@ export function lastActivityByActor(events: readonly AuditEvent[]): Map<string, 
   return out;
 }
 
+export type DashFirm = { name?: string; street?: string; zip?: string; city?: string; stnr?: string; ustId?: string };
+
+const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+
+/**
+ * Fragen, die nur aus den Firmendaten vorbelegt sind (Firmenname, Standort und
+ * ihre Spiegelung in UO01), sind keine erfassten Angaben des Kunden. Sobald ein
+ * Wert abweicht, etwas dazukommt oder ein Stand gesetzt ist, zählt die Frage.
+ */
+export function nurVorbelegt(answers: IntakeAnswers, questionId: string, firm?: DashFirm | null): boolean {
+  const entry = answers.katalog?.[questionId];
+  if (!entry || entry.status || !firm) return false;
+  const values = entry.values ?? {};
+  const filled = Object.entries(values).filter(([, value]) =>
+    Array.isArray(value) ? value.length > 0 : typeof value === "string" ? value.trim() !== "" : value != null && value !== false,
+  );
+  if (filled.length === 0) return false;
+  const name = text(firm.name);
+  const standort = [text(firm.street), [text(firm.zip), text(firm.city)].filter(Boolean).join(" ")].filter(Boolean).join(", ");
+  const gleich = (value: unknown, soll: string) => Boolean(soll) && text(value) === soll;
+  if (questionId === "A01") {
+    return filled.every(([key, value]) => (key === "company" && gleich(value, name)) || (key === "standort" && gleich(value, standort)));
+  }
+  if (questionId === "UO01") {
+    const a01 = answers.katalog?.A01?.values ?? {};
+    const gesellschaften = [
+      text(a01.company),
+      firm.stnr?.trim() ? `Steuernummer: ${firm.stnr.trim()}` : "",
+      firm.ustId?.trim() ? `USt-IdNr.: ${firm.ustId.trim()}` : "",
+    ]
+      .filter(Boolean)
+      .join("\n");
+    const a01Standort = typeof a01.standort === "string" ? a01.standort.trim() : standort;
+    return filled.every(
+      ([key, value]) =>
+        (key === "gesellschaften" && (gleich(value, gesellschaften) || gleich(value, name))) ||
+        (key === "standorte" && (gleich(value, a01Standort) || gleich(value, standort))),
+    );
+  }
+  return false;
+}
+
+function modulFortschrittOhneVorbelegung(
+  answers: IntakeAnswers,
+  modulId: string,
+  firm?: DashFirm | null,
+): { beantwortet: number; gesamt: number } {
+  const basis = modulFortschritt(answers, modulId);
+  if (!firm || modulId !== "m01") return basis;
+  const abzug = ["A01", "UO01"].filter((id) => nurVorbelegt(answers, id, firm)).length;
+  return { beantwortet: Math.max(0, basis.beantwortet - abzug), gesamt: basis.gesamt };
+}
+
 export function buildDashboard(
   answers: IntakeAnswers,
-  options: { hrefFor: (modulId: string) => string; lastEdits?: ReadonlyMap<string, DashLastEdit> | null },
+  options: {
+    hrefFor: (modulId: string) => string;
+    lastEdits?: ReadonlyMap<string, DashLastEdit> | null;
+    /** Firmendaten: Vorbelegung aus Firmenname und Standort zählt nicht als Angabe. */
+    firm?: DashFirm | null;
+  },
 ): Dashboard {
   const rows: DashModul[] = MODULE.map((modul) => {
-    const { beantwortet, gesamt } = modulFortschritt(answers, modul.id);
+    const { beantwortet, gesamt } = modulFortschrittOhneVorbelegung(answers, modul.id, options.firm);
     const eintrag = effectiveModulStatus(answers, modul.id);
     const extern = eintrag.status === "extern";
     const stored = answers.module?.status?.[modul.id];
@@ -199,13 +257,43 @@ function lastEditText(edit: DashLastEdit | null): string {
   return edit ? ` Zuletzt bearbeitet von ${edit.who}, ${edit.when} Uhr.` : "";
 }
 
+export type DashLatest = { modul: DashModul; edit: DashLastEdit };
+
 /**
- * Nächster Schritt: Betriebs-Check offen → Betriebs-Check; sonst erstes Modul mit
- * Angaben, das noch nicht abgeschlossen ist; sonst erstes Modul ohne Angaben.
+ * Zuletzt bearbeitetes Modul über alle Module: das Modul mit der jüngsten
+ * Speicherung im Änderungsprotokoll (Vorbelegungen zählen nicht, siehe
+ * lastEditsFromAudit). Nur Module mit eigenen Angaben oder externer Unterlage.
+ * Ohne Protokoll: null.
+ */
+export function latestEditedModule(
+  board: Dashboard,
+  lastEdits?: ReadonlyMap<string, DashLastEdit> | null,
+): DashLatest | null {
+  if (!lastEdits) return null;
+  let best: DashLatest | null = null;
+  for (const modul of board.module) {
+    const edit = lastEdits.get(modul.modul);
+    if (!edit || !(modul.beantwortet > 0 || modul.kategorie === "extern")) continue;
+    if (!best || edit.at > best.edit.at) best = { modul, edit };
+  }
+  return best;
+}
+
+/**
+ * Nächster Schritt: Betriebs-Check offen → Betriebs-Check; sonst das zuletzt
+ * bearbeitete Modul, wenn es noch offen ist; sonst erstes Modul mit Angaben,
+ * das noch nicht abgeschlossen ist; sonst erstes Modul ohne Angaben.
+ * „Zuletzt bearbeitet“ nennt immer die jüngste Speicherung über alle Module.
  */
 export function dashNext(
   board: Dashboard,
-  options: { betriebsCheckOffen: boolean; betriebsCheckHref: string },
+  options: {
+    betriebsCheckOffen: boolean;
+    betriebsCheckHref: string;
+    latest?: DashLatest | null;
+    /** Link zur ersten offenen Frage eines Moduls. Ohne Angabe: Link der Modulzeile. */
+    firstOpenHref?: (modulId: string) => string;
+  },
 ): DashNext | null {
   if (options.betriebsCheckOffen) {
     return {
@@ -215,13 +303,16 @@ export function dashNext(
       action: "Weiter ausfüllen",
     };
   }
-  const started = board.module.find((item) => item.kategorie === "angaben");
+  const latest = options.latest ?? null;
+  const latestOpen = latest && latest.modul.kategorie === "angaben" ? latest.modul : null;
+  const started = latestOpen ?? board.module.find((item) => item.kategorie === "angaben");
   if (started) {
     const fehlen = Math.max(0, started.gesamt - started.beantwortet);
+    const gezeigt = latest?.edit ?? started.lastEdit;
     return {
       title: `Modul ${started.nr} „${started.titel}“ weiter ausfüllen`,
-      text: `Hier haben Sie bereits ${started.beantwortet} von ${started.gesamt} Fragen beantwortet, es ${fehlen === 1 ? "fehlt noch 1" : `fehlen noch ${fehlen}`}.${lastEditText(started.lastEdit)}`,
-      href: started.href,
+      text: `Hier haben Sie bereits ${started.beantwortet} von ${started.gesamt} Fragen beantwortet, es ${fehlen === 1 ? "fehlt noch 1" : `fehlen noch ${fehlen}`}.${lastEditText(gezeigt)}`,
+      href: latestOpen && options.firstOpenHref ? options.firstOpenHref(started.modul) : started.href,
       action: "Weiter ausfüllen",
     };
   }
