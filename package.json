@@ -132,7 +132,7 @@
     "check:preview-sperre-seite": "tsx scripts/check-preview-sperre-seite.ts",
     "check:owner-login": "tsx scripts/check-owner-login.ts",
     "check:paketnamen": "tsx scripts/check-paketnamen.ts",
-    "check:login-verlauf": "tsx scripts/check-login-verlauf.ts,
+    "check:login-verlauf": "tsx scripts/check-login-verlauf.ts",
     "check:modul-sprung": "tsx scripts/check-modul-sprung.ts"
   },
   "dependencies": {
