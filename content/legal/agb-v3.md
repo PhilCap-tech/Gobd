@@ -61,7 +61,7 @@ e) Schnellversion (§ 12d): einmalig 49 € (58,31 € brutto) je Firma für ein
 
 f) Upgrade aus der Schnellversion (§ 12d Abs. 6): innerhalb von 30 Tagen nach dem Kauf der Schnellversion für dieselbe Firma Option 1 für 50 € (59,50 € brutto) oder Option 2 für 99 € (117,81 € brutto) mit dem Kauf, danach 49 € (58,31 € brutto) pro Jahr.
 <!-- endif -->
-Im Bestellvorgang ist Option 2 vorausgewählt; Sie können stattdessen Option 1 wählen. Weitere Firmen regelt § 12c.
+Im Bestellvorgang ist Option 1 vorausgewählt; Sie können stattdessen Option 2 wählen. Rufen Sie die Paketwahl über „Jetzt kompletten Zugang buchen“ in Ihrem Kundenkonto auf, ist Option 2 vorausgewählt; auch dann können Sie vor der Bestellung auf Option 1 wechseln. Weitere Firmen regelt § 12c.
 
 (3) Die Zahlung erfolgt über den Zahlungsdienstleister Stripe mit den im Checkout angebotenen Zahlungsarten. Rechnungen werden elektronisch im Kundenkonto unter „Abo & Rechnungen“ bereitgestellt (Stripe-Rechnung mit Link und PDF). Das Entgelt für die Erstellung ist mit Vertragsschluss fällig, also nach dem Fragebogen und vor der Erstellung der Dokumentation, der Beitrag für das Jahrespaket zu Beginn des jeweiligen Jahres.
 
@@ -214,4 +214,4 @@ Es gelten die gesonderte Datenschutzerklärung und die Cookie-Hinweise auf der W
 
 (3) Sollten einzelne Bestimmungen unwirksam sein, bleibt die Wirksamkeit der übrigen Bestimmungen unberührt.
 
-**Stand:** November 2026
+**Stand:** Dezember 2026
