@@ -15,7 +15,10 @@ import {
 import { createSheetsClient } from "@/lib/sheets-client";
 import {
   createTtlSingleflight,
+  forgetRequestMemo,
+  memoPerRequest,
   retrySheetsCall,
+  SHEETS_PATIENT_BACKOFF_MS,
   SheetsUnavailableError,
   isSheetsOutage,
   sheetsStatusCode,
@@ -47,8 +50,45 @@ let preparedHeader: { key: string; header: Promise<string[]>; at: number } | nul
 /** The header is read again after this, so a new column shows up without a deploy. */
 export const MEMBERSHIP_HEADER_TTL_MS = 5 * 60 * 1000;
 
+/**
+ * An active membership that was just read. Only a found, active row is kept:
+ * "none" and "revoked" are always read again. Writes on this instance clear it;
+ * on another instance a revoked or changed membership can still show for at most
+ * this long, so it stays well under a minute. 30 s costs at most two reads a
+ * minute per person and instance, and halves the revoke window compared with 60 s.
+ */
+export const MEMBERSHIP_POSITIVE_TTL_MS = 30_000;
+const activeCache = new Map<string, { at: number; row: Membership }>();
+/** Raised on every clear, so a read that started before a write cannot store its old row. */
+let activeGeneration = 0;
+const MAX_ACTIVE_CACHE = 500;
+
+function activeKey(memberEmail: string, entityId: string): string {
+  return memberEmail.trim().toLowerCase() + "\n" + entityId.trim();
+}
+
+/** For checks: how many active memberships are kept right now. */
+export function activeMembershipCacheSize(): number {
+  return activeCache.size;
+}
+
+export function clearActiveMembershipCache(): void {
+  activeCache.clear();
+  activeGeneration += 1;
+}
+
+const ROWS_MEMO_PREFIX = "memberships.rows:";
+
+/** Every membership write: nothing read before it may be served after it. */
+function forgetMembershipReads(): void {
+  clearActiveMembershipCache();
+  forgetRequestMemo(ROWS_MEMO_PREFIX + "fresh");
+  forgetRequestMemo(ROWS_MEMO_PREFIX + "cached");
+}
+
 export function clearMembershipReadCache(): void {
   membershipRowsCache.clear();
+  clearActiveMembershipCache();
   preparedHeader = null;
 }
 
@@ -219,15 +259,19 @@ async function openMembershipHeader(): Promise<string[]> {
   return next;
 }
 
-async function readMembershipSheet(): Promise<Membership[]> {
+async function readMembershipSheet(patient = false): Promise<Membership[]> {
   const header = await ensureHeader();
   const tab = getMembershipsSheetsTab();
   const sheets = createSheetsClient();
-  const result = await retrySheetsCall("memberships.values", () =>
-    sheets.spreadsheets.values.get(
-      { spreadsheetId: spreadsheetId(), range: `${tab}!A2:AZ` },
-      SHEETS_GET_OPTS,
-    ),
+  const result = await retrySheetsCall(
+    "memberships.values",
+    () =>
+      sheets.spreadsheets.values.get(
+        { spreadsheetId: spreadsheetId(), range: `${tab}!A2:AZ` },
+        SHEETS_GET_OPTS,
+      ),
+    undefined,
+    patient ? { backoffMs: SHEETS_PATIENT_BACKOFF_MS, honorRetryAfter: true } : undefined,
   );
   return (result.data.values ?? [])
     .filter((row) => row.some((cell) => String(cell ?? "").trim()))
@@ -235,8 +279,11 @@ async function readMembershipSheet(): Promise<Membership[]> {
     .filter((row): row is Membership => Boolean(row));
 }
 
-async function readSheetRows(fresh = false): Promise<Membership[]> {
-  return membershipRowsCache.read(readMembershipSheet, fresh);
+async function readSheetRows(fresh = false, patient = false): Promise<Membership[]> {
+  // One read of the tab per request. A write in the same request forgets it.
+  return memoPerRequest(ROWS_MEMO_PREFIX + (fresh ? "fresh" : "cached"), () =>
+    membershipRowsCache.read(() => readMembershipSheet(patient), fresh),
+  );
 }
 
 async function appendSheetRow(row: Membership): Promise<void> {
@@ -285,11 +332,11 @@ async function updateSheetRow(row: Membership): Promise<boolean> {
   return true;
 }
 
-async function loadRows(fresh = false): Promise<Membership[]> {
+async function loadRows(fresh = false, patient = false): Promise<Membership[]> {
   if (fileRootOverride) return readAllFileRows();
   if (isSheetsConfigured()) {
     try {
-      const sheetRows = await readSheetRows(fresh);
+      const sheetRows = await readSheetRows(fresh, patient);
       if (isVercelRuntime()) return sheetRows;
       return mergeRows(sheetRows, await readAllFileRows());
     } catch (error) {
@@ -342,13 +389,16 @@ async function persist(rows: Membership[], changed: Membership, mode: "insert" |
   await writeFileStore(rows);
 }
 
-export async function listMemberships(options?: { fresh?: boolean }): Promise<Membership[]> {
-  return loadRows(options?.fresh ?? false);
+/** patient: more retries on 429/5xx (draft GET). Only for reads that decide access on a page load. */
+export type MembershipReadOptions = { fresh?: boolean; patient?: boolean };
+
+export async function listMemberships(options?: MembershipReadOptions): Promise<Membership[]> {
+  return loadRows(options?.fresh ?? false, options?.patient ?? false);
 }
 
 export async function listMembershipsByMember(
   email: string,
-  options?: { fresh?: boolean },
+  options?: MembershipReadOptions,
 ): Promise<Membership[]> {
   const needle = email.trim().toLowerCase();
   if (!needle) return [];
@@ -356,15 +406,35 @@ export async function listMembershipsByMember(
   return rows.filter((row) => row.memberEmail === needle);
 }
 
-/** Aktive Mitgliedschaft dieser Mail an genau dieser Firma. Jeder Schreibzugriff liest neu. */
+/**
+ * Aktive Mitgliedschaft dieser Mail an genau dieser Firma. Jeder Schreibzugriff liest neu.
+ * cached: a found active row from the last MEMBERSHIP_POSITIVE_TTL_MS may be returned. Only
+ * for reads (draft GET). A fresh read refreshes or, when nothing active is found, removes the entry.
+ */
 export async function findActiveMembership(
   memberEmail: string,
   entityId: string,
+  options?: { cached?: boolean; patient?: boolean },
 ): Promise<Membership | null> {
   const id = entityId.trim();
   if (!id) return null;
-  const rows = await listMembershipsByMember(memberEmail, { fresh: true });
-  return rows.find((row) => row.status === "active" && row.entityId === id) ?? null;
+  const key = activeKey(memberEmail, id);
+  if (options?.cached) {
+    const hit = activeCache.get(key);
+    if (hit && Date.now() - hit.at < MEMBERSHIP_POSITIVE_TTL_MS) return { ...hit.row };
+  }
+  const generation = activeGeneration;
+  const rows = await listMembershipsByMember(memberEmail, { fresh: true, patient: options?.patient });
+  const row = rows.find((item) => item.status === "active" && item.entityId === id) ?? null;
+  if (generation === activeGeneration) {
+    if (row) {
+      if (activeCache.size >= MAX_ACTIVE_CACHE) activeCache.clear();
+      activeCache.set(key, { at: Date.now(), row });
+    } else {
+      activeCache.delete(key);
+    }
+  }
+  return row;
 }
 
 export async function listMembershipsByEntity(entityId: string): Promise<Membership[]> {
@@ -397,7 +467,11 @@ export async function insertMembership(row: Membership): Promise<Membership> {
       throw new MembershipConflictError();
     }
     const next = [...rows, row];
-    await persist(next, row, "insert");
+    try {
+      await persist(next, row, "insert");
+    } finally {
+      forgetMembershipReads();
+    }
     return row;
   });
 }
@@ -420,7 +494,11 @@ export async function replaceMembership(row: Membership): Promise<Membership | n
     }
     const next = rows.slice();
     next[index] = row;
-    await persist(next, row, "replace");
+    try {
+      await persist(next, row, "replace");
+    } finally {
+      forgetMembershipReads();
+    }
     return row;
   });
 }
