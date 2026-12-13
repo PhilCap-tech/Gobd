@@ -17,6 +17,7 @@ import {
   accountProgressSummary,
 } from "../lib/account-progress";
 import { safeNextPath } from "../lib/auth";
+import { buildDashboard, dashSummary } from "../lib/account-dashboard";
 import {
   CATALOG_STEPS,
   catalogQuestionApplies,
@@ -118,7 +119,11 @@ const base = accountDraftProgress(withoutKasse, "gesamt");
 const withKasse = accountDraftProgress(setCheckAntwort(withoutKasse, "bargeld", "ja"), "gesamt");
 ok(withKasse.total === base.total + 1, "Betriebs-Check Ja nimmt das Kassenmodul in die Zählung");
 ok(base.total < withKasse.total, "Betriebs-Check Nein lässt das Kassenmodul weg");
-ok(base.summary === accountProgressSummary(base.done, base.total), "Text ist X von Y Modulen erledigt");
+ok(
+  base.summary === dashSummary(buildDashboard(withoutKasse, { hrefFor: () => "" }).metrics),
+  "Text ist der Stand der Konto-Übersicht (Bereiche begonnen, abgeschlossen)",
+);
+ok(accountProgressSummary(2, 5) === "2 von 5 Modulen erledigt", "Bereichsentwurf behält seinen Text");
 
 const kasseAnswers = setCheckAntwort(withoutKasse, "bargeld", "ja");
 const kasseIds = visibleIds(kasseAnswers, "m08");
@@ -235,14 +240,11 @@ function renderCard(drafts: IntakeDraft[]): string {
 }
 
 const shown = renderCard([gapDraft]);
-ok(shown.includes(accountProgressSummary(
-  accountDraftProgressFromDraft(gapDraft).done,
-  accountDraftProgressFromDraft(gapDraft).total,
-)), "die Karte zeigt den Stand");
+ok(shown.includes(accountDraftProgressFromDraft(gapDraft).summary), "die Karte zeigt den Stand");
 ok(shown.includes("1 offener Punkt"), "die Karte zeigt den offenen Punkt");
 ok(shown.includes("Weiter ausfüllen"), "der Linktext bleibt Weiter ausfüllen");
 ok(shown.includes("schritt=step-M01b"), "die Karte verlinkt die Lücke");
-ok(!renderCard([]).includes("Modulen erledigt"), "ohne Entwurf fehlt der Block");
+ok(!renderCard([]).includes("Bereichen begonnen"), "ohne Entwurf fehlt der Block");
 ok(!shown.includes("fertig") && !shown.includes("Garantie") && !shown.includes("rechtssicher"), "keine gesperrten Wörter");
 
 const css = readFileSync("app/globals.css", "utf8");

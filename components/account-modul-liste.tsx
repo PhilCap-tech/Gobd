@@ -1,0 +1,106 @@
+"use client";
+
+import { useState } from "react";
+import type { DashTeil } from "@/lib/account-dashboard";
+import {
+  DASH_BADGE,
+  DASH_FILTER_LABEL,
+  DASH_FILTERS,
+  dashFilterMatches,
+  type DashFilter,
+} from "@/lib/account-dashboard-filter";
+
+/**
+ * Alle 24 Bereiche nach den vier Teilen, mit Filter-Chips.
+ * Filtern ist reine Anzeige im Browser; es wird nichts gespeichert.
+ */
+export function AccountModulListe({
+  teile,
+  filterCounts,
+  writesOpen,
+}: {
+  teile: readonly DashTeil[];
+  filterCounts: Record<DashFilter, number>;
+  writesOpen: boolean;
+}) {
+  const [filter, setFilter] = useState<DashFilter>("alle");
+  return (
+    <div className="dash-liste">
+      <div className="dash-filters" role="group" aria-label="Bereiche filtern">
+        <span className="dash-filters-label">Anzeigen:</span>
+        {DASH_FILTERS.map((key) => (
+          <button
+            key={key}
+            type="button"
+            className="dash-chip"
+            data-filter={key}
+            aria-pressed={filter === key}
+            onClick={() => setFilter(key)}
+          >
+            {DASH_FILTER_LABEL[key]} ({filterCounts[key]})
+          </button>
+        ))}
+      </div>
+      {teile.map((teil) => {
+        const visible = teil.module.filter((item) => dashFilterMatches(filter, item));
+        if (visible.length === 0) return null;
+        return (
+          <section className="dash-teil" key={teil.teil} data-teil={teil.teil}>
+            <h3>{teil.titel}</h3>
+            <p className="hint">
+              {teil.kurz}{" "}
+              <strong>
+                {teil.begonnen} von {teil.module.length} {teil.module.length === 1 ? "Bereich" : "Bereichen"} begonnen.
+              </strong>
+            </p>
+            <ul className="dash-rows">
+              {visible.map((item) => {
+                const percent = item.gesamt > 0 ? Math.round((item.beantwortet / item.gesamt) * 100) : 0;
+                const showBar = item.kategorie === "angaben" || item.kategorie === "abgeschlossen";
+                return (
+                  <li className={`dash-row ${item.kategorie}`} key={item.modul} data-kategorie={item.kategorie} id={`bereich-${item.modul}`}>
+                    <div className="dash-row-main">
+                      <span className="dash-nr" aria-hidden="true">
+                        {item.nr}
+                      </span>
+                      <strong>
+                        <span className="sr-only">Modul {item.nr}: </span>
+                        {item.titel}
+                      </strong>
+                    </div>
+                    <div className="dash-row-status">
+                      <span className={`dash-badge ${item.kategorie}`}>
+                        {item.kategorie === "abgeschlossen" ? "✓ " : ""}
+                        {item.nichtVorhanden ? "Nicht vorhanden" : DASH_BADGE[item.kategorie]}
+                      </span>
+                    </div>
+                    <div className="dash-row-prog">
+                      <span className="dash-row-pl">{item.fortschritt}</span>
+                      {showBar ? (
+                        <span className={item.kategorie === "abgeschlossen" ? "dash-mini done" : "dash-mini"} aria-hidden="true">
+                          <i style={{ width: `${percent}%` }} />
+                        </span>
+                      ) : null}
+                      {item.lastEdit ? (
+                        <span className="dash-row-edit">
+                          Zuletzt von {item.lastEdit.who}, {item.lastEdit.when} Uhr
+                        </span>
+                      ) : null}
+                    </div>
+                    <div className="dash-row-act">
+                      {writesOpen && item.href ? (
+                        <a className="btn ghost btn-sm" href={item.href}>
+                          {item.kategorie === "offen" ? "Beginnen" : item.kategorie === "angaben" ? "Weiter ausfüllen" : "Ansehen"}
+                        </a>
+                      ) : null}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        );
+      })}
+    </div>
+  );
+}

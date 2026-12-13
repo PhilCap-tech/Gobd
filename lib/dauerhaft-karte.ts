@@ -1,7 +1,6 @@
 /**
- * Konto-Karte „Paket ‚Dauerhaft‘ buchen und Profil freischalten“ (Entwurf
- * Variante A, Czichos-Fall). Nur sichtbar, wenn die Firma die Spalte
- * `offer_dauerhaft_card` = "1" trägt und die Inhaber:in angemeldet ist.
+ * Konto-Übersicht: Buchungskarte „Jetzt kompletten Zugang buchen“ (Paket
+ * „Dauerhaft“, bestehende Paketwahl `paket=mitglied`) und Mitwirkende.
  * Reine Logik und Texte, kein Zugriff auf Store oder Stripe.
  */
 import { entityOffersDauerhaftCard, type Entity } from "@/lib/entities";
@@ -10,25 +9,24 @@ import { isUnpaidLoginDraft, type IntakeDraft } from "@/lib/intake-draft-shared"
 import { openDraftContinueEntityId } from "@/lib/open-drafts";
 import { emailsEqual } from "@/lib/types";
 import { moduleIdList, type Membership } from "@/lib/memberships";
+import { V3_ENTRY_LABEL, V3_YEAR_LABEL } from "@/lib/pricing";
 
-/** Wortlaut 1:1 aus dem freigegebenen Entwurf (konto-zahlung-variante-a.html). */
+/**
+ * Buchungskarte der Konto-Übersicht (Design A, Philip 13.12.2026: Knopf und Preiszeile freigegeben).
+ * Preise aus lib/pricing.ts (V3_ENTRY_CENTS, V3_YEAR_CENTS), keine eigenen Zahlen.
+ */
 export const DAUERHAFT_KARTE = {
-  kicker: "Ihr Konto ist eingerichtet",
-  title: "Paket „Dauerhaft“ buchen und Profil freischalten",
-  intro:
-    "Ihre Firma ist angelegt, Ihre Angaben sind gespeichert und Ihre beiden Mitwirkenden haben Zugriff. Mit der Buchung des Pakets „Dauerhaft“ schalten Sie Ihr Profil vollständig frei.",
+  kicker: "Vollständiger Zugang",
+  title: "Ihre Angaben sind gespeichert. Gebucht ist noch nichts.",
   list: [
-    "Ihre Verfahrensdokumentation als PDF mit Liste offener Punkte",
-    "Zugang zu Dashboard und PDFs, solange das Jahrespaket läuft",
-    "Angaben jederzeit ändern und neue Versionen erstellen, jede Version mit Datum",
+    "Ihre Verfahrensdokumentation als PDF, mit Liste offener Punkte",
+    "Zugang zu Übersicht und PDFs, solange das Jahrespaket läuft",
+    "Angaben jederzeit ändern, jede Version mit Datum",
     "Mitwirkende für Ihre Firma verwalten",
   ],
-  note: "Die Zahlung wird erst jetzt fällig. Bisher wurde Ihnen nichts berechnet. Das Jahrespaket verlängert sich jährlich und ist kündbar laut AGB.",
-  packageName: "Paket „Dauerhaft“ · je Firma",
-  price: "99 € + 49 €/Jahr",
-  priceSub: "zzgl. USt · im ersten Jahr 148 € netto (176,12 € brutto)",
-  button: "Jetzt Paket buchen und freischalten",
-  secure: "Sichere Zahlung über Stripe. Danach erhalten Sie eine Bestellbestätigung per E-Mail.",
+  button: "Jetzt kompletten Zugang buchen",
+  price: `${V3_ENTRY_LABEL} € einmalig + ${V3_YEAR_LABEL} €/Jahr netto`,
+  note: "Die Zahlung wird erst mit der Buchung fällig. Bisher wurde Ihnen nichts berechnet. Das Jahrespaket verlängert sich jährlich und ist laut AGB kündbar. Preise zuzüglich Umsatzsteuer.",
   companyStatus: "Noch nicht bestellt",
 } as const;
 
@@ -37,6 +35,8 @@ export const MITWIRKENDE_KARTE = {
   intro:
     "Diese Personen können die Module Ihrer Firma mitbearbeiten. Die PDF-Fassung und die Bestellung bleiben bei Ihnen.",
   manage: "Mitwirkende verwalten",
+  invite: "Weitere Person einladen",
+  owner: "Inhaber:in",
   statusActive: "Aktiv",
   /** Wortlaut aus dem bestehenden Mitwirkende-Panel (Zwischenüberschrift „Eingeladen“). */
   statusInvited: "Eingeladen",
@@ -110,4 +110,40 @@ export function mitwirkendeKarteItems(
 export function aktivVonGesamt(items: readonly MitwirkendeKarteItem[]): string {
   const active = items.filter((item) => item.status === "active").length;
   return `${active} von ${items.length} aktiv`;
+}
+
+/**
+ * Buchungskarte zeigen? Nur für die Inhaber:in, nie nach einem Kauf, nie für
+ * Comp/Digistore24. Mit Flag `offer_dauerhaft_card` immer (Czichos-Fall). Sonst
+ * nur im Preismodell v2 (dort gibt es die Paketwahl mit „Dauerhaft“), für eine
+ * Firma ohne Dokument und ohne Abdeckung, mit offenem, unbezahltem Entwurf.
+ */
+export function buchungKarteZeigen(input: {
+  owner: boolean;
+  writesOpen: boolean;
+  compAccess: boolean;
+  alreadyPurchased: boolean;
+  flagged: boolean;
+  pricingV2: boolean;
+  stripeBound: boolean;
+  covered: boolean;
+  denied: boolean;
+  hasDocument: boolean;
+  hasUnpaidDraft: boolean;
+}): boolean {
+  if (!input.owner || !input.writesOpen || input.compAccess || input.alreadyPurchased) return false;
+  if (input.flagged) return true;
+  return (
+    input.pricingV2 &&
+    !input.stripeBound &&
+    !input.covered &&
+    !input.denied &&
+    !input.hasDocument &&
+    input.hasUnpaidDraft
+  );
+}
+
+/** Mitwirkende sieht auf der Übersicht nur die Inhaber:in der Firma (wie unter /account/firma/<id>). */
+export function mitwirkendeSichtbar(entity: Pick<Entity, "userEmail"> | null | undefined, sessionEmail: string): boolean {
+  return Boolean(entity && sessionEmail.trim() && emailsEqual(entity.userEmail, sessionEmail));
 }

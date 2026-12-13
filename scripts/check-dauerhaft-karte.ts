@@ -1,5 +1,6 @@
 /**
- * Konto-Buchungskarte „Dauerhaft“ (Flag `offer_dauerhaft_card` an der Firma).
+ * Buchungslogik „Dauerhaft“ (Flag `offer_dauerhaft_card`, Paketwahl-Ziel, Preise).
+ * Rendering der Konto-Übersicht: scripts/check-account-dashboard.tsx.
  * Synthetische Daten, kein Netz, kein Stripe, keine Mail.
  *  - Flag aus / leer / Spalte fehlt: keine Karte, Firmenkarte byte-gleich zur Basis.
  *  - Flag an + Inhaber:in: Karte, Ziel mit Firma und Paket „Dauerhaft“.
@@ -11,7 +12,6 @@ import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { AccountCompanyCard } from "../components/account-company-card";
-import { AccountDauerhaftCard, AccountMitwirkendeCard } from "../components/account-dauerhaft";
 import { accountCompanyCards } from "../lib/account-hub";
 import {
   aktivVonGesamt,
@@ -33,12 +33,7 @@ import { emptyAnswers } from "../lib/types";
 import { ensureGesamt } from "../lib/module/status";
 import type { IntakeDraft } from "../lib/intake-draft-shared";
 import { emptyMembership, type Membership } from "../lib/memberships";
-import {
-  V3_ENTRY_CENTS,
-  V3_ENTRY_WITH_YEAR_GROSS_LABEL,
-  V3_ENTRY_WITH_YEAR_LABEL,
-  V3_YEAR_CENTS,
-} from "../lib/pricing";
+import { V3_ENTRY_CENTS, V3_YEAR_CENTS } from "../lib/pricing";
 
 function ok(cond: unknown, msg: string) {
   assert.ok(cond, msg);
@@ -162,69 +157,26 @@ ok(pick([flagged], OWNER, { alreadyPurchased: true }) === null, "Plan oder offen
   ok(paid.pathname === "/checkout", "bereits gebundener Entwurf wird nicht als Login-Entwurf genommen");
 }
 
-// 5) Rendering der Karte -------------------------------------------------------
-{
-  const href = dauerhaftCheckoutHref("ent_beispiel", [loginDraft()]);
-  const html = renderToStaticMarkup(createElement(AccountDauerhaftCard, { checkoutHref: href }));
-  for (const text of [
-    DAUERHAFT_KARTE.kicker,
-    DAUERHAFT_KARTE.title,
-    DAUERHAFT_KARTE.intro,
-    ...DAUERHAFT_KARTE.list,
-    DAUERHAFT_KARTE.note,
-    DAUERHAFT_KARTE.packageName,
-    DAUERHAFT_KARTE.price,
-    DAUERHAFT_KARTE.priceSub,
-    DAUERHAFT_KARTE.button,
-    DAUERHAFT_KARTE.secure,
-  ]) {
-    ok(html.includes(text), `Karte zeigt: ${text.slice(0, 48)}`);
-  }
-  ok(html.includes('href="/fragebogen/paket?'), "Knopf ist ein Link in die Paketwahl");
-  ok(html.includes("entity_id=ent_beispiel") && html.includes("paket=mitglied"), "Link trägt Firma und Paket");
-  ok(!/<form|<button|onClick|fetch\(/.test(html), "Karte löst selbst keinen Kauf aus (kein Formular, kein Button, kein Fetch)");
-  ok(!/Entwurf|Variante|nicht live|Fortschritt|von \d+ Modulen/i.test(html), "kein Entwurfsstreifen, kein Fortschritts-Platzhalter");
-}
-
-// 6) Preise stimmen mit lib/pricing.ts ---------------------------------------
+// 5) Preise stimmen mit lib/pricing.ts (Design A, Philip 13.12.) -----------------
 ok(V3_ENTRY_CENTS === 9900 && V3_YEAR_CENTS === 4900, "Preise unverändert: 99 € + 49 €");
-ok(DAUERHAFT_KARTE.price === "99 € + 49 €/Jahr", "Preiszeile 99 € + 49 €/Jahr");
-ok(
-  DAUERHAFT_KARTE.priceSub.includes(`${V3_ENTRY_WITH_YEAR_LABEL} €`) &&
-    DAUERHAFT_KARTE.priceSub.includes(`${V3_ENTRY_WITH_YEAR_GROSS_LABEL} €`),
-  "netto/brutto im ersten Jahr = lib/pricing.ts",
-);
+ok(DAUERHAFT_KARTE.price === "99 € einmalig + 49 €/Jahr netto", "Preiszeile 99 € einmalig + 49 €/Jahr netto");
+ok(DAUERHAFT_KARTE.button === "Jetzt kompletten Zugang buchen", "Knopftext wie freigegeben");
 
-// 7) Firmenkarte: ohne Flag unverändert ------------------------------------------
-// Kein eingefrorener Snapshot: das Markup hängt vom Preismodell ab (Prod: PRICING_MODEL=v2,
-// „Weiter ausfüllen“ → /fragebogen statt /intake). Verglichen wird deshalb innerhalb
-// desselben Laufs: ohne Statusmarke = leere Statusmarke, und ohne Flag kein Markup der neuen Karten.
+// 6) Firmenkarte: Statusmarke nur mit Flag ------------------------------------------
 {
   const off = renderCompanyCard();
   ok(renderCompanyCard({ statusLabel: "" }) === off, "leere Statusmarke = ohne Statusmarke");
-  const NEU = /pay-|member-list|account-mitwirkende|dauerhaft|mitwirkende-konto/i;
-  ok(!NEU.test(off), "ohne Flag: kein Markup der Buchungs- oder Mitwirkenden-Karte in der Firmenkarte");
   ok(off.startsWith('<article class="card entity-card"><h2>'), "ohne Flag: Firmenkarte beginnt wie bisher mit <article><h2>");
   const flaggedHtml = renderCompanyCard({ statusLabel: DAUERHAFT_KARTE.companyStatus });
   ok(flaggedHtml.includes(`<span class="pay-status">${DAUERHAFT_KARTE.companyStatus}</span>`), "mit Flag: Marke „Noch nicht bestellt“");
-  ok(flaggedHtml.includes("Beispiel Handel GmbH"), "mit Flag: Firmenname bleibt");
-  // Einziger Unterschied mit Flag: die Kopfzeile mit der Marke. Zurückgebaut muss sie der Karte ohne Flag entsprechen.
   const unwrapped = flaggedHtml.replace(
     /<div class="pay-head"><div>([\s\S]*?)<\/div><span class="pay-status">[^<]*<\/span><\/div>/,
     "$1",
   );
-  ok(unwrapped !== flaggedHtml, "mit Flag: Kopfzeile mit Marke vorhanden");
   ok(unwrapped === off, "mit Flag: außer Kopfzeile und Marke ist die Firmenkarte identisch");
-
-  // Seite: beide neuen Karten und die Marke hängen an karteEntity (nur mit Flag).
-  const page = readFileSync(new URL("../app/account/page.tsx", import.meta.url), "utf8");
-  ok(/\{karteEntity \? \(\s*<AccountDauerhaftCard/.test(page), "Seite: Buchungskarte nur bei karteEntity");
-  ok(/\{karteEntity \? \(\s*<AccountMitwirkendeCard/.test(page), "Seite: Mitwirkenden-Karte nur bei karteEntity");
-  ok(/statusLabel=\{\s*karteEntity &&/.test(page), "Seite: Statusmarke nur bei karteEntity");
-  ok((page.match(/<AccountDauerhaftCard|<AccountMitwirkendeCard/g) ?? []).length === 2, "Seite: je eine Stelle für beide neuen Karten");
 }
 
-// 8) Mitwirkende-Karte aus echten Mitgliedschaften --------------------------------------
+// 7) Mitwirkende aus echten Mitgliedschaften --------------------------------------
 {
   const rows = [
     member({ membershipId: "m1", memberEmail: "a@example.com", status: "active", moduleIds: "" }),
@@ -235,19 +187,6 @@ ok(
   const items = mitwirkendeKarteItems(rows);
   ok(items.length === 3, "widerrufene Mitgliedschaften fehlen");
   ok(aktivVonGesamt(items) === "2 von 3 aktiv", "Zähler: 2 von 3 aktiv");
-  const html = renderToStaticMarkup(createElement(AccountMitwirkendeCard, { entityId: "ent_beispiel", members: items }));
-  ok(html.includes(MITWIRKENDE_KARTE.title) && html.includes(MITWIRKENDE_KARTE.intro), "Titel und Einleitung");
-  ok(html.includes("a@example.com") && html.includes("Alle aktiven Module"), "aktive Person mit allen Modulen");
-  ok(html.includes("b@example.com") && html.includes("Module 1, 3"), "Modulumfang je Person");
-  ok(html.includes("d@example.com") && html.includes(MITWIRKENDE_KARTE.statusInvited), "eingeladene Person: Eingeladen");
-  ok(!html.includes("c@example.com"), "widerrufene Person nicht sichtbar");
-  ok(html.includes('href="/account/firma/ent_beispiel#mitwirkende-heading"'), "Verwalten führt zum bestehenden Mitwirkende-Panel");
-
-  const two = mitwirkendeKarteItems(rows.slice(0, 2));
-  const twoHtml = renderToStaticMarkup(createElement(AccountMitwirkendeCard, { entityId: "ent_beispiel", members: two }));
-  ok(twoHtml.includes("2 von 2 aktiv") && twoHtml.includes('class="pay-status ok">2 von 2 aktiv'), "2 von 2 aktiv, grüne Marke");
-  const failed = renderToStaticMarkup(createElement(AccountMitwirkendeCard, { entityId: "ent_beispiel", members: null }));
-  ok(failed.includes(MITWIRKENDE_KARTE.unavailable) && !failed.includes("<ul"), "Liste nicht lesbar: Hinweis statt Liste");
 }
 
 // 9) Sheet-Spalte: lesen, zurückschreiben, fehlende Spalte -----------------------------
@@ -272,9 +211,9 @@ ok(
   );
 }
 
-// 10) Keine Mail, kein Stripe-Aufruf im neuen Code --------------------------------------
+// 10) Keine Mail, kein Stripe-Aufruf in der Kartenlogik ------------------------------
 {
-  for (const file of ["../lib/dauerhaft-karte.ts", "../components/account-dauerhaft.tsx"]) {
+  for (const file of ["../lib/dauerhaft-karte.ts", "../components/account-dashboard.tsx"]) {
     const src = readFileSync(new URL(file, import.meta.url), "utf8");
     ok(!/from "@\/lib\/(stripe|mail|resend|email|membership-mail|onboarding)/.test(src), `${file}: keine Mail-/Stripe-Imports`);
     ok(!/fetch\(|sendMail|resend/i.test(src), `${file}: kein Netzaufruf`);

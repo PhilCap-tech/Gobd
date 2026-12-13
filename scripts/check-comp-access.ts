@@ -18,6 +18,7 @@ import { submitIntake, type IntakeIo } from "../app/api/intake/route";
 import { AccountAboCard } from "../components/account-abo";
 import { AccountBillingStatus } from "../components/account-billing";
 import { AccountCompanyCard } from "../components/account-company-card";
+import { intakeLoginFirstEnabled } from "../lib/pricing-model";
 import { SuccessAccessNote } from "../app/success/page";
 import { SESSION_COOKIE, createSessionToken } from "../lib/auth";
 import { deliverBuyerOnboarding } from "../lib/buyer-onboarding";
@@ -298,10 +299,14 @@ function checkAccountUi() {
       },
     }),
   );
-  ok(ordinary.includes("/checkout?entity_id="), "a paid account still starts the next firm at checkout");
+  // Neues Dokument ist kein Kaufweg mehr (Design A, 13.12.): ohne Abdeckung startet v2 den Fragebogen,
+  // das alte Modell führt sichtbar „Zur Paketwahl“.
+  ok(!/<a\b[^>]*>Neues Dokument<\/a>/.test(ordinary), "without coverage there is no Neues Dokument button");
   ok(
-    /<a\b[^>]*>Neues Dokument<\/a>/.test(ordinary),
-    "other accounts also get Neues Dokument as a native anchor",
+    intakeLoginFirstEnabled()
+      ? /<a\b[^>]*href="\/fragebogen\?entity_id=[^"]*"[^>]*>Fragebogen beginnen<\/a>/.test(ordinary)
+      : /<a\b[^>]*href="\/checkout\?entity_id=[^"]*"[^>]*>Zur Paketwahl<\/a>/.test(ordinary),
+    "without coverage: questionnaire first (v2) or a clearly named package choice (legacy)",
   );
 
   const cardSource = readFileSync("components/account-company-card.tsx", "utf8");

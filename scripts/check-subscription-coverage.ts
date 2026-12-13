@@ -13,6 +13,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { submitIntake, type IntakeIo } from "../app/api/intake/route";
 import { AccountBillingStatus } from "../components/account-billing";
 import { AccountCompanyCard } from "../components/account-company-card";
+import { intakeLoginFirstEnabled } from "../lib/pricing-model";
 import { SESSION_COOKIE, createSessionToken } from "../lib/auth";
 import { newDocumentPath } from "../lib/documents";
 import { emptyEntity, MAX_ENTITIES_PER_ACCOUNT, type Entity } from "../lib/entities";
@@ -265,7 +266,12 @@ const sixthCard = renderToStaticMarkup(
     group: { entity: firm("ent-6"), families: [] },
   }),
 );
-ok(sixthCard.includes("/checkout?entity_id=ent-6"), "the sixth firm card stays on checkout");
+ok(
+  intakeLoginFirstEnabled()
+    ? sixthCard.includes("/fragebogen?entity_id=ent-6") && !sixthCard.includes("Neues Dokument")
+    : sixthCard.includes("/checkout?entity_id=ent-6") && !sixthCard.includes("Neues Dokument"),
+  "the sixth firm card starts the questionnaire (v2) or the package choice (legacy), never as Neues Dokument",
+);
 ok(sixthCard.includes(EXTRA_FIRM_NOTE), "the sixth firm card names the extra subscription");
 ok(EXTRA_FIRM_NOTE.includes("Sie") || EXTRA_FIRM_NOTE.includes("Ihr"), "the note uses Sie");
 ok(
@@ -282,7 +288,12 @@ const ordinaryCard = renderToStaticMarkup(
     group: { entity: firm("ent-2", OTHER), families: [] },
   }),
 );
-ok(ordinaryCard.includes("/checkout?entity_id=ent-2"), "without coverage the card still starts at checkout");
+ok(
+  intakeLoginFirstEnabled()
+    ? ordinaryCard.includes("/fragebogen?entity_id=ent-2")
+    : ordinaryCard.includes("/checkout?entity_id=ent-2"),
+  "without coverage the card starts the questionnaire (v2) or the package choice (legacy)",
+);
 ok(!ordinaryCard.includes(EXTRA_FIRM_NOTE), "a firm inside the five does not show the extra-firm note");
 
 const billing = renderToStaticMarkup(
@@ -336,10 +347,9 @@ ok(accountPage.includes("coveredIntakeHref"), "the account hub passes the intake
 
 const cardSource = readFileSync("components/account-company-card.tsx", "utf8");
 ok(
-  /compAccess\s*\?\s*compIntakePath\(entity\.entityId\)\s*:\s*coveredIntakeHref \|\| newDocumentPath\(entity\.entityId\)/.test(
-    cardSource,
-  ),
-  "comp keeps its intake path; coverage only replaces checkout",
+  /compAccess\s*\?\s*compIntakePath\(entity\.entityId\)\s*:\s*coveredIntakeHref/.test(cardSource) &&
+    /compAccess \|\| coveredIntakeHref \?/.test(cardSource),
+  "comp keeps its intake path; coverage opens the questionnaire, otherwise no Neues Dokument to checkout",
 );
 
 async function submit(position: number, row: IncludedFirmCoverage, session = OWNER) {
