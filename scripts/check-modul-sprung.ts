@@ -172,5 +172,25 @@ for (const [baseName, base] of bases) {
   ok(bc.includes('className="modul-status-select"') && bc.includes("\n                            ...current,\n                            status,"), "Statuswechsel behält Upload-Felder");
 }
 
-ok(ausgeblendet > 0, "Fälle mit ausgeblendeten Fragen durch Betriebs-Check geprüft");
+ok(ausgeblendet === 0, "Kein Modul bleibt durch den Betriebs-Check unsichtbar, auch Modul 12 bei Personal und Zeiterfassung Nein");
+
+// Modul 12 bei Betriebs-Check „Personal = Nein“ (Prod-Check #438): Beginnen und „Im Tool beschreiben“ öffnen Modul 12.
+{
+  const nein = CHECK_FRAGEN.reduce((a, f) => setCheckAntwort(a, f.key, "nein"), ensureGesamt(emptyAnswers()));
+  const personalNein = setCheckAntwort(nein, "personal", "nein");
+  for (const [name, answers] of [
+    ["Status aus dem Betriebs-Check (nicht vorhanden)", personalNein],
+    ["Status „Im Tool beschreiben“", withStatus(personalNein, "m12", "tool")],
+    ["Status „nicht vorhanden“ ausdrücklich", withStatus(personalNein, "m12", "nicht_vorhanden")],
+  ] as Array<[string, IntakeAnswers]>) {
+    for (const [schritt, param] of [["step-M12", "m12"], ["step-M12", ""], ["", "m12"]] as const) {
+      const req = requestedStep(answers, schritt, param);
+      ok(req.step !== null && CATALOG_STEPS[req.step].id === "step-M12", `Modul 12, Personal Nein, ${name}: Ziel ist step-M12 (${schritt || "-"}/${param || "-"}), nicht Modul 1 oder Übersicht`);
+      ok(req.step !== null && catalogStepApplies(CATALOG_STEPS[req.step], req.answers), `Modul 12, Personal Nein, ${name}: Schritt sichtbar`);
+      ok(effectiveModulStatus(req.answers, "m12").status === "tool", `Modul 12, Personal Nein, ${name}: steht auf Im Tool beschreiben`);
+    }
+  }
+  // Ohne Öffnen bleibt Modul 12 im linearen Ablauf ausgeblendet, solange der Status nicht „Im Tool beschreiben“ ist.
+  ok(!catalogStepApplies(CATALOG_STEPS.find((s) => s.id === "step-M12")!, personalNein), "Modul 12, Personal Nein: ohne Öffnen weiter nicht im Ablauf");
+}
 console.log(`${ausgeblendet} davon durch Betriebs-Check ausgeblendet; check-modul-sprung: ${cases} Fälle (3 Ausgangslagen × 24 Module × 4 Status × 3 Wege), alles ok`);
