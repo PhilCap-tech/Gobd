@@ -27,6 +27,7 @@ import {
   type OpenDraftContinueOptions,
 } from "@/lib/open-drafts";
 import { buildDashboard, dashSummary } from "@/lib/account-dashboard";
+import { suggestionCountsAsAnswered } from "@/lib/modul-verstaendnis";
 import { emptyAnswers, type IntakeAnswers } from "@/lib/types";
 
 const ANSWERED = new Set(["bestaetigt", "geplant", "unbekannt", "nicht_zutreffend"]);
@@ -253,8 +254,45 @@ export function accountDraftContinueHref(
 }
 
 /**
- * Konto-Übersicht: Link in ein Modul dieses Entwurfs. Erster Schritt des Moduls,
- * der für den Betrieb gilt; sonst die Modul-Übersicht mit dem Modul markiert.
+ * „Weiter ausfüllen“ in einem Modul: Schritt der zuletzt beantworteten Frage,
+ * solange dort noch eine Frage offen ist; sonst der Schritt der ersten offenen
+ * Frage danach, sonst der ersten offenen Frage überhaupt. Ohne jede Antwort
+ * (oder wenn alles beantwortet ist) der erste Schritt des Moduls. Leer, wenn
+ * für den Betrieb kein Schritt des Moduls gilt. „Zuletzt bearbeitet“ je Frage
+ * wird nicht gespeichert; die letzte beantwortete Frage in Fragebogen-Reihenfolge
+ * ist der Stand, an dem man aufgehört hat.
+ */
+export function moduleResumeStepId(answers: IntakeAnswers, modulId: string): string {
+  const state = catalogState(answers);
+  const rows = moduleSteps(modulId)
+    .filter((step) => catalogStepApplies(step, answers))
+    .flatMap((step) =>
+      visibleQuestions(step, answers).map((question) => ({
+        stepId: step.id,
+        answered: suggestionCountsAsAnswered(
+          state[question.id],
+          question.fields.map((field) => field.key),
+        ),
+      })),
+    );
+  if (rows.length === 0) return "";
+  let last = -1;
+  rows.forEach((row, index) => {
+    if (row.answered) last = index;
+  });
+  if (last < 0) return rows[0].stepId;
+  const lastStep = rows[last].stepId;
+  if (rows.some((row) => row.stepId === lastStep && !row.answered)) return lastStep;
+  const after = rows.slice(last + 1).find((row) => !row.answered);
+  if (after) return after.stepId;
+  const any = rows.find((row) => !row.answered);
+  return any ? any.stepId : rows[0].stepId;
+}
+
+/**
+ * Konto-Übersicht: Link in ein Modul dieses Entwurfs. Schritt, an dem Sie
+ * aufgehört haben (siehe moduleResumeStepId); sonst die Modul-Übersicht mit dem
+ * Modul markiert.
  */
 export function accountDraftModuleHref(
   draft: Pick<IntakeDraft, "draftKey" | "answers" | "documentId" | "stripeSessionId" | "entityId">,
@@ -263,10 +301,10 @@ export function accountDraftModuleHref(
 ): string {
   const raw = draft.answers && typeof draft.answers === "object" ? draft.answers : emptyAnswers();
   const answers = isGesamt(raw) ? raw : ensureGesamt(raw);
-  const step = moduleSteps(modulId).find((item) => catalogStepApplies(item, answers));
+  const stepId = moduleResumeStepId(answers, modulId);
   const url = new URL(openDraftContinuePath(draft, options), "http://local.invalid");
-  if (step) {
-    url.searchParams.set("schritt", step.id);
+  if (stepId) {
+    url.searchParams.set("schritt", stepId);
   } else {
     url.searchParams.set("schritt", MODUL_UEBERSICHT_STEP_ID);
     url.searchParams.set("modul", modulId);

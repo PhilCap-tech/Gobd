@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useRouter } from "next/navigation";
 import { moduleSummary } from "@/lib/membership-summary";
+import { INVITE_BLOCKED } from "@/lib/invite-copy";
 import {
   REVOKE_ALREADY_MESSAGE,
   REVOKE_CONFIRM,
@@ -31,6 +32,8 @@ export function MitwirkendePanel({
   modules,
   unavailable,
   inviteBlocked = null,
+  bookingHref = "",
+  bookingLabel = "",
 }: {
   entityId: string;
   firmName: string;
@@ -39,6 +42,10 @@ export function MitwirkendePanel({
   unavailable: boolean;
   /** Neues Modell vor der Zahlung: Einladen gesperrt, Hinweistext. */
   inviteBlocked?: string | null;
+  /** Bestehende Paketwahl; mit inviteBlocked der Weg zur Buchung. */
+  bookingHref?: string;
+  /** Beschriftung des Buchungsknopfs (kommt vom Server, aus der Buchungskarte). */
+  bookingLabel?: string;
 }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -149,6 +156,21 @@ export function MitwirkendePanel({
           Die Liste konnte gerade nicht geladen werden. Bitte laden Sie die Seite neu.
         </p>
       ) : null}
+      {inviteBlocked ? (
+        <div className="invite-blocked" data-invite-blocked>
+          <h3>{INVITE_BLOCKED.title}</h3>
+          <p>{INVITE_BLOCKED.text}</p>
+          {bookingHref ? (
+            <p>
+              <a className="btn" href={bookingHref} data-invite-booking>
+                {bookingLabel}
+              </a>
+            </p>
+          ) : (
+            <p className="hint">{INVITE_BLOCKED.noBooking}</p>
+          )}
+        </div>
+      ) : (
       <form onSubmit={onSubmit}>
         <div className="field">
           <label htmlFor="mitwirkende-email">E-Mail</label>
@@ -199,11 +221,13 @@ export function MitwirkendePanel({
         </fieldset>
         {error ? <p className="error">{error}</p> : null}
         {notice ? <p className="hint">{notice}</p> : null}
-        {inviteBlocked ? <p className="hint">{inviteBlocked}</p> : null}
-        <button className="btn" type="submit" disabled={pending || Boolean(inviteBlocked)}>
+        <button className="btn" type="submit" disabled={pending}>
           {pending ? "Bitte warten…" : "Einladung senden"}
         </button>
       </form>
+      )}
+      {error && inviteBlocked ? <p className="error">{error}</p> : null}
+      {notice && inviteBlocked ? <p className="hint">{notice}</p> : null}
 
       <h3 style={{ marginTop: 28 }}>Aktiv</h3>
       {active.length === 0 ? (

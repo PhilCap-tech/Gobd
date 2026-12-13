@@ -2,6 +2,7 @@ import { AccountModulListe } from "@/components/account-modul-liste";
 import type { DashActivity, Dashboard, DashNext } from "@/lib/account-dashboard";
 import { dashLead } from "@/lib/account-dashboard";
 import { DAUERHAFT_KARTE, MITWIRKENDE_KARTE, type MitwirkendeKarteItem } from "@/lib/dauerhaft-karte";
+import { INVITE_BLOCKED } from "@/lib/invite-copy";
 import { moduleSummary } from "@/lib/membership-summary";
 import { lastLoginText } from "@/lib/login-verlauf";
 
@@ -26,6 +27,11 @@ export type DashMitwirkende = {
   lastLogin?: ReadonlyMap<string, string>;
   /** Bestehender Einladungsweg (/account/firma/<id>). Leer: kein Knopf. */
   inviteHref: string;
+  /**
+   * Einladen vor der Buchung gesperrt: statt des Knopfs eine Erklärung mit dem
+   * Weg zur Buchung (bookingHref leer: nur die Erklärung).
+   */
+  inviteBlocked?: { bookingHref: string } | null;
 };
 
 /**
@@ -138,9 +144,7 @@ export function AccountDashboard({
         <aside className="dash-side" aria-label="Mitwirkende und Buchung">
           {mitwirkende ? (
             <section className="dash-card" aria-labelledby={`dash-team-${entityId}`} data-mitwirkende>
-              <h3 id={`dash-team-${entityId}`}>
-                {MITWIRKENDE_KARTE.title} ({members.length})
-              </h3>
+              <h3 id={`dash-team-${entityId}`}>{MITWIRKENDE_KARTE.title}</h3>
               <p className="hint dash-small">{MITWIRKENDE_KARTE.intro}</p>
               <div className="dash-person">
                 <span className="dash-avatar" aria-hidden="true">
@@ -194,7 +198,24 @@ export function AccountDashboard({
                   );
                 })
               )}
-              {mitwirkende.inviteHref ? (
+              {mitwirkende.members !== null && members.length === 0 ? (
+                <p className="hint dash-small" data-nobody-else>
+                  {INVITE_BLOCKED.nobodyElse}
+                </p>
+              ) : null}
+              {mitwirkende.inviteBlocked ? (
+                <div className="dash-invite-blocked" data-invite-blocked>
+                  <strong>{INVITE_BLOCKED.title}</strong>
+                  <p className="dash-small">{INVITE_BLOCKED.text}</p>
+                  {mitwirkende.inviteBlocked.bookingHref ? (
+                    <a className="btn dash-brass btn-sm" href={mitwirkende.inviteBlocked.bookingHref} data-invite-booking>
+                      {DAUERHAFT_KARTE.button}
+                    </a>
+                  ) : (
+                    <p className="dash-small">{INVITE_BLOCKED.noBooking}</p>
+                  )}
+                </div>
+              ) : mitwirkende.inviteHref ? (
                 <a className="btn ghost btn-sm" href={mitwirkende.inviteHref}>
                   {MITWIRKENDE_KARTE.invite}
                 </a>
