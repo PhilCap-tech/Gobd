@@ -90,7 +90,10 @@ export function openModulSprung(answers: IntakeAnswers, stepId?: string, modulId
       }
     }
   }
-  const step = firstModulStepIndex(next, id);
+  // Ein angefragter Schritt dieses Moduls (z. B. „Weiter ausfüllen“ an der letzten Stelle) bleibt gewählt.
+  const wanted = stepId ? CATALOG_STEPS.findIndex((item) => item.id === stepId) : -1;
+  const step =
+    wanted >= 0 && catalogStepApplies(CATALOG_STEPS[wanted], next) ? wanted : firstModulStepIndex(next, id);
   if (step === null) return { ...none, step: null };
   const geoeffnet = geaendert || checks.length ? { modul: id, von: eintrag.status, checks } : null;
   return { answers: next, step, geoeffnet };

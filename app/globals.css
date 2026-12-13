@@ -3632,6 +3632,31 @@ body.consent-open .sticky-cta {
   font-size: 13px;
 }
 
+.dash-invite-blocked {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--dash-line);
+  border-left: 3px solid var(--brass-btn);
+  border-radius: 8px;
+  background: var(--paper, #faf6ec);
+}
+
+.invite-blocked {
+  margin: 16px 0;
+  padding: 14px 16px;
+  border: 1px solid var(--dash-line, #d9d2bf);
+  border-left: 3px solid var(--brass-btn, #b8923a);
+  border-radius: 8px;
+}
+
+.invite-blocked h3 {
+  margin: 0 0 6px;
+}
+
+.dash-invite-blocked p {
+  margin: 6px 0 10px;
+}
+
 .btn.dash-brass {
   background: var(--brass-btn);
   border-color: var(--brass-btn);

@@ -78,6 +78,19 @@ for (const [baseName, base] of bases) {
   }
 }
 
+// Jeder sichtbare Schritt eines Moduls bleibt gewählt (Weiter ausfüllen an der letzten Stelle).
+{
+  for (const modul of MODULE) {
+    const answers = withStatus(ensureGesamt(emptyAnswers()), modul.id, "tool");
+    for (const [index, step] of CATALOG_STEPS.entries()) {
+      if (!(step.id === `step-M${modul.id.slice(1)}` || step.when?.modul?.includes(modul.id))) continue;
+      if (!catalogStepApplies(step, answers)) continue;
+      const req = requestedStep(answers, step.id, "");
+      ok(req.step === index, `${modul.id}: ${step.id} bleibt gewählt`);
+    }
+  }
+}
+
 // Andere Module und Daten bleiben unberührt.
 {
   const base = withStatus(ensureGesamt(emptyAnswers()), "m02", "offen");
@@ -108,7 +121,11 @@ for (const [baseName, base] of bases) {
       const url = new URL(href, "http://local.invalid");
       const schritt = url.searchParams.get("schritt");
       if (status === "extern") ok(schritt === MODUL_UEBERSICHT_STEP_ID, `Link ${modul.id} extern: Modulübersicht`);
-      else ok(schritt === modulStepId(modul.id) && url.searchParams.get("modul") === modul.id, `Link ${modul.id} ${status}: Fragen des Moduls`);
+      else {
+        ok(Boolean(schritt) && schritt !== MODUL_UEBERSICHT_STEP_ID, `Link ${modul.id} ${status}: Fragen des Moduls`);
+        const opened = requestedStep(withStatus(ensureGesamt(emptyAnswers()), modul.id, status), schritt ?? "", "");
+        ok(opened.step !== null && CATALOG_STEPS[opened.step].id === schritt, `Link ${modul.id} ${status}: Ziel ist sichtbar und bleibt gewählt`);
+      }
     }
   }
 }

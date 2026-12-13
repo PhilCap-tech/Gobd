@@ -17,7 +17,8 @@ import {
   type EntityDocumentGroup,
 } from "@/lib/documents";
 import type { IntakeDraft } from "@/lib/intake-draft-shared";
-import { accountDraftContinueHref, accountDraftProgressFromDraft } from "@/lib/account-progress";
+import { accountDraftContinueHref, accountDraftProgressFromDraft, moduleOpenStepId } from "@/lib/account-progress";
+import type { IntakeAnswers } from "@/lib/types";
 import {
   openDraftContinueEntityId,
   openDraftLabel,
@@ -30,7 +31,6 @@ import { intakeLoginFirstEnabled } from "@/lib/pricing-model";
 import { formatEntityAddress, type Entity } from "@/lib/entities";
 import { gesamtDocTitle } from "@/lib/gesamt-document";
 import { MODUL_UEBERSICHT_STEP_ID } from "@/lib/intake-catalog";
-import { modulStepId } from "@/lib/modul-sprung";
 import {
   isGesamt,
   STATUS_LABEL,
@@ -117,14 +117,14 @@ export const FRAGEBOGEN_START_LABEL = "Fragebogen beginnen";
 export const PAKETWAHL_LABEL = "Zur Paketwahl";
 
 /** Intake of this draft, optionally on one module. Does not start a new document. */
-export function accountModuleHref(documentId: string, modulId?: string): string {
-  // Mit Modul direkt in dessen Fragen (das Öffnen stellt „Später“ um), ohne Modul die Übersicht.
-  const stepId = modulId ? modulStepId(modulId) : "";
+export function accountModuleHref(documentId: string, modulId?: string, answers?: IntakeAnswers): string {
+  // Mit Angaben: direkt an die Stelle, an der es weitergeht (wie beim Entwurf).
+  const resume = modulId && answers ? moduleOpenStepId(answers, modulId) : "";
   const params = new URLSearchParams({
     document_id: documentId,
-    schritt: stepId || MODUL_UEBERSICHT_STEP_ID,
+    schritt: resume || MODUL_UEBERSICHT_STEP_ID,
   });
-  if (modulId) params.set("modul", modulId);
+  if (modulId && !resume) params.set("modul", modulId);
   return `/intake?${params.toString()}`;
 }
 
@@ -378,7 +378,7 @@ export function AccountCompanyCard({
                                 {row.nr}. {row.titel}
                               </span>
                               {writesOpen ? (
-                                <a href={accountModuleHref(editRow.documentId, row.modul)}>
+                                <a href={accountModuleHref(editRow.documentId, row.modul, answers)}>
                                   {ACCOUNT_CONTINUE_LABEL}
                                 </a>
                               ) : null}
