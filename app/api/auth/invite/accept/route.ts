@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { applySessionCookie } from "@/lib/auth";
+import { recordLogin } from "@/lib/login-verlauf";
 import type { Entity } from "@/lib/entities";
 import { acceptInvite, INVITE_LINK_INVALID } from "@/lib/membership-invite";
 import { sheetsOutageResponse } from "@/lib/sheets-http";
@@ -59,6 +60,7 @@ export async function postAccept(
       { headers: { "Cache-Control": "private, no-store" } },
     );
     applySessionCookie(response, result.email);
+    await recordLogin({ email: result.email, kind: "invite" });
     return response;
   } catch (error) {
     if (error instanceof OwnerLockedError) {

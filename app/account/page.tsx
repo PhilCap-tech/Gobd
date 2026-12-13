@@ -9,6 +9,7 @@ import { AccountCompanyCard, accountModuleHref } from "@/components/account-comp
 import { AccountDashboard } from "@/components/account-dashboard";
 import { buildDashboard, dashNext, lastActivityByActor, lastEditsFromAudit, type DashActivity } from "@/lib/account-dashboard";
 import { listAuditForEntity } from "@/lib/audit-store";
+import { lastLoginByActor } from "@/lib/login-verlauf";
 import type { AuditEvent } from "@/lib/audit-log";
 import { BETRIEBS_CHECK_STEP_ID } from "@/lib/intake-catalog";
 import { isGesamt, ensureGesamt } from "@/lib/module/status";
@@ -381,6 +382,7 @@ export default async function AccountPage({
           ownerName: profile?.name ?? "",
           members: membersByEntity === null ? null : (membersByEntity.get(entityId) ?? []),
           activity,
+          lastLogin: lastLoginByActor(events),
           inviteHref: writesOpen ? `${firmaEditPath(entityId)}#mitwirkende-heading` : "",
           inviteBlocked: inviteBlockedMessage
             ? { bookingHref: writesOpen && start !== "denied" ? bookingHref : "" }
