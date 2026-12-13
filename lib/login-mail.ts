@@ -5,8 +5,8 @@ import { rememberMailLinkResendId } from "@/lib/mail-link-token-store";
 import { recordAuthDailyCount, scheduleMeasureWrite } from "@/lib/measure-record";
 import { sendMagicLinkMail } from "@/lib/ops";
 
-export const LOGIN_LINK_GENERIC_OK =
-  "Wenn ein Konto existiert, ist ein Link unterwegs.";
+/** Antwort der API, ohne zu verraten, ob die Adresse schon ein Konto hat. */
+export const LOGIN_LINK_GENERIC_OK = "Wir haben Ihnen einen Anmeldelink per E-Mail geschickt.";
 
 export const LOGIN_LINK_FAILED_NOTICE =
   "Der Anmeldelink konnte gerade nicht gesendet werden. Bitte versuchen Sie es später erneut.";

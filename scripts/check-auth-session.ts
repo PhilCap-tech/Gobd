@@ -31,6 +31,7 @@ import {
   LOGIN_LINK_FAILED_NOTICE,
   LOGIN_LINK_GENERIC_OK,
 } from "../lib/login-mail";
+import { LOGIN_SENT_HEADLINE } from "../lib/login-code-copy";
 import { intakeEntityBinding } from "../lib/session-issue";
 
 function ok(cond: unknown, msg: string) {
@@ -293,7 +294,8 @@ function checkSources() {
 
   const form = readFileSync("app/login/login-form.tsx", "utf8");
   ok(!form.includes("verifyUrl") && !form.includes("stubUrl"), "login form has no link slot");
-  ok(form.includes(LOGIN_LINK_GENERIC_OK), "login form shows the generic sentence");
+  ok(LOGIN_LINK_GENERIC_OK === LOGIN_SENT_HEADLINE, "API message and login form use the same sentence");
+  ok(form.includes("LOGIN_SENT_HEADLINE") && form.includes("LOGIN_SENT_NEW_CUSTOMER"), "login form shows the confirmation incl. new-customer note");
   ok(!form.includes("Hier anmelden"), "login form does not offer a browser login link");
 
   const grantRoute = readFileSync("app/api/checkout/grant/route.ts", "utf8");

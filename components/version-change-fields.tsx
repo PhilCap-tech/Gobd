@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { IntakeFieldHelp } from "@/components/intake-field-help";
+import { DeDateInput } from "@/components/de-date-input";
 import { dateSinceDisplayValue, dateSinceOfferVisible, fieldCopy, fieldHelpId, validFromCompletionHint } from "@/lib/intake-field-copy";
 import { berlinTodayIso, isIsoDate, VALID_FROM_PAST_HINT } from "@/lib/versioning";
 export type VersionChangeDraft = {
@@ -43,12 +44,7 @@ export function VersionChangeFields({
       <ValidFromField id={fromId} value={value} onPatch={patch} summaryRequired={summaryRequired} />
       <div className="field">
         <label htmlFor={toId}>Gültig bis (optional)</label>
-        <input
-          id={toId}
-          type="date"
-          value={value.validTo}
-          onChange={(event) => patch({ validTo: event.target.value })}
-        />
+        <DeDateInput id={toId} value={value.validTo} onChange={(next) => patch({ validTo: next })} />
       </div>
       <div className="field">
         <label htmlFor={summaryId}>Kurz-Changelog</label>
@@ -110,13 +106,11 @@ function ValidFromField({
   return (
     <div className="field">
       <label htmlFor={id}>Gültig ab</label>
-      <input
+      <DeDateInput
         id={id}
-        type="date"
-        aria-describedby={showHint ? hintId : undefined}
+        describedBy={showHint ? hintId : undefined}
         value={display}
-        onChange={(event) => {
-          const next = event.target.value;
+        onChange={(next) => {
           onPatch(
             next
               ? { validFrom: next, validFromCleared: false, validFromPastConfirmed: false }

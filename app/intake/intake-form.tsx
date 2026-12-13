@@ -1312,7 +1312,7 @@ export function IntakeForm({
                   ? "Neue Version erzeugen"
                   : prepayHref
                     ? "Weiter zur Paketwahl"
-                    : "Intake absenden"}
+                    : "Fragebogen absenden"}
             </button>
           )}
         </div>
