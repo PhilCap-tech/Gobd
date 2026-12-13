@@ -1791,6 +1791,12 @@ function agbOhneGestricheneAbschnitte(text: string): string {
   if (fifteen < 0 || stand < 0) throw new Error("§ 15 in der Fixture nicht abgegrenzt");
   next = next.slice(0, fifteen) + next.slice(stand);
   drop("**Stand:** Oktober 2026", "**Stand:** November 2026");
+  // Freigegebene Änderung 13.12.2026 (AGB v3 § 4 Abs. 2, letzter Satz: NEU A) und neuer Stand.
+  drop(
+    "Im Bestellvorgang ist Option 2 vorausgewählt; Sie können stattdessen Option 1 wählen. Weitere Firmen regelt § 12c.",
+    "Im Bestellvorgang ist Option 1 vorausgewählt; Sie können stattdessen Option 2 wählen. Rufen Sie die Paketwahl über „Jetzt kompletten Zugang buchen“ in Ihrem Kundenkonto auf, ist Option 2 vorausgewählt; auch dann können Sie vor der Bestellung auf Option 1 wechseln. Weitere Firmen regelt § 12c.",
+  );
+  drop("**Stand:** November 2026", "**Stand:** Dezember 2026");
   return next;
 }
 
