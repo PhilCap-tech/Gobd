@@ -7,12 +7,13 @@ import { AccountPlanCard } from "@/components/account-plan";
 import { loadAccountPlanView } from "@/lib/plan-view";
 import { AccountCompanyCard, accountModuleHref } from "@/components/account-company-card";
 import { AccountDashboard } from "@/components/account-dashboard";
-import { buildDashboard, dashNext, lastActivityByActor, lastEditsFromAudit, type DashActivity } from "@/lib/account-dashboard";
+import { buildDashboard, dashNext, lastActivityByActor, lastEditsFromAudit, latestEditedModule, type DashActivity } from "@/lib/account-dashboard";
 import { listAuditForEntity } from "@/lib/audit-store";
 import type { AuditEvent } from "@/lib/audit-log";
 import { BETRIEBS_CHECK_STEP_ID } from "@/lib/intake-catalog";
 import { isGesamt, ensureGesamt } from "@/lib/module/status";
 import { answersFromSheetRow } from "@/lib/types";
+import type { IntakeDraft } from "@/lib/intake-draft-shared";
 import { AccountResourcesCard } from "@/components/account-free";
 import { AccountProfileForm } from "@/components/account-profile-form";
 import { LogoutButton } from "@/components/logout-button";
@@ -59,6 +60,8 @@ import { listLifecycleByEmail } from "@/lib/kuendigung-store";
 import {
   accountDraftContinueHref,
   accountDraftModuleHref,
+  hrefWithStep,
+  moduleFirstOpenStepId,
   accountDraftProgressFromDraft,
 } from "@/lib/account-progress";
 import {
@@ -300,6 +303,8 @@ export default async function AccountPage({
           entity,
           answers: isGesamt(raw) ? raw : ensureGesamt(raw),
           hrefFor: (modulId: string) => accountDraftModuleHref(draft, modulId, { covered }),
+          draft,
+          covered,
           betriebsCheckOffen: progress.stepId === BETRIEBS_CHECK_STEP_ID,
           betriebsCheckHref: accountDraftContinueHref(draft, { covered }),
           hasDocument: false,
@@ -317,6 +322,8 @@ export default async function AccountPage({
           entity,
           answers,
           hrefFor: (modulId: string) => accountModuleHref(row.documentId, modulId, answers),
+          draft: null as IntakeDraft | null,
+          covered: false,
           betriebsCheckOffen: false,
           betriebsCheckHref: "",
           hasDocument: true,
@@ -329,6 +336,7 @@ export default async function AccountPage({
   // Einladen vor der Buchung (neues Preismodell): die Übersicht erklärt es und zeigt den Weg zur Buchung.
   const inviteBlockedMessage =
     dashSources.length > 0 && !compAccess ? await v3InvitePrepayDenial(email).catch(() => null) : null;
+  const companyContinue = new Map<string, (covered: boolean) => string>();
   const dashboards = await Promise.all(
     dashSources.map(async (source) => {
       const entityId = source.entity.entityId;
@@ -341,11 +349,24 @@ export default async function AccountPage({
           error instanceof Error ? error.name : "error",
         );
       }
-      const board = buildDashboard(source.answers, { hrefFor: source.hrefFor, lastEdits: lastEditsFromAudit(events) });
+      const lastEdits = lastEditsFromAudit(events);
+      const board = buildDashboard(source.answers, { hrefFor: source.hrefFor, lastEdits, firm: source.entity });
+      const latest = latestEditedModule(board, lastEdits);
+      const firstOpenHref = (modulId: string) =>
+        hrefWithStep(source.hrefFor(modulId), moduleFirstOpenStepId(source.answers, modulId));
       const next = dashNext(board, {
         betriebsCheckOffen: source.betriebsCheckOffen,
         betriebsCheckHref: source.betriebsCheckHref,
+        latest,
+        firstOpenHref,
       });
+      // „Weiter ausfüllen“ der Firmenkarte: zuletzt bearbeitetes Modul, erste offene Frage.
+      if (latest && latest.modul.kategorie === "angaben" && source.draft) {
+        const draft = source.draft;
+        companyContinue.set(entityId, (covered) =>
+          hrefWithStep(accountDraftModuleHref(draft, latest.modul.modul, { covered }), moduleFirstOpenStepId(source.answers, latest.modul.modul)),
+        );
+      }
       const start = compAccess
         ? "intake"
         : firmStartDecision({
@@ -556,6 +577,7 @@ export default async function AccountPage({
                           ? DAUERHAFT_KARTE.companyStatus
                           : ""
                       }
+                      continueHrefFor={companyContinue.get(entityId)}
                     />
                   );
                 })}

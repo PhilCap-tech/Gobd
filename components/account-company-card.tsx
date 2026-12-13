@@ -146,6 +146,7 @@ export function AccountCompanyCard({
   coveredIntakeHref = "",
   extraFirmNote = false,
   statusLabel = "",
+  continueHrefFor,
 }: {
   group: EntityDocumentGroup & { continueDrafts?: IntakeDraft[] };
   email: string;
@@ -167,10 +168,18 @@ export function AccountCompanyCard({
   coveredIntakeHref?: string;
   /** Firm 6 and later: checkout stays, with the extra-subscription note. */
   extraFirmNote?: boolean;
+  /** „Weiter ausfüllen“ zum zuletzt bearbeiteten Modul (erste offene Frage). Ohne Angabe: bisheriger Link. */
+  continueHrefFor?: (covered: boolean) => string;
   /** Kleine Statusmarke neben dem Firmennamen. Leer = Karte wie bisher. */
   statusLabel?: string;
 }) {
   const entity = group.entity ? presentEntity(group.entity) : null;
+  const continueHref = (draft: (typeof continueDrafts)[number]) => {
+    const covered = Boolean(
+      entity && openDraftContinueEntityId(draft) === entity.entityId && (compAccess || coveredIntakeHref),
+    );
+    return continueHrefFor?.(covered) || accountDraftContinueHref(draft, { covered });
+  };
   const families = (group.families ?? []).map((family) => {
     const versions = (family?.versions ?? []).filter(Boolean).map(presentRow);
     const latest = family?.latest ? presentRow(family.latest) : versions[0];
@@ -279,13 +288,7 @@ export function AccountCompanyCard({
                   <div className="actions">
                     <a
                       className="btn"
-                      href={accountDraftContinueHref(draft, {
-                        covered: Boolean(
-                          entity &&
-                            openDraftContinueEntityId(draft) === entity.entityId &&
-                            (compAccess || coveredIntakeHref),
-                        ),
-                      })}
+                      href={continueHref(draft)}
                     >
                       {ACCOUNT_CONTINUE_LABEL}
                     </a>

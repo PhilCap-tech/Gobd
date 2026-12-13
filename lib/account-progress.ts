@@ -290,6 +290,37 @@ export function moduleResumeStepId(answers: IntakeAnswers, modulId: string): str
 }
 
 /**
+ * Erste offene Frage eines Moduls: Schritt der ersten sichtbaren Frage ohne
+ * Antwort. Alles beantwortet: der erste Schritt des Moduls. Leer, wenn für den
+ * Betrieb kein Schritt des Moduls gilt.
+ */
+export function moduleFirstOpenStepId(answers: IntakeAnswers, modulId: string): string {
+  const state = catalogState(answers);
+  const rows = moduleSteps(modulId)
+    .filter((step) => catalogStepApplies(step, answers))
+    .flatMap((step) =>
+      visibleQuestions(step, answers).map((question) => ({
+        stepId: step.id,
+        answered: suggestionCountsAsAnswered(
+          state[question.id],
+          question.fields.map((field) => field.key),
+        ),
+      })),
+    );
+  if (rows.length === 0) return "";
+  return (rows.find((row) => !row.answered) ?? rows[0]).stepId;
+}
+
+/** Gleicher Link wie `href`, aber auf den Schritt `stepId` (leer: unverändert). */
+export function hrefWithStep(href: string, stepId: string): string {
+  if (!href || !stepId) return href;
+  const url = new URL(href, "http://local.invalid");
+  url.searchParams.set("schritt", stepId);
+  url.searchParams.delete("modul");
+  return `${url.pathname}?${url.searchParams.toString()}`;
+}
+
+/**
  * Konto-Übersicht: Link in ein Modul dieses Entwurfs. Schritt, an dem Sie
  * aufgehört haben (siehe moduleResumeStepId); sonst die Modul-Übersicht mit dem
  * Modul markiert.
