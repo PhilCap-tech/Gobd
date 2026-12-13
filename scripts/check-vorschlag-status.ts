@@ -132,7 +132,7 @@ function checkTexts() {
   ok(offeneVorschlaegeAnzahl(excluded, "m07") === 0, "Modul „nicht vorhanden“ zählt nicht");
   const all = [VORSCHLAG_LABEL, VORSCHLAG_UEBERNEHMEN, VORSCHLAG_ALLE_UEBERNEHMEN, sperre?.text ?? ""].join(" ");
   ok(!/fertig|reicht|garantiert|Garantie|rechtssicher|GoBD-konform|prüfungssicher|Bestseller|Minute/i.test(all), "keine verbotenen Wörter");
-  ok(VORSCHLAG_LABEL === "Vorschlag – bitte prüfen" && VORSCHLAG_UEBERNEHMEN === "Übernehmen", "Marke und Knopf wie vereinbart");
+  ok(VORSCHLAG_LABEL === "Vorschlag – bitte bestätigen" && VORSCHLAG_UEBERNEHMEN === "Übernehmen", "Marke und Knopf wie vereinbart");
 }
 
 function setCatalogStatusModulNone(answers: IntakeAnswers): IntakeAnswers {
