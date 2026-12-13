@@ -83,6 +83,10 @@ export function createTtlSingleflight<T>(ttlMs: number) {
       if (!entry || !freshEnough(entry.at)) return null;
       return entry.value;
     },
+    /** Last stored value regardless of age. Only for stale-on-error reads. */
+    peekLast(): T | null {
+      return entry ? entry.value : null;
+    },
     remember(value: T) {
       entry = { at: Date.now(), value };
     },

@@ -11,6 +11,7 @@ import {
   type AuditRole,
 } from "@/lib/audit-log";
 import { recordAudit } from "@/lib/audit-store";
+import { isSheetsOutage } from "@/lib/sheets-unavailable";
 
 type Base = {
   actorEmail: string;
@@ -20,6 +21,25 @@ type Base = {
   moduleIds?: string | readonly string[];
   at?: string;
 };
+
+/**
+ * draft.saved: bei einem kurzen Sheets-Ausfall (z. B. 429) zwei weitere Versuche
+ * mit Backoff. Jeder Versuch liest die Historie neu; ein bereits geschriebener
+ * Eintrag wird im Zeitfenster ersetzt, nicht doppelt angelegt.
+ */
+const DRAFT_SAVED_RETRY_MS = [400, 1200];
+
+async function withDraftSavedRetry(run: () => Promise<unknown>): Promise<void> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await run();
+      return;
+    } catch (error) {
+      if (attempt >= DRAFT_SAVED_RETRY_MS.length || !isSheetsOutage(error)) throw error;
+      await new Promise((resolve) => setTimeout(resolve, DRAFT_SAVED_RETRY_MS[attempt]));
+    }
+  }
+}
 
 async function safely(
   context: { action: string; entityId: string },
@@ -46,6 +66,7 @@ export async function noteDraftSaved(
   if (!present(input)) return;
   const moduleIds = normalizeAuditModules(input.moduleIds ?? "");
   await safely({ action: "draft.saved", entityId: input.entityId }, () =>
+    withDraftSavedRetry(() =>
     recordAudit({
       at: input.at,
       actorEmail: input.actorEmail,
@@ -57,6 +78,7 @@ export async function noteDraftSaved(
       draftRevision: input.draftRevision,
       summary: draftSavedSummary(input.actorRole, moduleIds, input.draftRevision),
     }),
+    ),
   );
 }
 

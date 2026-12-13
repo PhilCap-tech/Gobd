@@ -1,5 +1,6 @@
 import { createSheetsClient } from "@/lib/sheets-client";
 import { createTtlSingleflight, retrySheetsCall, SheetsUnavailableError } from "@/lib/sheets-outage";
+import { isRetryableSheetsStatus, isSheetsOutage, sheetsStatusCode } from "@/lib/sheets-unavailable";
 
 type Cache<T> = ReturnType<typeof createTtlSingleflight<T>>;
 
@@ -79,6 +80,11 @@ export async function readCachedGrid(input: {
   refreshValues?: boolean;
   /** The sentence count reports an empty header itself and must not look like an outage. */
   missingHeader?: "unavailable" | "return";
+  /**
+   * Keep the last successful snapshot even when values are not reused, and
+   * return it when a fresh read fails with a Sheets outage (429, 5xx).
+   */
+  staleOnError?: boolean;
 }): Promise<GridSnapshot> {
   const mode = input.reuseValues === false ? "fresh" : input.refreshValues ? "refresh" : "cached";
   const key = [input.tab, input.op, input.headerRange, input.valuesRange, mode].join("\n");
@@ -102,6 +108,36 @@ async function loadCachedGrid(input: {
   reuseValues?: boolean;
   refreshValues?: boolean;
   missingHeader?: "unavailable" | "return";
+  staleOnError?: boolean;
+}): Promise<GridSnapshot> {
+  if (!input.staleOnError) return loadGridOrThrow(input);
+  try {
+    return await loadGridOrThrow(input);
+  } catch (error) {
+    if (!isSheetsOutage(error) && !isRetryableSheetsStatus(sheetsStatusCode(error))) throw error;
+    const header = usableHeader(input.headerCache.peekLast());
+    const values = input.valuesCache.peekLast();
+    if (!header || !values) throw error;
+    console.warn(
+      "[store] Sheets nicht erreichbar, letzter Stand verwendet",
+      JSON.stringify({ op: input.op, sheetsStatus: sheetsStatusCode(error) }),
+    );
+    return { header, values };
+  }
+}
+
+async function loadGridOrThrow(input: {
+  tab: string;
+  op: string;
+  headerRange: string;
+  valuesRange: string;
+  headerCache: Cache<string[]>;
+  valuesCache: Cache<string[][]>;
+  materializeHeader?: (header: string[]) => Promise<string[]>;
+  reuseValues?: boolean;
+  refreshValues?: boolean;
+  missingHeader?: "unavailable" | "return";
+  staleOnError?: boolean;
 }): Promise<GridSnapshot> {
   const reuseValues = input.reuseValues !== false;
   const cachedHeader = usableHeader(input.headerCache.peek());
@@ -111,7 +147,7 @@ async function loadCachedGrid(input: {
   }
   if (cachedHeader) {
     const values = await sheetsValuesGet(`${input.tab}!${input.valuesRange}`, `${input.op}.values`);
-    if (reuseValues) input.valuesCache.remember(values);
+    if (reuseValues || input.staleOnError) input.valuesCache.remember(values);
     return { header: cachedHeader, values };
   }
   const loaded = await loadGridBatch(input);
@@ -128,7 +164,7 @@ async function loadCachedGrid(input: {
   }
   const filled = usableHeader(header);
   if (filled) input.headerCache.remember(filled);
-  if (reuseValues) input.valuesCache.remember(values);
+  if (reuseValues || input.staleOnError) input.valuesCache.remember(values);
   return { header, values };
 }
 
