@@ -46,6 +46,13 @@ async function seedFirm(): Promise<void> {
   writeFileSync(path.join(getFileFallbackDir(), "entities.json"), JSON.stringify([{ entityId: FIRM, userEmail: CASE_OWNER, name: "Testfirma", street: "", zip: "", city: "", stnr: "", ustId: "", createdAt: now, updatedAt: now, checkoutPrefill: "", offerDauerhaftCard: "" }]));
 }
 
+/** Entfernt die angelegte Testfirma wieder, damit kein späterer Lauf sie vorfindet (geteiltes /tmp im Vercel-Build). */
+async function unseedFirm(): Promise<void> {
+  const { rmSync } = await import("node:fs");
+  const { getFileFallbackDir } = await import("../lib/store");
+  rmSync(path.join(getFileFallbackDir(), "entities.json"), { force: true });
+}
+
 async function main() {
   process.env.MAGIC_LINK_SECRET = "check-login-verlauf-secret";
   const dir = mkdtempSync(path.join(tmpdir(), "login-verlauf-"));
@@ -85,12 +92,21 @@ async function main() {
   // Ohne Firmen im Speicher gibt es keine Firma, für die geschrieben wird; der Ablauf bleibt heil.
   ok((await listAuditStored(FIRM)).length === 0, "ohne Firma keine Zeile, Anmeldung trotzdem erfolgreich");
   // Mit Firma: der echte Anmeldelink-POST schreibt das Ereignis
-  await seedFirm();
-  ok(true, "Testfirma angelegt");
+  // Im Prod-Build (VERCEL_ENV=production) bleibt die Datei-Ablage gesperrt, auch mit GOBD_BLOB_SMOKE=1.
+  // Dann lässt sich der Weg über den echten Speicher nicht prüfen; die Anmeldung muss trotzdem gelingen.
+  const prodBuild = process.env.VERCEL_ENV === "production";
+  if (!prodBuild) {
+    await seedFirm();
+    ok(true, "Testfirma angelegt");
+  }
   const token2 = await createMagicToken(CASE_OWNER);
   const login2 = await verifyPost(new Request(`${ORIGIN}/auth/verify`, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded", origin: ORIGIN, host: "example.invalid" }, body: new URLSearchParams({ token: token2! }).toString() }));
   const afterLogin = await listAuditStored(FIRM);
-  ok(login2.status === 303 && afterLogin.length === 1 && afterLogin[0]!.action === "login" && afterLogin[0]!.actorEmail === CASE_OWNER && afterLogin[0]!.summary === "angemeldet · link", "Anmeldelink-POST schreibt ein Anmelde-Ereignis für die Firma");
+  if (prodBuild) {
+    ok(login2.status === 303, "Prod-Build: Anmeldelink-POST meldet an, auch wenn der Speicher für den Check gesperrt ist");
+  } else {
+    ok(login2.status === 303 && afterLogin.length === 1 && afterLogin[0]!.action === "login" && afterLogin[0]!.actorEmail === CASE_OWNER && afterLogin[0]!.summary === "angemeldet · link", "Anmeldelink-POST schreibt ein Anmelde-Ereignis für die Firma");
+  }
 
   // Inhaber-Login per Support-Link und Vorschau schreiben nichts
   const before = (await listAuditStored(FIRM)).length;
@@ -103,7 +119,7 @@ async function main() {
   const pt = new URL((await createPreviewLink({}, Date.now()))!.url).searchParams.get("t")!;
   const pp = await previewPost(new Request(`${ORIGIN}/api/preview/start`, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded", origin: ORIGIN, host: "example.invalid" }, body: new URLSearchParams({ t: pt }).toString() }));
   ok(pp.status === 303, "Vorschau: POST startet (303)");
-  ok((await listAuditStored(FIRM)).length === before && before === 1, "Support-Link und Vorschau schreiben kein Anmelde-Ereignis");
+  ok((await listAuditStored(FIRM)).length === before && before === (prodBuild ? 0 : 1), "Support-Link und Vorschau schreiben kein Anmelde-Ereignis");
   for (const file of ["app/auth/owner-login/route.ts", "app/api/preview/start/route.ts", "lib/owner-login.ts", "lib/preview-session.ts"]) {
     ok(!readFileSync(path.join(__dirname, "..", file), "utf8").includes("login-verlauf"), `${file} ruft den Anmelde-Verlauf nicht auf`);
   }
@@ -161,7 +177,7 @@ async function main() {
   console.log("\ncheck-login-verlauf: alle Prüfungen bestanden");
 }
 
-main().catch((error) => {
+main().finally(() => unseedFirm()).catch((error) => {
   console.error(error);
   process.exit(1);
 });

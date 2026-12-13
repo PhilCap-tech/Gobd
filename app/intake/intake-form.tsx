@@ -70,6 +70,7 @@ import {
   type FirmFacts,
 } from "@/lib/intake-catalog";
 import { resumeIntakeStep } from "@/lib/intake-draft-step";
+import { modulSprungHinweis, requestedStep } from "@/lib/modul-sprung";
 import { ensureGesamt, isGesamt, setModulEintrag } from "@/lib/module/status";
 import { MODUL_SPAETER_HINWEIS, MODUL_SPAETER_LABEL } from "@/lib/modul-verstaendnis";
 import {
@@ -131,6 +132,11 @@ type IntakeFormProps = {
    * (Zahlung) wechseln. Erstellt wird erst nach bestätigter Zahlung.
    */
   prepayHref?: string;
+  /**
+   * Einladen ist schon möglich (Bestellung abgeschlossen oder Mitwirkende aktiv),
+   * obwohl der Fragebogen über prepayHref läuft: Hinweis mit Link statt „nach dem Abschluss“.
+   */
+  inviteOpen?: boolean;
   /**
    * Gaststart: nur localStorage, kein Server-Entwurf und kein Upload.
    * Default aus, dann bleibt der bisherige Ablauf.
@@ -196,23 +202,18 @@ function firmFactsFor(
   return { name: company, ...billing };
 }
 
-function resolveInitialStep(answers: IntakeAnswers, stepId?: string, modulId?: string): number {
-  return applicableRequestedStep(answers, stepId, modulId) ?? nextApplicableStep(-1, answers);
-}
-
-/** Angefragter Schritt, nur wenn er für diese Angaben gilt. Sonst null, damit der gespeicherte Stand bleibt. */
-function applicableRequestedStep(
+/** Startzustand: angefragter Schritt (ein Modul wird dafür geöffnet), sonst der erste Schritt. */
+function resolveInitialStart(
   answers: IntakeAnswers,
   stepId?: string,
   modulId?: string,
-): number | null {
-  const moduleStep = modulId ? `step-M${modulId.slice(1)}` : "";
-  for (const id of [moduleStep, stepId ?? ""]) {
-    if (!id) continue;
-    const index = CATALOG_STEPS.findIndex((step) => step.id === id);
-    if (index >= 0 && catalogStepApplies(CATALOG_STEPS[index], answers)) return index;
-  }
-  return null;
+): { answers: IntakeAnswers; step: number; hinweis: string } {
+  const req = requestedStep(answers, stepId, modulId);
+  return {
+    answers: req.answers,
+    step: req.step ?? nextApplicableStep(-1, req.answers),
+    hinweis: modulSprungHinweis(req.geoeffnet),
+  };
 }
 
 function startAnswers(
@@ -254,6 +255,7 @@ export function IntakeForm({
   loginHref = "",
   stripeTestMode = false,
   prepayHref = "",
+  inviteOpen = false,
   guestMode = false,
 }: IntakeFormProps) {
   const facts = firmFactsFor(initialEntityId, entities, firm, session.company);
@@ -262,18 +264,18 @@ export function IntakeForm({
     ? versionLabelFromRow({ version: String(nextVersion) })
     : "n+1";
   const router = useRouter();
-  const [step, setStep] = useState(() =>
-    resolveInitialStep(
+  const [start] = useState(() =>
+    resolveInitialStart(
       startAnswers(initialAnswers, session.company, gesamtMode, facts),
       initialStepId,
       focusModulId,
     ),
   );
+  const [step, setStep] = useState(start.step);
+  const [modulHinweis, setModulHinweis] = useState(start.hinweis);
   useIntakeStepFocus(step);
   const [entityId, setEntityId] = useState(initialEntityId);
-  const [answers, setAnswers] = useState<IntakeAnswers>(() =>
-    startAnswers(initialAnswers, session.company, gesamtMode, facts),
-  );
+  const [answers, setAnswers] = useState<IntakeAnswers>(start.answers);
   const liveFacts = firmFactsFor(entityId, entities, firm, session.company);
   // Erster Schritt des Modus: Gesamt beginnt mit dem Betriebs-Check, Bereichs-VDs mit Schritt A.
   const firstStep = nextApplicableStep(-1, answers);
@@ -417,8 +419,13 @@ export function IntakeForm({
   useEffect(() => {
     function onPop() {
       const parsed = parseQuestionnaireStepParams(window.location.search);
-      const index = applicableRequestedStep(answersRef.current, parsed.schritt, parsed.modul);
-      setStep(index ?? nextApplicableStep(-1, answersRef.current));
+      const req = requestedStep(answersRef.current, parsed.schritt, parsed.modul);
+      if (req.geoeffnet) {
+        answersRef.current = req.answers;
+        setAnswers(req.answers);
+        setModulHinweis(modulSprungHinweis(req.geoeffnet));
+      }
+      setStep(req.step ?? nextApplicableStep(-1, answersRef.current));
     }
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
@@ -662,9 +669,13 @@ export function IntakeForm({
       if (decision.restored) {
         const stripped = stripEmptyIntakeCards(decision.answers);
         const scoped = gesamtMode || isGesamt(stripped) ? ensureGesamt(stripped) : stripped;
-        const restoredAnswers = prefillKnownFacts(scoped, liveFactsRef.current);
+        const prefilled = prefillKnownFacts(scoped, liveFactsRef.current);
+        // Ein ausdrücklich angefragter Schritt (?schritt=, ?modul=) gewinnt gegen den gespeicherten Stand.
+        const req = requestedStep(prefilled, initialStepId, focusModulId);
+        const restoredAnswers = req.answers;
+        if (req.geoeffnet) setModulHinweis(modulSprungHinweis(req.geoeffnet));
         const restoredStep =
-          applicableRequestedStep(restoredAnswers, initialStepId, focusModulId) ??
+          req.step ??
           resumeIntakeStep({
             step: decision.step,
             stepId: chosen?.stepId,
@@ -1123,6 +1134,11 @@ export function IntakeForm({
         </div>
       ) : null}
 
+      {modulHinweis ? (
+        <p className="banner" role="status">
+          {modulHinweis}
+        </p>
+      ) : null}
       {notice ? <p className="banner ok">{notice}</p> : null}
       {savingLabelVisible({ saving, pending, failures: saveFailures }) ? (
         <p className="hint" role="status">
@@ -1161,8 +1177,8 @@ export function IntakeForm({
           <IntakeHintProvider
             value={{
               // Vor der Zahlung (Paketwahl offen) kein Einladen-Link.
-              paid: !prepayHref,
-              inviteHref: prepayHref ? "" : intakeInviteHref(entityId || initialEntityId),
+              paid: !prepayHref || inviteOpen,
+              inviteHref: prepayHref && !inviteOpen ? "" : intakeInviteHref(entityId || initialEntityId),
             }}
           >
           <IntakeQuestionnaire
