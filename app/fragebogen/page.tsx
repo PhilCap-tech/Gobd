@@ -124,6 +124,7 @@ export default async function FragebogenPage({
       gesamtMode
       stripeTestMode={isStripeTestMode()}
       prepayHref={FRAGEBOGEN_PAKET_PATH}
+      previewReadOnly={await isPreviewSession()}
     />
   );
   return (

@@ -62,6 +62,7 @@ import {
 import { answersForGesamt } from "@/lib/module/migration";
 import { purchaseSessionIdFromCheckout } from "@/lib/tracking";
 import { IntakeForm } from "./intake-form";
+import { isPreviewSession } from "@/lib/preview-session";
 import { PurchaseThanks } from "./purchase-thanks";
 
 export const dynamic = "force-dynamic";
@@ -466,6 +467,7 @@ async function IntakePage({
             <EditGate loggedIn={Boolean(sessionEmail)} />
           ) : (
             <IntakeForm
+            previewReadOnly={await isPreviewSession()}
               key={`${base.documentId}-${gesamtStart ? "gesamt" : bereich}`}
               loginHref={loginPath(returnPath)}
               session={identityFromSheetRow(ownedBasis.row)}
@@ -525,6 +527,7 @@ async function IntakePage({
             <EditGate loggedIn={Boolean(sessionEmail)} />
           ) : (
             <IntakeForm
+            previewReadOnly={await isPreviewSession()}
               key={latest.documentId}
               loginHref={loginPath(returnPath)}
               session={identityFromSheetRow(latest)}
@@ -580,6 +583,7 @@ async function IntakePage({
         <SiteHeader backHref="/" backLabel="← Zur Startseite" />
         <main className="wrap page">
           <IntakeForm
+            previewReadOnly={await isPreviewSession()}
             session={resumeSession}
             firm={firmFromCheckout(resumeSession)}
             loginHref={loginPath(returnPath)}
@@ -644,6 +648,7 @@ async function IntakePage({
         <SiteHeader backHref="/account" backLabel="← Zum Konto" />
         <main className="wrap page">
           <IntakeForm
+            previewReadOnly={await isPreviewSession()}
             session={coveredSession}
             firm={firmFromEntity(ownedEntity, coveredSession.company)}
             loginHref={loginPath(returnPath)}
@@ -796,6 +801,7 @@ async function IntakePage({
           />
         ) : (
           <IntakeForm
+            previewReadOnly={await isPreviewSession()}
             session={session}
             firm={firmFromCheckout(session)}
             loginHref={loginPath(returnPath)}

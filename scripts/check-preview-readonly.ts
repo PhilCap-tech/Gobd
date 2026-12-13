@@ -198,6 +198,28 @@ async function main() {
     ok(!/resend|sendMail|magicLinkUrl|createMagicToken|applySessionCookie|revokeSessions|login-mail/i.test(src), `${file}: keine Mail, kein echtes Login, kein Widerruf`);
   }
 
+
+  // --- Fragebogen in der Vorschau: Client sendet keinen PUT/DELETE, Server sperrt mit 403
+  for (const m of ["PUT", "POST", "DELETE"]) {
+    const res = await call(m, "/api/intake/draft");
+    ok(res.status === 403, "proxy: " + m + " /api/intake/draft in der Vorschau 403");
+  }
+  const proxySrc = readFileSync(path.join(REPO, "proxy.ts"), "utf8");
+  ok(proxySrc.includes("previewRequestAllowed(request.method, request.nextUrl.pathname)") && proxySrc.includes("status: 403"), "proxy antwortet vor der Route mit 403, die Route schreibt nichts");
+  const formSrc = readFileSync(path.join(REPO, "app/intake/intake-form.tsx"), "utf8");
+  const guardAt = formSrc.indexOf("if (previewReadOnlyRef.current) return Promise.resolve(true);");
+  const putAt = formSrc.indexOf('method: "PUT"', guardAt);
+  ok(guardAt > 0 && putAt > guardAt && formSrc.slice(guardAt, putAt).includes("const attempt = async"), "Fragebogen: Vorschau beendet jeden Speicherweg vor dem PUT");
+  ok(formSrc.includes("if (draftKey && !previewReadOnlyRef.current && guestMayTransferAnswers"), "Fragebogen: Vorschau sendet kein DELETE");
+  for (const file of ["app/fragebogen/page.tsx", "app/intake/page.tsx"]) {
+    const src = readFileSync(path.join(REPO, file), "utf8");
+    // Das Gastformular (guestMode) schreibt nur lokal und nie auf den Server.
+    const forms = src.split("<IntakeForm").length - 1 - (src.split("guestMode\n").length - 1);
+    const flags = src.split("previewReadOnly={await isPreviewSession()}").length - 1;
+    ok(forms > 0 && forms === flags, file + ": jedes Formular bekommt previewReadOnly aus der Vorschau-Sitzung (" + flags + "/" + forms + ")");
+  }
+  ok(formSrc.includes("answersUnchangedExceptModuleStatus(serverStateRef.current, answersNow, changeNow)"), "Fragebogen: ohne Eingabe kein PUT, wenn sich nur Schritt oder Modulstatus geaendert hat");
+
   console.log("\ncheck-preview-readonly: alle Prüfungen bestanden");
 }
 

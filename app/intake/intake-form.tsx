@@ -139,6 +139,8 @@ type IntakeFormProps = {
    * Gaststart: nur localStorage, kein Server-Entwurf und kein Upload.
    * Default aus, dann bleibt der bisherige Ablauf.
    */
+  /** Nur-Lese-Vorschau (Vorschau-Link): kein Autosave, kein PUT, kein DELETE. Der Server sperrt zusätzlich mit 403. */
+  previewReadOnly?: boolean;
   guestMode?: boolean;
 };
 
@@ -200,6 +202,38 @@ function firmFactsFor(
   return { name: company, ...billing };
 }
 
+/**
+ * Ohne Eingabe: Der Stand entspricht dem Server, wenn Antworten und Änderungsangaben gleich sind.
+ * Der Schritt zählt nicht. Der Modulstatus darf abweichen, weil das bloße Öffnen eines Moduls
+ * ihn auf „Im Tool beschreiben“ stellt; diese Umstellung wird erst mit der nächsten Eingabe gespeichert.
+ */
+function answersUnchangedExceptModuleStatus(serverKey: string, answers: IntakeAnswers, change: unknown): boolean {
+  const current = serverStateKey(answers, change);
+  if (current === serverKey) return true;
+  try {
+    const server = JSON.parse(serverKey) as { answers: IntakeAnswers; change: unknown };
+    const now = JSON.parse(current) as { answers: IntakeAnswers; change: unknown };
+    if (JSON.stringify(server.change ?? null) !== JSON.stringify(now.change ?? null)) return false;
+    const withoutStatus = (a: IntakeAnswers) => {
+      const copy = { ...a } as IntakeAnswers & { module?: Record<string, unknown> };
+      if (copy.module && typeof copy.module === "object") {
+        const m = { ...(copy.module as Record<string, unknown>) };
+        delete m.status;
+        copy.module = m as IntakeAnswers["module"];
+      }
+      return copy;
+    };
+    return JSON.stringify(withoutStatus(server.answers)) === JSON.stringify(withoutStatus(now.answers));
+  } catch {
+    return false;
+  }
+}
+
+/** Vergleichsschlüssel des Server-Stands: Antworten und Änderungsangaben, ohne Schritt. */
+function serverStateKey(answers: IntakeAnswers, change: unknown): string {
+  return JSON.stringify({ answers: stripEmptyIntakeCards(answers), change: change ?? null });
+}
+
 /** Startzustand: angefragter Schritt (ein Modul wird dafür geöffnet), sonst der erste Schritt. */
 function resolveInitialStart(
   answers: IntakeAnswers,
@@ -254,6 +288,7 @@ export function IntakeForm({
   stripeTestMode = false,
   prepayHref = "",
   guestMode = false,
+  previewReadOnly = false,
 }: IntakeFormProps) {
   const facts = firmFactsFor(initialEntityId, entities, firm, session.company);
   const companyLabel = customerHubTitle(session.company, "");
@@ -304,6 +339,16 @@ export function IntakeForm({
   /** Gast: Paketwahl erst nach Anmeldung, ohne die Antworten zu senden. */
   const [packageLogin, setPackageLogin] = useState(false);
   const guestModeRef = useRef(guestMode);
+  const previewReadOnlyRef = useRef(previewReadOnly);
+  /** Letzter Server-Stand (Antworten + Änderung). null: noch nicht geladen oder kein Server-Entwurf. */
+  const serverStateRef = useRef<string | null>(null);
+  const serverAnswersRef = useRef<IntakeAnswers | null>(null);
+  /** Seit dem Laden hat jemand etwas eingegeben oder übernommen. */
+  const userInputRef = useRef(false);
+  /** Ein neuerer lokaler Stand (Reload vor dem Speichern) darf nachgereicht werden. */
+  const flushPendingRef = useRef(false);
+  /** Antworten des neueren lokalen Stands, der nachgereicht werden darf. */
+  const flushAnswersRef = useRef<IntakeAnswers | null>(null);
   // Entwurf: localStorage (Fallback) + Server (gerätübergreifend).
   const draftKey = normalizeDraftKey({
     sessionId: session.stripeSessionId,
@@ -458,6 +503,8 @@ export function IntakeForm({
     signal?: AbortSignal,
     retries = 1,
   ): Promise<boolean> => {
+    // Nur-Lese-Vorschau: kein Speicherweg erreicht den Server.
+    if (previewReadOnlyRef.current) return Promise.resolve(true);
     // Gast: Autosave, Reload-Flush, pagehide und Final-Save enden hier, vor jedem fetch.
     if (!guestMayTransferAnswers(guestModeRef.current)) return Promise.resolve(false);
     const meta = draftMetaRef.current;
@@ -483,7 +530,17 @@ export function IntakeForm({
         stepId: stepIdNow,
         change: changeNow,
       });
-      if (saveKey === lastSavedRef.current) {
+      // Ohne Eingabe: Stand entspricht dem Server (Antworten und Änderung, Schritt zählt nicht).
+    // Schrittwechsel, Modulsprung und Vorbelegung beim bloßen Öffnen schreiben nichts.
+    if (
+      !userInputRef.current &&
+      !(flushPendingRef.current && flushAnswersRef.current && JSON.stringify(stripEmptyIntakeCards(flushAnswersRef.current)) !== JSON.stringify(serverAnswersRef.current)) &&
+      serverStateRef.current !== null &&
+      answersUnchangedExceptModuleStatus(serverStateRef.current, answersNow, changeNow)
+    ) {
+      return Promise.resolve("saved");
+    }
+    if (saveKey === lastSavedRef.current) {
         setSaveFailures(0);
         setServerSaved(true);
         return "saved";
@@ -547,6 +604,9 @@ export function IntakeForm({
         if (response.ok) {
           const data = (await response.json()) as { draft?: { updatedAt?: string } };
           lastSavedRef.current = saveKey;
+          serverStateRef.current = serverStateKey(answersNow, changeNow);
+          flushPendingRef.current = false;
+          flushAnswersRef.current = null;
           if (data.draft?.updatedAt) setServerDraftAt(data.draft.updatedAt);
           setSaveFailures((n) => nextSaveFailures(n, true));
           setServerSaved(true);
@@ -659,6 +719,7 @@ export function IntakeForm({
             ...(change ? { change } : {}),
           };
           setServerDraftAt(data.draft.updatedAt);
+          serverAnswersRef.current = stripEmptyIntakeCards(data.draft.answers);
         }
       }
       if (cancelled) return;
@@ -683,6 +744,9 @@ export function IntakeForm({
         },
       });
       revisionRef.current = decision.revision;
+      if (serverAnswersRef.current) {
+        serverStateRef.current = serverStateKey(serverAnswersRef.current, decision.restored ? decision.change : changeRef.current);
+      }
       if (decision.restored) {
         const stripped = stripEmptyIntakeCards(decision.answers);
         const scoped = gesamtMode || isGesamt(stripped) ? ensureGesamt(stripped) : stripped;
@@ -721,6 +785,8 @@ export function IntakeForm({
         // Der Debounce schreibt erst bei der nächsten Eingabe. Der Reload
         // würde den neueren lokalen Stand sonst nie nachreichen.
         if (plan.flush) {
+          flushPendingRef.current = true;
+          flushAnswersRef.current = chosen?.answers ?? null;
           const revision = revisionForRestoreFlush(revisionRef.current);
           revisionRef.current = revision;
           writeLocalDraft(revision);
@@ -799,7 +865,7 @@ export function IntakeForm({
     } catch {
       // ignorieren
     }
-    if (draftKey && guestMayTransferAnswers(guestModeRef.current)) {
+    if (draftKey && !previewReadOnlyRef.current && guestMayTransferAnswers(guestModeRef.current)) {
       const params = new URLSearchParams({ draftKey });
       if (session.stripeSessionId) params.set("sessionId", session.stripeSessionId);
       void fetch(`/api/intake/draft?${params}`, { method: "DELETE" }).catch(() => undefined);
@@ -852,6 +918,7 @@ export function IntakeForm({
   }, [scrollTick, firmMissing]);
 
   function chooseEntity(nextId: string) {
+    userInputRef.current = true;
     setEntityId(nextId);
     const nextFacts = firmFactsFor(nextId, entities, firm, session.company);
     setAnswers((current) => prefillKnownFacts(current, nextFacts));
@@ -1222,7 +1289,10 @@ export function IntakeForm({
                 value={bereichIdOf(answers)}
                 locked={isEdit}
                 existing={existingBereiche}
-                onChange={(bereich) => setAnswers((current) => ({ ...current, bereich }))}
+                onChange={(bereich) => {
+                  userInputRef.current = true;
+                  setAnswers((current) => ({ ...current, bereich }));
+                }}
               />
             </div>
           )}
@@ -1232,6 +1302,7 @@ export function IntakeForm({
             onChange={(next) => {
               setUserEdited(true);
               setAnswers(next);
+              userInputRef.current = true;
             }}
             sessionId={session.stripeSessionId}
             documentId={sourceDocumentId || areaBaseDocumentId || ""}
@@ -1266,7 +1337,10 @@ export function IntakeForm({
             </dl>
             <VersionChangeFields
               value={change}
-              onChange={setChange}
+              onChange={(next) => {
+                userInputRef.current = true;
+                setChange(next);
+              }}
               summaryRequired={isEdit}
               idPrefix="intake-version"
             />
@@ -1347,6 +1421,7 @@ export function IntakeForm({
                   setNotice("");
                   setUserEdited(true);
                   setAnswers(next);
+                  userInputRef.current = true;
                   goToStep(nextApplicableStep(step, next));
                 }}
               >
@@ -1389,4 +1464,5 @@ export function IntakeForm({
       )}
     </>
   );
+
 }
