@@ -24,6 +24,7 @@ import {
   replaceMembership,
 } from "@/lib/membership-store";
 import { noteInvite } from "@/lib/audit-record";
+import { modulById } from "@/lib/module/katalog";
 import { emailsEqual } from "@/lib/types";
 import {
   INVITE_ACCEPT_LIMIT_MESSAGE,
@@ -407,4 +408,67 @@ async function deliverRevokeMail(row: Membership, entity: Entity): Promise<boole
   });
   if (result.duplicate) return true;
   return Boolean(result.sent || (result.stub && magicLinkDevFallbackAllowed()));
+}
+export type ModulesFailureCode = "missing" | "entity" | "modules";
+
+export type ModulesOutcome =
+  | { ok: true; membershipId: string; moduleIds: string[] }
+  | { ok: false; error: string; code: ModulesFailureCode };
+
+/**
+ * Modulzuweisung einer aktiven Mitwirkenden durch den Inhaber ändern.
+ * Leer heißt: alle aktiven Module. Es geht keine Mail hinaus.
+ */
+export async function changeMitwirkendeModules(input: {
+  ownerEmail: string;
+  entity: Entity;
+  membershipId: string;
+  moduleIds: string[];
+}): Promise<ModulesOutcome> {
+  const ownerEmail = input.ownerEmail.trim().toLowerCase();
+  if (!entityOwnedByEmail(input.entity, ownerEmail)) {
+    return { ok: false, error: "Kein Zugriff.", code: "entity" };
+  }
+  if (input.moduleIds.some((id) => !modulById(id))) {
+    return { ok: false, error: "Bitte wählen Sie gültige Module.", code: "modules" };
+  }
+  const membershipId = input.membershipId.trim();
+  if (!membershipId) return { ok: false, error: REVOKE_NOT_FOUND, code: "missing" };
+
+  return lock(`accept:${input.entity.entityId}`, async () => {
+    const loaded = await getMembership(membershipId);
+    if (!loaded || loaded.entityId !== input.entity.entityId || !emailsEqual(loaded.ownerEmail, ownerEmail)) {
+      return { ok: false, error: REVOKE_NOT_FOUND, code: "missing" };
+    }
+    const memberEmail = normalizeMemberEmail(loaded.memberEmail) || loaded.memberEmail;
+    return lock(`${input.entity.entityId}:${memberEmail}`, async (): Promise<ModulesOutcome> => {
+      const row = await getMembership(membershipId);
+      if (!row || row.entityId !== input.entity.entityId || !emailsEqual(row.ownerEmail, ownerEmail)) {
+        return { ok: false, error: REVOKE_NOT_FOUND, code: "missing" };
+      }
+      if (row.status !== "active") {
+        return { ok: false, error: "Nur aktive Mitwirkende können geändert werden.", code: "missing" };
+      }
+      const moduleIds = formatModuleIds(input.moduleIds);
+      if (moduleIds === row.moduleIds) {
+        return { ok: true, membershipId: row.membershipId, moduleIds: moduleIdList(moduleIds) };
+      }
+      const saved = await replaceMembership({
+        ...row,
+        moduleIds,
+        updatedAt: new Date().toISOString(),
+      });
+      if (!saved) return { ok: false, error: REVOKE_NOT_FOUND, code: "missing" };
+      await noteInvite({
+        action: "membership.modules_changed",
+        actorEmail: ownerEmail,
+        actorRole: "owner",
+        ownerEmail,
+        entityId: input.entity.entityId,
+        memberEmail: saved.memberEmail,
+        moduleIds: saved.moduleIds,
+      });
+      return { ok: true, membershipId: saved.membershipId, moduleIds: moduleIdList(saved.moduleIds) };
+    });
+  });
 }
