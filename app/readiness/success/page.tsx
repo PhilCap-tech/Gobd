@@ -53,7 +53,7 @@ export default async function ReadinessSuccessPage({
 
   return (
     <>
-      <SiteHeader backHref="/" backLabel="← Zur Landing" />
+      <SiteHeader backHref="/" backLabel="← Zur Startseite" />
       <main className="wrap page">
         {!allowed || !lead ? (
           <div className="card">

@@ -46,9 +46,13 @@ export function planLifecycleEnabled(): boolean {
   return planAccessEnabled() && boolEnv("PLAN_LIFECYCLE_ENABLED", false);
 }
 
-/** Paket mit Jahresmitgliedschaft vorausgewählt (Philip 26.10.; Legal prüft). Default: ja. */
+/**
+ * Paket „Dauerhaft“ vorausgewählt? Default: nein (Kundenreise 13.12., S4). Das teurere
+ * Paket ist nur vorausgewählt, wenn der Kunde über paket=mitglied kommt
+ * („Jetzt kompletten Zugang buchen“) oder die Variable ausdrücklich auf true steht.
+ */
 export function memberPreselected(): boolean {
-  return boolEnv("PRICING_MEMBER_PRESELECTED", true);
+  return boolEnv("PRICING_MEMBER_PRESELECTED", false);
 }
 
 /** Lösch-Lauf darf löschen. Default AUS. Auch bei an löscht dieser Stand nichts (nur Trockenlauf). */

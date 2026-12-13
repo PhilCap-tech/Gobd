@@ -3,6 +3,7 @@
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { IntakeQuestionHint } from "@/components/intake-question-hint";
 import { IntakeFieldHelp } from "@/components/intake-field-help";
+import { DeDateInput } from "@/components/de-date-input";
 import { AngabenVorschlagBox, AngabenVorschlagProvider } from "@/components/angaben-vorschlag-box";
 import {
   dateSinceDisplayValue,
@@ -400,13 +401,7 @@ function FieldInput({
       );
     }
     return (
-      <input
-        id={id}
-        type="date"
-        aria-invalid={invalid || undefined}
-        value={asText(value)}
-        onChange={(event) => onChange(event.target.value)}
-      />
+      <DeDateInput id={id} invalid={invalid} value={asText(value)} onChange={(next) => onChange(next)} />
     );
   }
   if (field.type === "boolean") {
@@ -578,13 +573,12 @@ function DateSinceInput({
   const canAdopt = showHint && !isDateSinceCompletionField(questionId, fieldKey);
   return (
     <>
-      <input
+      <DeDateInput
         id={id}
-        type="date"
-        aria-invalid={invalid || undefined}
-        aria-describedby={showHint ? hintId : undefined}
+        invalid={invalid}
+        describedBy={showHint ? hintId : undefined}
         value={display}
-        onChange={(event) => onChange(event.target.value)}
+        onChange={(next) => onChange(next)}
       />
       {showHint ? <p id={hintId} className="hint">{hint}</p> : null}
       {canAdopt ? (

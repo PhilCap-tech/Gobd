@@ -6,9 +6,11 @@ import {
   V2_ENTRY_GROSS_LABEL,
   V2_ENTRY_LABEL,
   V2_MEMBER_YEAR_LABEL,
+  V3_ENTRY_GROSS_LABEL,
+  V3_ENTRY_LABEL,
 } from "@/lib/pricing";
 import { intakeLoginFirstEnabled, isPricingV2 } from "@/lib/pricing-model";
-import { PLAN_FACT_LINE } from "@/lib/plan-copy";
+import { PLAN_FACT_LINE, PLAN_PACKAGE_ENTRY_TITLE } from "@/lib/plan-copy";
 
 /**
  * Preismodell v2 (PRICING_MODEL=v2): Preissätze tauschen beim Laden des
@@ -27,7 +29,7 @@ export const RESULT_PROMISE =
 export const LEGACY_START_PRICE_LINE = `${TODAY_EUR} € zum Start (Einrichtung + 1. Monat), danach ${MONTHLY_EUR} €/Monat, zzgl. USt.`;
 /** v2: Wortlaut Legal (BUILDER-UEBERGABE 26.10., Abschnitt 4, Z. 13). */
 export const START_PRICE_LINE = V2
-  ? "30 Tage: 99 € einmalig je Firma · Dauerhaft: 99 € einmalig + 49 €/Jahr je Firma (verlängert sich jährlich, kündbar laut AGB) · alle Preise zzgl. 19 % USt."
+  ? "Einmalig: 99 € einmalig je Firma · Dauerhaft: 99 € einmalig + 49 €/Jahr je Firma (verlängert sich jährlich, kündbar laut AGB) · alle Preise zzgl. 19 % USt."
   : LEGACY_START_PRICE_LINE;
 
 /** Checkout lead, branch-page close, and the fine print under paid CTAs. */
@@ -94,7 +96,9 @@ export const ACCOUNT_PAID_CTA_LABEL = V2
 export const CTA_MUSTER = "Muster-Dokument ansehen";
 /** Einheitliche CTA-Namen (Philip 02.11.2026) für / und /steuerberater. */
 export const CTA_START = "Fragebogen kostenlos starten";
-export const CTA_START_MICRO = `${V2_ENTRY_LABEL} € zzgl. USt erst vor der PDF-Erstellung.`;
+export const CTA_START_MICRO = V2
+  ? `Paket „${PLAN_PACKAGE_ENTRY_TITLE}“ ${V3_ENTRY_LABEL} € netto (${V3_ENTRY_GROSS_LABEL} € brutto), erst vor der PDF-Erstellung.`
+  : `${V2_ENTRY_LABEL} € zzgl. USt erst vor der PDF-Erstellung.`;
 export const CTA_SAMPLE = "Muster ansehen";
 export const CTA_DEMO = "Fragebogen testen";
 export const CTA_CHECK = "Kostenlose GoBD-Ampel mit PDF-Bericht";
@@ -249,7 +253,7 @@ export function rewriteLegacyEffortClaims(source: string): string {
   return source
     .replace(withEinstieg, INTAKE_EFFORT_LINE)
     .replace(bare, INTAKE_EFFORT_LINE)
-    .replace(/kurzes Intake/g, "geführtes Intake")
+    .replace(/kurzes Intake/g, "geführter Fragebogen")
     .replace(
       /Einstieg typischerweise wenige Minuten, Nacharbeit bleibt/g,
       "Betriebs-Check kurz, Module in Etappen; Zwischenstand bleibt gespeichert",
