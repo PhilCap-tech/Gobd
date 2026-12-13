@@ -89,6 +89,38 @@ async function main() {
   const good = await post(t2, { origin: ORIGIN });
   ok(good.status === 303 && hasCookie(good), "danach klappt der POST von derselben Herkunft");
 
+  // Bestätigungsseite: Referrer-Policy same-origin, damit der Formular-POST keinen „Origin: null“ erzeugt
+  {
+    const r = await get(await newToken());
+    ok(r.headers.get("referrer-policy") === "same-origin", "Bestätigungsseite: Referrer-Policy same-origin");
+  }
+
+  // Browser-POST mit Origin: null und Sec-Fetch-Site: same-origin (Fall aus der Nachprüfung)
+  const t3 = await newToken();
+  const b1 = await post(t3, { origin: "null", "sec-fetch-site": "same-origin" });
+  ok(b1.status === 303 && b1.headers.get("location")?.endsWith("/account") && hasCookie(b1), "Origin null + Sec-Fetch-Site same-origin: 303 und Cookie");
+  const b2 = await post(t3, { origin: "null", "sec-fetch-site": "same-origin" });
+  ok(b2.status === 403 && !hasCookie(b2), "zweiter solcher POST: 403, Token war einmal verbraucht");
+
+  // Origin null + cross-site: 403, verbraucht nichts
+  const t4 = await newToken();
+  const c1 = await post(t4, { origin: "null", "sec-fetch-site": "cross-site" });
+  ok(c1.status === 403 && !hasCookie(c1), "Origin null + Sec-Fetch-Site cross-site: 403");
+  const c2 = await post(t4, { origin: "null", "sec-fetch-site": "same-site" });
+  ok(c2.status === 403 && !hasCookie(c2), "Origin null + Sec-Fetch-Site same-site: 403");
+  ok((await get(t4)).status === 200, "nach cross-site/same-site ist der Link noch gültig");
+  const c3 = await post(t4, { "sec-fetch-site": "cross-site" });
+  ok(c3.status === 403 && !hasCookie(c3), "ohne Origin + Sec-Fetch-Site cross-site: 403");
+  ok((await get(t4)).status === 200, "danach ist der Link weiterhin gültig");
+  const c4 = await post(t4, { origin: "null", "sec-fetch-site": "none" });
+  ok(c4.status === 303 && hasCookie(c4), "Origin null + Sec-Fetch-Site none: erlaubt");
+
+  // Fremder Origin bleibt 403, auch mit Sec-Fetch-Site same-origin
+  const t5 = await newToken();
+  const f1 = await post(t5, { origin: "https://fremd.invalid", "sec-fetch-site": "same-origin" });
+  ok(f1.status === 403 && !hasCookie(f1), "fremder Origin bleibt 403");
+  ok((await get(t5)).status === 200, "nach fremdem Origin ist der Link noch gültig");
+
   // Token wird im HTML escaped
   const evil = await get('"><script>x</script>');
   ok(evil.status === 403, "ungültiges Token mit Sonderzeichen: 403");
