@@ -7,13 +7,14 @@ import { AccountPlanCard } from "@/components/account-plan";
 import { loadAccountPlanView } from "@/lib/plan-view";
 import { AccountCompanyCard, accountModuleHref } from "@/components/account-company-card";
 import { AccountDashboard } from "@/components/account-dashboard";
-import { buildDashboard, dashNext, lastActivityByActor, lastEditsFromAudit, type DashActivity } from "@/lib/account-dashboard";
+import { buildDashboard, dashNext, lastActivityByActor, lastEditsFromAudit, latestEditedModule, type DashActivity } from "@/lib/account-dashboard";
 import { listAuditForEntity } from "@/lib/audit-store";
 import { lastLoginByActor } from "@/lib/login-verlauf";
 import type { AuditEvent } from "@/lib/audit-log";
 import { BETRIEBS_CHECK_STEP_ID } from "@/lib/intake-catalog";
 import { isGesamt, ensureGesamt } from "@/lib/module/status";
 import { answersFromSheetRow } from "@/lib/types";
+import type { IntakeDraft } from "@/lib/intake-draft-shared";
 import { LogoutButton } from "@/components/logout-button";
 import { SchnellversionKonto } from "@/components/schnellversion-konto";
 import { RefreshStoredView } from "@/components/refresh-stored-view";
@@ -58,6 +59,8 @@ import { listLifecycleByEmail } from "@/lib/kuendigung-store";
 import {
   accountDraftContinueHref,
   accountDraftModuleHref,
+  hrefWithStep,
+  moduleFirstOpenStepId,
   accountDraftProgressFromDraft,
 } from "@/lib/account-progress";
 import {
@@ -298,7 +301,9 @@ export default async function AccountPage({
         {
           entity,
           answers: isGesamt(raw) ? raw : ensureGesamt(raw),
-          hrefFor: (modulId: string) => accountDraftModuleHref(draft, modulId, { covered }),
+          hrefFor: (modulId: string) => accountDraftModuleHref(draft, modulId, { covered }, entity),
+          draft,
+          covered,
           betriebsCheckOffen: progress.stepId === BETRIEBS_CHECK_STEP_ID,
           betriebsCheckHref: accountDraftContinueHref(draft, { covered }),
           hasDocument: false,
@@ -315,7 +320,9 @@ export default async function AccountPage({
         {
           entity,
           answers,
-          hrefFor: (modulId: string) => accountModuleHref(row.documentId, modulId, answers),
+          hrefFor: (modulId: string) => accountModuleHref(row.documentId, modulId, answers, entity),
+          draft: null as IntakeDraft | null,
+          covered: false,
           betriebsCheckOffen: false,
           betriebsCheckHref: "",
           hasDocument: true,
@@ -340,10 +347,16 @@ export default async function AccountPage({
           error instanceof Error ? error.name : "error",
         );
       }
-      const board = buildDashboard(source.answers, { hrefFor: source.hrefFor, lastEdits: lastEditsFromAudit(events) });
+      const lastEdits = lastEditsFromAudit(events);
+      const board = buildDashboard(source.answers, { hrefFor: source.hrefFor, lastEdits, firm: source.entity });
+      const latest = latestEditedModule(board, lastEdits);
+      const firstOpenHref = (modulId: string) =>
+        hrefWithStep(source.hrefFor(modulId), moduleFirstOpenStepId(source.answers, modulId));
       const next = dashNext(board, {
         betriebsCheckOffen: source.betriebsCheckOffen,
         betriebsCheckHref: source.betriebsCheckHref,
+        latest,
+        firstOpenHref,
       });
       const start = compAccess
         ? "intake"

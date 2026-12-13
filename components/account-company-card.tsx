@@ -19,6 +19,7 @@ import {
 import type { IntakeDraft } from "@/lib/intake-draft-shared";
 import { accountDraftProgressFromDraft, moduleOpenStepId } from "@/lib/account-progress";
 import type { IntakeAnswers } from "@/lib/types";
+import type { DashFirm } from "@/lib/account-dashboard";
 import { CHECKOUT_PREFILL_NOTE, EXTRA_FIRM_NOTE, FIRMA_EDIT_LABEL } from "@/lib/account-labels";
 import { PAID_INTAKE_LABEL } from "@/lib/account-paid-intake";
 import { compIntakePath } from "@/lib/comp-access";
@@ -113,9 +114,14 @@ export const FRAGEBOGEN_START_LABEL = "Fragebogen beginnen";
 export const PAKETWAHL_LABEL = "Zur Paketwahl";
 
 /** Intake of this draft, optionally on one module. Does not start a new document. */
-export function accountModuleHref(documentId: string, modulId?: string, answers?: IntakeAnswers): string {
+export function accountModuleHref(
+  documentId: string,
+  modulId?: string,
+  answers?: IntakeAnswers,
+  firm?: DashFirm | null,
+): string {
   // Mit Angaben: direkt an die Stelle, an der es weitergeht (wie beim Entwurf).
-  const resume = modulId && answers ? moduleOpenStepId(answers, modulId) : "";
+  const resume = modulId && answers ? moduleOpenStepId(answers, modulId, firm) : "";
   const params = new URLSearchParams({
     document_id: documentId,
     schritt: resume || MODUL_UEBERSICHT_STEP_ID,
@@ -167,6 +173,7 @@ export function AccountCompanyCard({
   statusLabel?: string;
 }) {
   const entity = group.entity ? presentEntity(group.entity) : null;
+
   const families = (group.families ?? []).map((family) => {
     const versions = (family?.versions ?? []).filter(Boolean).map(presentRow);
     const latest = family?.latest ? presentRow(family.latest) : versions[0];
@@ -355,7 +362,7 @@ export function AccountCompanyCard({
                                 {row.nr}. {row.titel}
                               </span>
                               {writesOpen ? (
-                                <a href={accountModuleHref(editRow.documentId, row.modul, answers)}>
+                                <a href={accountModuleHref(editRow.documentId, row.modul, answers, entity)}>
                                   {ACCOUNT_CONTINUE_LABEL}
                                 </a>
                               ) : null}
