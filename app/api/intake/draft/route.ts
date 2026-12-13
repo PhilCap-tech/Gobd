@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { sessionOwnsEntity } from "@/lib/entity-owner-cache";
+import { getEntity } from "@/lib/store";
 import { sessionEmailFromRequest } from "@/lib/auth";
 import { checkoutSessionGrant } from "@/lib/checkout-session-grant";
 import { subscriptionWriteDenial } from "@/lib/kuendigung-access";
@@ -145,6 +147,20 @@ async function resolveMemberDraft(
     return { kind: "skip" };
   }
   if (!entityId) return { kind: "skip" };
+  // The logged-in email owns the company (owner field of the company row): not a
+  // member grant, so no membership read. Everyone else keeps the membership path.
+  // GET and PUT alike. A failed owner read is a 503, never "not the owner".
+  if (io.sessionOwnsEntity) {
+    let owns = false;
+    try {
+      owns = await io.sessionOwnsEntity(entityId, input.sessionEmail);
+    } catch (error) {
+      const outage = sheetsOutageResponse(error);
+      if (outage) return { kind: "deny", response: outage };
+      throw error;
+    }
+    if (owns) return { kind: "skip" };
+  }
   let membership: Awaited<ReturnType<typeof findActiveMembership>>;
   try {
     membership = await io.findActiveMembership(
@@ -231,6 +247,8 @@ export type DraftWriteIo = {
   resolveCheckout: CheckoutResolver;
   /** Frische Mitgliedschaft. Fehlt sie, bleibt der Entwurf beim Inhaber. */
   findActiveMembership?: typeof findActiveMembership;
+  /** True when the session email is the owner of the company (owner field). Optional for test doubles. */
+  sessionOwnsEntity?: (entityId: string, email: string) => Promise<boolean>;
   /** Abgesendete Seite (draftKey + formId). Optional für bestehende Test-Doubles. */
   isDraftFormClosed?: typeof isDraftFormClosed;
   /** Offene Entwürfe der Mail (Limit unbezahlter Entwürfe im neuen Modell). */
@@ -259,6 +277,7 @@ const defaultDraftIo: DraftWriteIo = {
   },
   resolveCheckout: resolveCheckoutSession,
   findActiveMembership,
+  sessionOwnsEntity: (entityId, email) => sessionOwnsEntity(entityId, email, getEntity),
 };
 
 function idsFromDraftKey(draftKey: string): {
