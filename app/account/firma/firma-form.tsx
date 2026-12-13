@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { PREVIEW_GESPERRT_HINWEIS } from "@/lib/preview-copy";
 import { useRouter } from "next/navigation";
 import { CHECKOUT_PREFILL_NOTE, EXTRA_FIRM_NOTE } from "@/lib/account-labels";
 import {
@@ -13,6 +14,8 @@ type FirmaFormProps = {
   entityId?: string;
   initial?: EntityInput;
   showCheckoutNote?: boolean;
+  /** Nur-Lese-Vorschau: Speichern gesperrt. */
+  previewReadOnly?: boolean;
 };
 
 export function FirmaForm({
@@ -20,6 +23,7 @@ export function FirmaForm({
   entityId,
   initial,
   showCheckoutNote = false,
+  previewReadOnly = false,
 }: FirmaFormProps) {
   const router = useRouter();
   const isEdit = mode === "edit";
@@ -34,6 +38,7 @@ export function FirmaForm({
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
+    if (previewReadOnly) return;
     setError("");
     setPending(true);
     try {
@@ -144,13 +149,18 @@ export function FirmaForm({
         />
       </div>
       {error && <p className="error">{error}</p>}
-      <button className="btn" type="submit" disabled={pending}>
+      <button className="btn" type="submit" disabled={pending || previewReadOnly}>
         {pending
           ? "Bitte warten…"
           : isEdit
             ? "Stammdaten speichern"
             : "Firma anlegen"}
       </button>
+      {previewReadOnly ? (
+        <p className="hint" data-vorschau-gesperrt>
+          {PREVIEW_GESPERRT_HINWEIS}
+        </p>
+      ) : null}
       {!isEdit && (
         <p className="hint" style={{ marginTop: 12 }}>
           {EXTRA_FIRM_NOTE}

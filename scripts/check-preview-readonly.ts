@@ -220,6 +220,47 @@ async function main() {
   }
   ok(formSrc.includes("answersUnchangedExceptModuleStatus(serverStateRef.current, answersNow, changeNow)"), "Fragebogen: ohne Eingabe kein PUT, wenn sich nur Schritt oder Modulstatus geaendert hat");
 
+
+  // --- Konto- und Firmenseite in der Vorschau: Schreib-Routen der Schaltflächen liefern 403
+  const kontoRouten: [string, string][] = [
+    ["POST", "/api/auth/invite/modules"], // „Module ändern“
+    ["POST", "/api/auth/invite/revoke"], // „Zugriff entziehen“
+    ["PATCH", "/api/entities"], // „Stammdaten speichern“
+    ["POST", "/api/entities"],
+    ["PATCH", "/api/profile"], // „Name speichern“
+    ["POST", "/api/auth/invite"],
+  ];
+  for (const [m, p] of kontoRouten) {
+    const res = await call(m, p);
+    ok(!previewRequestAllowed(m, p) && res.status === 403, "proxy: " + m + " " + p + " in der Vorschau 403 (" + res.status + ")");
+  }
+  for (const [file, needle] of [
+    ["app/account/firma/mitwirkende-panel.tsx", 'fetch("/api/auth/invite/modules"'],
+    ["app/account/firma/mitwirkende-panel.tsx", 'fetch("/api/auth/invite/revoke"'],
+    ["app/account/firma/firma-form.tsx", 'fetch("/api/entities"'],
+    ["components/account-admin-name.tsx", 'fetch("/api/profile"'],
+  ] as const) {
+    ok(readFileSync(path.join(REPO, file), "utf8").includes(needle), file + " nutzt " + needle.slice(6));
+  }
+  const panelSrc = readFileSync(path.join(REPO, "app/account/firma/mitwirkende-panel.tsx"), "utf8");
+  ok(panelSrc.includes("disabled={pending || previewReadOnly} onClick={() => startEdit(item)}"), "„Module ändern“ in der Vorschau deaktiviert");
+  ok(panelSrc.includes("disabled={pending || previewReadOnly} onClick={() => askRevoke(item)}"), "„Zugriff entziehen“ in der Vorschau deaktiviert");
+  ok(panelSrc.includes("if (pending || previewReadOnly) return;") && panelSrc.includes("if (previewReadOnly) return;"), "Mitwirkende: Speicher- und Entzugsweg in der Vorschau beendet");
+  const firmaSrc = readFileSync(path.join(REPO, "app/account/firma/firma-form.tsx"), "utf8");
+  ok(firmaSrc.includes("disabled={pending || previewReadOnly}") && firmaSrc.includes("if (previewReadOnly) return;"), "„Stammdaten speichern“ in der Vorschau deaktiviert");
+  const nameSrc = readFileSync(path.join(REPO, "components/account-admin-name.tsx"), "utf8");
+  ok(nameSrc.includes("disabled={pending || previewReadOnly}") && nameSrc.includes("if (previewReadOnly) return;"), "„Name speichern“ in der Vorschau deaktiviert");
+  ok(readFileSync(path.join(REPO, "lib/preview-copy.ts"), "utf8").includes('"In der Vorschau nicht verfügbar."'), "Hinweis „In der Vorschau nicht verfügbar.“");
+  for (const file of ["app/account/firma/[id]/daten/page.tsx", "app/account/firma/[id]/page.tsx"]) {
+    const src = readFileSync(path.join(REPO, file), "utf8");
+    for (const tag of ["<FirmaForm", "<MitwirkendePanel", "<AccountAdminName"]) {
+      const n = src.split(tag).length - 1;
+      if (!n) continue;
+      const passed = src.split(tag).slice(1).filter((rest) => rest.slice(0, 200).includes("previewReadOnly={await isPreviewSession()}")).length;
+      ok(n === passed, file + ": " + tag.slice(1) + " bekommt previewReadOnly aus der Vorschau-Sitzung (" + passed + "/" + n + ")");
+    }
+  }
+
   console.log("\ncheck-preview-readonly: alle Prüfungen bestanden");
 }
 

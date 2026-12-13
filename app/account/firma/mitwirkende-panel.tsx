@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { PREVIEW_GESPERRT_HINWEIS } from "@/lib/preview-copy";
 import { flushSync } from "react-dom";
 import { useRouter } from "next/navigation";
 import { moduleSummary } from "@/lib/membership-summary";
@@ -88,6 +89,7 @@ export function MitwirkendePanel({
   inviteBlocked = null,
   bookingHref = "",
   bookingLabel = "",
+  previewReadOnly = false,
 }: {
   entityId: string;
   firmName: string;
@@ -100,6 +102,8 @@ export function MitwirkendePanel({
   bookingHref?: string;
   /** Beschriftung des Buchungsknopfs (kommt vom Server, aus der Buchungskarte). */
   bookingLabel?: string;
+  /** Nur-Lese-Vorschau: „Module ändern“ und „Zugriff entziehen“ gesperrt. */
+  previewReadOnly?: boolean;
 }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -178,7 +182,7 @@ export function MitwirkendePanel({
   }
 
   async function saveEdit(item: MitwirkendeListItem) {
-    if (pending) return;
+    if (pending || previewReadOnly) return;
     if (editScope === "some" && editSelected.length === 0) {
       setError("Bitte wählen Sie mindestens ein Modul oder alle aktiven Module.");
       return;
@@ -218,6 +222,7 @@ export function MitwirkendePanel({
   }
 
   async function confirmRevoke() {
+    if (previewReadOnly) return;
     const item = target;
     dialogRef.current?.close();
     if (!item || pending) return;
@@ -309,6 +314,11 @@ export function MitwirkendePanel({
       {notice && inviteBlocked ? <p className="hint">{notice}</p> : null}
 
       <h3 style={{ marginTop: 28 }}>Aktiv</h3>
+      {previewReadOnly ? (
+        <p className="hint" data-vorschau-gesperrt>
+          {PREVIEW_GESPERRT_HINWEIS}
+        </p>
+      ) : null}
       {active.length === 0 ? (
         <p className="hint">Noch keine aktive Person.</p>
       ) : (
@@ -316,10 +326,10 @@ export function MitwirkendePanel({
           {active.map((item) => (
             <li key={item.membershipId}>
               {item.memberEmail} · {moduleSummary(item.moduleIds)}{" "}
-              <button className="btn ghost" type="button" disabled={pending} onClick={() => startEdit(item)}>
+              <button className="btn ghost" type="button" disabled={pending || previewReadOnly} onClick={() => startEdit(item)}>
                 Module ändern
               </button>{" "}
-              <button className="btn ghost" type="button" disabled={pending} onClick={() => askRevoke(item)}>
+              <button className="btn ghost" type="button" disabled={pending || previewReadOnly} onClick={() => askRevoke(item)}>
                 Zugriff entziehen
               </button>
               {editing === item.membershipId ? (

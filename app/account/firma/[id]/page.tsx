@@ -143,6 +143,7 @@ export default async function EditFirmaPage({
               {customerHubTitle(entity.name, "Firma")}
             </p>
             <FirmaForm
+                previewReadOnly={await isPreviewSession()}
               mode="edit"
               entityId={entity.entityId}
               showCheckoutNote={entity.checkoutPrefill === "review"}
@@ -156,6 +157,7 @@ export default async function EditFirmaPage({
               }}
             />
             <MitwirkendePanel
+                previewReadOnly={await isPreviewSession()}
               entityId={entity.entityId}
               firmName={entity.name}
               members={members}
