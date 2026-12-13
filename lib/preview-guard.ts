@@ -3,6 +3,7 @@
  * Reine Funktion ohne Importe, damit `proxy.ts` sie unverändert nutzt.
  */
 
+const OWNER_LOGIN_PATH = "/auth/owner-login";
 const STATIC_PREFIXES = ["/_next/"];
 const STATIC_FILES = new Set(["/favicon.ico", "/icon.png", "/apple-icon.png", "/robots.txt", "/sitemap.xml"]);
 const PAGE_EXACT = new Set(["/", "/fragebogen", "/fragebogen/paket", "/intake", "/meine-dokumente", "/checkout", "/impressum", "/datenschutz", "/agb"]);
@@ -21,6 +22,8 @@ const API_GET = new Set(["/api/auth/session", "/api/intake/draft", "/api/preview
  */
 export function previewRequestAllowed(method: string, pathname: string): boolean {
   const verb = method.toUpperCase();
+  // Inhaber-Login: Der Einmal-Link ersetzt die Vorschau-Sitzung (löscht das Cookie), sonst blockierte sie ihn selbst.
+  if ((pathname.replace(/\/+$/, "") || "/") === OWNER_LOGIN_PATH) return verb === "GET" || verb === "HEAD" || verb === "POST";
   if (verb !== "GET" && verb !== "HEAD") return false;
   const path = pathname.replace(/\/+$/, "") || "/";
   if (path.startsWith("/api/")) return API_GET.has(path);

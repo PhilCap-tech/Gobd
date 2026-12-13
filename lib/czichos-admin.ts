@@ -1,7 +1,7 @@
 /**
  * Admin-Endpunkt für die einmalige Datenkorrektur einer Firma (Dezember 2026).
  * POST /api/admin/czichos, Bearer ADMIN_TOKEN (wie die übrigen Admin-Routen).
- * Modi: dryrun, apply, owner-preview-link, set-offer-flag (target czichos|testfirma),
+ * Modi: dryrun, apply, owner-preview-link, owner-login-link, set-offer-flag (target czichos|testfirma),
  * test-company-setup, test-company-teardown (genau eine Testfirma der Tester).
  *
  * Fest auf drei Adressen aus `czichos-case.ts` begrenzt. Keine Mails, kein
@@ -53,6 +53,7 @@ import type { Entity } from "@/lib/entities";
 import type { IntakeDraft } from "@/lib/intake-draft-shared";
 import { logError } from "@/lib/log-error";
 import type { Membership } from "@/lib/memberships";
+import { createOwnerLoginLink } from "@/lib/owner-login";
 import { createPreviewLink } from "@/lib/preview-session";
 
 export type CaseResult = { status: number; body: Record<string, unknown> };
@@ -84,7 +85,7 @@ export type CaseIo = {
 
 const NO_STORE = { "Cache-Control": "private, no-store" } as const;
 export const CZICHOS_ADMIN_HEADERS = NO_STORE;
-const MODES = new Set(["dryrun", "apply", "module-visibility-dryrun", "module-visibility-apply", "module-visibility-m08-dryrun", "module-visibility-m08-apply", "visibility-all-dryrun", "visibility-all-apply", "owner-preview-link", "set-offer-flag", "test-company-setup", "test-company-teardown"]);
+const MODES = new Set(["dryrun", "apply", "module-visibility-dryrun", "module-visibility-apply", "module-visibility-m08-dryrun", "module-visibility-m08-apply", "visibility-all-dryrun", "visibility-all-apply", "owner-preview-link", "owner-login-link", "set-offer-flag", "test-company-setup", "test-company-teardown"]);
 const BODY_KEYS = new Set(["mode", "planHash", "value", "target", "linkMinutes", "sessionMinutes"]);
 
 const indexPath = (email: string) => `gobd/draft-index/${intakeDraftHash(email.trim().toLowerCase())}.json`;
@@ -716,6 +717,26 @@ async function allApply(io: CaseIo, now: Date, planHash: string): Promise<CaseRe
   });
 }
 
+/**
+ * Echter Einmal-Login für das Konto des Inhabers. Der Link steht nur in dieser Antwort.
+ * Keine Mail. Protokoll: Audit-Datei unter dem Backup-Präfix (ohne Link) und eine Logzeile ohne Link.
+ * Ohne Audit-Eintrag wird der Link nicht herausgegeben.
+ */
+async function ownerLoginLink(io: CaseIo | undefined, body: Record<string, unknown>, now: Date): Promise<CaseResult> {
+  try {
+    const link = await createOwnerLoginLink({ linkMinutes: body.linkMinutes, sessionMinutes: body.sessionMinutes }, now.getTime());
+    if (!link) return reply(503, { ok: false, error: "link_store_unavailable" });
+    const dir = `${CASE_BACKUP_PREFIX}/${stamp(now)}-owner-login-link`;
+    const audit = { mode: "owner-login-link", issuedAt: now.toISOString(), linkExpiresAt: link.linkExpiresAt, sessionMinutes: link.sessionMinutes, singleUse: true, mailSent: false };
+    await (io ?? (await import("@/lib/czichos-io")).realCaseIo()).writeBlob(`${dir}/audit.json`, JSON.stringify(audit, null, 2));
+    logError("[czichos] Inhaber-Login-Link ausgestellt", "owner-login.link", { level: "info", extra: { sessionMinutes: link.sessionMinutes } });
+    return reply(200, { ok: true, mode: "owner-login-link", ...link, mailSent: false, audit: dir });
+  } catch (error) {
+    logError("[czichos] Inhaber-Login-Link fehlgeschlagen", error);
+    return reply(503, { ok: false, error: "link_store_unavailable" });
+  }
+}
+
 export async function handleCzichosAdmin(
   request: Request,
   deps: { io?: CaseIo; token?: string; now?: Date } = {},
@@ -753,6 +774,7 @@ export async function handleCzichosAdmin(
       return reply(503, { ok: false, error: "link_store_unavailable" });
     }
   }
+  if (mode === "owner-login-link") return ownerLoginLink(deps.io, body, now);
   try {
     const io = deps.io ?? (await import("@/lib/czichos-io")).realCaseIo();
     if (mode === "dryrun") return await dryrun(io, now);
