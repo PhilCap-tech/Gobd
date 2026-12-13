@@ -2954,9 +2954,13 @@ function summaryBits(
 export function catalogSummary(answers: IntakeAnswers): Array<[string, string]> {
   const state = catalogState(answers);
   const rows: Array<[string, string]> = [];
+  // Mehrere Abschnitte können dieselbe Frage zeigen; die Übersicht nennt sie nur einmal.
+  const seen = new Set<string>();
   for (const step of CATALOG_STEPS) {
     for (const question of step.questions) {
       if (!catalogQuestionApplies(question, answers) && !state[question.id]?.status) continue;
+      if (seen.has(question.id)) continue;
+      seen.add(question.id);
       const entry = state[question.id];
       const status = entry?.status ? STATUS_LABEL[entry.status] : "offen";
       rows.push([

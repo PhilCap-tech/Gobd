@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CampaignLink } from "@/components/campaign-link";
 import { Logo } from "@/components/logo";
 import { SiteBreadcrumb, type BreadcrumbItem } from "@/components/site-breadcrumb";
+import { SiteMenu } from "@/components/site-menu";
 import { FRAGEBOGEN_PATH } from "@/lib/fragebogen";
 
 type HeaderLink = {
@@ -37,6 +38,13 @@ export function SiteHeader({
   links = DEFAULT_LINKS,
 }: SiteHeaderProps) {
   const showCrumbs = Boolean(crumbs && crumbs.length > 0);
+  // Am Handy blendet die Kopfzeile diese Links aus (hide-sm); das Menü zeigt sie als Liste.
+  const defaultNav = !showCrumbs && !backHref;
+  // Nur auf den Werbeseiten mit Standard-Links. Seiten mit Zurück-Link oder Pfad (Anmeldung, Konto,
+  // Fragebogen) haben dafür keinen Platz in der Kopfzeile und bleiben wie sie waren.
+  const menuItems: HeaderLink[] = defaultNav
+    ? [...links, { href: "/blog", label: "Blog" }, { href: "/fragen", label: "Fragen" }]
+    : [];
   return (
     <>
       <header className="site-header">
@@ -69,6 +77,7 @@ export function SiteHeader({
             )}
             <Link className="hide-sm" href="/blog">Blog</Link>
             <Link className="hide-sm" href="/fragen">Fragen</Link>
+            {defaultNav ? <SiteMenu items={menuItems} cta={{ href: ctaHref, label: ctaLabel }} /> : null}
             <Link href="/account">Konto</Link>
           </nav>
         </div>
