@@ -12,7 +12,15 @@ function escapeAttr(value: string): string {
     .replaceAll('"', "&quot;");
 }
 
-export function buildVerifyInterstitial(input: { token: string; next: string | null }): string {
+export function buildVerifyInterstitial(input: {
+  token: string;
+  next: string | null;
+  /** Standard: normaler Anmeldelink. Der Inhaber-Login nutzt eigenen Pfad, Feldnamen und Hinweis. */
+  variant?: { action: string; field: string; hint: string };
+}): string {
+  const action = input.variant?.action ?? "/auth/verify";
+  const field = input.variant?.field ?? "token";
+  const hint = input.variant?.hint ?? "Der Link ist 24 Stunden gültig und lässt sich einmal verwenden.";
   const nextField = input.next
     ? `<input type="hidden" name="next" value="${escapeAttr(input.next)}">`
     : "";
@@ -51,12 +59,12 @@ button{font:inherit;font-weight:600;padding:.8rem 1.4rem;border:0;border-radius:
 <main>
 <h1>Anmeldung bestätigen</h1>
 <p>Bitte bestätigen Sie die Anmeldung mit einem Klick auf den Button.</p>
-<form method="post" action="/auth/verify">
-<input type="hidden" name="token" value="${escapeAttr(input.token)}">
+<form method="post" action="${action}">
+<input type="hidden" name="${field}" value="${escapeAttr(input.token)}">
 ${nextField}
 <button type="submit">Jetzt anmelden</button>
 </form>
-<p class="hint">Der Link ist 24 Stunden gültig und lässt sich einmal verwenden.</p>
+<p class="hint">${hint}</p>
 </main>
 </body>
 </html>`;
