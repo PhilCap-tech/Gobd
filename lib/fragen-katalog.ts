@@ -125,6 +125,8 @@ export const FRAGEN_SEITEN_NR: Record<string, number> = {
   "was-ist-eine-tse": 66,
   "kasse-beim-finanzamt-melden": 67,
   "belegausgabepflicht": 70,
+  // Abgeleitete Frage, nicht im Katalog. 106 liegt außerhalb der Katalognummern 1–103 und sortiert in Kasse und Kassennachschau hinter den Nummern 64–71.
+  "einzelaufzeichnungspflicht": 106,
   "verfahrensdokumentation-betriebspruefung-vorlegen": 78,
   "verfahrensdokumentation-aktualisieren-wann": 84,
   "verfahrensdokumentation-fehlt-was-tun": 85,
