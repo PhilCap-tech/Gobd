@@ -1684,6 +1684,35 @@ tr.row-invalid td {
   padding: 10px 12px;
 }
 
+.vorschlag-zeile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.vorschlag-label {
+  display: inline-block;
+  background: #f1ecd9;
+  border: 1px solid #d9cfa6;
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 12px;
+  color: #5a4a12;
+}
+
+.banner.vorschlag-modul {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.banner.vorschlag-modul p {
+  margin: 0;
+}
+
 .field-vorschlag-focus {
   border: 2px solid #1f4b99;
   border-radius: 8px;
@@ -4114,6 +4143,18 @@ body.consent-open .sticky-cta {
   display: block;
   color: var(--muted);
   margin-top: 4px;
+}
+
+.dash-row-vorschlaege {
+  display: block;
+  margin-top: 4px;
+  font-weight: 600;
+  color: #5a4a12;
+}
+
+.dash-vorschlaege {
+  font-weight: 600;
+  color: #5a4a12;
 }
 
 .dash-row-act {

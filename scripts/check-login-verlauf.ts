@@ -157,7 +157,7 @@ async function main() {
   const dash = (lastLogin?: ReadonlyMap<string, string>) =>
     renderToStaticMarkup(createElement(AccountDashboard, {
       entityId: FIRM, firmName: "Testfirma", writesOpen: true, bookingHref: "",
-      board: { teile: [], filterCounts: {}, metrics: {} } as never,
+      board: { module: [], teile: [], filterCounts: {}, metrics: {} } as never,
       next: { title: "", text: "", href: "", action: "" },
       mitwirkende: { ownerEmail: OWNER, ownerName: "", members: [{ membershipId: "m1", memberEmail: MEMBER, status: "active", moduleIds: [] }, { membershipId: "m2", memberEmail: "neu@firma.example", status: "pending", moduleIds: [] }], activity: new Map(), lastLogin, inviteHref: "" },
     } as never));

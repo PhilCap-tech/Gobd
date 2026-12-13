@@ -172,6 +172,8 @@ export type CatalogQuestionState = {
   vorschlag?: Record<string, unknown>;
   /** Felder, deren Vorschlag der Kunde ausdrücklich bestätigt hat. */
   vorschlagOk?: string[];
+  /** Felder, deren Vorschlag per Admin-Import kam. Nur diese zählen als offener Vorschlag. */
+  vorschlagQuelle?: Record<string, "import">;
   /** Offene Rückfrage je Feld. Wird nicht im Entwurf gespeichert. */
   vorschlagRueckfrage?: string[];
 };
@@ -1540,6 +1542,7 @@ export function clearCatalogStatus(answers: IntakeAnswers, id: string): IntakeAn
   if (current.cleared?.length) nextEntry.cleared = current.cleared;
   if (current.vorschlag) nextEntry.vorschlag = current.vorschlag;
   if (current.vorschlagOk?.length) nextEntry.vorschlagOk = current.vorschlagOk;
+  if (current.vorschlagQuelle) nextEntry.vorschlagQuelle = current.vorschlagQuelle;
   return {
     ...answers,
     katalog: { ...catalogState(answers), [id]: nextEntry },
