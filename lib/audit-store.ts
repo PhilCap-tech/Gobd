@@ -1,7 +1,9 @@
 /**
  * Karteikarte audit_log, sonst .data/audit-log.json.
- * draft.saved bündelt 15 Minuten auf eine Zeile und trägt die letzte Revision.
- * Die Zeile wird dafür fortgeschrieben. Alles andere wird nur angehängt.
+ * draft.saved bündelt Speichern im Abstand unter 15 Minuten auf eine Zeile und
+ * trägt die letzte Revision und die Zeit des letzten Speicherns (damit „zuletzt
+ * bearbeitet“ stimmt). Die Zeile wird dafür fortgeschrieben. Alles andere wird
+ * nur angehängt.
  * Alte Zeilen bleiben liegen; die Auslieferung filtert.
  */
 import { randomUUID } from "node:crypto";
@@ -470,6 +472,7 @@ export async function recordAudit(input: AuditWrite): Promise<AuditEvent> {
       if (match) {
         const updated: AuditEvent = {
           ...match,
+          at,
           draftRevision: input.draftRevision ?? "",
           summary,
         };

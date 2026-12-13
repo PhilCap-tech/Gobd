@@ -17,6 +17,9 @@ import { Aenderungen } from "../aenderungen";
 import { FirmaForm } from "../firma-form";
 import { MitwirkendePanel, type MitwirkendeListItem } from "../mitwirkende-panel";
 import { v3InvitePrepayDenial } from "@/lib/v3-firm-limit";
+import { DAUERHAFT_KARTE, dauerhaftCheckoutHref } from "@/lib/dauerhaft-karte";
+import { isPreviewSession } from "@/lib/preview-session";
+import { listOpenDraftsForEmail } from "@/lib/open-drafts";
 
 export const dynamic = "force-dynamic";
 
@@ -114,6 +117,18 @@ export default async function EditFirmaPage({
     }
   }
 
+  // Einladen gesperrt: Weg zur Buchung (bestehende Paketwahl) neben der Erklärung zeigen.
+  let bookingHref = "";
+  if (entity && inviteBlocked) {
+    let drafts: Awaited<ReturnType<typeof listOpenDraftsForEmail>> = [];
+    try {
+      drafts = await listOpenDraftsForEmail(email, { readOnly: await isPreviewSession() });
+    } catch (error) {
+      console.error("[account] Entwürfe nicht geladen", error instanceof Error ? error.name : "error");
+    }
+    bookingHref = dauerhaftCheckoutHref(entity.entityId, drafts);
+  }
+
   return (
     <>
       <SiteHeader backHref="/account" backLabel="← Zum Konto" />
@@ -146,6 +161,8 @@ export default async function EditFirmaPage({
               members={members}
               unavailable={membersUnavailable}
               inviteBlocked={inviteBlocked}
+              bookingHref={bookingHref}
+              bookingLabel={DAUERHAFT_KARTE.button}
               modules={MODULE.map((modul) => ({
                 id: modul.id,
                 nr: modul.nr,

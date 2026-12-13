@@ -54,6 +54,7 @@ import {
   type MitwirkendeKarteItem,
 } from "@/lib/dauerhaft-karte";
 import { listMemberships } from "@/lib/membership-store";
+import { v3InvitePrepayDenial } from "@/lib/v3-firm-limit";
 import { listLifecycleByEmail } from "@/lib/kuendigung-store";
 import {
   accountDraftContinueHref,
@@ -315,7 +316,7 @@ export default async function AccountPage({
         {
           entity,
           answers,
-          hrefFor: (modulId: string) => accountModuleHref(row.documentId, modulId),
+          hrefFor: (modulId: string) => accountModuleHref(row.documentId, modulId, answers),
           betriebsCheckOffen: false,
           betriebsCheckHref: "",
           hasDocument: true,
@@ -325,6 +326,9 @@ export default async function AccountPage({
     }
     return [];
   });
+  // Einladen vor der Buchung (neues Preismodell): die Übersicht erklärt es und zeigt den Weg zur Buchung.
+  const inviteBlockedMessage =
+    dashSources.length > 0 && !compAccess ? await v3InvitePrepayDenial(email).catch(() => null) : null;
   const dashboards = await Promise.all(
     dashSources.map(async (source) => {
       const entityId = source.entity.entityId;
@@ -365,18 +369,22 @@ export default async function AccountPage({
         hasUnpaidDraft: source.hasUnpaidDraft,
       });
       const activity: Map<string, DashActivity> = lastActivityByActor(events);
+      const bookingHref = dauerhaftCheckoutHref(entityId, openDrafts);
       return {
         entityId,
         firmName: source.entity.name,
         board,
         next,
-        bookingHref: showBooking ? dauerhaftCheckoutHref(entityId, openDrafts) : "",
+        bookingHref: showBooking ? bookingHref : "",
         mitwirkende: {
           ownerEmail: email,
           ownerName: profile?.name ?? "",
           members: membersByEntity === null ? null : (membersByEntity.get(entityId) ?? []),
           activity,
           inviteHref: writesOpen ? `${firmaEditPath(entityId)}#mitwirkende-heading` : "",
+          inviteBlocked: inviteBlockedMessage
+            ? { bookingHref: writesOpen && start !== "denied" ? bookingHref : "" }
+            : null,
         },
       };
     }),
