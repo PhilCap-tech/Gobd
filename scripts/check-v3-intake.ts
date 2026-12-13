@@ -172,7 +172,9 @@ async function main() {
   await check("FAQ v3 + Optionsbezeichnungen", () => {
     assert.ok(read("content/faq-v3.md").includes("## 8. Bekomme ich mein Geld zurück?"));
     const pc = read("components/plan-checkout.tsx");
-    assert.ok(pc.includes("PLAN_ENTRY_SUBTITLE") && pc.includes("PLAN_MEMBER_SUBTITLE"), "Paketkarten mit D2-Untertiteln");
+    // Paketwahl vereinfacht (Philip 13.12. 12:29): Unterzeilen ohne „30 Tage Zugang“ im Kacheltitel.
+    assert.ok(pc.includes("einmalig je Firma") && pc.includes("mit Jahrespaket, je Firma"), "Paketkacheln mit Unterzeilen");
+    assert.ok(pc.includes("PLAN_PACKAGE_ENTRY_TITLE") && pc.includes("PLAN_PACKAGE_MEMBER_TITLE"), "Kachelnamen Einmalig/Dauerhaft");
     assert.ok(!pc.includes("PLAN_OPTION_1_LABEL") && !pc.includes("PLAN_OPTION_2_LABEL"), "keine Optionsnummern auf den Karten");
     assert.ok(!pc.includes("PLAN_BESTSELLER_LABEL") && !/bestseller/i.test(pc), "kein Bestseller-Badge (Kundenreise 13.12.)");
     const copy = read("lib/plan-copy.ts");

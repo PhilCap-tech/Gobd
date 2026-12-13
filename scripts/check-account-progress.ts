@@ -242,8 +242,8 @@ function renderCard(drafts: IntakeDraft[]): string {
 const shown = renderCard([gapDraft]);
 ok(shown.includes(accountDraftProgressFromDraft(gapDraft).summary), "die Karte zeigt den Stand");
 ok(shown.includes("1 offener Punkt"), "die Karte zeigt den offenen Punkt");
-ok(shown.includes("Weiter ausfüllen"), "der Linktext bleibt Weiter ausfüllen");
-ok(shown.includes("schritt=step-M01b"), "die Karte verlinkt die Lücke");
+ok(!shown.includes("Weiter ausfüllen"), "Firmenkarte: Weiter ausfüllen unter den Firmendaten entfällt (Philip 13.12. 12:42)");
+ok(!shown.includes("schritt=step-M01b"), "Firmenkarte: kein Link zur Lücke mehr");
 ok(!renderCard([]).includes("Bereichen begonnen"), "ohne Entwurf fehlt der Block");
 ok(!shown.includes("fertig") && !shown.includes("Garantie") && !shown.includes("rechtssicher"), "keine gesperrten Wörter");
 

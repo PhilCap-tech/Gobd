@@ -62,6 +62,7 @@ export default async function FragenIndexPage() {
           { name: "Startseite", href: "/" },
           { name: "Fragen" },
         ]}
+       menu
       />
       <main className="wrap page blog">
         <p className="kicker">Fragen</p>

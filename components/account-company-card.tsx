@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { PdfDownloadLink } from "@/components/pdf-download-link";
 import { VersionHistory } from "@/components/document-revision";
+import { VERSIONEN_LEER } from "@/lib/account-versionen";
 import {
   customerChangedBy,
   customerChangeSummary,
@@ -10,20 +11,16 @@ import { BEREICHE, BELEGFLUSS, bereichIdOf, bereichLabel } from "@/lib/bereiche"
 import {
   documentDownloadPath,
   documentEditPath,
-  firmaEditPath,
+  firmaDatenPath,
   intakeEditPath,
   latestOwnedInFamily,
   newDocumentPath,
   type EntityDocumentGroup,
 } from "@/lib/documents";
 import type { IntakeDraft } from "@/lib/intake-draft-shared";
-import { accountDraftContinueHref, accountDraftProgressFromDraft, moduleOpenStepId } from "@/lib/account-progress";
+import { accountDraftProgressFromDraft, moduleOpenStepId } from "@/lib/account-progress";
 import type { IntakeAnswers } from "@/lib/types";
 import type { DashFirm } from "@/lib/account-dashboard";
-import {
-  openDraftContinueEntityId,
-  openDraftLabel,
-} from "@/lib/open-drafts";
 import { CHECKOUT_PREFILL_NOTE, EXTRA_FIRM_NOTE, FIRMA_EDIT_LABEL } from "@/lib/account-labels";
 import { PAID_INTAKE_LABEL } from "@/lib/account-paid-intake";
 import { compIntakePath } from "@/lib/comp-access";
@@ -152,7 +149,6 @@ export function AccountCompanyCard({
   coveredIntakeHref = "",
   extraFirmNote = false,
   statusLabel = "",
-  continueHrefFor,
 }: {
   group: EntityDocumentGroup & { continueDrafts?: IntakeDraft[] };
   email: string;
@@ -174,18 +170,11 @@ export function AccountCompanyCard({
   coveredIntakeHref?: string;
   /** Firm 6 and later: checkout stays, with the extra-subscription note. */
   extraFirmNote?: boolean;
-  /** „Weiter ausfüllen“ zum zuletzt bearbeiteten Modul (erste offene Frage). Ohne Angabe: bisheriger Link. */
-  continueHrefFor?: (covered: boolean) => string;
   /** Kleine Statusmarke neben dem Firmennamen. Leer = Karte wie bisher. */
   statusLabel?: string;
 }) {
   const entity = group.entity ? presentEntity(group.entity) : null;
-  const continueHref = (draft: (typeof continueDrafts)[number]) => {
-    const covered = Boolean(
-      entity && openDraftContinueEntityId(draft) === entity.entityId && (compAccess || coveredIntakeHref),
-    );
-    return continueHrefFor?.(covered) || accountDraftContinueHref(draft, { covered });
-  };
+
   const families = (group.families ?? []).map((family) => {
     const versions = (family?.versions ?? []).filter(Boolean).map(presentRow);
     const latest = family?.latest ? presentRow(family.latest) : versions[0];
@@ -248,7 +237,7 @@ export function AccountCompanyCard({
 
       {entity && writesOpen && (
         <div className="actions entity-actions">
-          <Link className="btn ghost" href={firmaEditPath(entity.entityId)}>
+          <Link className="btn ghost" href={firmaDatenPath(entity.entityId)}>
             {FIRMA_EDIT_LABEL}
           </Link>
           {families.length === 0 && paidIntakeHref ? (
@@ -280,28 +269,15 @@ export function AccountCompanyCard({
 
       {continueDrafts.length > 0 && (
         <div className="entity-docs">
-          <p className="prose">
-            Ihre Angaben sind gespeichert. Sie können den Entwurf weiter ausfüllen.
-          </p>
           {continueDrafts.map((draft) => {
             const progress = accountDraftProgressFromDraft(draft);
             return (
               <div className="draft-progress" key={draft.draftKey}>
-                <p className="doc-meta">{openDraftLabel(draft)}</p>
                 <p className="draft-progress-summary">{progress.summary}</p>
                 {progress.openPointsText ? <p className="doc-meta">{progress.openPointsText}</p> : null}
-                {writesOpen ? (
-                  <div className="actions">
-                    <a
-                      className="btn"
-                      href={continueHref(draft)}
-                    >
-                      {ACCOUNT_CONTINUE_LABEL}
-                    </a>
-                  </div>
-                ) : (
+                {!writesOpen ? (
                   <span className="hint">Neue Versionen sind nach dem Vertragsende nicht mehr möglich.</span>
-                )}
+                ) : null}
               </div>
             );
           })}
@@ -311,6 +287,9 @@ export function AccountCompanyCard({
       {showEmpty ? (
         <div className="entity-docs">
           <p className="prose">Für diese Firma liegt noch kein Entwurf vor.</p>
+          <p className="hint" data-versionen-leer>
+            {VERSIONEN_LEER}
+          </p>
         </div>
       ) : families.length === 0 ? null : (
         <div className="entity-docs">

@@ -4264,3 +4264,162 @@ body.consent-open .sticky-cta {
     text-align: left;
   }
 }
+
+/* Paketwahl vereinfacht (Philip 13.12.2026): Kacheln über die volle Breite. */
+.paket-oben {
+  margin-bottom: 18px;
+}
+
+.paket-kacheln {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  align-items: stretch;
+}
+
+.paket-kachel {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  cursor: pointer;
+  margin: 0;
+}
+
+.paket-kachel.gewaehlt {
+  border-color: var(--brass-btn, #a8843f);
+  box-shadow: 0 0 0 1px var(--brass-btn, #a8843f);
+}
+
+.paket-kachel input {
+  margin-top: 6px;
+  flex: none;
+}
+
+.paket-inhalt {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.paket-name {
+  font-size: 1.15rem;
+}
+
+.paket-preis {
+  font-size: 1.45rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.paket-brutto {
+  color: var(--muted);
+}
+
+.paket-sub {
+  margin-top: 4px;
+}
+
+.paket-punkte {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+}
+
+.paket-punkte li {
+  position: relative;
+  padding-left: 22px;
+  margin: 3px 0;
+}
+
+.paket-punkte li::before {
+  content: "✓";
+  position: absolute;
+  left: 0;
+  color: #2e7d4f;
+}
+
+.paket-details {
+  margin-top: 12px;
+}
+
+.paket-details summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.paket-faellig {
+  margin: 12px 0 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+@media (max-width: 800px) {
+  .paket-kacheln {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Buchungskarte oben, volle Breite (Philip 13.12. 12:32). */
+.dash-buy-top {
+  margin: 0 0 18px;
+}
+
+.dash-buy-top .dash-buy-row {
+  margin-top: 10px;
+}
+
+.dash-buy-top .dash-price {
+  font-size: 1.4rem;
+}
+
+.dash-buy-top .dash-price-gross {
+  display: block;
+  margin-top: 8px;
+  font-size: 13px;
+  color: #cfc8b6;
+}
+
+.dash-buy-details {
+  margin-top: 10px;
+  color: #e3dccd;
+  font-size: 14px;
+}
+
+.dash-buy-details summary {
+  cursor: pointer;
+  color: #f3e2bc;
+}
+
+.dash-buy-details ul {
+  margin: 8px 0 0;
+}
+
+/* Kleines „Gespeichert“ erst nach einer Änderung (Philip 13.12.). */
+.save-stand.save-stand-klein {
+  position: static;
+  display: inline-block;
+  margin: 0 0 8px;
+  padding: 2px 8px;
+  font-size: 12px;
+  color: var(--muted, #5b6b63);
+}
+
+/* Versionen im Dashboard (Philip 13.12.) */
+.dash-versionen-liste {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.dash-versionen-liste li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.dash-version-nr {
+  font-weight: 600;
+}

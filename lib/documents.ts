@@ -249,6 +249,11 @@ export function firmaEditPath(entityId: string): string {
   return `/account/firma/${encodeURIComponent(pathText(entityId))}`;
 }
 
+/** Firmenseite: Firmendaten, Administrator, Mitwirkende (Philip 13.12. 12:42). */
+export function firmaDatenPath(entityId: string): string {
+  return `${firmaEditPath(entityId)}/daten`;
+}
+
 export function newDocumentPath(entityId?: string): string {
   const id = entityId?.trim() ?? "";
   if (!id) return "/checkout";

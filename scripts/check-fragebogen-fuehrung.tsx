@@ -159,4 +159,32 @@ function clean(text: string, where: string) {
   ok(form.includes("<IntakeOffenePunkte items={openItems} onOpen={openItem} />") && form.includes("goToStep(item.stepIndex)"), "S13: Prüfen-Seite zeigt die Liste und springt in den Abschnitt");
   ok(form.includes("angabe-${jumpQuestion}") || form.includes("`angabe-${jumpQuestion}`"), "S13: Sprung scrollt zur Frage");
 }
+
+// Menü am Handy auf /faq, /fragen, /muster, /steuerberater/muster, /blog (Philip 13.12.) -----
+{
+  const crumbs = [{ name: "Startseite", href: "/" }, { name: "Seite" }];
+  const withCrumbs = renderToStaticMarkup(createElement(SiteHeader, { crumbs, menu: true }));
+  const withBack = renderToStaticMarkup(createElement(SiteHeader, { backHref: "/#bereiche", backLabel: "Module", menu: true }));
+  for (const [name, html] of [["mit Pfadzeile", withCrumbs], ["mit Zurück-Link", withBack]] as const) {
+    ok(/class="site-menu-btn"/.test(html), "Menü: Kopfzeile " + name + " mit menu zeigt den Menü-Knopf");
+    const panel = html.slice(html.indexOf("site-menu-panel"));
+    ok(panel.includes('href="/blog"') && panel.includes(">Blog<") && panel.includes('href="/fragen"') && panel.includes(">Fragen<"), "Menü: " + name + " enthält Blog und Fragen");
+  }
+  for (const file of [
+    "app/faq/page.tsx",
+    "app/fragen/page.tsx",
+    "app/fragen/[slug]/page.tsx",
+    "app/muster/page.tsx",
+    "app/steuerberater/muster/page.tsx",
+    "app/blog/page.tsx",
+    "app/blog/[slug]/page.tsx",
+  ]) {
+    const src = readFileSync(file, "utf8");
+    const uses = /<SiteHeader[^>]*\bmenu\b/.test(src) || /<LegalPage[^>]*\bmenu\b/.test(src);
+    ok(uses, "Menü: " + file + " rendert das Menü");
+  }
+  ok(/<SiteHeader[^>]*menu=\{menu\}/.test(readFileSync("components/legal-page.tsx", "utf8")), "Menü: LegalPage reicht menu an die Kopfzeile");
+  const menuSrc = readFileSync("components/site-menu.tsx", "utf8");
+  ok(menuSrc.includes('document.addEventListener("pointerdown", onPointer)') && menuSrc.includes("!root.current.contains(event.target as Node)"), "Menü: Klick außerhalb schließt");
+}
 console.log("check-fragebogen-fuehrung: alles ok");

@@ -50,8 +50,8 @@ for (const [href, label] of LINKS) {
 
 const page = readFileSync("app/account/page.tsx", "utf8");
 ok(
-  page.includes("<AccountResourcesCard subscribed={stripeBound || compAccess} />"),
-  "Konto schaltet die Kachel über die Abo-Bindung oder den kostenfreien Zugang",
+  !page.includes("<AccountResourcesCard") && !page.includes("<AccountProfileForm"),
+  "Konto zeigt die Kacheln Profil und Kostenlos nutzen nicht mehr (Philip 13.12. 12:42)",
 );
 ok(!page.includes("<AccountFreeCard"), "Konto rendert die freie Kachel nicht fest");
 
