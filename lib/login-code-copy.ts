@@ -16,6 +16,14 @@ export const LOGIN_CODE_FAILED_NOTICE =
 export const LOGIN_CODE_LIMITED_NOTICE =
   "Zu viele Versuche für diese Adresse. Bitte versuchen Sie es später erneut oder nutzen Sie den Link aus der Mail.";
 
+/** Bestätigung nach dem Absenden. Gilt für Neu- und Bestandskunden; es wird nicht verraten, ob die Adresse schon bekannt ist. */
+export const LOGIN_SENT_HEADLINE = "Wir haben Ihnen einen Anmeldelink per E-Mail geschickt.";
+export const LOGIN_SENT_NEW_CUSTOMER =
+  "Sind Sie neu bei uns? Dann brauchen Sie nichts weiter anzulegen: Ihr Konto entsteht automatisch, sobald Sie den Link in der E-Mail öffnen. Es gibt kein Passwort.";
+export const LOGIN_SENT_SPAM_HINT =
+  "Nichts angekommen? Bitte schauen Sie auch im Spam-Ordner nach und prüfen Sie die Schreibweise Ihrer Adresse.";
+export const LOGIN_SENT_LINK_NOTE = "Der Link ist 24 Stunden gültig und lässt sich einmal verwenden.";
+
 export const LOGIN_CODE_SENT_HINT =
   "In der Mail steht auch ein sechsstelliger Code. Sie können ihn weiter unten in jedem Browser eingeben.";
 

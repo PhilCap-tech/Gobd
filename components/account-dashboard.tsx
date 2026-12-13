@@ -223,6 +223,7 @@ export function AccountDashboard({
                   {DAUERHAFT_KARTE.button}
                 </a>
                 <span className="dash-price">{DAUERHAFT_KARTE.price}</span>
+                <span className="dash-price-gross">{DAUERHAFT_KARTE.priceGross}</span>
               </div>
               <p className="dash-price-note">{DAUERHAFT_KARTE.note}</p>
             </section>

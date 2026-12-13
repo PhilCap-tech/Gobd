@@ -9,14 +9,21 @@ import { isUnpaidLoginDraft, type IntakeDraft } from "@/lib/intake-draft-shared"
 import { openDraftContinueEntityId } from "@/lib/open-drafts";
 import { emailsEqual } from "@/lib/types";
 import { moduleIdList, type Membership } from "@/lib/memberships";
-import { V3_ENTRY_LABEL, V3_YEAR_LABEL } from "@/lib/pricing";
+import {
+  V3_ENTRY_GROSS_LABEL,
+  V3_ENTRY_LABEL,
+  V3_ENTRY_WITH_YEAR_GROSS_LABEL,
+  V3_YEAR_GROSS_LABEL,
+  V3_YEAR_LABEL,
+} from "@/lib/pricing";
+import { PLAN_PACKAGE_MEMBER_TITLE } from "@/lib/plan-copy";
 
 /**
  * Buchungskarte der Konto-Übersicht (Design A, Philip 13.12.2026: Knopf und Preiszeile freigegeben).
  * Preise aus lib/pricing.ts (V3_ENTRY_CENTS, V3_YEAR_CENTS), keine eigenen Zahlen.
  */
 export const DAUERHAFT_KARTE = {
-  kicker: "Vollständiger Zugang",
+  kicker: `Paket „${PLAN_PACKAGE_MEMBER_TITLE}“`,
   title: "Ihre Angaben sind gespeichert. Gebucht ist noch nichts.",
   list: [
     "Ihre Verfahrensdokumentation als PDF, mit Liste offener Punkte",
@@ -26,6 +33,8 @@ export const DAUERHAFT_KARTE = {
   ],
   button: "Jetzt kompletten Zugang buchen",
   price: `${V3_ENTRY_LABEL} € einmalig + ${V3_YEAR_LABEL} €/Jahr netto`,
+  /** Bruttozeile zur Preiszeile: gleiche Beträge wie in der Paketwahl. */
+  priceGross: `Brutto: ${V3_ENTRY_GROSS_LABEL} € einmalig + ${V3_YEAR_GROSS_LABEL} €/Jahr, beim Kauf ${V3_ENTRY_WITH_YEAR_GROSS_LABEL} €`,
   note: "Die Zahlung wird erst mit der Buchung fällig. Bisher wurde Ihnen nichts berechnet. Das Jahrespaket verlängert sich jährlich und ist laut AGB kündbar. Preise zuzüglich Umsatzsteuer.",
   companyStatus: "Noch nicht bestellt",
 } as const;

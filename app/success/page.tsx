@@ -245,7 +245,7 @@ export default async function SuccessPage({
 
   return (
     <>
-      <SiteHeader backHref="/" backLabel="← Zur Landing" />
+      <SiteHeader backHref="/" backLabel="← Zur Startseite" />
       <main className="wrap page">
         {body === "sheets" ? (
           <div className="card">
@@ -273,7 +273,7 @@ export default async function SuccessPage({
             <SuccessAccessNote compAccess={compAccess} memberPlan={memberPlan} />
             <div className="card">
               <p className="prose">
-                Kapitelgerüst aus Ihren Intake-Angaben. Keine erfundenen
+                Kapitelgerüst aus Ihren Angaben im Fragebogen. Keine erfundenen
                 GoBD-Rechtstexte. Offene Punkte kennzeichnen, was noch zu
                 bestätigen ist. Eine Abstimmung mit dem Steuerberater ist
                 optional und nur im Rahmen eines gesonderten Auftrags.
