@@ -35,6 +35,8 @@ export const AF01_STATUTORY_HINT =
 export const VORSCHLAG_MARKE =
   "Vorschlag aus der Branchenvorlage: Bitte an Ihren Betrieb anpassen oder bestätigen.";
 
+export const VORSCHLAG_CHECKBOX = "Das stimmt so für meinen Betrieb.";
+
 export const VORSCHLAG_RUECKFRAGE =
   "Sie übernehmen den Vorschlag aus der Vorlage unverändert. Stimmt das genau so für Ihren Betrieb?";
 
@@ -166,6 +168,8 @@ export type SuggestionEntry = {
   values?: Record<string, unknown>;
   vorschlag?: Record<string, unknown>;
   vorschlagOk?: string[];
+  /** Felder, deren Vorschlag per Admin-Import kam. */
+  vorschlagQuelle?: Record<string, string>;
   /** Feldschlüssel mit offener Rückfrage. Ein boolescher Altwert wird ignoriert. */
   vorschlagRueckfrage?: string[] | boolean;
   status?: string;
@@ -248,12 +252,18 @@ export function vorschlagOkAfterValueEdit(
   key: string,
   nextValue: unknown,
 ): string[] | undefined {
-  const ok = entry?.vorschlagOk;
-  // Kein Vorschlag an diesem Feld, oder derselbe Wert wird nur erneut geschrieben: nichts ändert sich.
-  if (!entry?.vorschlag || !(key in entry.vorschlag)) return ok;
-  if (sameSuggestion(entry.values?.[key], nextValue)) return ok;
-  // Jede Änderung durch den Nutzer bestätigt das Feld.
-  return ok?.includes(key) ? ok : [...(ok ?? []), key];
+  // Importierter Vorschlag: jede Änderung durch den Nutzer bestätigt das Feld.
+  if (entry?.vorschlagQuelle?.[key] === "import") {
+    const ok = entry.vorschlagOk;
+    // Kein Vorschlag an diesem Feld, oder derselbe Wert wird nur erneut geschrieben: nichts ändert sich.
+    if (!entry.vorschlag || !(key in entry.vorschlag)) return ok;
+    if (sameSuggestion(entry.values?.[key], nextValue)) return ok;
+    return ok?.includes(key) ? ok : [...(ok ?? []), key];
+  }
+  // Branchenvorlage: unverändert wie vor dem Vorschlag-Status.
+  if (sameSuggestion(entry?.vorschlag?.[key], nextValue)) return entry?.vorschlagOk;
+  const next = (entry?.vorschlagOk ?? []).filter((item) => item !== key);
+  return next.length ? next : undefined;
 }
 
 /** Fortschritt: ein unbestätigter Vorschlag zählt nicht als beantwortet. */

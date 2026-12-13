@@ -101,6 +101,8 @@ export type IntakeAnswers = {
       vorschlag?: Record<string, unknown>;
       /** Felder, deren Vorschlag der Kunde ausdrücklich bestätigt hat. */
       vorschlagOk?: string[];
+      /** Felder, deren Vorschlag per Admin-Import kam. Nur diese zählen als offener Vorschlag. */
+      vorschlagQuelle?: Record<string, "import">;
       /**
        * Offene Rückfrage je Feld. Gehört nicht in den gespeicherten Entwurf
        * und wird beim Laden entfernt.

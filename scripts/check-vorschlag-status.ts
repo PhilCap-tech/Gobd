@@ -19,6 +19,8 @@ import { forgetCheckoutSessionGrant } from "../lib/checkout-session-grant";
 import { applyAnswerFieldChange } from "../lib/intake-field-change";
 import { setVorschlagFieldOk, setCatalogStatus } from "../lib/intake-catalog";
 import { applyVorlageVorschlaege, ensureGesamt } from "../lib/module/status";
+import { fieldIsUnconfirmedSuggestion } from "../lib/modul-verstaendnis";
+import { planPrefillImport } from "../lib/vorschlag-import";
 import { emptyAnswers, emptySheetRow, type IntakeAnswers, type SheetRow } from "../lib/types";
 import {
   feldStatus,
@@ -38,11 +40,51 @@ function ok(cond: unknown, msg: string) {
 }
 
 const BASE = ensureGesamt(emptyAnswers());
+const VORLAGE = {
+  VK00: { verantwortlich: "Beispielperson A" },
+  BA00: { verantwortlich: "Beispielperson B", vertretung: "Beispielperson C" },
+};
+
+/** Drei Vorschläge aus der Branchenvorlage (Modul 2 und Modul 7). */
+const withVorlage = (): IntakeAnswers => applyVorlageVorschlaege(BASE, VORLAGE);
+
+/** Dieselben drei Felder, aber per Admin-Import als Vorschlag gesetzt. */
 const withSuggestions = (): IntakeAnswers =>
-  applyVorlageVorschlaege(BASE, {
-    VK00: { verantwortlich: "Beispielperson A" },
-    BA00: { verantwortlich: "Beispielperson B", vertretung: "Beispielperson C" },
-  });
+  planPrefillImport(BASE, [
+    { feldId: "VK00.verantwortlich", wert: "Beispielperson A", status: "vorschlag" },
+    { feldId: "BA00.verantwortlich", wert: "Beispielperson B", status: "vorschlag" },
+    { feldId: "BA00.vertretung", wert: "Beispielperson C", status: "vorschlag" },
+  ]).next;
+
+function checkVorlage() {
+  const v = withVorlage();
+  ok(fieldIsUnconfirmedSuggestion(v.katalog?.VK00, "verantwortlich"), "Branchenvorlage: Feld ist weiter ein offener Vorlagenvorschlag");
+  ok(v.katalog?.VK00?.vorschlagQuelle === undefined, "Branchenvorlage setzt keine Import-Quelle");
+  ok(feldStatus(v.katalog?.VK00, "verantwortlich") === "bestaetigt", "Branchenvorlage: kein Vorschlag-Status im Sinne von #442");
+  ok(offeneVorschlaegeAnzahl(v) === 0 && offeneVorschlaege(v).length === 0, "Vorschlag aus einer Branchenvorlage zählt nicht");
+  ok(vorschlagSperre(v) === null, "Vorschlag aus einer Branchenvorlage sperrt nicht");
+  ok(JSON.stringify(uebernehmeAlleVorschlaege(v, "m02")) === JSON.stringify(v), "Alle übernehmen lässt Branchenvorlagen unverändert");
+  // Bearbeiten wie vor #442: Änderung nimmt die Bestätigung zurück, gleicher Wert lässt sie stehen.
+  const confirmed = setVorschlagFieldOk(v, "VK00", "verantwortlich", true);
+  const edited = applyAnswerFieldChange(confirmed, "VK00", "verantwortlich", "Beispielperson A, anders");
+  ok(edited.katalog?.VK00?.vorschlagOk === undefined, "Branchenvorlage: Änderung nimmt die Bestätigung zurück wie bisher");
+  const same = applyAnswerFieldChange(confirmed, "VK00", "verantwortlich", "Beispielperson A");
+  ok(same.katalog?.VK00?.vorschlagOk?.includes("verantwortlich") === true, "Branchenvorlage: gleicher Wert lässt die Bestätigung stehen");
+  const board = buildDashboard(v, { hrefFor: (id) => id });
+  const liste = renderToStaticMarkup(createElement(AccountModulListe, { teile: board.teile, filterCounts: board.filterCounts, writesOpen: true }));
+  const kopf = renderToStaticMarkup(createElement(AccountDashboard, { entityId: "e", firmName: "T", board, next: null, writesOpen: true, bookingHref: "", mitwirkende: null }));
+  ok(!liste.includes("Vorschlag offen") && !kopf.includes("Vorschlag offen"), "Branchenvorlage: kein Zähler im Konto");
+  // Gemischt: Vorlage in Modul 7, Import in Modul 2. Nur der Import zählt und sperrt.
+  const mixed = planPrefillImport(withVorlage(), [{ feldId: "VK00.vertretung", wert: "Importiert", status: "vorschlag" }]).next;
+  ok(offeneVorschlaegeAnzahl(mixed) === 1 && offeneVorschlaegeAnzahl(mixed, "m07") === 0, "gemischt: nur der importierte Vorschlag zählt");
+  ok(vorschlagSperre(mixed)?.module.join(",") === "Modul 2", "gemischt: Sperre nennt nur das Modul mit Import");
+}
+
+async function checkVorlageServer() {
+  const m = memoryIo();
+  const res = await post(withVorlage(), m.io);
+  ok(res.status === 200 && m.rows.length === 1 && m.pdfs() === 1, "Branchenvorlage: Absenden erzeugt PDF und Zeile wie bisher (got " + res.status + ")");
+}
 
 function checkStatus() {
   ok(feldStatus(undefined, "x") === "bestaetigt", "Antwort ohne Eintrag gilt als bestätigt");
@@ -51,6 +93,7 @@ function checkStatus() {
   ok(offeneVorschlaege(plain).length === 0, "ohne Vorschläge nichts offen");
 
   const a = withSuggestions();
+  ok(a.katalog?.VK00?.vorschlagQuelle?.verantwortlich === "import", "Import speichert die Quelle import");
   ok(feldStatus(a.katalog?.VK00, "verantwortlich") === "vorschlag", "vorausgefülltes Feld hat den Status Vorschlag");
   ok(feldStatus(a.katalog?.VK00, "vertretung") === "bestaetigt", "Feld ohne Vorschlag bleibt bestätigt");
   ok(offeneVorschlaegeAnzahl(a) === 3, "drei offene Vorschläge gezählt");
@@ -207,10 +250,12 @@ async function main() {
   for (const key of sheets) delete process.env[key];
   if (!process.env.MAGIC_LINK_SECRET?.trim()) process.env.MAGIC_LINK_SECRET = "check-vorschlag-status-offline-secret";
   try {
+    checkVorlage();
     checkStatus();
     checkTexts();
     checkAccount();
     checkUiSource();
+    await checkVorlageServer();
     await checkServerLock();
     console.log("check-vorschlag-status: green");
   } finally {

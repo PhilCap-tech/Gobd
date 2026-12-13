@@ -5,6 +5,9 @@
  * offener Vorschlag, solange sein Wert noch genau dem Vorschlag entspricht und
  * nicht bestätigt wurde. Jede Änderung durch den Nutzer bestätigt das Feld
  * (siehe vorschlagOkAfterValueEdit). Antworten ohne Vorschlag gelten als bestätigt.
+ * Gezählt, markiert und gesperrt werden nur importierte Vorschläge
+ * (vorschlagQuelle[feld] === "import"). Vorschläge aus Branchenvorlagen
+ * verhalten sich wie vor dem Vorschlag-Status.
  * Reine Logik, ohne Server-Importe.
  */
 import {
@@ -12,7 +15,7 @@ import {
   catalogQuestionApplies,
   catalogState,
   catalogStepApplies,
-  setVorschlagOk,
+  setVorschlagFieldOk,
 } from "@/lib/intake-catalog";
 import { MODULE } from "@/lib/module/katalog";
 import { unconfirmedSuggestionKeys, type SuggestionEntry } from "@/lib/modul-verstaendnis";
@@ -25,8 +28,13 @@ export const VORSCHLAG_UEBERNEHMEN = "Übernehmen";
 export const VORSCHLAG_ALLE_UEBERNEHMEN = "Alle Vorschläge übernehmen";
 export const VORSCHLAG_OHNE_MODUL = "Allgemeine Angaben";
 
+/** Feld mit offenem, importiertem Vorschlag. */
+export function istImportierterVorschlag(entry: SuggestionEntry | undefined, key: string): boolean {
+  return entry?.vorschlagQuelle?.[key] === "import" && unconfirmedSuggestionKeys(entry).includes(key);
+}
+
 export function feldStatus(entry: SuggestionEntry | undefined, key: string): FeldStatus {
-  return unconfirmedSuggestionKeys(entry).includes(key) ? "vorschlag" : "bestaetigt";
+  return istImportierterVorschlag(entry, key) ? "vorschlag" : "bestaetigt";
 }
 
 export type OffenerVorschlag = { questionId: string; modulId: string; keys: string[] };
@@ -41,10 +49,11 @@ export function offeneVorschlaege(answers: IntakeAnswers): OffenerVorschlag[] {
     for (const question of step.questions) {
       if (seen.has(question.id) || !catalogQuestionApplies(question, answers)) continue;
       seen.add(question.id);
+      const entry = state[question.id];
       const keys = unconfirmedSuggestionKeys(
-        state[question.id],
+        entry,
         question.fields.map((field) => field.key),
-      );
+      ).filter((key) => istImportierterVorschlag(entry, key));
       if (keys.length) out.push({ questionId: question.id, modulId: step.when?.modul?.[0] ?? "", keys });
     }
   }
@@ -63,11 +72,12 @@ export function vorschlaegeOffenText(count: number): string {
   return count === 1 ? "1 Vorschlag offen" : `${count} Vorschläge offen`;
 }
 
-/** Bestätigt alle offenen Vorschläge eines Moduls. Alles andere bleibt unverändert. */
+/** Bestätigt alle offenen importierten Vorschläge eines Moduls. Alles andere bleibt unverändert. */
 export function uebernehmeAlleVorschlaege(answers: IntakeAnswers, modulId: string): IntakeAnswers {
   let next = answers;
   for (const item of offeneVorschlaege(answers)) {
-    if (item.modulId === modulId) next = setVorschlagOk(next, item.questionId, true);
+    if (item.modulId !== modulId) continue;
+    for (const key of item.keys) next = setVorschlagFieldOk(next, item.questionId, key, true);
   }
   return next;
 }

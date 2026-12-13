@@ -110,6 +110,8 @@ export function planPrefillImport(
     const ok = (current.vorschlagOk ?? []).filter((item) => item !== key);
     if (entry.status === "vorschlag") {
       next.vorschlag = { ...(current.vorschlag ?? {}), [key]: wert };
+      // Quellmarkierung: nur importierte Vorschläge werden markiert, gezählt und sperren.
+      next.vorschlagQuelle = { ...(current.vorschlagQuelle ?? {}), [key]: "import" };
     } else if (current.vorschlag && key in current.vorschlag) {
       // Belegt: ein alter Vorschlag an diesem Feld gilt damit als bestätigt.
       ok.push(key);

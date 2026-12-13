@@ -143,6 +143,7 @@ async function main() {
   const k = after.answers.katalog!;
   ok(k.VK00?.values?.verantwortlich === "Kundenantwort Synthetisch", "vorhandene Kundenantwort nie überschrieben");
   ok(k.VK00?.values?.vertretung === "Vertretung Vorschlag" && feldStatus(k.VK00, "vertretung") === "vorschlag", "vorschlag: Wert gesetzt, Status Vorschlag");
+  ok(k.VK00?.vorschlagQuelle?.vertretung === "import" && k.BA00?.vorschlagQuelle === undefined, "vorschlag: Quelle import gespeichert, belegt ohne Quelle");
   ok(k.BA00?.values?.verantwortlich === "Beleg Neu" && feldStatus(k.BA00, "verantwortlich") === "bestaetigt" && k.BA00?.vorschlag === undefined, "belegt: Wert gesetzt, als bestätigt gespeichert");
   ok(k.BA00?.values?.vertretung === "" && k.BA00?.vorschlag === undefined, "bewusst geleertes Feld bleibt leer");
   ok(after.revision === 8 && after.entityId === PREFILL_ENTITY_ID && after.draftKey === KEY, "Revision +1, Schlüssel und Firma unverändert");
