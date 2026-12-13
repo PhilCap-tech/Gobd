@@ -13,7 +13,7 @@ import type { IntakeDraft } from "../lib/intake-draft-shared";
 import { MODULE } from "../lib/module/katalog";
 import { CHECK_FRAGEN, effectiveModulStatus, ensureGesamt, setCheckAntwort, setModulEintrag } from "../lib/module/status";
 import { MODUL_STATUSES, type ModulEintrag, type ModulStatus } from "../lib/module/typen";
-import { modulSprungHinweis, modulStepId, openModulSprung, requestedStep } from "../lib/modul-sprung";
+import { firstModulStepIndex, modulSprungHinweis, modulStepId, openModulSprung, requestedStep } from "../lib/modul-sprung";
 import { emptyAnswers, type IntakeAnswers } from "../lib/types";
 
 function ok(cond: unknown, msg: string) {
@@ -41,6 +41,7 @@ const bases: Array<[string, IntakeAnswers]> = [
 ];
 
 let cases = 0;
+let ausgeblendet = 0;
 for (const [baseName, base] of bases) {
   for (const modul of MODULE) {
     const stepId = modulStepId(modul.id);
@@ -50,7 +51,21 @@ for (const [baseName, base] of bases) {
       const label = `${baseName} · ${modul.id} · ${status}`;
       // Drei Wege in dieselbe Zielseite: Schritt+Modul (Konto-Link), nur Schritt, nur Modul.
       for (const [schritt, param] of [[stepId, modul.id], [stepId, ""], ["", modul.id]] as const) {
+        const before = JSON.stringify(answers.module?.check ?? {});
+        const opened = openModulSprung(answers, schritt, param);
         const req = requestedStep(answers, schritt, param);
+        // Betriebs-Check-Antworten ändert das Öffnen nie.
+        ok(JSON.stringify(opened.answers.module?.check ?? {}) === before, `${label}: Betriebs-Check unverändert (Öffnen)`);
+        ok(JSON.stringify(req.answers.module?.check ?? {}) === before, `${label}: Betriebs-Check unverändert (Anfrage)`);
+        // Blendet ein „Nein“ die Fragen trotz Status „Im Tool beschreiben“ aus, bleibt das bisherige Verhalten.
+        const sichtbar = firstModulStepIndex(setModulEintrag(answers, modul.id, { ...(answers.module?.status?.[modul.id] as ModulEintrag), status: "tool" }), modul.id) !== null;
+        if (!sichtbar) {
+          ok(opened.step === null && !opened.geoeffnet && opened.answers === answers, `${label}: ausgeblendet durch Betriebs-Check, nichts geändert`);
+          ok(req.answers === answers, `${label}: ausgeblendet durch Betriebs-Check, Angaben unverändert`);
+          ausgeblendet += 1;
+          cases += 1;
+          continue;
+        }
         ok(req.step !== null, `${label}: Ziel-Schritt vorhanden (${schritt || "-"}/${param || "-"})`);
         const target = CATALOG_STEPS[req.step!];
         ok(catalogStepApplies(target, req.answers), `${label}: Ziel-Schritt ${target.id} ist sichtbar`);
@@ -63,15 +78,13 @@ for (const [baseName, base] of bases) {
         for (const [key, value] of Object.entries(EXTRA)) {
           ok((kept as Record<string, unknown>)[key] === value, `${label}: ${key} bleibt erhalten`);
         }
-        ok(
-          Boolean(req.geoeffnet) === (status !== "tool" || (req.geoeffnet?.checks.length ?? 0) > 0),
-          `${label}: Umstellung nur wenn nötig`,
-        );
-        const sagtEtwas = status === "extern" || status === "nicht_vorhanden" || (req.geoeffnet?.checks.length ?? 0) > 0;
-        ok((modulSprungHinweis(req.geoeffnet) !== "") === sagtEtwas, `${label}: Hinweis bei extern, nicht vorhanden oder geänderter Betriebs-Check-Antwort`);
+        ok(Boolean(req.geoeffnet) === (status !== "tool"), `${label}: Umstellung nur wenn nötig`);
+        const sagtEtwas = status === "extern" || status === "nicht_vorhanden";
+        ok((modulSprungHinweis(req.geoeffnet) !== "") === sagtEtwas, `${label}: Hinweis bei extern oder nicht vorhanden`);
         // Zweiter Aufruf (Wiederherstellung, Zurück-Taste): derselbe Schritt, keine weitere Umstellung.
         const again = requestedStep(req.answers, schritt, param);
         ok(again.step === req.step && !again.geoeffnet, `${label}: Ziel bleibt gewählt`);
+        ok(JSON.stringify(again.answers.module?.check ?? {}) === before, `${label}: Betriebs-Check unverändert (zweiter Aufruf)`);
         cases += 1;
       }
     }
@@ -159,4 +172,5 @@ for (const [baseName, base] of bases) {
   ok(bc.includes('className="modul-status-select"') && bc.includes("\n                            ...current,\n                            status,"), "Statuswechsel behält Upload-Felder");
 }
 
-console.log(`check-modul-sprung: ${cases} Fälle (3 Ausgangslagen × 24 Module × 4 Status × 3 Wege), alles ok`);
+ok(ausgeblendet > 0, "Fälle mit ausgeblendeten Fragen durch Betriebs-Check geprüft");
+console.log(`${ausgeblendet} davon durch Betriebs-Check ausgeblendet; check-modul-sprung: ${cases} Fälle (3 Ausgangslagen × 24 Module × 4 Status × 3 Wege), alles ok`);

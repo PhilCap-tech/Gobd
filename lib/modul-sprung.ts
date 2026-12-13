@@ -9,16 +9,16 @@
  */
 import { CATALOG_STEPS, catalogStepApplies, MODUL_UEBERSICHT_STEP_ID } from "@/lib/intake-catalog";
 import { MODULE } from "@/lib/module/katalog";
-import { CHECK_FRAGEN, effectiveModulStatus, isGesamt, setCheckAntwort, setModulEintrag } from "@/lib/module/status";
-import type { CheckKey, ModulStatus } from "@/lib/module/typen";
+import { effectiveModulStatus, isGesamt, setModulEintrag } from "@/lib/module/status";
+import type { ModulStatus } from "@/lib/module/typen";
 import type { IntakeAnswers } from "@/lib/types";
 
 export type ModulSprung = {
   answers: IntakeAnswers;
   /** Index in CATALOG_STEPS oder null, wenn die Anfrage kein Modul betrifft oder nichts sichtbar wird. */
   step: number | null;
-  /** Was das Öffnen geändert hat: Modulstatus und/oder Betriebs-Check-Antworten „Nein“. */
-  geoeffnet: { modul: string; von: ModulStatus; checks: CheckKey[] } | null;
+  /** Modul, dessen Status beim Öffnen geändert wurde. */
+  geoeffnet: { modul: string; von: ModulStatus } | null;
 };
 
 /** Module, die ein Schritt abfragt (steps mit `when.modul`). */
@@ -74,28 +74,13 @@ export function openModulSprung(answers: IntakeAnswers, stepId?: string, modulId
     next = setModulEintrag(answers, id, { ...eintrag, status: "tool" });
     geaendert = true;
   }
-  // Fragen mit Betriebs-Check-Bedingung („Personal“ = Nein) blenden sich trotz Status aus.
-  // Dann steht die Antwort danach auf „Weiß ich nicht“, damit die Fragen sichtbar werden.
-  const checks: CheckKey[] = [];
-  if (firstModulStepIndex(next, id) === null) {
-    const keys = new Set<CheckKey>();
-    for (const step of CATALOG_STEPS) {
-      if (step.id !== `step-M${id.slice(1)}` && !step.when?.modul?.includes(id)) continue;
-      for (const question of step.questions) if (question.when?.teil) keys.add(question.when.teil);
-    }
-    for (const key of keys) {
-      if (next.module?.check?.[key] === "nein") {
-        next = setCheckAntwort(next, key, "unbekannt");
-        checks.push(key);
-      }
-    }
-  }
   // Ein angefragter Schritt dieses Moduls (z. B. „Weiter ausfüllen“ an der letzten Stelle) bleibt gewählt.
   const wanted = stepId ? CATALOG_STEPS.findIndex((item) => item.id === stepId) : -1;
   const step =
     wanted >= 0 && catalogStepApplies(CATALOG_STEPS[wanted], next) ? wanted : firstModulStepIndex(next, id);
+  // Kein Schritt des Moduls sichtbar (z. B. Betriebs-Check „Nein“): nichts ändern, bisheriges Verhalten.
   if (step === null) return { ...none, step: null };
-  const geoeffnet = geaendert || checks.length ? { modul: id, von: eintrag.status, checks } : null;
+  const geoeffnet = geaendert ? { modul: id, von: eintrag.status } : null;
   return { answers: next, step, geoeffnet };
 }
 
@@ -112,14 +97,8 @@ export function modulSprungHinweis(geoeffnet: ModulSprung["geoeffnet"]): string 
       "Dieses Modul war auf „nicht vorhanden“ gestellt. Zum Ausfüllen steht es jetzt auf „Im Tool beschreiben“. Ihre Begründung bleibt gespeichert.",
     );
   }
-  for (const key of geoeffnet.checks) {
-    const label = CHECK_FRAGEN.find((item) => item.key === key)?.label ?? key;
-    parts.push(
-      `Ihre Antwort im Betriebs-Check zu „${label}“ war „Nein“ und steht jetzt auf „Weiß ich nicht“, damit die Fragen sichtbar sind.`,
-    );
-  }
   if (!parts.length) return "";
-  return `${parts.join(" ")} In der Modulübersicht können Sie beides wieder ändern.`;
+  return `${parts.join(" ")} In der Modulübersicht können Sie den Status wieder ändern.`;
 }
 
 /**
