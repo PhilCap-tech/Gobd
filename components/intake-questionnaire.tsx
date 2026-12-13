@@ -165,7 +165,7 @@ type VorschlagEntry =
   | { values?: Record<string, unknown>; vorschlag?: Record<string, unknown>; vorschlagOk?: string[]; vorschlagQuelle?: Record<string, string> }
   | undefined;
 
-/** Marke „Vorschlag – bitte prüfen“ mit Knopf „Übernehmen“, am Feld oder an der Karte. Nur für importierte Vorschläge. */
+/** Marke „Vorschlag – bitte bestätigen“ mit Knopf „Übernehmen“, am Feld oder an der Karte. Nur für importierte Vorschläge. */
 function VorschlagZeile({ ariaLabel, onConfirm }: { ariaLabel: string; onConfirm: () => void }) {
   return (
     <p className="hint vorschlag-zeile">

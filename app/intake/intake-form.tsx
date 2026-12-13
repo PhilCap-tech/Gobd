@@ -37,6 +37,8 @@ import {
   shouldResumeAutosave,
 } from "@/lib/fetch-retry";
 import { DraftAutosave } from "@/lib/draft-autosave";
+import { DraftLoadNotice } from "@/components/draft-load-notice";
+import { draftFormHidden, draftSavesAllowed, loadDraftWithRetry, type DraftLoadState } from "@/lib/draft-load";
 import { runDraftConflictRetries, type DraftConflictAttempt } from "@/lib/draft-conflict-retry";
 import { measurePageHints } from "@/lib/measure-client";
 import { SHEETS_RETRY_MESSAGE } from "@/lib/sheets-unavailable";
@@ -315,6 +317,9 @@ export function IntakeForm({
     ? guestLocalDraftKey()
     : `gobd-intake-draft:${draftKey || session.stripeSessionId || "neu"}`;
   const [draftReady, setDraftReady] = useState(false);
+  /** Saving stays locked until the stored Entwurf was loaded; a failed load never shows an editable empty form. */
+  const [loadState, setLoadState] = useState<DraftLoadState>("loading");
+  const loadStateRef = useRef<DraftLoadState>("loading");
   const [serverDraftAt, setServerDraftAt] = useState("");
   const revisionRef = useRef(0);
   /** True from the submit click until the submit failed. No autosave meanwhile. */
@@ -458,10 +463,12 @@ export function IntakeForm({
     const meta = draftMetaRef.current;
     if (!meta.draftKey || revision <= 0) return Promise.resolve(false);
     if (submittingRef.current) return Promise.resolve(false);
+    if (!draftSavesAllowed(loadStateRef.current)) return Promise.resolve(false);
     conflictGaveUpRef.current = false;
 
     const attempt = async (): Promise<DraftConflictAttempt> => {
       if (submittingRef.current || signal?.aborted) return "aborted";
+      if (!draftSavesAllowed(loadStateRef.current)) return "stopped";
       const revisionNow = revisionRef.current;
       if (revisionNow <= 0) return "stopped";
       // Read refs at this attempt. A retry must not reuse the body that just conflicted.
@@ -611,12 +618,18 @@ export function IntakeForm({
       }
       let server: IntakeDraftSnapshot | null = null;
       if (draftKey && guestMayTransferAnswers(guestModeRef.current)) {
-        try {
-          const params = new URLSearchParams({ draftKey });
-          if (session.stripeSessionId) params.set("sessionId", session.stripeSessionId);
-          const response = await fetch(`/api/intake/draft?${params}`, { cache: "no-store" });
-          if (response.ok) {
-            const data = (await response.json()) as {
+        // A failed load is retried. If it still fails, nothing is restored and nothing is saved.
+        const loaded = await loadDraftWithRetry({
+          cancelled: () => cancelled,
+          onRetry: () => {
+            if (!cancelled) setLoadState("retrying");
+          },
+          load: async () => {
+            const params = new URLSearchParams({ draftKey });
+            if (session.stripeSessionId) params.set("sessionId", session.stripeSessionId);
+            const response = await fetch(`/api/intake/draft?${params}`, { cache: "no-store" });
+            if (!response.ok) throw new Error("draft load " + response.status);
+            return (await response.json()) as {
               draft?: {
                 answers: IntakeAnswers;
                 step: number;
@@ -626,24 +639,31 @@ export function IntakeForm({
                 change?: DraftVersionChange;
               } | null;
             };
-            if (data.draft?.answers) {
-              const change = parseDraftVersionChange(data.draft.change);
-              server = {
-                answers: data.draft.answers,
-                step: Number(data.draft.step) || 0,
-                stepId: parseDraftStepId(data.draft.stepId),
-                savedAt: data.draft.updatedAt,
-                revision: draftRevision(data.draft),
-                ...(change ? { change } : {}),
-              };
-              setServerDraftAt(data.draft.updatedAt);
-            }
-          }
-        } catch {
-          // offline: nur lokal
+          },
+        });
+        if (cancelled) return;
+        if (!loaded.ok) {
+          loadStateRef.current = "failed";
+          setLoadState("failed");
+          return;
+        }
+        const data = loaded.value;
+        if (data.draft?.answers) {
+          const change = parseDraftVersionChange(data.draft.change);
+          server = {
+            answers: data.draft.answers,
+            step: Number(data.draft.step) || 0,
+            stepId: parseDraftStepId(data.draft.stepId),
+            savedAt: data.draft.updatedAt,
+            revision: draftRevision(data.draft),
+            ...(change ? { change } : {}),
+          };
+          setServerDraftAt(data.draft.updatedAt);
         }
       }
       if (cancelled) return;
+      loadStateRef.current = "ok";
+      setLoadState("ok");
       const chosen = preferIntakeSnapshot(server, local);
       const initial = initialFormRef.current;
       // Only text typed on this page view blocks a restore. A dirty flag or a
@@ -1066,6 +1086,8 @@ export function IntakeForm({
     const betriebsCheck = CATALOG_STEPS.findIndex((item) => item.id === BETRIEBS_CHECK_STEP_ID);
     goToStep(nextApplicableStep(betriebsCheck, answers));
   }
+
+  if (draftFormHidden(loadState)) return <DraftLoadNotice failed={loadState === "failed"} />;
 
   return (
     <>
