@@ -204,7 +204,7 @@ export default async function AccountPage({
     // Neues Modell (28.10.): Option 1 nach Tag 30 – kein Dashboard, nur „Konto deaktiviert“ mit Reaktivierung.
     return (
       <>
-        <SiteHeader backHref="/" backLabel="← Zur Landing" />
+        <SiteHeader backHref="/" backLabel="← Zur Startseite" />
         <main className="wrap account-wrap page">
           <AccountPlanCard view={planView} purchase={purchaseNotice} />
           <SchnellversionKonto rows={svRows} />
@@ -384,7 +384,7 @@ export default async function AccountPage({
 
   return (
     <>
-      <SiteHeader backHref="/" backLabel="← Zur Landing" />
+      <SiteHeader backHref="/" backLabel="← Zur Startseite" />
       <main className="wrap account-wrap page">
         <p className="kicker">Konto</p>
         <h1>Meine Firmen</h1>
@@ -592,8 +592,8 @@ export default async function AccountPage({
 
         <p className="hint account-note">
           {stripeBound
-            ? "Identität über die E-Mail aus dem Checkout."
-            : "Identität über die E-Mail aus dem Intake."}{" "}
+            ? "Ihre Anmeldung läuft über die E-Mail-Adresse aus Ihrer Bestellung."
+            : "Ihre Anmeldung läuft über die E-Mail-Adresse aus Ihrem Fragebogen."}{" "}
           Der Name im Profil ändert die Anmeldung nicht. {EXTRA_FIRM_NOTE}
         </p>
 

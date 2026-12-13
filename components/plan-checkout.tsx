@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  PLAN_BESTSELLER_LABEL,
   PLAN_ENTRY_SELECTED_HINT,
   PLAN_PACKAGES_FOOTER,
   PLAN_ENTRY_PRICE_LINE,
@@ -59,8 +58,7 @@ export function PlanPackageSelect({
             onChange={() => onChange("mitglied")}
           />
           <span>
-            <strong>{PLAN_PACKAGE_MEMBER_TITLE}</strong> <small>({PLAN_MEMBER_SUBTITLE})</small>{" "}
-            <span className="badge">{PLAN_BESTSELLER_LABEL}</span>
+            <strong>{PLAN_PACKAGE_MEMBER_TITLE}</strong> <small>({PLAN_MEMBER_SUBTITLE})</small>
             <br />
             {PLAN_ENTRY_PRICE_LINE} + {PLAN_MEMBER_PRICE_LINE}
             <br />

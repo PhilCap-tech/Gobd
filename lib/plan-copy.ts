@@ -45,7 +45,6 @@ export const PLAN_OPTION_2_LABEL = "Option 2 mit Jahrespaket";
 /** Untertitel der Paketkarten (Variante D2, CoS 29.10.): Leistung statt Optionsnummer. */
 export const PLAN_ENTRY_SUBTITLE = "30 Tage Zugang";
 export const PLAN_MEMBER_SUBTITLE = "mit Jahrespaket";
-export const PLAN_BESTSELLER_LABEL = "Bestseller";
 
 export const PLAN_ENTRY_PRICE_LINE = `${V3_ENTRY_LABEL} € netto (${V3_ENTRY_GROSS_LABEL} € brutto) einmalig`;
 export const PLAN_MEMBER_PRICE_LINE = `${V3_YEAR_LABEL} € netto (${V3_YEAR_GROSS_LABEL} € brutto) pro Jahr`;

@@ -43,9 +43,16 @@ import {
   TODAY_GROSS_LABEL,
   V2_ENTRY_LABEL,
   V2_MEMBER_YEAR_LABEL,
+  V3_ENTRY_GROSS_LABEL,
+  V3_ENTRY_LABEL,
+  V3_ENTRY_WITH_YEAR_GROSS_LABEL,
+  V3_ENTRY_WITH_YEAR_LABEL,
+  V3_YEAR_LABEL,
 } from "@/lib/pricing";
 import {
   PLAN_B2B_NOTICE,
+  PLAN_PACKAGE_ENTRY_TITLE,
+  PLAN_PACKAGE_MEMBER_TITLE,
 } from "@/lib/plan-copy";
 import { isPricingV2 } from "@/lib/pricing-model";
 import { schnellversion49Enabled } from "@/lib/schnellversion-flag";
@@ -58,11 +65,11 @@ const SCHNELLVERSION = schnellversion49Enabled();
 /** Variante D2 (Philip 29.10.): Wortlaut Hero und #preise. */
 /** Phase 3 (Philip 02.11.): H1 und Unterzeile wörtlich. */
 const D2_HERO_HEADLINE = "Dokumentieren Sie Ihre steuerrelevanten Abläufe – geführt statt von Grund auf allein.";
-const D2_HERO_TAGLINE = "Fragebogen kostenlos ausfüllen. 99 € zzgl. USt erst vor der PDF-Erstellung.";
+const D2_HERO_TAGLINE = `Fragebogen kostenlos ausfüllen. Paket „${PLAN_PACKAGE_ENTRY_TITLE}“ ${V3_ENTRY_LABEL} € netto (${V3_ENTRY_GROSS_LABEL} € brutto), erst vor der PDF-Erstellung.`;
 const D2_HERO_STEPS = [
   { title: "Anmelden", text: "Login-Link per E-Mail" },
   { title: "Fragebogen", text: "kostenlos, in Etappen" },
-  { title: "Einmalig 99 €", text: "erst vor der Erstellung" },
+  { title: `${PLAN_PACKAGE_ENTRY_TITLE} ${V3_ENTRY_LABEL} €`, text: "erst vor der Erstellung" },
 ];
 const D2_HERO_MICRO = "zzgl. 19 % USt · nur für Unternehmen · Keine Steuer- oder Rechtsberatung.";
 const D2_FOOT =
@@ -87,9 +94,9 @@ const PRICE_CARDS: {
   terms: string;
 }[] = [
   {
-    tag: "Einmalig",
-    price: "99 €",
-    small: "einmalig je Firma · zzgl. USt (117,81 € brutto)",
+    tag: PLAN_PACKAGE_ENTRY_TITLE,
+    price: `${V3_ENTRY_LABEL} €`,
+    small: `einmalig je Firma · netto zzgl. USt (${V3_ENTRY_GROSS_LABEL} € brutto)`,
     points: {
       PDF: "Ihre Verfahrensdokumentation als PDF mit Liste offener Punkte",
       Zugangsdauer: "30 Tage Dashboard. Danach ist der Zugang gesperrt, auch der PDF-Download.",
@@ -100,9 +107,9 @@ const PRICE_CARDS: {
     terms: "Keine Abo-Pflicht",
   },
   {
-    tag: "Dauerhaft",
-    price: "99 € + 49 €/Jahr",
-    small: "je Firma · zzgl. USt (im ersten Jahr 148 €, brutto 176,12 €)",
+    tag: PLAN_PACKAGE_MEMBER_TITLE,
+    price: `${V3_ENTRY_LABEL} € + ${V3_YEAR_LABEL} €/Jahr`,
+    small: `je Firma · netto zzgl. USt (beim Kauf ${V3_ENTRY_WITH_YEAR_LABEL} € netto, ${V3_ENTRY_WITH_YEAR_GROSS_LABEL} € brutto)`,
     points: {
       PDF: "Dieselbe Verfahrensdokumentation als PDF mit Liste offener Punkte",
       Zugangsdauer: "Zugang zu Dashboard und PDFs, solange das Jahrespaket läuft",
@@ -635,7 +642,7 @@ export default function HomePage() {
           <div className="shell">
             <p className={styles.d2Kick}>Was Sie zahlen</p>
             <h2>
-              Einmalig <span className={styles.d2Amount}>99 €</span>. Mehr nur, wenn Sie es wollen.
+              {PLAN_PACKAGE_ENTRY_TITLE} <span className={styles.d2Amount}>{V3_ENTRY_LABEL} €</span>. Mehr nur, wenn Sie es wollen.
             </h2>
             <p className={styles.d2Intro}>
               Jedes Paket gilt für eine Firma und enthält alle 24 Module. Der Fragebogen ist kostenlos,

@@ -2093,6 +2093,22 @@ textarea:focus {
   color: var(--muted);
 }
 
+.banner.login-sent {
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--accent-soft);
+  border-color: #b7dcc8;
+}
+
+.banner.login-sent p {
+  margin: 0 0 8px;
+}
+
+.banner.login-sent p:last-child {
+  margin-bottom: 0;
+}
+
 .banner.ok {
   background: var(--accent-soft);
   color: var(--text);
@@ -4121,6 +4137,12 @@ body.consent-open .sticky-cta {
   font-size: 1.15rem;
   font-weight: 650;
   color: #f3e2bc;
+}
+
+.dash-price-gross {
+  flex-basis: 100%;
+  font-size: 13px;
+  color: #cfc8b6;
 }
 
 .dash-price-note {

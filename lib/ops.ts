@@ -458,7 +458,7 @@ function buildSteuerberaterOnboardingMail(input: {
       "",
       ...(intro ? [intro, ""] : []),
       "Nächste Schritte:",
-      "1. Den Fragenkatalog im Intake ausfüllen (falls noch offen). Der Zwischenstand wird gespeichert; offene Module erscheinen als To-dos im Konto, „Später ausfüllen“ ist möglich.",
+      "1. Den Fragenkatalog im Fragebogen ausfüllen (falls noch offen). Der Zwischenstand wird gespeichert; offene Module erscheinen als To-dos im Konto, „Später ausfüllen“ ist möglich.",
       "2. Das PDF herunterladen, sobald die Generierung abgeschlossen ist",
       `3. Konto: Anmeldung unter ${MAIL_LOGIN_URL}`,
       "",
@@ -478,7 +478,7 @@ function buildSteuerberaterOnboardingMail(input: {
     ${intro ? `<p>${escapeHtml(intro)}</p>` : ""}
     <p>Nächste Schritte:</p>
     <ol>
-      <li>Den Fragenkatalog im Intake ausfüllen (falls noch offen). Der Zwischenstand wird gespeichert; offene Module erscheinen als To-dos im Konto, „Später ausfüllen“ ist möglich.</li>
+      <li>Den Fragenkatalog im Fragebogen ausfüllen (falls noch offen). Der Zwischenstand wird gespeichert; offene Module erscheinen als To-dos im Konto, „Später ausfüllen“ ist möglich.</li>
       <li>Das PDF herunterladen, sobald die Generierung abgeschlossen ist</li>
       <li>Konto: Anmeldung unter <a href="${escapeAttr(MAIL_LOGIN_URL)}">${escapeHtml(MAIL_LOGIN_URL)}</a></li>
     </ol>

@@ -77,7 +77,7 @@ export function DocumentRevisionActions({
       </div>
       <p className="hint revision-hint">
         {writesOpen
-          ? "„Angaben überarbeiten“ ändert die Intake-Antworten. „Dokument bearbeiten“ ändert den Kapiteltext des Entwurfs. Beides erzeugt die nächste PDF-Version — bisherige Downloads bleiben."
+          ? "„Angaben überarbeiten“ ändert Ihre Antworten im Fragebogen. „Dokument bearbeiten“ ändert den Kapiteltext des Entwurfs. Beides erzeugt die nächste PDF-Version — bisherige Downloads bleiben."
           : "Online-Pflege und neue Versionen sind mit dem Vertragsende entfallen. Bereits erzeugte PDFs können Sie in der Frist herunterladen."}
       </p>
     </>

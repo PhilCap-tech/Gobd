@@ -64,7 +64,7 @@ export function AccountUpgradeCard({
               <h3>Volle Verfahrensdokumentation</h3>
               <ul className="prose-list">
                 <li>Geführtes PDF plus Offene-Punkte-Liste</li>
-                <li>Login zum Nachpflegen nach Checkout und Intake</li>
+                <li>Login zum Nachpflegen nach Bestellung und Fragebogen</li>
               </ul>
             </div>
           </div>

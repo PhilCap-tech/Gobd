@@ -223,8 +223,22 @@ export function headingId(text: string): string | undefined {
   return undefined;
 }
 
+/**
+ * Eine Überschrift ohne Leerzeile davor und danach („## Frage\nAntwort“) bleibt
+ * eine Überschrift; der Rest des Blocks wird als eigener Absatz bzw. eigene Liste
+ * gesetzt. Sonst stünde die ganze Antwort fett in der Überschrift (FAQ, S7).
+ */
+function splitHeadingBlocks(body: string): string[] {
+  return body.split(/\n{2,}/).flatMap((block) => {
+    const trimmed = block.trim();
+    const newline = trimmed.indexOf("\n");
+    if (newline === -1 || !/^#{2,3}\s/.test(trimmed)) return [block];
+    return [trimmed.slice(0, newline), trimmed.slice(newline + 1)];
+  });
+}
+
 function renderBlocks(body: string): ReactNode[] {
-  return body.split(/\n{2,}/).flatMap((block, index): ReactNode[] => {
+  return splitHeadingBlocks(body).flatMap((block, index): ReactNode[] => {
     const key = `b-${index}`;
     const trimmed = block.trim();
     if (!trimmed) return [];

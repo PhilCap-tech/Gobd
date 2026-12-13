@@ -173,7 +173,7 @@ async function main() {
     const pc = read("components/plan-checkout.tsx");
     assert.ok(pc.includes("PLAN_ENTRY_SUBTITLE") && pc.includes("PLAN_MEMBER_SUBTITLE"), "Paketkarten mit D2-Untertiteln");
     assert.ok(!pc.includes("PLAN_OPTION_1_LABEL") && !pc.includes("PLAN_OPTION_2_LABEL"), "keine Optionsnummern auf den Karten");
-    assert.ok(pc.includes("PLAN_BESTSELLER_LABEL"), "Bestseller-Badge bleibt");
+    assert.ok(!pc.includes("PLAN_BESTSELLER_LABEL") && !/bestseller/i.test(pc), "kein Bestseller-Badge (Kundenreise 13.12.)");
     const copy = read("lib/plan-copy.ts");
     assert.ok(copy.includes('PLAN_PACKAGE_ENTRY_TITLE = "Einmalig"') && copy.includes('PLAN_PACKAGE_MEMBER_TITLE = "Dauerhaft"'), "D2-Paketnamen");
     assert.ok(!/Dauerhafter Zugang|„30 Tage“/.test(copy), "keine alten Paketbezeichnungen");
