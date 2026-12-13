@@ -4,6 +4,7 @@ import { dashLead } from "@/lib/account-dashboard";
 import { DAUERHAFT_KARTE, MITWIRKENDE_KARTE, type MitwirkendeKarteItem } from "@/lib/dauerhaft-karte";
 import { INVITE_BLOCKED } from "@/lib/invite-copy";
 import { moduleSummary } from "@/lib/membership-summary";
+import { lastLoginText } from "@/lib/login-verlauf";
 
 function initials(text: string): string {
   const base = text.split("@")[0] ?? "";
@@ -22,6 +23,8 @@ export type DashMitwirkende = {
   /** null: Liste nicht lesbar. */
   members: readonly MitwirkendeKarteItem[] | null;
   activity: ReadonlyMap<string, DashActivity>;
+  /** Letzte Anmeldung je Person (Mail klein), „TT.MM.JJJJ HH:MM“. Fehlt: keine Angabe. */
+  lastLogin?: ReadonlyMap<string, string>;
   /** Bestehender Einladungsweg (/account/firma/<id>). Leer: kein Knopf. */
   inviteHref: string;
   /**
@@ -180,6 +183,11 @@ export function AccountDashboard({
                       {activityLine(mitwirkende.activity.get(mitwirkende.ownerEmail.trim().toLowerCase()))}
                     </span>
                   ) : null}
+                  {mitwirkende.lastLogin ? (
+                    <span className="dash-last" data-last-login>
+                      {lastLoginText(mitwirkende.lastLogin.get(mitwirkende.ownerEmail.trim().toLowerCase()))}
+                    </span>
+                  ) : null}
                 </div>
               </div>
               {mitwirkende.members === null ? (
@@ -202,6 +210,11 @@ export function AccountDashboard({
                         </strong>
                         <span className="dash-mail">{moduleSummary(item.moduleIds)}</span>
                         {last ? <span className="dash-last">{last}</span> : null}
+                        {mitwirkende.lastLogin ? (
+                          <span className="dash-last" data-last-login>
+                            {lastLoginText(mitwirkende.lastLogin.get(item.memberEmail.trim().toLowerCase()))}
+                          </span>
+                        ) : null}
                       </div>
                     </div>
                   );

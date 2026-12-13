@@ -64,10 +64,18 @@ export function Aenderungen({
         <ul>
           {rows.map((row) => (
             <li key={row.eventId}>
-              <div>
-                {row.when} · {row.actorEmail}
-              </div>
-              <div>{row.line}</div>
+              {row.login ? (
+                <div>
+                  {row.when} · {row.actorEmail} · {row.line}
+                </div>
+              ) : (
+                <>
+                  <div>
+                    {row.when} · {row.actorEmail}
+                  </div>
+                  <div>{row.line}</div>
+                </>
+              )}
             </li>
           ))}
         </ul>
