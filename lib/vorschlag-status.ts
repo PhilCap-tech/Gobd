@@ -23,7 +23,7 @@ import type { IntakeAnswers } from "@/lib/types";
 
 export type FeldStatus = "vorschlag" | "bestaetigt";
 
-export const VORSCHLAG_LABEL = "Vorschlag – bitte prüfen";
+export const VORSCHLAG_LABEL = "Vorschlag – bitte bestätigen";
 export const VORSCHLAG_UEBERNEHMEN = "Übernehmen";
 export const VORSCHLAG_ALLE_UEBERNEHMEN = "Alle Vorschläge übernehmen";
 export const VORSCHLAG_OHNE_MODUL = "Allgemeine Angaben";
