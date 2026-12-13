@@ -589,7 +589,7 @@ async function writeIntake(
   if (planGate.denial) return jsonError(planGate.denial, 403);
 
   if (!isAnswers(body.answers)) {
-    return jsonError("Intake unvollständig.", 400);
+    return jsonError("Fragebogen unvollständig.", 400);
   }
 
   const answers = applyDateSinceAtCompletion(normalizeIntakeAnswers(body.answers));

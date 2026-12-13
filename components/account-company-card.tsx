@@ -365,7 +365,7 @@ export function AccountCompanyCard({
                       <div className="open-modules">
                         <h4>Offene Module</h4>
                         <p className="hint">
-                          Noch auszufüllen. Der Zwischenstand wird gespeichert. Im Intake setzen
+                          Noch auszufüllen. Der Zwischenstand wird gespeichert. Im Fragebogen setzen
                           Sie den Status auf „{STATUS_OPTION_LABEL.tool}“, „{STATUS_OPTION_LABEL.extern}“ oder „{STATUS_OPTION_LABEL.nicht_vorhanden}“.
                         </p>
                         <ul className="open-module-list">

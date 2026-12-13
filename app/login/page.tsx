@@ -61,7 +61,7 @@ export default async function LoginPage({
 
   return (
     <>
-      <SiteHeader backHref="/" backLabel="← Zur Landing" />
+      <SiteHeader backHref="/" backLabel="← Zur Startseite" />
       <main className="wrap page">
         <h1>Anmelden</h1>
         <p className="lead">

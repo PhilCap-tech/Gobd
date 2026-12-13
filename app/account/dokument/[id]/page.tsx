@@ -136,7 +136,7 @@ export default async function DocumentEditPage({
             <p className="kicker">Konto</p>
             <h1>Dokument bearbeiten</h1>
             <p className="lead">
-              Kapiteltext Ihres Entwurfs. Intake-Angaben bleiben unter
+              Kapiteltext Ihres Entwurfs. Ihre Angaben im Fragebogen bleiben unter
               „Angaben überarbeiten“.
             </p>
             <DocumentEditor

@@ -181,7 +181,7 @@ export function CheckoutForm({
           !stripeReady ? (
             <p className="banner">
               Zahlung ist hier nicht angebunden. Es geht ohne Zahlung weiter zum
-              Intake.
+              Fragebogen.
             </p>
           ) : null
         ) : null}
@@ -298,13 +298,13 @@ export function CheckoutForm({
                 : "Weiter zum Fragenkatalog"
               : stripeReady
                 ? "Jetzt bestellen"
-                : "Weiter zum Intake"}
+                : "Weiter zum Fragebogen"}
         </button>
         <p className="hint">
           {stripeTestMode ? (
             stripeReady
               ? "Weiter zu Stripe Checkout (Testmodus)."
-              : "Keine Zahlung angebunden — nach dem Absenden direkt zum Intake."
+              : "Keine Zahlung angebunden — nach dem Absenden direkt zum Fragebogen."
           ) : (
             "Weiter zu Stripe Checkout."
           )}

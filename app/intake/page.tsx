@@ -67,7 +67,7 @@ import { PurchaseThanks } from "./purchase-thanks";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Intake",
+  title: "Fragebogen",
   robots: { index: false, follow: false },
 };
 
@@ -77,7 +77,7 @@ const GATE_COPY: Record<
 > = {
   missing: {
     title: "Zuerst Dokumentation starten",
-    body: "Das Intake folgt nach dem Checkout. Ohne abgeschlossene Zahlung geht es hier nicht weiter.",
+    body: "Der Fragebogen folgt nach der Bestellung. Ohne abgeschlossene Zahlung geht es hier nicht weiter.",
   },
   not_paid: {
     title: "Zahlung noch nicht bestätigt",
@@ -243,7 +243,7 @@ function LoginToChange({ nextPath }: { nextPath: string }) {
 function SheetsPause() {
   return (
     <>
-      <SiteHeader backHref="/" backLabel="← Zur Landing" />
+      <SiteHeader backHref="/" backLabel="← Zur Startseite" />
       <main className="wrap page">
         <div className="card">
           <h1>Bitte einen Moment</h1>
@@ -517,7 +517,7 @@ async function IntakePage({
 
     return (
       <>
-        <SiteHeader backHref="/" backLabel="← Zur Landing" />
+        <SiteHeader backHref="/" backLabel="← Zur Startseite" />
         <main className="wrap page">
           {write.ok === false && write.status === 401 ? (
             <LoginToChange nextPath={returnPath} />
@@ -547,7 +547,7 @@ async function IntakePage({
   if (documentId) {
     return (
       <>
-        <SiteHeader backHref="/" backLabel="← Zur Landing" />
+        <SiteHeader backHref="/" backLabel="← Zur Startseite" />
         <main className="wrap page">
           <EditGate loggedIn={Boolean(sessionEmail)} />
         </main>
@@ -577,7 +577,7 @@ async function IntakePage({
       (entities.length === 1 ? entities[0]?.entityId ?? "" : "");
     return (
       <>
-        <SiteHeader backHref="/" backLabel="← Zur Landing" />
+        <SiteHeader backHref="/" backLabel="← Zur Startseite" />
         <main className="wrap page">
           <IntakeForm
             session={resumeSession}
@@ -785,7 +785,7 @@ async function IntakePage({
 
   return (
     <>
-      <SiteHeader backHref="/" backLabel="← Zur Landing" />
+      <SiteHeader backHref="/" backLabel="← Zur Startseite" />
       <main className="wrap page">
         {"error" in session ? (
           <IntakeGate error={session.error} sessionId={sessionId} />

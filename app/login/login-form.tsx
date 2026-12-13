@@ -3,7 +3,13 @@
 import { useEffect, useState } from "react";
 import { useLoginCooldown } from "@/lib/login-cooldown-client";
 import { loginCooldownNotice } from "@/lib/login-cooldown-copy";
-import { LOGIN_CODE_SENT_HINT } from "@/lib/login-code-copy";
+import {
+  LOGIN_CODE_SENT_HINT,
+  LOGIN_SENT_HEADLINE,
+  LOGIN_SENT_LINK_NOTE,
+  LOGIN_SENT_NEW_CUSTOMER,
+  LOGIN_SENT_SPAM_HINT,
+} from "@/lib/login-code-copy";
 import { LOGIN_WAIT_POLL_MS, loginWaitShouldPoll } from "@/lib/login-wait";
 
 export function LoginForm({
@@ -176,13 +182,17 @@ export function LoginForm({
       )}
       {sent && cooldown.seconds === 0 && (
         <>
-          <p className="banner">
-            Wenn ein Konto existiert, ist ein Link unterwegs. Er ist 24 Stunden gültig und lässt sich einmal verwenden.
-          </p>
-          <p className="banner" role="status">
-            Öffnen Sie den Link am besten in diesem Browser. Diese Seite prüft selbst, ob die Anmeldung geklappt hat,
-            und leitet Sie dann weiter. {LOGIN_CODE_SENT_HINT}
-          </p>
+          <div className="banner login-sent" role="status">
+            <p>
+              <strong>{LOGIN_SENT_HEADLINE}</strong> {LOGIN_SENT_LINK_NOTE}
+            </p>
+            <p>{LOGIN_SENT_NEW_CUSTOMER}</p>
+            <p>
+              Öffnen Sie den Link am besten in diesem Browser. Diese Seite prüft selbst, ob die Anmeldung geklappt hat,
+              und leitet Sie dann weiter. {LOGIN_CODE_SENT_HINT}
+            </p>
+            <p>{LOGIN_SENT_SPAM_HINT}</p>
+          </div>
         </>
       )}
       <button className="btn" type="submit" disabled={pending || cooldown.seconds > 0}>

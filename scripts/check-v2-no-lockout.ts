@@ -94,7 +94,7 @@ async function main() {
     assert.equal(model.extraFirmsEnabled(), false);
     assert.equal(model.addonNoticeEnabled(), false);
     assert.equal(model.intakeLoginFirstEnabled(), true, "Login zuerst im neuen Modell Default an");
-    assert.equal(model.memberPreselected(), true, "Option 2 vorausgewählt");
+    assert.equal(model.memberPreselected(), false, "Paket Dauerhaft nicht vorausgewählt");
     process.env.PRICING_MODEL = "v3";
     assert.equal(model.pricingModel(), "v2");
     process.env.PRICING_MODEL = "v2";

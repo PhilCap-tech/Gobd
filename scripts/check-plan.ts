@@ -57,7 +57,7 @@ async function main() {
     assert.equal(model.retentionDeleteEnabled(), false);
     assert.equal(model.retentionNoticeEnabled(), false);
     assert.equal(model.renewalNoticeEnabled(), false);
-    assert.equal(model.memberPreselected(), true);
+    assert.equal(model.memberPreselected(), false);
   });
   await check("legacy: kein Lesen des Tabs plans (Zugang, Firmen-Prüfung)", async () => {
     let reads = 0;

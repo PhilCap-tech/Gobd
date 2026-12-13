@@ -54,6 +54,7 @@ import {
 } from "@/lib/intake-present";
 import { KEINE_AUSNAHMEN, KEINE_REGELMAESSIGE_KONTROLLE, KONTROLLEN_HINWEIS } from "@/lib/keine-angaben";
 import { FreitextAlert } from "@/components/freitext-alert";
+import { DeDateInput } from "@/components/de-date-input";
 import { freitextTooLong } from "@/lib/intake-payload";
 import type { IntakeAnswers } from "@/lib/types";
 
@@ -1405,11 +1406,7 @@ function P1QuestionFieldsInner({
             <div className="field">
               <label>
                 Datum der Prüfung
-                <input
-                  type="date"
-                  value={text(values.datum)}
-                  onChange={(event) => commit({ datum: event.target.value })}
-                />
+                <DeDateInput value={text(values.datum)} onChange={(next) => commit({ datum: next })} />
               </label>
             </div>
             <div className="field">
@@ -1652,13 +1649,10 @@ export function ProcessStatus({
           <IntakeFieldHelp id={`${fieldHelpId("meta", "responsible")}-${questionId}`} text={fieldCopy("meta", "responsible").help} />
           <FreitextAlert value={entry?.responsible ?? ""} />
           <label htmlFor={`${questionId}-bis`}>Datum</label>
-          <input
+          <DeDateInput
             id={`${questionId}-bis`}
-            type="date"
             value={entry?.date ?? ""}
-            onChange={(event) =>
-              onChange(setCatalogMeta(answers, questionId, { date: event.target.value }))
-            }
+            onChange={(next) => onChange(setCatalogMeta(answers, questionId, { date: next }))}
           />
         </>
       ) : null}
