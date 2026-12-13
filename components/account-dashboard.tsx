@@ -5,6 +5,7 @@ import { DAUERHAFT_KARTE, MITWIRKENDE_KARTE, type MitwirkendeKarteItem } from "@
 import { INVITE_BLOCKED } from "@/lib/invite-copy";
 import { moduleSummary } from "@/lib/membership-summary";
 import { lastLoginText } from "@/lib/login-verlauf";
+import { vorschlaegeOffenText } from "@/lib/vorschlag-status";
 
 function initials(text: string): string {
   const base = text.split("@")[0] ?? "";
@@ -62,12 +63,18 @@ export function AccountDashboard({
   const pct = (n: number) => `${m.gesamt ? (n / m.gesamt) * 100 : 0}%`;
   const barLabel = `${m.abgeschlossen} abgeschlossen, ${m.mitAngaben} mit Angaben, ${m.extern} extern geliefert, ${m.offen} noch offen`;
   const members = mitwirkende?.members ?? [];
+  const vorschlaegeTotal = board.module.reduce((sum, item) => sum + item.vorschlaege, 0);
   return (
     <section className="dash" aria-labelledby={`dash-${entityId}`} data-dashboard={entityId}>
       <div className="dash-head">
         <p className="dash-kicker">Firma</p>
         <h2 id={`dash-${entityId}`}>{firmName || "Ihre Firma"}</h2>
         <p className="dash-lead">{dashLead(m)}</p>
+        {vorschlaegeTotal > 0 ? (
+          <p className="dash-lead dash-vorschlaege" data-vorschlaege-offen={vorschlaegeTotal}>
+            {vorschlaegeOffenText(vorschlaegeTotal)}
+          </p>
+        ) : null}
       </div>
 
       {next ? (

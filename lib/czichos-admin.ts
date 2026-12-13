@@ -1,7 +1,7 @@
 /**
  * Admin-Endpunkt für die einmalige Datenkorrektur einer Firma (Dezember 2026).
  * POST /api/admin/czichos, Bearer ADMIN_TOKEN (wie die übrigen Admin-Routen).
- * Modi: dryrun, apply, owner-preview-link, owner-login-link, set-offer-flag (target czichos|testfirma),
+ * Modi: dryrun, apply, prefill-import (nur leere Felder, dryRun möglich), owner-preview-link, owner-login-link, set-offer-flag (target czichos|testfirma),
  * test-company-setup, test-company-teardown (genau eine Testfirma der Tester).
  *
  * Fest auf drei Adressen aus `czichos-case.ts` begrenzt. Keine Mails, kein
@@ -25,6 +25,7 @@ import {
   stableId,
   entityDraftKey,
   OFFER_FLAG_COLUMN,
+  PREFILL_ENTITY_ID,
   parseDraftSource,
   planDiff,
   sha256,
@@ -52,6 +53,7 @@ import { intakeDraftBlobPath, intakeDraftHash } from "@/lib/draft-path";
 import type { Entity } from "@/lib/entities";
 import type { IntakeDraft } from "@/lib/intake-draft-shared";
 import { logError } from "@/lib/log-error";
+import { PREFILL_MAX_EINTRAEGE, planPrefillImport } from "@/lib/vorschlag-import";
 import type { Membership } from "@/lib/memberships";
 import { createOwnerLoginLink } from "@/lib/owner-login";
 import { createPreviewLink } from "@/lib/preview-session";
@@ -85,8 +87,9 @@ export type CaseIo = {
 
 const NO_STORE = { "Cache-Control": "private, no-store" } as const;
 export const CZICHOS_ADMIN_HEADERS = NO_STORE;
-const MODES = new Set(["dryrun", "apply", "module-visibility-dryrun", "module-visibility-apply", "module-visibility-m08-dryrun", "module-visibility-m08-apply", "visibility-all-dryrun", "visibility-all-apply", "owner-preview-link", "owner-login-link", "set-offer-flag", "test-company-setup", "test-company-teardown"]);
-const BODY_KEYS = new Set(["mode", "planHash", "value", "target", "linkMinutes", "sessionMinutes"]);
+const MODES = new Set(["dryrun", "apply", "module-visibility-dryrun", "module-visibility-apply", "module-visibility-m08-dryrun", "module-visibility-m08-apply", "visibility-all-dryrun", "visibility-all-apply", "owner-preview-link", "owner-login-link", "set-offer-flag", "test-company-setup", "test-company-teardown", "prefill-import"]);
+const BODY_KEYS = new Set(["mode", "planHash", "value", "target", "linkMinutes", "sessionMinutes", "eintraege", "dryRun"]);
+const PREFILL_BODY_MAX = 200_000;
 
 const indexPath = (email: string) => `gobd/draft-index/${intakeDraftHash(email.trim().toLowerCase())}.json`;
 const reply = (status: number, body: Record<string, unknown>): CaseResult => ({ status, body });
@@ -591,6 +594,43 @@ async function m08Apply(io: CaseIo, now: Date, planHash: string): Promise<CaseRe
   });
 }
 
+/**
+ * Vorausfüllen der festen Firma (PREFILL_ENTITY_ID): nur leere Felder, nie vorhandene Antworten.
+ * dryRun ist Pflicht (true/false). true gibt nur die Diff zurück und schreibt nichts.
+ * Apply: Backup des Entwurfs und Audit-Datei unter dem Backup-Präfix, Revision +1. Keine Mail.
+ */
+async function prefillImport(io: CaseIo, now: Date, eintraege: unknown, dryRun: unknown): Promise<CaseResult> {
+  if (dryRun !== true && dryRun !== false) return reply(400, { ok: false, error: "dryRun_must_be_boolean" });
+  if (!Array.isArray(eintraege) || eintraege.length === 0 || eintraege.length > PREFILL_MAX_EINTRAEGE) {
+    return reply(400, { ok: false, error: "eintraege_invalid" });
+  }
+  const owned = (await io.listEntities(CASE_OWNER)).some((e) => e.entityId === PREFILL_ENTITY_ID);
+  if (!owned) return reply(409, { ok: false, error: "entity_not_found" });
+  const key = entityDraftKey(PREFILL_ENTITY_ID);
+  const raw = await io.readBlob(intakeDraftBlobPath(key));
+  const source = parseDraftSource(raw);
+  if (!source || raw == null) return reply(409, { ok: false, error: "draft_not_found" });
+  const { next, diff } = planPrefillImport(source.draft.answers, eintraege);
+  const counts = { gesetzt: diff.gesetzt.length, uebersprungen: diff.uebersprungen.length, unbekannt: diff.unbekannt.length };
+  if (dryRun) return reply(200, { ok: true, mode: "prefill-import", dryRun: true, counts, diff, mailSent: false });
+  if (diff.gesetzt.length === 0) return reply(200, { ok: true, mode: "prefill-import", dryRun: false, counts, diff, written: false, mailSent: false });
+  const nextDraft: IntakeDraft = { ...source.draft, answers: next, revision: (Number(source.draft.revision) || 0) + 1 };
+  let backup: Awaited<ReturnType<typeof writeFiles>>;
+  try {
+    backup = await writeFiles(io, `${CASE_BACKUP_PREFIX}/${stamp(now)}-prefill-import`, [
+      { path: `drafts/${intakeDraftHash(key)}.json`, body: raw },
+      { path: "audit.json", body: JSON.stringify({ mode: "prefill-import", at: now.toISOString(), counts, gesetzt: diff.gesetzt, mailSent: false }, null, 2) },
+    ]);
+    await io.saveDraft(nextDraft);
+    const back = await io.readBlob(intakeDraftBlobPath(key));
+    if (!back || canonicalJson(JSON.parse(back)) !== canonicalJson(nextDraft)) throw new Error("draft_readback");
+  } catch (error) {
+    logError("[czichos] prefill-import abgebrochen", error);
+    return reply(500, { ok: false, error: "apply_failed" });
+  }
+  return reply(200, { ok: true, mode: "prefill-import", dryRun: false, counts, diff, written: true, revision: nextDraft.revision, backup, mailSent: false });
+}
+
 const allMarkerPath = `${CASE_BACKUP_PREFIX}/${ALL_MARKER}`;
 
 /** Quellen und Fundorte. Goldmail aus dem Apply-Backup, manfred aus allen bekannten Orten. */
@@ -750,10 +790,12 @@ export async function handleCzichosAdmin(
   let body: Record<string, unknown>;
   try {
     const text = await request.text();
-    if (text.length > 2_000) return reply(400, { error: "bad_request" });
+    if (text.length > PREFILL_BODY_MAX) return reply(400, { error: "bad_request" });
     const parsed = JSON.parse(text) as unknown;
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return reply(400, { error: "bad_request" });
     body = parsed as Record<string, unknown>;
+    // Nur der Import nimmt eine große Liste. Alle anderen Modi bleiben bei 2000 Zeichen.
+    if (text.length > 2_000 && body.mode !== "prefill-import") return reply(400, { error: "bad_request" });
   } catch {
     return reply(400, { error: "bad_request" });
   }
@@ -761,6 +803,7 @@ export async function handleCzichosAdmin(
   if (Object.keys(body).some((key) => !BODY_KEYS.has(key))) return reply(400, { error: "unknown_field" });
   const mode = typeof body.mode === "string" ? body.mode : "";
   if (!MODES.has(mode)) return reply(400, { error: "unknown_mode" });
+  if (mode !== "prefill-import" && ("eintraege" in body || "dryRun" in body)) return reply(400, { error: "unknown_field" });
 
   const now = deps.now ?? new Date();
   if (mode === "owner-preview-link") {
@@ -785,6 +828,7 @@ export async function handleCzichosAdmin(
     if (mode === "module-visibility-m08-apply") return await m08Apply(io, now, typeof body.planHash === "string" ? body.planHash : "");
     if (mode === "visibility-all-dryrun") return await allDryrun(io, now);
     if (mode === "visibility-all-apply") return await allApply(io, now, typeof body.planHash === "string" ? body.planHash : "");
+    if (mode === "prefill-import") return await prefillImport(io, now, body.eintraege, body.dryRun);
     if (mode === "test-company-setup") return await testCompanySetup(io, now);
     if (mode === "test-company-teardown") return await testCompanyTeardown(io, now);
     return await setOfferFlag(io, now, body.value, body.target);

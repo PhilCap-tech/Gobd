@@ -221,7 +221,7 @@ assert.equal(question("WW01").fields.find((field) => field.key === "vorgaenge")?
   assert.ok(ui.includes(VORSCHLAG_ANPASSEN_HINWEIS) || ui.includes("VORSCHLAG_ANPASSEN_HINWEIS"));
   assert.equal(FIKTIV_FIELD_MESSAGE, "Bitte ersetzen Sie den Beispielwert durch Ihre eigene Angabe.");
   assert.ok(ui.includes("p1SuggestionBlockId"), "Kartenfragen haben ein Fokusziel");
-  assert.ok(ui.includes("vorschlagMark(") && ui.includes("VORSCHLAG_CHECKBOX"));
+  assert.ok(ui.includes("VORSCHLAG_LABEL") && ui.includes("VORSCHLAG_UEBERNEHMEN"), "Vorschlag-Marke und Knopf „Übernehmen“");
   for (const preset of ["datev", "lexoffice", "sevdesk"] as const) {
     const answers = applySoftwarePreset(ensureGesamt(emptyAnswers()), preset);
     assert.equal(fieldIsUnconfirmedSuggestion(answers.katalog?.B01, "systeme"), true, `${preset} B01 offen`);
