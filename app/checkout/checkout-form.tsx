@@ -168,14 +168,15 @@ export function CheckoutForm({
   }
 
   return (
+    <>
+    {planOffer ? (
+      <div className="paket-oben">
+        <p className="hint">{PLAN_B2B_NOTICE}</p>
+        <PlanPackageSelect value={paket} onChange={setPaket} texts={planOffer.packageTexts} />
+      </div>
+    ) : null}
     <div className="grid-2">
       <form className="card" onSubmit={onSubmit}>
-        {planOffer ? (
-          <>
-            <p className="hint">{PLAN_B2B_NOTICE}</p>
-            <PlanPackageSelect value={paket} onChange={setPaket} texts={planOffer.packageTexts} />
-          </>
-        ) : null}
         <h2>Rechnungsdaten</h2>
         {stripeTestMode ? (
           !stripeReady ? (
@@ -395,5 +396,6 @@ export function CheckoutForm({
         </p>
       </aside>
     </div>
+    </>
   );
 }

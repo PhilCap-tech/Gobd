@@ -202,7 +202,7 @@ ok(board.module.find((item) => item.modul === "m06")!.lastEdit === null, "S3: Mo
   const nextOhne = dashNext(b, { betriebsCheckOffen: false, betriebsCheckHref: "" });
   ok(nextOhne?.title.startsWith("Modul 1 "), "ohne Protokoll bleibt es beim ersten begonnenen Modul");
   const page = readFileSync("app/account/page.tsx", "utf8");
-  ok(page.includes("latestEditedModule(board, lastEdits)") && page.includes("continueHrefFor={companyContinue.get(entityId)}"), "S2 modulübergreifend: Konto-Seite nutzt das zuletzt bearbeitete Modul für Karte und Firmenkarte");
+  ok(page.includes("latestEditedModule(board, lastEdits)") && page.includes("latest,"), "S2 modulübergreifend: Konto-Seite nutzt das zuletzt bearbeitete Modul für den nächsten Schritt");
 }
 
 

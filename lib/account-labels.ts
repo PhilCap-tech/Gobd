@@ -23,3 +23,11 @@ export const EXTRA_FIRM_NOTE = NEW_MODEL
 export const INCLUDED_FIRM_NOTE = NEW_MODEL
   ? ""
   : `Ein Abo umfasst bis zu ${MAX_ENTITIES_PER_ACCOUNT} Firmen.`;
+
+/**
+ * „Weitere Firma hinzufügen“ im Dashboard (Philip 13.12. 12:42): ausgeblendet,
+ * bis ACCOUNT_EXTRA_FIRM_ENABLED=true gesetzt ist. Default aus.
+ */
+export function accountExtraFirmEnabled(): boolean {
+  return process.env.ACCOUNT_EXTRA_FIRM_ENABLED?.trim().toLowerCase() === "true";
+}

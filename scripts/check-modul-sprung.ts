@@ -6,7 +6,6 @@
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { invitesOpenFrom } from "../lib/invite-open";
 import { accountDraftModuleHref } from "../lib/account-progress";
 import { CATALOG_STEPS, catalogStepApplies, MODUL_UEBERSICHT_STEP_ID } from "../lib/intake-catalog";
 import type { IntakeDraft } from "../lib/intake-draft-shared";
@@ -152,15 +151,24 @@ for (const [baseName, base] of bases) {
   ok(/requestedStep\(answersRef\.current, parsed\.schritt, parsed\.modul\)/.test(form), "Zurück-Taste nutzt dieselbe Auflösung");
 }
 
-// Einladungs-Hinweis (Fragebogen): nach Abschluss oder mit aktiven Mitwirkenden mit Link, sonst der alte Satz.
+// Einladen im Fragebogen entfernt (Philip 13.12.): kein Einladen-Link oder -Button in den Modulen.
 {
-  ok(invitesOpenFrom({ denied: false, activeMembers: 0 }), "Bestellung abgeschlossen: Einladen offen");
-  ok(invitesOpenFrom({ denied: true, activeMembers: 2 }), "Aktive Mitwirkende: Einladen offen");
-  ok(!invitesOpenFrom({ denied: true, activeMembers: 0 }), "Vor dem Kauf ohne Mitwirkende: alter Satz");
   const page = readFileSync("app/fragebogen/page.tsx", "utf8");
-  ok(page.includes("invitesOpenForEntity(email") && page.includes("inviteOpen={inviteOpen}"), "Seite reicht inviteOpen an den Fragebogen");
   const form = readFileSync("app/intake/intake-form.tsx", "utf8");
-  ok(form.includes("paid: !prepayHref || inviteOpen"), "Fragebogen: Link auch bei inviteOpen");
+  const hintSrc = readFileSync("components/intake-question-hint.tsx", "utf8");
+  ok(!page.includes("inviteOpen") && !form.includes("inviteOpen"), "kein inviteOpen mehr im Fragebogen");
+  ok(!/<a\b|<button\b|href=/.test(hintSrc) && !/einladen/i.test(hintSrc.replace(/\/\*[\s\S]*?\*\//g, "")), "Hinweis im Modul ohne Link und ohne Einladen");
+  const moduleSrc = ["components/intake-questionnaire.tsx", "components/betriebs-check.tsx", "app/intake/intake-form.tsx"]
+    .map((file) => readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, ""))
+    .join("\n");
+  ok(!/einladen/i.test(moduleSrc) && !moduleSrc.includes("/account/firma/") && !/invite/i.test(moduleSrc), "Module ohne Einladen-Text, Einladen-Route und Einladungs-Komponente");
+  // Einladen und Module zuweisen auf der Firmenseite, mit dem bestehenden Panel der Mitwirkenden-Seite.
+  const daten = readFileSync("app/account/firma/[id]/daten/page.tsx", "utf8");
+  ok(daten.includes("<MitwirkendePanel") && daten.includes('from "../../mitwirkende-panel"'), "Firmenseite: Mitwirkende mit Einladen und Modulzuweisung (bestehendes Panel)");
+  ok(daten.includes("v3InvitePrepayDenial(email)"), "Firmenseite: gleiche Sperre vor der Buchung wie bisher");
+  const panel = readFileSync("app/account/firma/mitwirkende-panel.tsx", "utf8");
+  ok(panel.includes('fetch("/api/auth/invite"') && panel.includes("<legend>Module</legend>"), "Panel: Einladung mit Modulauswahl über /api/auth/invite");
+  ok(readFileSync("app/account/page.tsx", "utf8").includes("firmaDatenPath(entityId)}#mitwirkende-heading"), "Dashboard: Einladen führt zur Firmenseite");
 }
 
 // Modulübersicht: Status-Auswahl lesbar (Mindestbreite, Handy: Karten statt Tabelle) und Uploads bleiben beim Statuswechsel.

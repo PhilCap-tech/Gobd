@@ -27,7 +27,6 @@ import {
   FINAL_SAVE_FAILED_MESSAGE,
   FINAL_SAVE_RETRIES,
   prepayRedirectAllowed,
-  DRAFT_SAVED_LINE,
   SAVE_PENDING_LABEL,
   SERVER_SAVE_FAILED_HINT,
   autosaveHintVisible,
@@ -40,7 +39,6 @@ import {
 import { DraftAutosave } from "@/lib/draft-autosave";
 import { runDraftConflictRetries, type DraftConflictAttempt } from "@/lib/draft-conflict-retry";
 import { measurePageHints } from "@/lib/measure-client";
-import { IntakeHintProvider, intakeInviteHref } from "@/components/intake-question-hint";
 import { SHEETS_RETRY_MESSAGE } from "@/lib/sheets-unavailable";
 import { BereichSelect } from "@/components/bereich-select";
 import { FirmaSelect } from "@/components/firma-select";
@@ -135,11 +133,6 @@ type IntakeFormProps = {
    * (Zahlung) wechseln. Erstellt wird erst nach bestätigter Zahlung.
    */
   prepayHref?: string;
-  /**
-   * Einladen ist schon möglich (Bestellung abgeschlossen oder Mitwirkende aktiv),
-   * obwohl der Fragebogen über prepayHref läuft: Hinweis mit Link statt „nach dem Abschluss“.
-   */
-  inviteOpen?: boolean;
   /**
    * Gaststart: nur localStorage, kein Server-Entwurf und kein Upload.
    * Default aus, dann bleibt der bisherige Ablauf.
@@ -258,7 +251,6 @@ export function IntakeForm({
   loginHref = "",
   stripeTestMode = false,
   prepayHref = "",
-  inviteOpen = false,
   guestMode = false,
 }: IntakeFormProps) {
   const facts = firmFactsFor(initialEntityId, entities, firm, session.company);
@@ -302,6 +294,8 @@ export function IntakeForm({
   const [saveFailures, setSaveFailures] = useState(0);
   /** True after the server has stored this draft. The saved line uses only this. */
   const [serverSaved, setServerSaved] = useState(false);
+  /** Erst nach einer echten Änderung durch den Nutzer: kleines „Gespeichert“ statt großer Leiste. */
+  const [userEdited, setUserEdited] = useState(false);
   const [overviewReturn, setOverviewReturn] = useState<number | null>(null);
   /** Final save before the package choice failed: no redirect, retry button. */
   const [finalSaveFailed, setFinalSaveFailed] = useState(false);
@@ -793,6 +787,8 @@ export function IntakeForm({
     setServerDraftAt("");
   }
   function beginFresh() {
+    // Eingeloggt gibt es kein „Neu beginnen“: gespeicherte Antworten werden nicht verworfen.
+    if (!guestModeRef.current) return;
     const confirmed = window.confirm(
       "Neu beginnen? Der gespeicherte Entwurf wird verworfen. Angaben, die nur in diesem Entwurf stehen, gehen verloren.",
     );
@@ -1075,21 +1071,28 @@ export function IntakeForm({
     <>
       {step < INTAKE_STEPS.length + 1 && <IntakeProgress step={step} answers={answers} />}
 
-      {draftSavedLineVisible({
+      {userEdited &&
+      draftSavedLineVisible({
         confirmed: serverSaved,
         failures: saveFailures,
         finalSaveFailed,
       }) ? (
-        <p className="save-stand" role="status">
-          {DRAFT_SAVED_LINE}
+        <p className="save-stand save-stand-klein" role="status" data-save-stand>
+          Gespeichert
         </p>
       ) : null}
 
       {showModuleLink ? (
         <p className="hint">
-          <button type="button" className="btn linkish" onClick={openModules}>
-            Zur Modulübersicht
-          </button>
+          {guestMode ? (
+            <button type="button" className="btn linkish" onClick={openModules}>
+              Zur Modulübersicht
+            </button>
+          ) : (
+            <a className="btn linkish" href="/account" data-zurueck-uebersicht>
+              Zurück zur Übersicht
+            </a>
+          )}
         </p>
       ) : null}
 
@@ -1150,7 +1153,7 @@ export function IntakeForm({
         />
       ) : null}
 
-      {draftRestored ? (
+      {guestMode && draftRestored ? (
         <div className="banner" role="status">
           <p style={{ margin: 0 }}>Ihr Entwurf wurde wiederhergestellt.</p>
           <div className="actions" style={{ marginTop: 8 }}>
@@ -1201,17 +1204,13 @@ export function IntakeForm({
               />
             </div>
           )}
-          <IntakeHintProvider
-            value={{
-              // Vor der Zahlung (Paketwahl offen) kein Einladen-Link.
-              paid: !prepayHref || inviteOpen,
-              inviteHref: prepayHref && !inviteOpen ? "" : intakeInviteHref(entityId || initialEntityId),
-            }}
-          >
           <IntakeQuestionnaire
             step={step}
             answers={answers}
-            onChange={setAnswers}
+            onChange={(next) => {
+              setUserEdited(true);
+              setAnswers(next);
+            }}
             sessionId={session.stripeSessionId}
             documentId={sourceDocumentId || areaBaseDocumentId || ""}
             focusModulId={focusModulId}
@@ -1221,7 +1220,6 @@ export function IntakeForm({
             firm={liveFacts}
             uploadsDisabled={guestMode}
           />
-          </IntakeHintProvider>
         </>
       )}
 
@@ -1325,6 +1323,7 @@ export function IntakeForm({
                   setError("");
                   setShowGaps(false);
                   setNotice("");
+                  setUserEdited(true);
                   setAnswers(next);
                   goToStep(nextApplicableStep(step, next));
                 }}

@@ -21,7 +21,7 @@ export default function FaqPage() {
   return (
     <>
       <JsonLd data={faqPageJsonLd(faqEntries(source))} />
-      <LegalPage title="FAQ" crumbPath="/faq">
+      <LegalPage title="FAQ" crumbPath="/faq" menu>
         <LegalMarkdown source={source} />
       </LegalPage>
     </>

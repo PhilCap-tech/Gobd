@@ -9,6 +9,7 @@
  */
 import { CATALOG_STEPS, catalogStepApplies, MODUL_UEBERSICHT_STEP_ID } from "@/lib/intake-catalog";
 import { MODULE } from "@/lib/module/katalog";
+import { betriebsCheckNeinKeys } from "@/lib/betriebs-check-nein";
 import { effectiveModulStatus, isGesamt, setModulEintrag } from "@/lib/module/status";
 import type { ModulStatus } from "@/lib/module/typen";
 import type { IntakeAnswers } from "@/lib/types";
@@ -111,5 +112,9 @@ export function requestedStep(answers: IntakeAnswers, stepId?: string, modulId?:
   if (opened.step !== null) return opened;
   const index = stepId ? CATALOG_STEPS.findIndex((step) => step.id === stepId) : -1;
   if (index >= 0 && catalogStepApplies(CATALOG_STEPS[index], answers)) return { ...opened, step: index };
+  // Modul, dessen Fragen wegen „Nein“ im Betriebs-Check ausgeblendet sind: gezielt geöffnet zeigen,
+  // ohne die Antwort zu ändern. Der Hinweis im Modul bietet „Antwort ändern“ an.
+  const modul = index >= 0 ? CATALOG_STEPS[index].when?.modul?.[0] ?? "" : "";
+  if (modul && betriebsCheckNeinKeys(answers, modul).length > 0) return { ...opened, step: index };
   return { ...opened, step: null };
 }

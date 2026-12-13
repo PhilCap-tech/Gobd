@@ -12,6 +12,7 @@ import {
   openPointChapterLabel,
   openPointDueLabel,
 } from "@/lib/open-points";
+import { fragebogenStattIntake } from "@/lib/satzanfang";
 import {
   PARTNER_DEMO_PATH,
   PARTNER_MUSTER_ANSWERS,
@@ -83,7 +84,7 @@ export default function PartnerMusterPage() {
           { name: "Musterergebnis", path: PARTNER_MUSTER_PATH },
         ]}
       />
-      <SiteHeader backHref="/steuerberater" backLabel="Für Steuerberater" />
+      <SiteHeader backHref="/steuerberater" backLabel="Für Steuerberater" menu />
       <main className="wrap partner-copy">
         <section className="hero">
           <p className="kicker">Muster · Beispiel · fiktiv</p>
@@ -176,7 +177,7 @@ export default function PartnerMusterPage() {
                 {openPoints.map((item) => (
                   <tr key={item.id}>
                     <td>{item.priority}</td>
-                    <td>{item.text}</td>
+                    <td>{fragebogenStattIntake(item.text)}</td>
                     <td>{openPointChapterLabel(item.chapter)}</td>
                     <td>{item.dueDate ?? openPointDueLabel()}</td>
                   </tr>

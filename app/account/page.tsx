@@ -7,6 +7,7 @@ import { AccountPlanCard } from "@/components/account-plan";
 import { loadAccountPlanView } from "@/lib/plan-view";
 import { AccountCompanyCard, accountModuleHref } from "@/components/account-company-card";
 import { AccountDashboard } from "@/components/account-dashboard";
+import { dashboardVersionen } from "@/lib/account-versionen";
 import { buildDashboard, dashNext, lastActivityByActor, lastEditsFromAudit, latestEditedModule, type DashActivity } from "@/lib/account-dashboard";
 import { listAuditForEntity } from "@/lib/audit-store";
 import { lastLoginByActor } from "@/lib/login-verlauf";
@@ -15,8 +16,6 @@ import { BETRIEBS_CHECK_STEP_ID } from "@/lib/intake-catalog";
 import { isGesamt, ensureGesamt } from "@/lib/module/status";
 import { answersFromSheetRow } from "@/lib/types";
 import type { IntakeDraft } from "@/lib/intake-draft-shared";
-import { AccountResourcesCard } from "@/components/account-free";
-import { AccountProfileForm } from "@/components/account-profile-form";
 import { LogoutButton } from "@/components/logout-button";
 import { SchnellversionKonto } from "@/components/schnellversion-konto";
 import { RefreshStoredView } from "@/components/refresh-stored-view";
@@ -26,7 +25,7 @@ import { prepareAccountCheckout, readAccountCheckout } from "@/lib/account-check
 import { isPreviewSession } from "@/lib/preview-session";
 import { PAID_INTAKE_LABEL, paidIntakePathForOwner } from "@/lib/account-paid-intake";
 import { accountCompanyCards, draftsNotOnCompanyCard } from "@/lib/account-hub";
-import { FIRMA_ADD_LABEL } from "@/lib/account-labels";
+import { FIRMA_ADD_LABEL, accountExtraFirmEnabled } from "@/lib/account-labels";
 import { getSessionEmail } from "@/lib/auth";
 import { isCompAccessEmail } from "@/lib/comp-access";
 import { hasDs24Access } from "@/lib/digistore24-access";
@@ -40,7 +39,7 @@ import {
 } from "@/lib/subscription-coverage";
 import { runWithSheetsMeasure } from "@/lib/sheets-meter";
 import { isSheetsOutage, SHEETS_RETRY_MESSAGE } from "@/lib/sheets-unavailable";
-import { firmaEditPath, latestOwnedInFamily } from "@/lib/documents";
+import { firmaDatenPath, latestOwnedInFamily } from "@/lib/documents";
 import { entityCapReached, MAX_ENTITIES_PER_ACCOUNT } from "@/lib/entities";
 import { lifecycleNotice } from "@/lib/kuendigung";
 import { MEMBER_PDF_HINT } from "@/lib/membership-copy";
@@ -302,6 +301,8 @@ export default async function AccountPage({
       return [
         {
           entity,
+          families: group.families,
+          drafts: group.continueDrafts.filter((item) => !openDraftIsBereich(item)),
           answers: isGesamt(raw) ? raw : ensureGesamt(raw),
           hrefFor: (modulId: string) => accountDraftModuleHref(draft, modulId, { covered }, entity),
           draft,
@@ -321,6 +322,8 @@ export default async function AccountPage({
       return [
         {
           entity,
+          families: group.families,
+          drafts: group.continueDrafts.filter((item) => !openDraftIsBereich(item)),
           answers,
           hrefFor: (modulId: string) => accountModuleHref(row.documentId, modulId, answers, entity),
           draft: null as IntakeDraft | null,
@@ -337,7 +340,6 @@ export default async function AccountPage({
   // Einladen vor der Buchung (neues Preismodell): die Übersicht erklärt es und zeigt den Weg zur Buchung.
   const inviteBlockedMessage =
     dashSources.length > 0 && !compAccess ? await v3InvitePrepayDenial(email).catch(() => null) : null;
-  const companyContinue = new Map<string, (covered: boolean) => string>();
   const dashboards = await Promise.all(
     dashSources.map(async (source) => {
       const entityId = source.entity.entityId;
@@ -361,13 +363,6 @@ export default async function AccountPage({
         latest,
         firstOpenHref,
       });
-      // „Weiter ausfüllen“ der Firmenkarte: zuletzt bearbeitetes Modul, erste offene Frage.
-      if (latest && latest.modul.kategorie === "angaben" && source.draft) {
-        const draft = source.draft;
-        companyContinue.set(entityId, (covered) =>
-          hrefWithStep(accountDraftModuleHref(draft, latest.modul.modul, { covered }), moduleFirstOpenStepId(source.answers, latest.modul.modul)),
-        );
-      }
       const start = compAccess
         ? "intake"
         : firmStartDecision({
@@ -398,13 +393,14 @@ export default async function AccountPage({
         board,
         next,
         bookingHref: showBooking ? bookingHref : "",
+        versionen: dashboardVersionen(source.families, source.drafts, downloadsOpen),
         mitwirkende: {
           ownerEmail: email,
           ownerName: profile?.name ?? "",
           members: membersByEntity === null ? null : (membersByEntity.get(entityId) ?? []),
           activity,
           lastLogin: lastLoginByActor(events),
-          inviteHref: writesOpen ? `${firmaEditPath(entityId)}#mitwirkende-heading` : "",
+          inviteHref: writesOpen ? `${firmaDatenPath(entityId)}#mitwirkende-heading` : "",
           inviteBlocked: inviteBlockedMessage
             ? { bookingHref: writesOpen && start !== "denied" ? bookingHref : "" }
             : null,
@@ -451,6 +447,7 @@ export default async function AccountPage({
             writesOpen={writesOpen}
             mitwirkende={dash.mitwirkende}
             bookingHref={dash.bookingHref}
+            versionen={dash.versionen}
           />
         ))}
 
@@ -579,7 +576,6 @@ export default async function AccountPage({
                           ? DAUERHAFT_KARTE.companyStatus
                           : ""
                       }
-                      continueHrefFor={companyContinue.get(entityId)}
                     />
                   );
                 })}
@@ -592,10 +588,18 @@ export default async function AccountPage({
                         {PAID_INTAKE_LABEL}
                       </Link>
                     ) : null}
-                    <Link className="btn ghost" href="/account/firma/neu">
-                      {entities.length === 0 ? "Firma anlegen" : FIRMA_ADD_LABEL}
-                    </Link>
-                    {atCap ? <p className="hint">{EXTRA_FIRM_NOTE}</p> : null}
+                    {entities.length === 0 ? (
+                      <Link className="btn ghost" href="/account/firma/neu">
+                        Firma anlegen
+                      </Link>
+                    ) : accountExtraFirmEnabled() ? (
+                      <Link className="btn ghost" href="/account/firma/neu">
+                        {FIRMA_ADD_LABEL}
+                      </Link>
+                    ) : null}
+                    {atCap && (entities.length === 0 || accountExtraFirmEnabled()) ? (
+                      <p className="hint">{EXTRA_FIRM_NOTE}</p>
+                    ) : null}
                   </>
                 ) : null}
               </div>
@@ -613,13 +617,6 @@ export default async function AccountPage({
               ds24Access={ds24Access}
             />
           ) : null}
-          <AccountProfileForm
-            email={email}
-            initialName={profile?.name ?? ""}
-            atCap={atCap}
-            firmHref={entities[0] ? firmaEditPath(entities[0].entityId) : null}
-          />
-          <AccountResourcesCard subscribed={stripeBound || compAccess} />
         </div>
 
         <p className="hint account-note">
