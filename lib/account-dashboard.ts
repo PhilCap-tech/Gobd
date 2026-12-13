@@ -70,6 +70,13 @@ export function fragenText(beantwortet: number, gesamt: number): string {
   return `${beantwortet} von ${gesamt} Fragen beantwortet`;
 }
 
+/**
+ * Ein Speichern, das mehr Module berührt, ist keine Bearbeitung eines Moduls,
+ * sondern eine Vorbelegung (Betriebs-Check, Branchenvorlage): sie schreibt viele
+ * Fragen auf einmal. Solche Einträge zählen nicht als „zuletzt bearbeitet“.
+ */
+export const MAX_MODULE_PRO_BEARBEITUNG = 4;
+
 /** Letzte Bearbeitung je Modul aus dem Änderungsprotokoll (Entwurf gespeichert, Datei hochgeladen). */
 export function lastEditsFromAudit(events: readonly AuditEvent[]): Map<string, DashLastEdit> {
   const sorted = [...events].sort((a, b) => b.at.localeCompare(a.at));
@@ -78,7 +85,9 @@ export function lastEditsFromAudit(events: readonly AuditEvent[]): Map<string, D
     if (event.action !== "draft.saved" && event.action !== "upload.added") continue;
     const when = formatAuditWhen(event.at);
     if (!when || !event.actorEmail.trim()) continue;
-    for (const id of moduleIdList(event.moduleIds)) {
+    const ids = moduleIdList(event.moduleIds);
+    if (ids.length > MAX_MODULE_PRO_BEARBEITUNG) continue;
+    for (const id of ids) {
       if (!out.has(id)) out.set(id, { who: event.actorEmail.trim(), when });
     }
   }
@@ -95,7 +104,9 @@ export function lastActivityByActor(events: readonly AuditEvent[]): Map<string, 
     if (event.action !== "draft.saved" && event.action !== "upload.added") continue;
     const key = event.actorEmail.trim().toLowerCase();
     if (!key || out.has(key)) continue;
-    const modul = MODULE.find((item) => moduleIdList(event.moduleIds).includes(item.id));
+    const ids = moduleIdList(event.moduleIds);
+    if (ids.length > MAX_MODULE_PRO_BEARBEITUNG) continue;
+    const modul = MODULE.find((item) => ids.includes(item.id));
     const when = formatAuditWhen(event.at);
     if (!modul || !when) continue;
     out.set(key, { modulNr: modul.nr, modulTitel: modul.titel, when });
@@ -132,7 +143,8 @@ export function buildDashboard(
       nichtVorhanden: kategorie === "offen" && eintrag.status === "nicht_vorhanden",
       externRef,
       fortschritt,
-      lastEdit: options.lastEdits?.get(modul.id) ?? null,
+      // Nur Module mit Angaben (oder extern verknüpft) können „zuletzt bearbeitet“ zeigen.
+      lastEdit: beantwortet > 0 || extern ? (options.lastEdits?.get(modul.id) ?? null) : null,
       href: options.hrefFor(modul.id),
     };
   });

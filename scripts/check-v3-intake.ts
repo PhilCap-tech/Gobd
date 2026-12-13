@@ -164,7 +164,8 @@ async function main() {
     const route = read("app/api/auth/invite/route.ts");
     assert.ok(route.includes("v3InvitePrepayDenial(email)") && route.includes("jsonError(planDenied, 403)"), "API 403 mit Text");
     const panel = read("app/account/firma/mitwirkende-panel.tsx");
-    assert.ok(panel.includes("disabled={pending || Boolean(inviteBlocked)}") && panel.includes("{inviteBlocked}"), "Button deaktiviert + Hinweis");
+    // S1 (Kundenreise 13.12.): statt grauem Knopf mit Kleingedrucktem eine Erklärung und der Weg zur Buchung.
+    assert.ok(panel.includes("inviteBlocked ? (") && panel.includes("INVITE_BLOCKED.title") && panel.includes("data-invite-booking"), "Erklärung + Buchungsweg statt grauem Knopf");
     assert.ok(read("app/account/firma/[id]/page.tsx").includes("inviteBlocked={inviteBlocked}"));
   });
 
