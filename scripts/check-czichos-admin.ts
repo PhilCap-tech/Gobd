@@ -850,6 +850,39 @@ async function main() {
   ok((await allDry(va6)).problems.includes("nothing_to_change"), "nach dem Apply ohne Marker: nichts zu ändern");
   ok((await call(va1, { mode: "visibility-all-dryrun", entityId: "x" })).status === 400, "visibility-all: entityId im Body abgelehnt");
 
+
+  // --- Angebots-Merkmal, wenn der Inhaber schon eine eigene Firma hatte (Prod-Fall), auch nach visibility-all
+  {
+    const g = e1;
+    g.grid.rows.push(["vorhanden-1", CASE_OWNER, "x", "", "", "", "", "", "x", "x", "done", "keep-me"]);
+    const f = await call(g, { mode: "set-offer-flag", target: "czichos", value: "1" });
+    ok(f.status === 200 && (f.body as { ok: boolean }).ok === true, "vorhandene Firma: set-offer-flag nach apply setzt das Merkmal");
+    ok(g.grid.rows[0]![0] === "vorhanden-1" && g.grid.header[12] === "offer_dauerhaft_card" && g.grid.rows[0]![12] === "1", "Merkmal in der Zeile der vorhandenen Firma");
+    const cellsBefore = g.cells.length;
+    const fAgain = await call(g, { mode: "set-offer-flag", target: "czichos", value: "1" });
+    ok(fAgain.status === 200 && g.grid.rows[0]![12] === "1" && g.cells.length === cellsBefore + 1, "erneutes Setzen ist idempotent (gleicher Wert, keine neue Spalte)");
+    ok(g.memberships.length === 2 && g.entities.length === 1, "set-offer-flag ändert weder Firma noch Mitgliedschaften");
+
+    const v = va1;
+    v.memberships.push(...e1.memberships.map((m) => ({ ...m, entityId: "firma-1" })));
+    v.grid.rows.push(["firma-1", CASE_OWNER, "x", "", "", "", "", "", "x", "x", "done", "keep-me"]);
+    ok(v.blobs.has(CBP + "/" + ALL_MARKER), "visibility-all ist angewendet (Marker vorhanden)");
+    const draftsBefore = new Map(v.blobs);
+    const membBefore = JSON.stringify(v.memberships);
+    const fv = await call(v, { mode: "set-offer-flag", target: "czichos", value: "1" });
+    ok(fv.status === 200 && (fv.body as { ok: boolean }).ok === true && v.grid.rows[0]![12] === "1", "nach visibility-all: set-offer-flag setzt das Merkmal");
+    ok([...draftsBefore].every(([p, b]) => v.blobs.get(p) === b) && [...v.blobs.keys()].filter((p) => !draftsBefore.has(p)).every((p) => p.includes("-offer-flag/")), "nach visibility-all: nur Backup unter offer-flag geschrieben, Entwürfe unverändert");
+    ok(JSON.stringify(v.memberships) === membBefore && v.audits === 0, "nach visibility-all: Mitgliedschaften unverändert, kein Audit");
+    const fvAgain = await call(v, { mode: "set-offer-flag", target: "czichos", value: "1" });
+    ok(fvAgain.status === 200 && v.grid.rows[0]![12] === "1", "nach visibility-all: erneutes Setzen idempotent");
+    const fvClear = await call(v, { mode: "set-offer-flag", target: "czichos", value: "" });
+    ok(fvClear.status === 200 && v.grid.rows[0]![12] === "", "nach visibility-all: Merkmal wieder entfernbar");
+    const noMembers = allRig();
+    noMembers.grid.rows.push(["firma-1", CASE_OWNER, "x", "", "", "", "", "", "x", "x", "done", "keep-me"]);
+    ok((await call(noMembers, { mode: "set-offer-flag", target: "czichos", value: "1" })).status === 409, "ohne Mitgliedschaften bleibt set-offer-flag abgelehnt");
+  }
+
+
   // --- Hilfsfunktionen
   ok(columnLetter(0) === "A" && columnLetter(25) === "Z" && columnLetter(26) === "AA" && columnLetter(12) === "M", "Spaltenbuchstaben");
   ok(stableId("entity") === stableId("entity") && stableId("entity") !== stableId("x"), "stabile IDs");
