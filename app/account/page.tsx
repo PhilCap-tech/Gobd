@@ -7,6 +7,7 @@ import { AccountPlanCard } from "@/components/account-plan";
 import { loadAccountPlanView } from "@/lib/plan-view";
 import { AccountCompanyCard, accountModuleHref } from "@/components/account-company-card";
 import { AccountDashboard } from "@/components/account-dashboard";
+import { dashboardVersionen } from "@/lib/account-versionen";
 import { buildDashboard, dashNext, lastActivityByActor, lastEditsFromAudit, latestEditedModule, type DashActivity } from "@/lib/account-dashboard";
 import { listAuditForEntity } from "@/lib/audit-store";
 import { lastLoginByActor } from "@/lib/login-verlauf";
@@ -300,6 +301,8 @@ export default async function AccountPage({
       return [
         {
           entity,
+          families: group.families,
+          drafts: group.continueDrafts.filter((item) => !openDraftIsBereich(item)),
           answers: isGesamt(raw) ? raw : ensureGesamt(raw),
           hrefFor: (modulId: string) => accountDraftModuleHref(draft, modulId, { covered }, entity),
           draft,
@@ -319,6 +322,8 @@ export default async function AccountPage({
       return [
         {
           entity,
+          families: group.families,
+          drafts: group.continueDrafts.filter((item) => !openDraftIsBereich(item)),
           answers,
           hrefFor: (modulId: string) => accountModuleHref(row.documentId, modulId, answers, entity),
           draft: null as IntakeDraft | null,
@@ -388,6 +393,7 @@ export default async function AccountPage({
         board,
         next,
         bookingHref: showBooking ? bookingHref : "",
+        versionen: dashboardVersionen(source.families, source.drafts, downloadsOpen),
         mitwirkende: {
           ownerEmail: email,
           ownerName: profile?.name ?? "",
@@ -441,6 +447,7 @@ export default async function AccountPage({
             writesOpen={writesOpen}
             mitwirkende={dash.mitwirkende}
             bookingHref={dash.bookingHref}
+            versionen={dash.versionen}
           />
         ))}
 

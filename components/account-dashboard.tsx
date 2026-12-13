@@ -5,6 +5,8 @@ import { DAUERHAFT_KARTE, MITWIRKENDE_KARTE, type MitwirkendeKarteItem } from "@
 import { INVITE_BLOCKED } from "@/lib/invite-copy";
 import { moduleSummary } from "@/lib/membership-summary";
 import { lastLoginText } from "@/lib/login-verlauf";
+import { AccountVersionen } from "@/components/account-versionen";
+import type { DashboardVersion } from "@/lib/account-versionen";
 
 function initials(text: string): string {
   const base = text.split("@")[0] ?? "";
@@ -46,6 +48,7 @@ export function AccountDashboard({
   writesOpen,
   mitwirkende,
   bookingHref,
+  versionen,
 }: {
   entityId: string;
   firmName: string;
@@ -56,6 +59,8 @@ export function AccountDashboard({
   mitwirkende: DashMitwirkende | null;
   /** Bestehende Paketwahl „Dauerhaft“. Leer: keine Buchungskarte. */
   bookingHref: string;
+  /** Versionen der Verfahrensdokumentation. undefined: Bereich nicht zeigen. */
+  versionen?: DashboardVersion[];
 }) {
   const m = board.metrics;
   const listId = `bereiche-${entityId}`;
@@ -244,6 +249,7 @@ export function AccountDashboard({
               ) : null}
             </section>
           ) : null}
+          {versionen ? <AccountVersionen entityId={entityId} versionen={versionen} /> : null}
           <p className="dash-notice">
             Hinweis: Diese Übersicht zeigt den Stand Ihrer Eingaben. Sie ersetzt keine Beratung; wir erbringen keine
             Steuerberatung.

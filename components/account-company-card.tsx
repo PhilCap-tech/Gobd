@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { PdfDownloadLink } from "@/components/pdf-download-link";
 import { VersionHistory } from "@/components/document-revision";
+import { VERSIONEN_LEER } from "@/lib/account-versionen";
 import {
   customerChangedBy,
   customerChangeSummary,
@@ -286,6 +287,9 @@ export function AccountCompanyCard({
       {showEmpty ? (
         <div className="entity-docs">
           <p className="prose">Für diese Firma liegt noch kein Entwurf vor.</p>
+          <p className="hint" data-versionen-leer>
+            {VERSIONEN_LEER}
+          </p>
         </div>
       ) : families.length === 0 ? null : (
         <div className="entity-docs">

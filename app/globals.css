@@ -4405,3 +4405,21 @@ body.consent-open .sticky-cta {
   font-size: 12px;
   color: var(--muted, #5b6b63);
 }
+
+/* Versionen im Dashboard (Philip 13.12.) */
+.dash-versionen-liste {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.dash-versionen-liste li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.dash-version-nr {
+  font-weight: 600;
+}
