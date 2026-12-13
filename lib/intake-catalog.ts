@@ -717,7 +717,15 @@ function modulMatches(when: CatalogWhen | undefined, answers: IntakeAnswers): bo
 function teilMatches(when: CatalogWhen | undefined, answers: IntakeAnswers): boolean {
   if (!when?.teil) return true;
   if (!isGesamt(answers)) return true;
-  return modulZustand(answers).check[when.teil] !== "nein";
+  if (modulZustand(answers).check[when.teil] !== "nein") return true;
+  // Modul 12 besteht nur aus den Teilen Personal und Zeiterfassung. Steht es auf
+  // „Im Tool beschreiben“ (ausdrücklich oder nach dem Öffnen), obwohl beide laut
+  // Betriebs-Check „Nein“ sind, bliebe keine Frage übrig und der Schritt wäre
+  // unsichtbar. Dann gelten die Teile als sichtbar.
+  const modulId = when.modul?.[0];
+  if (modulId !== "m12" || effectiveModulStatus(answers, "m12").status !== "tool") return false;
+  const check = modulZustand(answers).check;
+  return check.personal === "nein" && check.zeiterfassung === "nein";
 }
 
 function whenMatches(
