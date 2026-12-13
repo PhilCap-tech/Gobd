@@ -5,6 +5,8 @@ import { DAUERHAFT_KARTE, MITWIRKENDE_KARTE, type MitwirkendeKarteItem } from "@
 import { INVITE_BLOCKED } from "@/lib/invite-copy";
 import { moduleSummary } from "@/lib/membership-summary";
 import { lastLoginText } from "@/lib/login-verlauf";
+import { AccountVersionen } from "@/components/account-versionen";
+import type { DashboardVersion } from "@/lib/account-versionen";
 
 function initials(text: string): string {
   const base = text.split("@")[0] ?? "";
@@ -46,6 +48,7 @@ export function AccountDashboard({
   writesOpen,
   mitwirkende,
   bookingHref,
+  versionen,
 }: {
   entityId: string;
   firmName: string;
@@ -56,6 +59,8 @@ export function AccountDashboard({
   mitwirkende: DashMitwirkende | null;
   /** Bestehende Paketwahl „Dauerhaft“. Leer: keine Buchungskarte. */
   bookingHref: string;
+  /** Versionen der Verfahrensdokumentation. undefined: Bereich nicht zeigen. */
+  versionen?: DashboardVersion[];
 }) {
   const m = board.metrics;
   const listId = `bereiche-${entityId}`;
@@ -69,6 +74,28 @@ export function AccountDashboard({
         <h2 id={`dash-${entityId}`}>{firmName || "Ihre Firma"}</h2>
         <p className="dash-lead">{dashLead(m)}</p>
       </div>
+
+      {bookingHref ? (
+        <section className="dash-buy dash-buy-top" aria-labelledby={`dash-buy-${entityId}`} data-buchung>
+          <p className="dash-kicker">{DAUERHAFT_KARTE.kicker}</p>
+          <h3 id={`dash-buy-${entityId}`}>{DAUERHAFT_KARTE.title}</h3>
+          <div className="dash-buy-row">
+            <span className="dash-price">{DAUERHAFT_KARTE.price}</span>
+            <a className="btn dash-brass" href={bookingHref} data-dauerhaft-checkout>
+              {DAUERHAFT_KARTE.button}
+            </a>
+          </div>
+          <p className="dash-price-gross">{DAUERHAFT_KARTE.priceGross}</p>
+          <details className="dash-buy-details">
+            <summary>{DAUERHAFT_KARTE.details}</summary>
+            <ul>
+              {DAUERHAFT_KARTE.list.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          </details>
+        </section>
+      ) : null}
 
       {next ? (
         <div className="dash-next">
@@ -222,25 +249,7 @@ export function AccountDashboard({
               ) : null}
             </section>
           ) : null}
-          {bookingHref ? (
-            <section className="dash-buy" aria-labelledby={`dash-buy-${entityId}`} data-buchung>
-              <p className="dash-kicker">{DAUERHAFT_KARTE.kicker}</p>
-              <h3 id={`dash-buy-${entityId}`}>{DAUERHAFT_KARTE.title}</h3>
-              <ul>
-                {DAUERHAFT_KARTE.list.map((line) => (
-                  <li key={line}>{line}</li>
-                ))}
-              </ul>
-              <div className="dash-buy-row">
-                <a className="btn dash-brass" href={bookingHref} data-dauerhaft-checkout>
-                  {DAUERHAFT_KARTE.button}
-                </a>
-                <span className="dash-price">{DAUERHAFT_KARTE.price}</span>
-                <span className="dash-price-gross">{DAUERHAFT_KARTE.priceGross}</span>
-              </div>
-              <p className="dash-price-note">{DAUERHAFT_KARTE.note}</p>
-            </section>
-          ) : null}
+          {versionen ? <AccountVersionen entityId={entityId} versionen={versionen} /> : null}
           <p className="dash-notice">
             Hinweis: Diese Übersicht zeigt den Stand Ihrer Eingaben. Sie ersetzt keine Beratung; wir erbringen keine
             Steuerberatung.

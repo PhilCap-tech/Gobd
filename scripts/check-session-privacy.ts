@@ -472,7 +472,7 @@ function checkSmallItems() {
   ok(checkoutForm.includes("checkoutEntityIdForEmail"), "a different typed email does not keep the firm");
   const profile = readFileSync("components/account-profile-form.tsx", "utf8");
   ok(profile.includes("editedName ?? initialName"), "profile name follows the loaded value");
-  ok(readFileSync("app/account/page.tsx", "utf8").includes("initialName={profile?.name"), "account passes the stored profile name");
+  ok(readFileSync("app/account/firma/[id]/daten/page.tsx", "utf8").includes("initialName={adminName}"), "Firmenseite (Administrator) passes the stored profile name");
 }
 
 async function main() {

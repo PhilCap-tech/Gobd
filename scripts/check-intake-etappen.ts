@@ -244,10 +244,32 @@ const form = readFileSync("app/intake/intake-form.tsx", "utf8");
 const progress = readFileSync("components/intake-progress.tsx", "utf8");
 const css = readFileSync("app/globals.css", "utf8");
 ok(!form.includes("Gesamtdokument mit 24 Modulen"), "das 24-Modul-Banner ist entfernt");
-ok(form.includes("DRAFT_SAVED_LINE"), "der Fragebogen zeigt die Speicherzeile");
+// Philip 13.12.: keine große Leiste mehr; kleines „Gespeichert“ erst nach einer echten Änderung.
+ok(!form.includes("DRAFT_SAVED_LINE") && !form.includes("{DRAFT_SAVED_LINE}"), "die große Leiste „Zwischenstand gespeichert“ ist entfernt");
+ok(
+  form.includes("{userEdited &&\n      draftSavedLineVisible(") && form.includes("data-save-stand"),
+  "Punkt 1: „Gespeichert“ erscheint erst nach einer Änderung durch den Nutzer",
+);
+ok(
+  /onChange=\{\(next\) => \{\s*setUserEdited\(true\);\s*setAnswers\(next\);/.test(form),
+  "Punkt 1: nur eine Eingabe im Fragebogen setzt die Änderungs-Markierung, das Öffnen nicht",
+);
+ok(css.includes(".save-stand.save-stand-klein") && /\.save-stand-klein \{[^}]*position: static/.test(css), "Punkt 1: „Gespeichert“ ist klein und klebt nicht oben");
+// Punkt 2
+ok(form.includes("{guestMode && draftRestored ? ("), "Punkt 2: „Ihr Entwurf wurde wiederhergestellt“ nur ohne Login");
+ok(
+  /function beginFresh\(\) \{\s*\/\/[^\n]*\n\s*if \(!guestModeRef\.current\) return;/.test(form),
+  "Punkt 2: „Neu beginnen“ verwirft eingeloggt keine Antworten",
+);
+// Punkt 3
+ok(
+  form.includes('href="/account" data-zurueck-uebersicht') && form.includes("Zurück zur Übersicht"),
+  "Punkt 3: eingeloggt führt „Zurück zur Übersicht“ zum Dashboard /account",
+);
+ok(!form.includes(">\n            Zur Modulübersicht") || form.includes("{guestMode ? ("), "Punkt 3: eingeloggt kein Sprung in die Modulübersicht (Etappen)");
 ok(form.includes("restoreSavePlan(server, chosen)"), "nach dem Laden entscheidet der Server-Stand, nicht die Snapshot-Identität");
 ok(!form.includes("chosen === server"), "die Speicherzeile hängt nicht daran, dass der lokale Snapshot verliert");
-ok(form.includes("Zur Modulübersicht"), "die Übersicht bleibt verlinkt");
+ok(form.includes("Zur Modulübersicht"), "ohne Login bleibt die Modulübersicht verlinkt");
 ok(form.includes("Weiter im Fragebogen"), "aus der Übersicht geht es in den Fragebogen zurück");
 ok(progress.includes('className="etappen"'), "die Etappen sind die Fortschrittsanzeige");
 ok(progress.includes("{etappe.label}"), "die Etappenbezeichnung steht sichtbar unter den Namen");

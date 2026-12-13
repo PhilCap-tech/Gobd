@@ -74,6 +74,7 @@ export default async function FragenSeitePage({
           { name: "Fragen", href: FRAGEN_INDEX_PATH },
           { name: seite.frage },
         ]}
+       menu
       />
       <main className="wrap page blog">
         <p className="kicker">Fragen</p>

@@ -43,7 +43,7 @@ export default function MusterIndexPage() {
           { name: "Muster", path: "/muster" },
         ]}
       />
-      <SiteHeader backHref="/#bereiche" backLabel="Module" />
+      <SiteHeader backHref="/#bereiche" backLabel="Module" menu />
       <main className="wrap partner-copy">
         <section className="hero">
           <p className="kicker">Muster · fiktiv</p>

@@ -138,7 +138,8 @@ ok(
 );
 
 const openOnly = renderHub([entity], [], [draft()]);
-ok(openOnly.includes("Weiter ausfüllen"), "open draft only offers continue");
+ok(!openOnly.includes("Weiter ausfüllen"), "Firmenkarte: kein Weiter ausfüllen mehr unter den Firmendaten (Philip 13.12. 12:42)");
+ok(!openOnly.includes("Sie können den Entwurf weiter ausfüllen"), "Firmenkarte: Satz zum Entwurf entfällt");
 
 const nullMeta = renderHub(
   [entity],
@@ -277,7 +278,6 @@ function assertContinueAnchors(html: string, hrefPart: string, label: string) {
   }
 }
 
-assertContinueAnchors(openOnly, "/intake?session_id=cs_test_open", "open draft");
 assertContinueAnchors(finished, "/intake?document_id=doc_finished_v1", "open module");
 
 function continueTags(source: string): Array<{ tag: string; attrs: string }> {
@@ -290,7 +290,7 @@ function continueTags(source: string): Array<{ tag: string; attrs: string }> {
 
 const cardSource = readFileSync("components/account-company-card.tsx", "utf8");
 const cardTags = continueTags(cardSource);
-ok(cardTags.length === 2, "company card has two Weiter ausfüllen controls");
+ok(cardTags.length === 1, "company card: Weiter ausfüllen nur noch je offenem Modul, nicht unter den Firmendaten");
 for (const tag of cardTags) {
   ok(tag.tag === "a", "company card continue is a native anchor, not Link");
   ok(tag.attrs.includes("href="), "company card continue anchor has href");
@@ -326,8 +326,8 @@ ok(
   "loose draft coverage follows the firm on the draft",
 );
 ok(
-  cardSource.includes("openDraftContinueEntityId(draft) === entity.entityId"),
-  "company card coverage is the draft's own firm",
+  !cardSource.includes("accountDraftContinueHref"),
+  "company card has no continue link under the firm data any more",
 );
 
 function withPricing<T>(model: string | undefined, flag: string | undefined, run: () => T): T {
@@ -357,47 +357,45 @@ function unpaidDraft(entityId: string): IntakeDraft {
 }
 
 withPricing("v3", undefined, () => {
-  assertContinueAnchors(
-    renderHub([entity], [], [unpaidDraft("")]),
-    "/fragebogen?entity_id=default",
-    "unpaid default draft",
-  );
-  assertContinueAnchors(
-    renderHub([entity], [], [unpaidDraft("ent_nordlicht")]),
-    "/fragebogen?entity_id=ent_nordlicht",
-    "unpaid company draft",
-  );
-  const covered = renderHub([entity], [], [unpaidDraft("ent_nordlicht")], {
-    coveredIntakeHref: "/intake?modus=gesamt&entity_id=ent_nordlicht",
-  });
-  assertContinueAnchors(covered, "/intake?entity_id=ent_nordlicht", "covered company draft");
+  const draftCards: Array<[string, string]> = [
+    [renderHub([entity], [], [unpaidDraft("")]), "unpaid default draft"],
+    [renderHub([entity], [], [unpaidDraft("ent_nordlicht")]), "unpaid company draft"],
+    [
+      renderHub([entity], [], [unpaidDraft("ent_nordlicht")], {
+        coveredIntakeHref: "/intake?modus=gesamt&entity_id=ent_nordlicht",
+      }),
+      "covered company draft",
+    ],
+    [renderHub([entity], [], [unpaidDraft("ent_nordlicht")], { compAccess: true }), "comp company draft"],
+    [
+      renderHub([entity], [], [unpaidDraft("")], {
+        coveredIntakeHref: "/intake?modus=gesamt&entity_id=ent_nordlicht",
+      }),
+      "default draft on a covered company",
+    ],
+    [
+      renderHub(
+        [entity],
+        [],
+        [
+          draft({
+            draftKey: "doc:doc_paid",
+            documentId: "doc_paid",
+            stripeSessionId: "cs_test_paid",
+            entityId: "ent_nordlicht",
+          }),
+        ],
+      ),
+      "document draft",
+    ],
+  ];
+  for (const [html, label] of draftCards) {
+    ok(!html.includes("Weiter ausfüllen"), `${label}: Firmenkarte ohne Weiter ausfüllen (Philip 13.12. 12:42)`);
+  }
+  const covered = draftCards[2][0];
   ok(!covered.includes("/fragebogen"), "covered company draft stays off /fragebogen");
-  const comp = renderHub([entity], [], [unpaidDraft("ent_nordlicht")], { compAccess: true });
-  assertContinueAnchors(comp, "/intake?entity_id=ent_nordlicht", "comp company draft");
+  const comp = draftCards[3][0];
   ok(!comp.includes("/fragebogen"), "comp company draft stays off /fragebogen");
-  assertContinueAnchors(
-    renderHub([entity], [], [unpaidDraft("")], {
-      coveredIntakeHref: "/intake?modus=gesamt&entity_id=ent_nordlicht",
-    }),
-    "/fragebogen?entity_id=default",
-    "default draft on a covered company",
-  );
-  assertContinueAnchors(
-    renderHub(
-      [entity],
-      [],
-      [
-        draft({
-          draftKey: "doc:doc_paid",
-          documentId: "doc_paid",
-          stripeSessionId: "cs_test_paid",
-          entityId: "ent_nordlicht",
-        }),
-      ],
-    ),
-    "/intake?document_id=doc_paid",
-    "document draft",
-  );
   ok(
     openDraftContinuePath(unpaidDraft("ent_nordlicht"), { covered: true }) ===
       "/intake?entity_id=ent_nordlicht",
@@ -405,10 +403,9 @@ withPricing("v3", undefined, () => {
   );
 });
 withPricing("v3", "false", () => {
-  assertContinueAnchors(
-    renderHub([entity], [], [unpaidDraft("ent_nordlicht")]),
-    "/intake?entity_id=ent_nordlicht",
-    "login-first off",
+  ok(
+    !renderHub([entity], [], [unpaidDraft("ent_nordlicht")]).includes("Weiter ausfüllen"),
+    "login-first off: Firmenkarte ohne Weiter ausfüllen",
   );
   ok(openDraftContinuePath(unpaidDraft("")) === "/intake", "login-first off: default draft stays on /intake");
 });

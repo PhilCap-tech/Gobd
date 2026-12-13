@@ -779,7 +779,7 @@ async function main() {
 
     const beforeSubmit = renderContinue([firm("ent-smoke")], [openDraft()]);
     const continueLinks = beforeSubmit.match(/Weiter ausfüllen/g) ?? [];
-    ok(continueLinks.length === 1, "before submit, Weiter ausfüllen appears once");
+    ok(continueLinks.length === 0, "before submit, Firmenkarte ohne Weiter ausfüllen (Philip 13.12. 12:42)");
     ok(!beforeSubmit.includes("offene-entwuerfe"), "before submit the draft box is absent");
     const duplicated = renderContinue(
       [firm("ent-smoke"), firm("ent-other")],
@@ -792,7 +792,7 @@ async function main() {
         }),
       ],
     );
-    ok((duplicated.match(/Weiter ausfüllen/g) ?? []).length === 1, "two keys for one checkout stay on the company card");
+    ok((duplicated.match(/Weiter ausfüllen/g) ?? []).length === 0, "two keys for one checkout: no separate draft box, Firmenkarte ohne Weiter ausfüllen");
     ok(!duplicated.includes("offene-entwuerfe"), "the second key is not a separate draft box");
 
     let attempts = 0;

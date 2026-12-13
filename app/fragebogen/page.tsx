@@ -14,7 +14,6 @@ import { isStripeTestMode } from "@/lib/env";
 import { GUEST_LEAD, type GuestAdoptFacts } from "@/lib/guest-start";
 import { loadIntakeDraft } from "@/lib/intake-draft";
 import { draftIsEmpty, draftRevision, isUnpaidLoginDraft, normalizeDraftKey } from "@/lib/intake-draft-shared";
-import { invitesOpenForEntity } from "@/lib/invite-open";
 import { listOpenDraftsForEmail } from "@/lib/open-drafts";
 import { isPreviewSession } from "@/lib/preview-session";
 import { isSheetsOutage } from "@/lib/sheets-unavailable";
@@ -114,7 +113,6 @@ export default async function FragebogenPage({
   // Eine fremde Id fällt auf die erste Firma zurück und wird nicht übernommen.
   const pick = fragebogenEntitiesForQuery(entities, requestedEntityId);
   const chosen = pick.entities[0];
-  const inviteOpen = await invitesOpenForEntity(email, chosen?.entityId ?? "");
   const form = (
     <IntakeForm
       session={{ email, company: chosen?.name ?? "", stripeSessionId: "", stripeCustomerId: "", stub: false }}
@@ -126,7 +124,6 @@ export default async function FragebogenPage({
       gesamtMode
       stripeTestMode={isStripeTestMode()}
       prepayHref={FRAGEBOGEN_PAKET_PATH}
-      inviteOpen={inviteOpen}
     />
   );
   return (

@@ -2,6 +2,8 @@
 
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { IntakeQuestionHint } from "@/components/intake-question-hint";
+import { BetriebsCheckNeinHinweis } from "@/components/betriebs-check-nein-hinweis";
+import { betriebsCheckNeinKeys } from "@/lib/betriebs-check-nein";
 import { IntakeFieldHelp } from "@/components/intake-field-help";
 import { DeDateInput } from "@/components/de-date-input";
 import { AngabenVorschlagBox, AngabenVorschlagProvider } from "@/components/angaben-vorschlag-box";
@@ -699,10 +701,21 @@ export function IntakeQuestionnaire({
       <IntakeStepHeading>{catalogStepTitle(step, answers)}</IntakeStepHeading>
       {catalogStep.id.startsWith("step-M01") ? <p className="hint">{M01_PAGE_HINT}</p> : null}
       <IntakeQuestionHint />
+      <BetriebsCheckNeinHinweis
+        answers={answers}
+        keys={betriebsCheckNeinKeys(
+          answers,
+          catalogStep.when?.modul?.[0] ?? "",
+        )}
+        onChange={onChange}
+      />
       <OpenOnPage issues={issues} />
       <AngabenVorschlagProvider answers={answers} onAnswersChange={onChange}>
+      {betriebsCheckNeinKeys(answers, catalogStep.when?.modul?.[0] ?? "").length > 0 &&
+      !catalogStepApplies(catalogStep, answers) ? null : (
       <div className="card">
-        {!catalogStepApplies(catalogStep, answers) || (questions.length === 0 && !SPECIAL_STEP_IDS.has(catalogStep.id)) ? (
+        {betriebsCheckNeinKeys(answers, catalogStep.when?.modul?.[0] ?? "").length > 0 &&
+        !catalogStepApplies(catalogStep, answers) ? null : !catalogStepApplies(catalogStep, answers) || (questions.length === 0 && !SPECIAL_STEP_IDS.has(catalogStep.id)) ? (
           <p className="prose">Dieser Schritt entfällt. Er gilt nur, wenn ein passender Weg gewählt ist.</p>
         ) : (
           questions.map((question) => {
@@ -1026,6 +1039,7 @@ export function IntakeQuestionnaire({
           })
         )}
       </div>
+      )}
       </AngabenVorschlagProvider>
     </section>
   );
