@@ -888,8 +888,11 @@ export type ResolvedStripeCustomer = {
  * Sheet/cache ids are verified (`customers.retrieve`). Missing, deleted, or
  * wrong-mode ids are skipped — then `customers.list` by e-mail. A recovered
  * Live id is persisted so later lookups do not keep serving the stale id.
+ *
+ * Bisherige Wahl per E-Mail. Weiter genutzt von findLatestStripeCustomerIdByEmail
+ * (Checkout, Intake, Konto-Bindung).
  */
-export async function resolveStripeCustomerForEmail(
+export async function resolveLegacyStripeCustomerForEmail(
   email: string,
 ): Promise<ResolvedStripeCustomer> {
   if (!email.trim()) return { customerId: null, lookupFailed: false };
@@ -922,13 +925,56 @@ export async function resolveStripeCustomerForEmail(
 }
 
 /**
+ * Portal, Billing, Kündigung, Abo-Prüfung: Customer pro Firma über
+ * metadata.entityId (Option A zu #455, lib/stripe-customer-choice.ts).
+ * Ohne Stripe bleibt die Sheet-ID wie bisher.
+ */
+export async function resolveStripeCustomerForEmail(
+  email: string,
+  options: { entityId?: string } = {},
+): Promise<ResolvedStripeCustomer> {
+  if (!email.trim()) return { customerId: null, lookupFailed: false };
+  if (!isStripeSecretConfigured()) {
+    const { rows } = await loadRows();
+    return { customerId: candidateCustomerIdsFromRows(rows, email)[0] ?? null, lookupFailed: false };
+  }
+
+  const { rows } = await loadRows();
+  const valid: string[] = [];
+  for (const id of candidateCustomerIdsFromRows(rows, email)) {
+    if ((await verifyStripeCustomerId(id)) === "valid") valid.push(id);
+  }
+
+  let firms: { entityId: string; count: number } = { entityId: "", count: 0 };
+  try {
+    const owned = await listEntitiesByEmail(email);
+    const requested = (options.entityId ?? "").trim();
+    const requestedOwned = requested && owned.some((firm) => firm.entityId === requested) ? requested : "";
+    firms = {
+      count: owned.length,
+      entityId: requestedOwned || (owned.length === 1 ? (owned[0]?.entityId ?? "").trim() : ""),
+    };
+  } catch (error) {
+    logError("[store] Firmen für Customer-Auswahl nicht lesbar", error, { level: "warn" });
+    return { customerId: null, lookupFailed: true };
+  }
+
+  const { chooseStripeCustomerForEmail, stripeCustomerChoiceIo } = await import("@/lib/stripe-customer-choice");
+  const { getStripe } = await import("@/lib/stripe");
+  return chooseStripeCustomerForEmail(
+    { email, sheetIds: valid, firms, legacyCustomerId: null },
+    stripeCustomerChoiceIo(getStripe()),
+  );
+}
+
+/**
  * Latest Stripe customer id for this e-mail that is valid in the current
  * Stripe mode. Prefers paid/intake rows, then any stored id, then Stripe list.
  */
 export async function findLatestStripeCustomerIdByEmail(
   email: string,
 ): Promise<string | null> {
-  const resolved = await resolveStripeCustomerForEmail(email);
+  const resolved = await resolveLegacyStripeCustomerForEmail(email);
   return resolved.customerId;
 }
 
