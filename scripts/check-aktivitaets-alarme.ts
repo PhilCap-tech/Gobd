@@ -10,6 +10,7 @@
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { randomInt } from "node:crypto";
 import path from "node:path";
 import { randomBytes } from "node:crypto";
 import {
@@ -44,13 +45,24 @@ import { POST as codePost } from "@/app/api/auth/code/route";
 import { GET as verifyGet, POST as verifyPost } from "@/app/auth/verify/route";
 import { CHECKOUT_NOTICE_TO } from "@/lib/checkout-notice";
 
+// Eigener, leerer Speicher je Lauf: der Datei-Speicher für Anmeldelinks, Codes und
+// Stundengrenzen liegt sonst im gemeinsamen Fallback (auf Vercel /tmp/gobd-data).
+// Kein Blob: der Datei-Speicher gilt, solange kein Blob-Token gesetzt ist.
+const STORE_ROOT = mkdtempSync(path.join(tmpdir(), "alarme-store-"));
+process.env.VERCEL = "1";
+process.env.TMPDIR = STORE_ROOT;
+
 const ORIGIN = "https://preview.example.test";
 const RUN = randomBytes(4).toString("hex");
 const CHROME =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
 const OUTLOOK = "Mozilla/5.0 (compatible; MSIE 10.0; Windows NT 6.1; WOW64; Trident/6.0; Microsoft Outlook 16.0)";
 const BANNED = /fertig|reicht|garantiert|garantie|rechtssicher|gobd-konform|prüfungssicher|bestseller|minute/i;
-const ipFor = (n: number) => `198.51.${parseInt(RUN.slice(0, 2), 16)}.${n}`;
+const IP_BASE = `${randomInt(1, 255)}.${randomInt(0, 255)}`;
+const ipFor = (n: number) => `198.${IP_BASE}.${n}`;
+const REF_TAG = randomInt(0, 10000).toString().padStart(4, "0");
+const REF = `km-czichos-${REF_TAG}`;
+const REF2 = `${REF}-2`;
 
 type Mail = { to: string; subject: string; text: string; html: string };
 
@@ -86,23 +98,25 @@ async function main(): Promise<void> {
   try {
     // 1) ref-Format.
     assert.equal(ACTIVITY_REF_PATTERN.source, "^km-[a-z0-9]+-\\d{4}(-\\d+)?$");
-    for (const ok of ["km-czichos-1412", "km-abc123-0101-2", "km-x-9999"]) assert.equal(validActivityRef(ok), ok);
+    for (const ok of [REF, "km-abc123-0101-2", "km-x-9999"]) assert.equal(validActivityRef(ok), ok);
     for (const bad of ["", "km-czichos-141", "KM-czichos-1412", "km--1412", "km-czichos-1412-", "km-czichos-1412\n", "x km-a-1412", "km-a-1412?x=1", null, 5, undefined]) {
       assert.equal(validActivityRef(bad), "", `invalid ref: ${String(bad)}`);
     }
 
     // 2) Mail-Klick: Alarm mit ref und Zeit, entprellt je ref (10 Min), ungültig löst nichts aus.
-    queueMailClickAlert("km-czichos-1412");
-    queueMailClickAlert("km-czichos-1412");
-    queueMailClickAlert("km-czichos-1412-2");
+    queueMailClickAlert(REF);
+    queueMailClickAlert(REF);
+    queueMailClickAlert(REF2);
     queueMailClickAlert("km-czichos-14");
     queueMailClickAlert(undefined);
     await settle();
     const clicks = take();
     assert.equal(clicks.length, 2, "one per ref, invalid ignored");
+    // Die beiden Alarme laufen parallel, die Reihenfolge ist nicht festgelegt.
+    clicks.sort((a, b) => a.subject.length - b.subject.length || a.subject.localeCompare(b.subject));
     assert.equal(clicks[0].to, CHECKOUT_NOTICE_TO);
-    assert.match(clicks[0].subject, /^\[GoBD\] Mail-Link geklickt: km-czichos-1412$/);
-    assert.match(clicks[0].text, /ref: km-czichos-1412/);
+    assert.equal(clicks[0].subject, `[GoBD] Mail-Link geklickt: ${REF}`);
+    assert.ok(clicks[0].text.includes("ref: " + REF));
     assert.match(clicks[0].text, /Zeit \(Europe\/Berlin\): /);
     assert.equal(/E-Mail:/.test(clicks[0].text), false, "ref click carries no identity");
 
@@ -155,7 +169,7 @@ async function main(): Promise<void> {
     assert.equal(activityAlertDue("gobd-test+live@mail.grokbot.com"), false, "empty = no exception");
 
     // 5) Alarm-Arten, Entprellen, Inhalte.
-    queueLoginRequestedAlert({ email: real, delivery: "gesendet", ref: "km-czichos-1412" });
+    queueLoginRequestedAlert({ email: real, delivery: "gesendet", ref: REF });
     queueLoginRequestedAlert({ email: real, delivery: "gesendet" });
     queueLoginOkAlert({ email: real, via: "Link" });
     queueLoginFailedAlert({ email: real, via: "Code", reason: "Code falsch", attempt: { n: 2, max: 5 } });
@@ -167,7 +181,7 @@ async function main(): Promise<void> {
     assert.equal(kinds.length, 5, "request x1 (60 s), ok, wrong x1 (10 min), locked, invalid");
     const text = kinds.map((mail) => mail.text).join("\n---\n");
     assert.match(text, /Anmeldelink und Code angefordert/);
-    assert.match(text, /ref: km-czichos-1412/);
+    assert.ok(text.includes("ref: " + REF));
     assert.match(text, /Anmeldung erfolgreich/);
     assert.match(text, /Versuch: 2\/5/);
     assert.match(text, /Grund: Code gesperrt/);
@@ -196,7 +210,7 @@ async function main(): Promise<void> {
     queueLoginOkAlert({ email: `b.${real}`, via: "Link" });
     await settle();
     const requested = await completeMagicLinkRequest(
-      { email: `c.${real}`, ref: "km-czichos-1412" },
+      { email: `c.${real}`, ref: REF },
       { deliver: async () => "sent", resolveOwner: async () => "" },
     );
     await settle();
@@ -219,13 +233,13 @@ async function main(): Promise<void> {
     const reqEmail = `anfrage.${RUN}@firma-beispiel.de`;
     const unknownEmail = `unbekannt.${RUN}@firma-beispiel.de`;
     for (let i = 0; i < LOGIN_RATE_HOURLY_CAPS.requestEmail; i += 1) {
-      const response = await completeMagicLinkRequest({ email: reqEmail, ref: "km-czichos-1412" }, deps);
+      const response = await completeMagicLinkRequest({ email: reqEmail, ref: REF }, deps);
       assert.equal(response.status, 200);
     }
     await settle();
     const requestMails = take();
     assert.equal(requestMails.length, 1, "request alert debounced to one per 60 s");
-    assert.match(requestMails[0].text, /ref: km-czichos-1412/);
+    assert.ok(requestMails[0].text.includes("ref: " + REF));
     const limited = await completeMagicLinkRequest({ email: reqEmail }, deps);
     const limitedUnknown = await completeMagicLinkRequest({ email: unknownEmail }, {
       ...deps,
@@ -375,6 +389,7 @@ async function main(): Promise<void> {
     setActivityAlertTestMode(false);
     setMailDedupeTestHooks(null);
     rmSync(root, { recursive: true, force: true });
+    rmSync(STORE_ROOT, { recursive: true, force: true });
   }
 }
 
