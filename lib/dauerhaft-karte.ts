@@ -40,7 +40,6 @@ export const DAUERHAFT_KARTE = {
    * wird (AGB v3 § 12 Abs. 2); deshalb „kündbar laut AGB“.
    */
   priceGross: `Brutto ${V3_ENTRY_WITH_YEAR_GROSS_LABEL} € beim Kauf, danach ${V3_YEAR_GROSS_LABEL} €/Jahr · zzgl. USt · kündbar laut AGB`,
-  companyStatus: "Noch nicht bestellt",
 } as const;
 
 export const MITWIRKENDE_KARTE = {

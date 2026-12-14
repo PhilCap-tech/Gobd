@@ -50,7 +50,12 @@ export function AccountDashboard({
   mitwirkende,
   bookingHref,
   versionen,
+  relevanzDraftKey = "",
+  previewReadOnly = false,
 }: {
+  /** Entwurf der Firma für „Nicht relevant“. Leer: Aktion nicht anbieten. */
+  relevanzDraftKey?: string;
+  previewReadOnly?: boolean;
   entityId: string;
   firmName: string;
   board: Dashboard;
@@ -173,7 +178,13 @@ export function AccountDashboard({
 
       <div className="dash-layout">
         <div id={listId}>
-          <AccountModulListe teile={board.teile} filterCounts={board.filterCounts} writesOpen={writesOpen} />
+          <AccountModulListe
+            teile={board.teile}
+            filterCounts={board.filterCounts}
+            writesOpen={writesOpen}
+            relevanz={relevanzDraftKey ? { draftKey: relevanzDraftKey, entityId } : null}
+            previewReadOnly={previewReadOnly}
+          />
         </div>
         <aside className="dash-side" aria-label="Mitwirkende und Buchung">
           {mitwirkende ? (

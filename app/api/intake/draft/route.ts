@@ -45,6 +45,11 @@ import {
 import { findActiveMembership } from "@/lib/membership-store";
 import { ensureGesamt } from "@/lib/module/status";
 import {
+  NICHT_RELEVANT_GRUNDMODUL,
+  bereinigeNichtRelevant,
+  grundmoduleNichtRelevant,
+} from "@/lib/module/nicht-relevant";
+import {
   authorizeDeliveredWrite,
   lookupDeliveredRows,
   withSessionWriteLock,
@@ -510,6 +515,7 @@ async function saveMemberDraft(
   formId = "",
 ) {
   if (!isAnswers(body.answers)) return jsonError("answers fehlen.", 400);
+  if (grundmoduleNichtRelevant(body.answers).length) return jsonError(NICHT_RELEVANT_GRUNDMODUL, 400);
   const incoming = body.answers;
   return withSessionWriteLock(`draft:${grant.draftKey}`, async () => {
     let existing: IntakeDraft | null;
@@ -544,7 +550,7 @@ async function saveMemberDraft(
       return conflictResponse(stored, verdict);
     }
     const allowed = allowedModuleIds(grant.moduleIds, stored?.answers ?? null);
-    const after = normalizeIntakeAnswers(incoming);
+    const after = bereinigeNichtRelevant(normalizeIntakeAnswers(incoming));
     const before = stored ? normalizeIntakeAnswers(stored.answers) : ensureGesamt(emptyAnswers());
     if (!answersStayInAssignment(before, after, allowed)) {
       return jsonError(MODULE_OUTSIDE_MESSAGE, 403);
@@ -630,6 +636,7 @@ async function putIntakeDraftBody(request: Request, io: DraftWriteIo = defaultDr
     });
   if (!draftKey) return jsonError("draftKey fehlt.", 400);
   if (!isAnswers(body.answers)) return jsonError("answers fehlen.", 400);
+  if (grundmoduleNichtRelevant(body.answers).length) return jsonError(NICHT_RELEVANT_GRUNDMODUL, 400);
 
   // 401 before any blob read. A storage outage must not turn "no session" into 503.
   // A delivered document keeps its own 401 copy, so that gate runs first.
@@ -740,7 +747,7 @@ async function putIntakeDraftBody(request: Request, io: DraftWriteIo = defaultDr
     entityId: body.entityId?.trim() || stored?.entityId || "",
     step: Number.isFinite(body.step) ? Number(body.step) : 0,
     stepId: parseDraftStepId(body.stepId) ?? stored?.stepId,
-    answers: normalizeIntakeAnswers(body.answers),
+    answers: bereinigeNichtRelevant(normalizeIntakeAnswers(body.answers)),
     revision: Math.max(draftRevision({ revision: body.revision }), draftRevision(stored)),
     updatedAt: new Date().toISOString(),
     updatedBy: sessionEmail || stored?.updatedBy || "",

@@ -4109,6 +4109,36 @@ body.consent-open .sticky-cta {
   color: var(--ext-ink);
 }
 
+.dash-badge.nicht-relevant {
+  background: #eceae4;
+  color: #4a463d;
+  border: 1px solid #cfc9bb;
+}
+
+.dash-nr-act {
+  display: grid;
+  gap: 4px;
+  justify-items: end;
+  margin-bottom: 6px;
+}
+
+.dash-nr-form {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  max-width: 280px;
+}
+
+.dash-nr-form input {
+  width: 100%;
+}
+
+@media (max-width: 640px) {
+  .dash-nr-act {
+    justify-items: start;
+  }
+}
+
 .dash-row-prog {
   font-size: 13px;
   min-width: 0;

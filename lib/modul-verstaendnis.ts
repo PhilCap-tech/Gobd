@@ -91,10 +91,6 @@ export const RETOUREN_HILFE =
 export const RETOUREN_HINWEIS =
   "Retouren beschreiben Sie in einem eigenen Abschnitt, auch ohne Onlineshop, zum Beispiel Umtausch im Laden oder Rücksendungen an Lieferanten.";
 
-export const MODUL_SPAETER_LABEL = "Dieses Modul später ausfüllen";
-
-export const MODUL_SPAETER_HINWEIS = "Das Modul bleibt als offene Aufgabe in Ihrem Konto.";
-
 export const STATUS_MISSING_MESSAGE =
   "Bitte angeben, ob das heute so läuft, künftig so laufen soll oder noch zu klären ist.";
 

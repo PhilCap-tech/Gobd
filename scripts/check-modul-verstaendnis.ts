@@ -56,8 +56,6 @@ import {
   KANZLEI_NEIN,
   KANZLEI_WIDERSPRUCH,
   KANZLEI_WIDERSPRUCH_OFFEN,
-  MODUL_SPAETER_HINWEIS,
-  MODUL_SPAETER_LABEL,
   RETOUREN_HILFE,
   RETOUREN_HINWEIS,
   VORSCHLAG_ANPASSEN_HINWEIS,
@@ -473,10 +471,9 @@ assert.equal(question("WW01").fields.find((field) => field.key === "vorgaenge")?
 // 9 — Modul später, keine 13 Fehler, Chip
 {
   const form = readFileSync("app/intake/intake-form.tsx", "utf8");
-  assert.ok(form.includes("{MODUL_SPAETER_LABEL}"));
-  assert.ok(form.includes("{MODUL_SPAETER_HINWEIS}"));
-  assert.equal(MODUL_SPAETER_LABEL, "Dieses Modul später ausfüllen");
-  assert.equal(MODUL_SPAETER_HINWEIS, "Das Modul bleibt als offene Aufgabe in Ihrem Konto.");
+  // 14.12.: „Dieses Modul später ausfüllen“ ist ersetzt durch „Zurück zur Übersicht“ + „Speichern“ (check:modul-footer).
+  assert.ok(!form.includes("MODUL_SPAETER_LABEL") && !form.includes("Dieses Modul später ausfüllen"));
+  assert.ok(!form.includes("Das Modul bleibt als offene Aufgabe in Ihrem Konto."));
   const hint = readFileSync("components/intake-questionnaire.tsx", "utf8");
   assert.equal(hint.split("<IntakeQuestionHint />").length - 1, 1);
   assert.ok(readFileSync("lib/invite-copy.ts", "utf8").includes("mit ‚Muss ich klären‘ markieren."));
@@ -580,8 +577,6 @@ assert.equal(question("WW01").fields.find((field) => field.key === "vorgaenge")?
     KANZLEI_WIDERSPRUCH_OFFEN,
     RETOUREN_HILFE,
     RETOUREN_HINWEIS,
-    MODUL_SPAETER_LABEL,
-    MODUL_SPAETER_HINWEIS,
     ENTFAELLT_GRUND,
   ];
   const banned = /\b(fertig|reicht|garantiert|Garantie|rechtssicher|GoBD-konform|prüfungssicher|Bestseller)\b|(\bdu\b|\bdich\b|\bdein\b)/i;

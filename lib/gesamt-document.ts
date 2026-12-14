@@ -6,6 +6,7 @@ import path from "node:path";
 import { bereichQuestionLines } from "@/lib/bereich-chapter";
 import { isKeineKontrolleValues } from "@/lib/keine-angaben";
 import { catalogAnswerLine, PDF_STATUS_LABEL } from "@/lib/intake-catalog";
+import { nichtRelevantKapitelZeilen } from "@/lib/module/nicht-relevant";
 import { isMusterSample, shopQuestionWhenOffline } from "@/lib/modul-verstaendnis";
 import {
   collapseRepeatedTokens,
@@ -260,6 +261,11 @@ function renderModulChapter(modul: ModulDef, answers: IntakeAnswers): RenderedCh
   };
 
   lines.push(`# ${modul.nr} ${modul.titel}`, "");
+  if (eintrag.status === "nicht_relevant") {
+    // Nur der neutrale Satz und ggf. der Kurzgrund, keine weiteren Inhalte.
+    lines.push(...nichtRelevantKapitelZeilen(eintrag));
+    return { id: `modul-${modul.id}`, title: `${modul.nr} ${modul.titel}`, body: lines.join("\n").trim() };
+  }
   lines.push(
     `Dieses Kapitel gehört zu **${TEIL_TITEL[modul.teil]}**. Gegenstand: ${wording.kurz}`,
     "",

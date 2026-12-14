@@ -75,7 +75,7 @@ import {
 import { resumeIntakeStep } from "@/lib/intake-draft-step";
 import { modulSprungHinweis, requestedStep } from "@/lib/modul-sprung";
 import { ensureGesamt, isGesamt, setModulEintrag } from "@/lib/module/status";
-import { MODUL_SPAETER_HINWEIS, MODUL_SPAETER_LABEL } from "@/lib/modul-verstaendnis";
+import { MODUL_FOOTER_GESPEICHERT, MODUL_FOOTER_SPEICHERN, MODUL_FOOTER_UEBERSICHT, MODUL_FOOTER_VORSCHAU } from "@/lib/modul-footer";
 import {
   draftRevision,
   intakeAutosaveDecision,
@@ -1117,6 +1117,8 @@ export function IntakeForm({
   const openItems = useMemo(() => (step === INTAKE_STEPS.length ? reviewOpenItems(answers) : []), [answers, step]);
   const offeneVorschlaege = useMemo(() => (step === INTAKE_STEPS.length ? vorschlagSperre(answers) : null), [answers, step]);
   const [jumpQuestion, setJumpQuestion] = useState("");
+  const [modulSaving, setModulSaving] = useState(false);
+  const [modulGespeichert, setModulGespeichert] = useState(false);
   function openItem(item: ReviewOpenItem) {
     setError("");
     setShowGaps(false);
@@ -1135,6 +1137,61 @@ export function IntakeForm({
     setJumpQuestion("");
   }, [jumpQuestion, step]);
   const onOverview = CATALOG_STEPS[step]?.id === MODUL_UEBERSICHT_STEP_ID;
+  // Fragebogen-Modul (Philip 14.12.): Fußzeile nur „Zurück zur Übersicht“ und „Speichern“.
+  const onModulStep = Boolean(
+    !onOverview && CATALOG_STEPS[step]?.when?.modul?.[0] && CATALOG_STEPS[step]?.id.startsWith("step-M"),
+  );
+
+  /**
+   * Speichern aus der Modul-Fußzeile. Vorschau: nichts. Ohne Eingabe: kein PUT
+   * (wie #448). Gast: nur der lokale Entwurf. Sonst derselbe Weg wie das Autosave.
+   */
+  async function saveModul(): Promise<boolean> {
+    if (previewReadOnlyRef.current) return true;
+    await autosave.idle();
+    if (!userInputRef.current) return true;
+    if (!guestMayTransferAnswers(guestModeRef.current)) {
+      writeLocalDraft(revisionRef.current);
+      return true;
+    }
+    return postServerDraft(revisionRef.current);
+  }
+
+  async function modulSpeichern() {
+    if (previewReadOnly || modulSaving) return;
+    setError("");
+    setModulSaving(true);
+    const ok = await saveModul();
+    setModulSaving(false);
+    if (!ok) {
+      setError("Speichern fehlgeschlagen. Bitte versuchen Sie es erneut.");
+      return;
+    }
+    setModulGespeichert(true);
+    window.setTimeout(() => setModulGespeichert(false), 2500);
+  }
+
+  async function modulZurUebersicht() {
+    if (modulSaving) return;
+    setError("");
+    setShowGaps(false);
+    setNotice("");
+    if (guestMode) {
+      // Gast ohne Konto: die Modulübersicht im Fragebogen.
+      openModules();
+      return;
+    }
+    if (!previewReadOnly) {
+      setModulSaving(true);
+      const ok = await saveModul();
+      setModulSaving(false);
+      if (!ok) {
+        setError("Speichern fehlgeschlagen. Bitte versuchen Sie es erneut.");
+        return;
+      }
+    }
+    window.location.assign("/account");
+  }
   const showModuleLink = isGesamt(answers) && !onOverview && step <= INTAKE_STEPS.length;
 
   function openModules() {
@@ -1392,7 +1449,35 @@ export function IntakeForm({
               Weiter im Fragebogen
             </button>
           ) : null}
-          {!onOverview && step > firstStep && (
+          {onModulStep ? (
+            <>
+              <button
+                type="button"
+                className="btn ghost"
+                data-modul-footer="uebersicht"
+                disabled={modulSaving}
+                onClick={() => void modulZurUebersicht()}
+              >
+                {MODUL_FOOTER_UEBERSICHT}
+              </button>
+              <button
+                type="button"
+                className="btn"
+                data-modul-footer="speichern"
+                disabled={previewReadOnly || modulSaving}
+                onClick={() => void modulSpeichern()}
+              >
+                {MODUL_FOOTER_SPEICHERN}
+              </button>
+              {modulGespeichert ? (
+                <span className="save-stand save-stand-klein" role="status" data-modul-gespeichert>
+                  {MODUL_FOOTER_GESPEICHERT}
+                </span>
+              ) : null}
+              {previewReadOnly ? <span className="hint">{MODUL_FOOTER_VORSCHAU}</span> : null}
+            </>
+          ) : null}
+          {!onOverview && !onModulStep && step > firstStep && (
             <button
               type="button"
               className="btn ghost"
@@ -1406,30 +1491,7 @@ export function IntakeForm({
               Zurück
             </button>
           )}
-          {!onOverview && CATALOG_STEPS[step]?.when?.modul?.[0] && CATALOG_STEPS[step]?.id.startsWith("step-M") ? (
-            <>
-              <p className="hint">{MODUL_SPAETER_HINWEIS}</p>
-              <button
-                type="button"
-                className="btn ghost"
-                onClick={() => {
-                  const modulId = CATALOG_STEPS[step]?.when?.modul?.[0];
-                  if (!modulId) return;
-                  const next = setModulEintrag(answers, modulId, { status: "offen" });
-                  setError("");
-                  setShowGaps(false);
-                  setNotice("");
-                  setUserEdited(true);
-                  setAnswers(next);
-                  userInputRef.current = true;
-                  goToStep(nextApplicableStep(step, next));
-                }}
-              >
-                {MODUL_SPAETER_LABEL}
-              </button>
-            </>
-          ) : null}
-          {!onOverview && step < INTAKE_STEPS.length && (
+          {!onOverview && !onModulStep && step < INTAKE_STEPS.length && (
             <button
               type="button"
               className="btn"

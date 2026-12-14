@@ -8,6 +8,7 @@ import type { AuditEvent } from "@/lib/audit-log";
 import { formatAuditWhen } from "@/lib/audit-log";
 import { MODULE, TEIL_KURZ, TEIL_TITEL } from "@/lib/module/katalog";
 import { effectiveModulStatus, modulFortschritt } from "@/lib/module/status";
+import { bereinigeGrund, nichtRelevantAbwaehlbar } from "@/lib/module/nicht-relevant";
 import type { ModulTeil } from "@/lib/module/typen";
 import { moduleIdList } from "@/lib/memberships";
 import type { IntakeAnswers } from "@/lib/types";
@@ -29,6 +30,12 @@ export type DashModul = {
   kategorie: DashKategorie;
   /** Modulstatus „nicht vorhanden“ ohne Angaben: Badge zeigt das statt „Offen“. */
   nichtVorhanden: boolean;
+  /** Status „Nicht relevant“ (Dashboard-Aktion): zählt als abgeschlossen, eigener Badge. */
+  nichtRelevant: boolean;
+  /** Bereinigter Kurzgrund bei „Nicht relevant“, sonst leer. */
+  nichtRelevantGrund: string;
+  /** Aktion „Nicht relevant“ möglich (kein Grundmodul). */
+  abwaehlbar: boolean;
   /** Titel/Ablageort oder Dateiname der verknüpften Unterlage (nur extern). */
   externRef: string;
   /** „x von y Fragen beantwortet“, „Bestehende Dokumentation verknüpft …“ oder „Noch keine Angaben“. */
@@ -185,8 +192,11 @@ export function buildDashboard(
     const extern = eintrag.status === "extern";
     const stored = answers.module?.status?.[modul.id];
     const externRef = extern ? (stored?.ref || stored?.uploadName || "").trim() : "";
-    const kategorie = dashKategorie({ beantwortet, gesamt, extern });
-    const fortschritt = extern
+    const nichtRelevant = eintrag.status === "nicht_relevant";
+    const kategorie: DashKategorie = nichtRelevant ? "abgeschlossen" : dashKategorie({ beantwortet, gesamt, extern });
+    const fortschritt = nichtRelevant
+      ? "Als nicht relevant markiert"
+      : extern
       ? externRef
         ? `Bestehende Dokumentation verknüpft: ${externRef}`
         : "Bestehende Dokumentation verknüpft"
@@ -202,6 +212,9 @@ export function buildDashboard(
       gesamt,
       kategorie,
       nichtVorhanden: kategorie === "offen" && eintrag.status === "nicht_vorhanden",
+      nichtRelevant,
+      nichtRelevantGrund: nichtRelevant ? bereinigeGrund(eintrag.reason) : "",
+      abwaehlbar: nichtRelevantAbwaehlbar(modul.id),
       externRef,
       fortschritt,
       // Nur Module mit Angaben (oder extern verknüpft) können „zuletzt bearbeitet“ zeigen.

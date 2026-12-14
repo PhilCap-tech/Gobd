@@ -394,6 +394,7 @@ export default async function AccountPage({
         next,
         bookingHref: showBooking ? bookingHref : "",
         versionen: dashboardVersionen(source.families, source.drafts, downloadsOpen),
+        relevanzDraftKey: source.draft?.draftKey ?? "",
         mitwirkende: {
           ownerEmail: email,
           ownerName: profile?.name ?? "",
@@ -448,6 +449,8 @@ export default async function AccountPage({
             mitwirkende={dash.mitwirkende}
             bookingHref={dash.bookingHref}
             versionen={dash.versionen}
+            relevanzDraftKey={dash.relevanzDraftKey}
+            previewReadOnly={previewReadOnly}
           />
         ))}
 
@@ -570,11 +573,6 @@ export default async function AccountPage({
                       coveredIntakeHref={coveredIntakeHref}
                       extraFirmNote={
                         !compAccess && !coverage.planFirms && position > MAX_ENTITIES_PER_ACCOUNT
-                      }
-                      statusLabel={
-                        karteEntity && entityId === karteEntity.entityId
-                          ? DAUERHAFT_KARTE.companyStatus
-                          : ""
                       }
                     />
                   );

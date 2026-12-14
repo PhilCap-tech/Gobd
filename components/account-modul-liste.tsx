@@ -10,6 +10,8 @@ import {
   type DashFilter,
 } from "@/lib/account-dashboard-filter";
 import { vorschlaegeOffenText } from "@/lib/vorschlag-status";
+import { NichtRelevantAktion } from "@/components/nicht-relevant-aktion";
+import { NICHT_RELEVANT_LABEL } from "@/lib/module/nicht-relevant";
 
 /**
  * Alle 24 Bereiche nach den vier Teilen, mit Filter-Chips.
@@ -19,10 +21,16 @@ export function AccountModulListe({
   teile,
   filterCounts,
   writesOpen,
+  relevanz = null,
+  previewReadOnly = false,
 }: {
   teile: readonly DashTeil[];
   filterCounts: Record<DashFilter, number>;
   writesOpen: boolean;
+  /** Entwurf für „Nicht relevant“. null: Aktion nicht anbieten (kein Entwurf). */
+  relevanz?: { draftKey: string; entityId: string } | null;
+  /** Nur-Lese-Vorschau: Aktion deaktiviert mit Hinweis. */
+  previewReadOnly?: boolean;
 }) {
   const [filter, setFilter] = useState<DashFilter>("alle");
   return (
@@ -57,9 +65,15 @@ export function AccountModulListe({
             <ul className="dash-rows">
               {visible.map((item) => {
                 const percent = item.gesamt > 0 ? Math.round((item.beantwortet / item.gesamt) * 100) : 0;
-                const showBar = item.kategorie === "angaben" || item.kategorie === "abgeschlossen";
+                const showBar = !item.nichtRelevant && (item.kategorie === "angaben" || item.kategorie === "abgeschlossen");
                 return (
-                  <li className={`dash-row ${item.kategorie}`} key={item.modul} data-kategorie={item.kategorie} id={`bereich-${item.modul}`}>
+                  <li
+                    className={`dash-row ${item.kategorie}`}
+                    key={item.modul}
+                    data-kategorie={item.kategorie}
+                    data-status={item.nichtRelevant ? "nicht_relevant" : undefined}
+                    id={`bereich-${item.modul}`}
+                  >
                     <div className="dash-row-main">
                       <span className="dash-nr" aria-hidden="true">
                         {item.nr}
@@ -70,10 +84,16 @@ export function AccountModulListe({
                       </strong>
                     </div>
                     <div className="dash-row-status">
-                      <span className={`dash-badge ${item.kategorie}`}>
-                        {item.kategorie === "abgeschlossen" ? "✓ " : ""}
-                        {item.nichtVorhanden ? "Nicht vorhanden" : DASH_BADGE[item.kategorie]}
-                      </span>
+                      {item.nichtRelevant ? (
+                        <span className="dash-badge nicht-relevant" data-badge="nicht-relevant">
+                          {NICHT_RELEVANT_LABEL}
+                        </span>
+                      ) : (
+                        <span className={`dash-badge ${item.kategorie}`}>
+                          {item.kategorie === "abgeschlossen" ? "✓ " : ""}
+                          {item.nichtVorhanden ? "Nicht vorhanden" : DASH_BADGE[item.kategorie]}
+                        </span>
+                      )}
                     </div>
                     <div className="dash-row-prog">
                       <span className="dash-row-pl">{item.fortschritt}</span>
@@ -94,7 +114,18 @@ export function AccountModulListe({
                       ) : null}
                     </div>
                     <div className="dash-row-act">
-                      {writesOpen && item.href ? (
+                      {relevanz && (writesOpen || previewReadOnly) ? (
+                        <NichtRelevantAktion
+                          draftKey={relevanz.draftKey}
+                          entityId={relevanz.entityId}
+                          modulId={item.modul}
+                          gesetzt={item.nichtRelevant}
+                          grund={item.nichtRelevantGrund}
+                          abwaehlbar={item.abwaehlbar}
+                          previewReadOnly={previewReadOnly}
+                        />
+                      ) : null}
+                      {writesOpen && item.href && !item.nichtRelevant ? (
                         <a className="btn ghost btn-sm" href={item.href}>
                           {item.kategorie === "offen" ? "Beginnen" : item.kategorie === "angaben" ? "Weiter ausfüllen" : "Ansehen"}
                         </a>

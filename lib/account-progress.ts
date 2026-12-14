@@ -134,7 +134,8 @@ function gesamtProgress(answers: IntakeAnswers): AccountDraftProgress {
       if (!laterModul) laterModul = modul.id;
       continue;
     }
-    if (status === "extern") {
+    if (status === "extern" || status === "nicht_relevant") {
+      // Bestehende Dokumentation und „Nicht relevant“ zählen als erledigt.
       total += 1;
       done += 1;
       continue;

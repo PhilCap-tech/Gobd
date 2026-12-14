@@ -16,9 +16,13 @@ export type ModulTeil = 1 | 2 | 3 | 4;
 /** kern: immer aktiv · regel: standardmäßig aktiv · betrieb: vom Betriebs-Check aktiviert. */
 export type ModulTyp = "kern" | "regel" | "betrieb";
 
-export type ModulStatus = "tool" | "extern" | "offen" | "nicht_vorhanden";
+export type ModulStatus = "tool" | "extern" | "offen" | "nicht_vorhanden" | "nicht_relevant";
 
-export const MODUL_STATUSES: ModulStatus[] = ["tool", "extern", "offen", "nicht_vorhanden"];
+/** Alle gültigen Werte. „nicht_relevant“ setzt nur die Aktion in der Modulübersicht des Dashboards. */
+export const MODUL_STATUSES: ModulStatus[] = ["tool", "extern", "offen", "nicht_vorhanden", "nicht_relevant"];
+
+/** Auswahl auf „Module und Dokumentationsstatus“ (ohne „nicht_relevant“). */
+export const MODUL_STATUS_AUSWAHL: ModulStatus[] = ["tool", "extern", "offen", "nicht_vorhanden"];
 
 export const CHECK_KEYS = [
   "bargeld",
@@ -48,8 +52,10 @@ export type AngabenVorschlagFeldStand = {
 
 export type ModulEintrag = {
   status: ModulStatus;
-  /** Begründung bei „nicht vorhanden“. */
+  /** Begründung bei „nicht vorhanden“, optionaler Kurzgrund bei „nicht relevant“. */
   reason?: string;
+  /** Nur bei „nicht relevant“: ausdrücklicher Eintrag davor, für „Rückgängig“. Fehlt: abgeleiteter Status. */
+  vorher?: Omit<ModulEintrag, "vorher">;
   /** Verweis auf bestehende Dokumentation (Pflicht bei „extern“). */
   ref?: string;
   /** Link oder Ablageort der bestehenden Dokumentation. */

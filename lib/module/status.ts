@@ -135,6 +135,7 @@ export const STATUS_LABEL: Record<ModulStatus, string> = {
   extern: "durch bestehende Dokumentation abgedeckt",
   offen: "Später ausfüllen",
   nicht_vorhanden: "nicht vorhanden",
+  nicht_relevant: "Nicht relevant",
 };
 
 /** Bezeichnung in der Status-Auswahl auf „Module und Dokumentationsstatus“. */
@@ -143,6 +144,7 @@ export const STATUS_OPTION_LABEL: Record<ModulStatus, string> = {
   extern: "bestehende Dokumentation",
   offen: "Später ausfüllen",
   nicht_vorhanden: "nicht vorhanden",
+  nicht_relevant: "Nicht relevant",
 };
 
 /** Ein Satz je Option, Sie-Form, ohne Rechtsanspruch. */
@@ -151,6 +153,7 @@ export const STATUS_HILFE: Record<ModulStatus, string> = {
   extern: "Sie haben die Beschreibung schon und verlinken oder laden sie hier hoch.",
   offen: "Sie haben noch nicht genügend Informationen (zum Beispiel, weil der Prozess unklar ist oder ein Mitarbeiter fehlt) und füllen das Modul später aus; es bleibt als offene Aufgabe sichtbar, bis Sie es beschreiben oder auf „nicht vorhanden“ setzen.",
   nicht_vorhanden: "Diesen Ablauf gibt es in Ihrem Betrieb nicht; Sie schließen ihn bewusst aus.",
+  nicht_relevant: "Sie haben diesen Bereich in der Übersicht Ihrer Firma als nicht relevant markiert.",
 };
 
 export function emptyModulZustand(): ModulZustand {
@@ -967,7 +970,7 @@ export function vollstaendigkeitsZeilen(answers: IntakeAnswers): Array<{
           ]
             .filter(Boolean)
             .join(" · ")
-        : eintrag.status === "nicht_vorhanden"
+        : eintrag.status === "nicht_vorhanden" || eintrag.status === "nicht_relevant"
           ? eintrag.reason ?? ""
           : eintrag.status === "offen"
             ? `Offener Punkt: Status „${STATUS_LABEL.offen}“.`
