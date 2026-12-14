@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { IntakeQuestionHint } from "@/components/intake-question-hint";
-import { NICHT_RELEVANT_CHECK_HINWEIS } from "@/lib/module/nicht-relevant";
+import { NICHT_RELEVANT_CHECK_HINWEIS, nichtRelevantAufgehobenBeiCheck } from "@/lib/module/nicht-relevant";
 import { prefillKnownFacts, prefillStammdatenInput, removeKanzleiEintrag, type CatalogIssue } from "@/lib/intake-catalog";
 import {
   KANZLEI_JA,
@@ -116,6 +116,11 @@ export function BetriebsCheckStep({
               </p>
             ) : null}
             <p className="hint">{frage.hilfe}</p>
+            {nichtRelevantAufgehobenBeiCheck(answers, frage.key).map((eintrag) => (
+              <p className="hint" key={eintrag.modul} data-nicht-relevant-aufgehoben={eintrag.modul}>
+                <strong>Modul {eintrag.nr}, {eintrag.titel}:</strong> {eintrag.text}
+              </p>
+            ))}
             {frage.key === "retouren" && retourenHinweis(check) ? <p className="hint">{retourenHinweis(check)}</p> : null}
             {frage.key === "kanzlei" && kanzleiWiderspruch(answers) ? (
               <div className="field">

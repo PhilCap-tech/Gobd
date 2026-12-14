@@ -110,23 +110,13 @@ export function AccountDashboard({
 
       {bookingHref ? (
         <section className="dash-buy dash-buy-top" aria-labelledby={`dash-buy-${entityId}`} data-buchung>
-          <p className="dash-kicker">{DAUERHAFT_KARTE.kicker}</p>
-          <h3 id={`dash-buy-${entityId}`}>{DAUERHAFT_KARTE.title}</h3>
+          <h3 id={`dash-buy-${entityId}`}>{DAUERHAFT_KARTE.paketeTitle}</h3>
+          <p data-pakete-text>{DAUERHAFT_KARTE.paketeText}</p>
           <div className="dash-buy-row">
-            <span className="dash-price">{DAUERHAFT_KARTE.price}</span>
             <a className="btn dash-brass" href={bookingHref} data-dauerhaft-checkout>
-              {DAUERHAFT_KARTE.button}
+              {DAUERHAFT_KARTE.paketeButton}
             </a>
           </div>
-          <p className="dash-price-gross">{DAUERHAFT_KARTE.priceGross}</p>
-          <details className="dash-buy-details">
-            <summary>{DAUERHAFT_KARTE.details}</summary>
-            <ul>
-              {DAUERHAFT_KARTE.list.map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
-          </details>
         </section>
       ) : null}
 

@@ -304,6 +304,24 @@ export function nichtRelevantAufgehobenText(answers: IntakeAnswers, modulId: str
 }
 
 /**
+ * N-3 im Betriebs-Check: Module, deren Markierung wegen der Antwort „Ja“ bei dieser Frage derzeit nicht gilt.
+ * Gleicher Text wie im Dashboard (nichtRelevantAufgehobenText), je Modul mit Nummer und Titel.
+ */
+export function nichtRelevantAufgehobenBeiCheck(
+  answers: IntakeAnswers,
+  checkKey: string,
+): Array<{ modul: string; nr: number; titel: string; text: string }> {
+  const out: Array<{ modul: string; nr: number; titel: string; text: string }> = [];
+  for (const modul of MODULE) {
+    const sperre = sperreVon(answers, modul.id);
+    if (!sperre || sperre.art !== "check" || sperre.checkKey !== checkKey) continue;
+    const text = nichtRelevantAufgehobenText(answers, modul.id);
+    if (text) out.push({ modul: modul.id, nr: modul.nr, titel: modul.titel, text });
+  }
+  return out;
+}
+
+/**
  * Serverseitige Prüfung für neu gesetzte oder geänderte „Nicht relevant“-Einträge
  * (Entwurf-PUT, Mitwirkende, modul-relevanz): Grundmodul, Pflichtgrund, Sperre.
  * Unveränderte ältere Einträge blockieren das Speichern nicht.

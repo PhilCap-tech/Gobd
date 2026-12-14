@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { AccountAboCard } from "@/components/account-abo";
+import { AccountAboCard, aboBlockSichtbar } from "@/components/account-abo";
 import { isPricingV2 } from "@/lib/pricing-model";
 import { AccountPlanCard } from "@/components/account-plan";
 import { loadAccountPlanView } from "@/lib/plan-view";
@@ -300,7 +300,7 @@ export default async function AccountPage({
     if (draft) {
       const raw = draft.answers && typeof draft.answers === "object" ? draft.answers : null;
       if (!raw) return [];
-      const progress = accountDraftProgressFromDraft(draft);
+      const progress = accountDraftProgressFromDraft(draft, entity);
       return [
         {
           entity,
@@ -389,7 +389,10 @@ export default async function AccountPage({
         hasUnpaidDraft: source.hasUnpaidDraft,
       });
       const activity: Map<string, DashActivity> = lastActivityByActor(events);
-      const bookingHref = dauerhaftCheckoutHref(entityId, openDrafts);
+      // Neutrale Paketkarte: ohne paket=…, Vorauswahl bleibt „Einmalig“.
+      const bookingHref = dauerhaftCheckoutHref(entityId, openDrafts, { vorauswahl: "keine" });
+      // Weg zur Buchung beim gesperrten Einladen („Jetzt kompletten Zugang buchen“): wie bisher mit paket=mitglied.
+      const inviteBookingHref = dauerhaftCheckoutHref(entityId, openDrafts);
       return {
         entityId,
         firmName: source.entity.name,
@@ -412,7 +415,7 @@ export default async function AccountPage({
           lastLogin: lastLoginByActor(events),
           inviteHref: writesOpen ? `${firmaDatenPath(entityId)}#mitwirkende-heading` : "",
           inviteBlocked: inviteBlockedMessage
-            ? { bookingHref: writesOpen && start !== "denied" ? bookingHref : "" }
+            ? { bookingHref: writesOpen && start !== "denied" ? inviteBookingHref : "" }
             : null,
         },
       };
@@ -617,7 +620,7 @@ export default async function AccountPage({
 
         <div className="account-tiles">
           {planView ? <AccountPlanCard view={planView} purchase={purchaseNotice} /> : null}
-          {showAbo && !planView && (!isPricingV2() || compAccess || ds24Access || stripeBound) ? (
+          {aboBlockSichtbar({ showAbo, planView: Boolean(planView), compAccess, ds24Access, stripeBound }) ? (
             <AccountAboCard
               stripeBound={stripeBound}
               notice={notice}

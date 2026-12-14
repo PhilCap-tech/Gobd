@@ -557,6 +557,8 @@ export function IntakeForm({
       }
       const savedAt = new Date().toISOString();
       try {
+        // Erst beim echten Senden: ein Aufruf ohne PUT (bloßes Öffnen) zeigt kein „Wird gespeichert…“.
+        setSaving(true);
         const response = await fetchRetrying503(
           "/api/intake/draft",
           {
@@ -632,7 +634,6 @@ export function IntakeForm({
       }
     };
 
-    setSaving(true);
     return runDraftConflictRetries({
       attempt,
       aborted: () => Boolean(signal?.aborted || submittingRef.current),

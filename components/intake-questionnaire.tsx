@@ -6,6 +6,7 @@ import { BetriebsCheckNeinHinweis } from "@/components/betriebs-check-nein-hinwe
 import { betriebsCheckNeinKeys } from "@/lib/betriebs-check-nein";
 import { ModulRuhtHinweis } from "@/components/modul-ruht-hinweis";
 import { ruhenderModulStatus } from "@/lib/modul-sprung";
+import { nichtRelevantAufgehobenText } from "@/lib/module/nicht-relevant";
 import { IntakeFieldHelp } from "@/components/intake-field-help";
 import { DeDateInput } from "@/components/de-date-input";
 import { AngabenVorschlagBox, AngabenVorschlagProvider } from "@/components/angaben-vorschlag-box";
@@ -758,6 +759,11 @@ export function IntakeQuestionnaire({
         onChange={onChange}
       />
       <ModulRuhtHinweis status={neinHinweis ? null : ruht} modulId={modulId} answers={answers} onChange={onChange} />
+      {modulId && nichtRelevantAufgehobenText(answers, modulId) ? (
+        <p className="banner" role="status" data-nicht-relevant-aufgehoben={modulId}>
+          {nichtRelevantAufgehobenText(answers, modulId)}
+        </p>
+      ) : null}
       <OpenOnPage issues={issues} />
       {modulVorschlaege > 0 ? (
         <div className="banner vorschlag-modul" role="status">
