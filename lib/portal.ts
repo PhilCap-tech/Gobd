@@ -27,8 +27,25 @@ function resolveLocation(location: string): string {
  * Opens Stripe Customer Portal when session + customer id exist;
  * otherwise lands on `/account/billing` with a status query.
  */
+async function requestedEntityId(request?: Request): Promise<string> {
+  if (!request) return "";
+  try {
+    const fromQuery = new URL(request.url).searchParams.get("entity_id")?.trim() ?? "";
+    if (fromQuery) return fromQuery;
+    if (request.method === "POST") {
+      const form = await request.clone().formData().catch(() => null);
+      const value = form?.get("entity_id");
+      return typeof value === "string" ? value.trim() : "";
+    }
+  } catch {
+    return "";
+  }
+  return "";
+}
+
 export async function resolvePortalRedirect(
   loginNext: string = "/portal",
+  entityId: string = "",
 ): Promise<{ location: string }> {
   const email = await getSessionEmail();
   if (!email) {
@@ -40,7 +57,7 @@ export async function resolvePortalRedirect(
   if (!isStripeSecretConfigured()) {
     return { location: accountPortalPath("unavailable") };
   }
-  const resolved = await resolveStripeCustomerForEmail(email);
+  const resolved = await resolveStripeCustomerForEmail(email, entityId ? { entityId } : {});
   if (!resolved.customerId) {
     if (resolved.lookupFailed) {
       console.error("[portal] Customer-Lookup fehlgeschlagen");
@@ -109,10 +126,10 @@ export async function redirectToKuendigungOrPortal(
 }
 
 export async function portalRedirectResponse(
-  _request: Request,
+  request: Request,
   loginNext: string = "/portal",
 ): Promise<NextResponse> {
-  const { location } = await resolvePortalRedirect(loginNext);
+  const { location } = await resolvePortalRedirect(loginNext, await requestedEntityId(request));
   const response = NextResponse.redirect(resolveLocation(location), 303);
   response.headers.set(
     "Cache-Control",

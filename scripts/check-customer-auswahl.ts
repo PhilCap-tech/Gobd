@@ -4,6 +4,9 @@
  *
  *   npx tsx scripts/check-customer-auswahl.ts
  */
+import { readFileSync } from "node:fs";
+import { customerFirmForRequest, type CustomerFirmAccessIo } from "../lib/store";
+import type { Entity } from "../lib/entities";
 import {
   chooseStripeCustomerForEmail,
   type CustomerCandidate,
@@ -91,7 +94,40 @@ async function main() {
   {
     ok((await pick([c("cus_1", 1), c("cus_2", 7)], [], { entityId: "firma-1", count: 1 })).customerId === null, "eine Firma, kein Abo, kein entityId-Treffer: kein Customer statt neuester");
     ok((await pick([], [], { entityId: "firma-1", count: 1 })).customerId === null, "kein Customer: null");
-    ok((await pick([c("cus_only", 1)], [], { count: 0 })).customerId === null, "Konto ohne Firma: kein Fallback per E-Mail");
+    ok((await pick([c("cus_only", 1)], [], { count: 0 })).customerId === null, "Auswahlfunktion mit 0 Firmen: kein Customer (Store leitet Konten ohne Firma vorher auf die alte Auswahl)");
+  }
+
+
+  // B/C: Firmenangabe aus der Firmenkarte
+  {
+    const ent = (entityId: string, userEmail: string) => ({ entityId, userEmail }) as unknown as Entity;
+    const access = (owned: Entity[], member: Record<string, string> = {}, all: Entity[] = []): CustomerFirmAccessIo => ({
+      listEntitiesByEmail: async (email) => owned.filter((e) => e.userEmail === email),
+      getEntity: async (id) => [...owned, ...all].find((e) => e.entityId === id) ?? null,
+      findActiveMembership: async (_email, id) => (member[id] ? { ownerEmail: member[id]! } : null),
+    });
+    const OWNER = "inhaber@example.com";
+    const two = access([ent("firma-a", OWNER), ent("firma-b", OWNER)]);
+    const a = await customerFirmForRequest(OWNER, "firma-a", two);
+    ok(a.kind === "firm" && a.entityId === "firma-a", "Firmenkarte mit eigener entity_id: Firmenregel für diese Firma");
+    const foreign = await customerFirmForRequest(OWNER, "firma-fremd", two);
+    ok(foreign.kind === "legacy", "fremde entity_id wird ignoriert: Fallback C");
+    const none = await customerFirmForRequest(OWNER, "", two);
+    ok(none.kind === "legacy", "mehrere Firmen ohne Angabe: alte Auswahl per E-Mail");
+    const one = access([ent("firma-1", OWNER)]);
+    const oneNone = await customerFirmForRequest(OWNER, "", one);
+    ok(oneNone.kind === "firm" && oneNone.entityId === "firma-1" && oneNone.count === 1, "eine Firma ohne Angabe: neue Regel");
+    const oneForeign = await customerFirmForRequest(OWNER, "firma-fremd", one);
+    ok(oneForeign.kind === "firm" && oneForeign.entityId === "firma-1", "eine Firma, fremde Angabe ignoriert: neue Regel der eigenen Firma");
+    ok((await customerFirmForRequest(OWNER, "", access([]))).kind === "legacy", "Konto ohne Firma: alte Auswahl per E-Mail");
+    const MEMBER = "mitglied@example.com";
+    const m = access([], { "firma-a": OWNER }, [ent("firma-a", OWNER)]);
+    const mv = await customerFirmForRequest(MEMBER, "firma-a", m);
+    ok(mv.kind === "firm" && mv.ownerEmail === OWNER && mv.count !== 1, "aktive Mitwirkung: Firma gilt, Customer des Inhabers, kein Alt-Fallback");
+    const card = readFileSync("components/account-company-card.tsx", "utf8");
+    ok(card.includes("/account/billing?entity_id=${encodeURIComponent(entity.entityId)}") && card.includes("/account/kuendigung?entity_id=${encodeURIComponent(entity.entityId)}"), "Firmenkarte verlinkt Billing und Kündigung mit entity_id");
+    const billing = readFileSync("components/account-billing.tsx", "utf8");
+    ok(billing.includes('<input type="hidden" name="entity_id" value={entityId} />'), "Billing gibt entity_id an das Portal weiter");
   }
 
   if (failures > 0) {

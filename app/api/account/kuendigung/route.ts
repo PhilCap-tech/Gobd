@@ -38,7 +38,9 @@ export async function POST(request: Request) {
   if (!isStripeSecretConfigured()) {
     return back("unverfuegbar");
   }
-  const resolved = await resolveStripeCustomerForEmail(email);
+  const formEntityId = form?.get("entity_id");
+  const entityId = typeof formEntityId === "string" ? formEntityId.trim() : "";
+  const resolved = await resolveStripeCustomerForEmail(email, entityId ? { entityId } : {});
   if (!resolved.customerId) {
     return back(resolved.lookupFailed ? "fehler" : "keins");
   }

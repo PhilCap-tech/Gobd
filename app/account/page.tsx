@@ -580,6 +580,7 @@ export default async function AccountPage({
                       paidIntakeHref={offerPaidIntake ? paidIntakeHref : ""}
                       compAccess={compAccess}
                       coveredIntakeHref={coveredIntakeHref}
+                      billingLinks={!compAccess && !previewReadOnly && mitwirkendeSichtbar(group.entity, email)}
                       extraFirmNote={
                         !compAccess && !coverage.planFirms && position > MAX_ENTITIES_PER_ACCOUNT
                       }

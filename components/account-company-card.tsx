@@ -149,6 +149,7 @@ export function AccountCompanyCard({
   coveredIntakeHref = "",
   extraFirmNote = false,
   statusLabel = "",
+  billingLinks = false,
 }: {
   group: EntityDocumentGroup & { continueDrafts?: IntakeDraft[] };
   email: string;
@@ -172,6 +173,11 @@ export function AccountCompanyCard({
   extraFirmNote?: boolean;
   /** Kleine Statusmarke neben dem Firmennamen. Leer = Karte wie bisher. */
   statusLabel?: string;
+  /**
+   * Firmenkarte des Inhabers: Links „Abo verwalten“ und „Kündigen“ mit entity_id
+   * dieser Firma (#455 B). Bestehende Beschriftungen der Konto-Übersicht.
+   */
+  billingLinks?: boolean;
 }) {
   const entity = group.entity ? presentEntity(group.entity) : null;
 
@@ -234,6 +240,17 @@ export function AccountCompanyCard({
         </p>
       )}
       {extraFirmNote ? <p className="hint">{EXTRA_FIRM_NOTE}</p> : null}
+
+      {entity && billingLinks ? (
+        <div className="actions entity-billing-actions">
+          <a className="btn ghost" href={`/account/billing?entity_id=${encodeURIComponent(entity.entityId)}`}>
+            Abo verwalten
+          </a>
+          <Link className="btn ghost" href={`/account/kuendigung?entity_id=${encodeURIComponent(entity.entityId)}`}>
+            Kündigen
+          </Link>
+        </div>
+      ) : null}
 
       {entity && writesOpen && (
         <div className="actions entity-actions">

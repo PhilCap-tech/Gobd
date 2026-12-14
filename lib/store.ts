@@ -924,6 +924,44 @@ export async function resolveLegacyStripeCustomerForEmail(
   return { customerId: null, lookupFailed: false };
 }
 
+export type CustomerFirmAccessIo = {
+  listEntitiesByEmail: (email: string) => Promise<Entity[]>;
+  getEntity: (entityId: string) => Promise<Entity | null>;
+  findActiveMembership: (email: string, entityId: string) => Promise<{ ownerEmail: string } | null>;
+};
+
+/**
+ * B/C zu #455: Welche Regel gilt? Firmenregel mit Firma und Owner, oder die
+ * bisherige Auswahl per E-Mail (legacy). Eine fremde oder unbekannte
+ * Firmenangabe wird ignoriert.
+ */
+export async function customerFirmForRequest(
+  email: string,
+  requestedEntityId: string,
+  io: CustomerFirmAccessIo,
+): Promise<{ kind: "firm"; entityId: string; ownerEmail: string; count: number } | { kind: "legacy" }> {
+  const owned = await io.listEntitiesByEmail(email);
+  const requested = requestedEntityId.trim();
+  if (requested) {
+    const own = owned.find((item) => item.entityId === requested);
+    if (own) return { kind: "firm", entityId: own.entityId, ownerEmail: email, count: owned.length };
+    try {
+      const membership = await io.findActiveMembership(email, requested);
+      const entity = membership ? await io.getEntity(requested) : null;
+      if (membership && entity && emailsEqual(entity.userEmail, membership.ownerEmail)) {
+        // Mitwirkende: nur der Customer genau dieser Firma, kein Alt-Customer-Fallback.
+        return { kind: "firm", entityId: entity.entityId, ownerEmail: entity.userEmail, count: 2 };
+      }
+    } catch {
+      // Mitwirkung nicht lesbar: wie fremd behandeln
+    }
+  }
+  if (owned.length === 1 && (owned[0]?.entityId ?? "").trim()) {
+    return { kind: "firm", entityId: owned[0]!.entityId.trim(), ownerEmail: email, count: 1 };
+  }
+  return { kind: "legacy" };
+}
+
 /**
  * Portal, Billing, Kündigung, Abo-Prüfung: Customer pro Firma über
  * metadata.entityId (Option A zu #455, lib/stripe-customer-choice.ts).
@@ -945,24 +983,31 @@ export async function resolveStripeCustomerForEmail(
     if ((await verifyStripeCustomerId(id)) === "valid") valid.push(id);
   }
 
-  let firms: { entityId: string; count: number } = { entityId: "", count: 0 };
+  let choice: Awaited<ReturnType<typeof customerFirmForRequest>>;
   try {
-    const owned = await listEntitiesByEmail(email);
-    const requested = (options.entityId ?? "").trim();
-    const requestedOwned = requested && owned.some((firm) => firm.entityId === requested) ? requested : "";
-    firms = {
-      count: owned.length,
-      entityId: requestedOwned || (owned.length === 1 ? (owned[0]?.entityId ?? "").trim() : ""),
-    };
+    choice = await customerFirmForRequest(email, options.entityId ?? "", {
+      listEntitiesByEmail,
+      getEntity,
+      findActiveMembership: async (memberEmail, entityId) =>
+        (await import("@/lib/membership-store")).findActiveMembership(memberEmail, entityId),
+    });
   } catch (error) {
     logError("[store] Firmen für Customer-Auswahl nicht lesbar", error, { level: "warn" });
     return { customerId: null, lookupFailed: true };
   }
+  if (choice.kind === "legacy") return resolveLegacyStripeCustomerForEmail(email);
+
+  const sheetIds = valid;
 
   const { chooseStripeCustomerForEmail, stripeCustomerChoiceIo } = await import("@/lib/stripe-customer-choice");
   const { getStripe } = await import("@/lib/stripe");
   return chooseStripeCustomerForEmail(
-    { email, sheetIds: valid, firms, legacyCustomerId: null },
+    {
+      email: choice.ownerEmail,
+      sheetIds,
+      firms: { entityId: choice.entityId, count: choice.count },
+      legacyCustomerId: null,
+    },
     stripeCustomerChoiceIo(getStripe()),
   );
 }

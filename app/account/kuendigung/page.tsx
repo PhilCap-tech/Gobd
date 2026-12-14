@@ -57,7 +57,7 @@ const STATUS_COPY: Record<string, { tone: "ok" | "warn"; text: string }> = {
 export default async function KuendigungPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string | string[] }>;
+  searchParams: Promise<{ status?: string | string[]; entity_id?: string | string[] }>;
 }) {
   const email = await getSessionEmail();
   if (!email) redirect(loginPath("/account/kuendigung"));
@@ -72,7 +72,12 @@ export default async function KuendigungPage({
   const banner = status ? STATUS_COPY[status] : undefined;
   const stripeReady = isStripeSecretConfigured();
   const resolved =
-    stripeReady && !compEmail ? await resolveStripeCustomerForEmail(email) : null;
+    stripeReady && !compEmail
+      ? await resolveStripeCustomerForEmail(
+          email,
+          firstQueryValue(params.entity_id) ? { entityId: firstQueryValue(params.entity_id) } : {},
+        )
+      : null;
   const preview =
     resolved?.customerId && !resolved.lookupFailed
       ? await loadCancellationPreview(resolved.customerId)
@@ -194,6 +199,7 @@ export default async function KuendigungPage({
             hasExport={hasExport}
             canConfirm={canConfirm}
             portalFallback={status === "portal" && canConfirm}
+            entityId={firstQueryValue(params.entity_id) ?? ""}
           />
         ) : (
           <section className="card">

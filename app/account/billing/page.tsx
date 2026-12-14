@@ -32,7 +32,7 @@ export const metadata: Metadata = {
 export default async function AccountBillingPage({
   searchParams,
 }: {
-  searchParams: Promise<{ portal?: string | string[] }>;
+  searchParams: Promise<{ portal?: string | string[]; entity_id?: string | string[] }>;
 }) {
   const email = await getSessionEmail();
   if (!email) {
@@ -59,7 +59,10 @@ export default async function AccountBillingPage({
   try {
     resolved = compAccess
       ? { customerId: null, lookupFailed: false }
-      : await resolveStripeCustomerForEmail(email);
+      : await resolveStripeCustomerForEmail(
+          email,
+          firstQueryValue(params.entity_id) ? { entityId: firstQueryValue(params.entity_id) } : {},
+        );
     billing =
       stripeReady && resolved.customerId
         ? await loadCustomerBilling(resolved.customerId, { email })
@@ -114,6 +117,7 @@ export default async function AccountBillingPage({
             lookupFailed={lookupFailed}
             notice={notice}
             compAccess={compAccess}
+            entityId={firstQueryValue(params.entity_id) ?? ""}
           />
           <AccountInvoiceList
             invoices={billing.invoices}
