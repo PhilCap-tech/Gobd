@@ -279,7 +279,9 @@ export function ModulUebersichtStep({
           </thead>
           <tbody>
             {rows.map((row) => {
-              const current = answers.module?.status?.[row.modul];
+              const gespeichert = answers.module?.status?.[row.modul];
+              // Ein „Nicht relevant“-Eintrag, den der Betriebs-Check inzwischen sperrt, gilt nicht mehr (row.status).
+              const current = gespeichert?.status === "nicht_relevant" && row.status !== "nicht_relevant" ? undefined : gespeichert;
               const gap = issues.find((issue) => issue.anchor === `modul-${row.modul}`);
               return (
                 <tr

@@ -4,7 +4,10 @@ import { draftRevision, type IntakeDraft } from "@/lib/intake-draft-shared";
 import { modulById } from "@/lib/module/katalog";
 import {
   NICHT_RELEVANT_GRUNDMODUL,
+  NICHT_RELEVANT_GRUND_FEHLT,
+  bereinigeGrund,
   istGrundmodul,
+  nichtRelevantSperreText,
   nimmNichtRelevantZurueck,
   setzeNichtRelevant,
 } from "@/lib/module/nicht-relevant";
@@ -60,6 +63,11 @@ export async function postModulRelevanz(request: Request, io?: DraftWriteIo): Pr
   if (!draft?.answers) return jsonError("Kein Entwurf gefunden.", 404);
 
   const answers = isGesamt(draft.answers) ? draft.answers : ensureGesamt(draft.answers);
+  if (aktion === "setzen") {
+    if (!bereinigeGrund(body.grund)) return jsonError(NICHT_RELEVANT_GRUND_FEHLT, 400);
+    const sperre = nichtRelevantSperreText(answers, modulId);
+    if (sperre) return jsonError(sperre, 400);
+  }
   const next =
     aktion === "setzen" ? setzeNichtRelevant(answers, modulId, body.grund) : nimmNichtRelevantZurueck(answers, modulId);
   if (JSON.stringify(next) === JSON.stringify(draft.answers)) return NextResponse.json({ ok: true, unchanged: true });

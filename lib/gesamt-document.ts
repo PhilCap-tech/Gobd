@@ -6,7 +6,7 @@ import path from "node:path";
 import { bereichQuestionLines } from "@/lib/bereich-chapter";
 import { isKeineKontrolleValues } from "@/lib/keine-angaben";
 import { catalogAnswerLine, PDF_STATUS_LABEL } from "@/lib/intake-catalog";
-import { nichtRelevantKapitelZeilen } from "@/lib/module/nicht-relevant";
+import { istNichtRelevant, nichtRelevantKapitelZeilen } from "@/lib/module/nicht-relevant";
 import { isMusterSample, shopQuestionWhenOffline } from "@/lib/modul-verstaendnis";
 import {
   collapseRepeatedTokens,
@@ -456,6 +456,8 @@ function uebersichtChapter(answers: IntakeAnswers): RenderedChapter {
     "",
     `Ein vorhandener steuerrelevanter Bereich darf nicht stillschweigend fehlen: er hat den Status „${STATUS_LABEL.tool}“, ist ${STATUS_LABEL.extern} oder hat den Status „${STATUS_LABEL.offen}“. „Nicht vorhanden“ gilt nur für betriebsabhängige Module mit Begründung.`,
     "",
+    `„${STATUS_LABEL.nicht_relevant}“ bedeutet: Das Unternehmen hat diesen Bereich als für sich nicht einschlägig bezeichnet; die Begründung steht in der Spalte Angabe.`,
+    "",
     "| Nr. | Modul | Status | Angabe |",
     "| --- | --- | --- | --- |",
     ...rows.map(
@@ -599,10 +601,17 @@ export function renderGesamtChapters(
       body:
         chapter.id === "vollstaendigkeit"
           ? rewriteChapterRefs(chapter.body, present)
-          : redactDenied(rewriteChapterRefs(chapter.body, present), facts),
+          : istNichtRelevantKapitel(answers, chapter.id)
+            ? // Fester Satz und Grund des Kunden: redactDenied darf die Begründung nicht streichen (F-F1).
+              chapter.body
+            : redactDenied(rewriteChapterRefs(chapter.body, present), facts),
     })),
     isMusterSample(answers),
   );
+}
+
+function istNichtRelevantKapitel(answers: IntakeAnswers, chapterId: string): boolean {
+  return chapterId.startsWith("modul-") && istNichtRelevant(answers, chapterId.slice("modul-".length));
 }
 
 function stripFiktivFromChapters(chapters: RenderedChapter[], keepFiktiv: boolean): RenderedChapter[] {

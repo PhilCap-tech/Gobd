@@ -22,7 +22,7 @@ import {
 import { loadMitwirkung } from "@/lib/membership-view";
 import { MODULE } from "@/lib/module/katalog";
 import { effectiveModulStatus, ensureGesamt } from "@/lib/module/status";
-import { bereinigeGrund, nichtRelevantAbwaehlbar } from "@/lib/module/nicht-relevant";
+import { bereinigeGrund, nichtRelevantAbwaehlbar, nichtRelevantSperreText } from "@/lib/module/nicht-relevant";
 import { NichtRelevantAktion } from "@/components/nicht-relevant-aktion";
 import { isPreviewSession } from "@/lib/preview-session";
 import { SHEETS_RETRY_MESSAGE } from "@/lib/sheets-unavailable";
@@ -159,6 +159,8 @@ export default async function MitwirkungPage({
                       gesetzt={nichtRelevant}
                       grund={nichtRelevant ? bereinigeGrund(eintrag.reason) : ""}
                       abwaehlbar={nichtRelevantAbwaehlbar(modul.id)}
+                      sperre={nichtRelevantAbwaehlbar(modul.id) ? nichtRelevantSperreText(answers, modul.id) : ""}
+                      hatAngaben={progress !== "noch leer"}
                       previewReadOnly={previewReadOnly}
                     />
                   </div>

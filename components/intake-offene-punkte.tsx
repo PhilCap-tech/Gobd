@@ -8,7 +8,7 @@ import {
 } from "@/lib/intake-offene-punkte";
 
 /**
- * „Prüfen & absenden“: offene Punkte oben, nach Abschnitt gruppiert, jeder mit
+ * „Angaben prüfen und absenden“: offene Punkte oben, nach Abschnitt gruppiert, jeder mit
  * Knopf direkt zur Frage. Reine Anzeige; der Sprung läuft über onOpen.
  */
 export function IntakeOffenePunkte({

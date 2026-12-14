@@ -132,7 +132,7 @@ export const INTAKE_PREVIEW_ROWS = [
 ] as const;
 
 export const INTAKE_REVIEW = {
-  stepLabel: "Prüfen & absenden",
+  stepLabel: "Angaben prüfen und absenden",
   title: "Stimmt das so?",
 } as const;
 
