@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { AnkerSprung } from "@/components/anker-sprung";
 import { ModulSeitenLeiste } from "@/components/modul-seiten-leiste";
 import { ABSCHLUSS_SCHRITT, DASH_ABSENDEN_LABEL } from "@/lib/abschluss-schritt";
 import { useRouter } from "next/navigation";
@@ -66,6 +67,7 @@ import {
   catalogStepIssues,
   firstFreitextIssue,
   intakeFormIssues,
+  mitFirmenStammdaten,
   nextApplicableStep,
   paperStepSkipped,
   prefillKnownFacts,
@@ -316,6 +318,8 @@ export function IntakeForm({
   const firstStep = nextApplicableStep(-1, answers);
   const [error, setError] = useState("");
   const [needsLogin, setNeedsLogin] = useState(false);
+  /** F6: Absenden wegen fehlender Begründung blockiert, Link zur Modulübersicht. */
+  const [grundModulLink, setGrundModulLink] = useState(false);
   const [showGaps, setShowGaps] = useState(false);
   const [scrollTick, setScrollTick] = useState(0);
   const [scrollIssue, setScrollIssue] = useState<CatalogIssue | null>(null);
@@ -1070,6 +1074,7 @@ export function IntakeForm({
         error?: string;
         questionId?: string;
         fieldKey?: string;
+        code?: string;
         store?: string;
         documentId?: string;
         loginMail?: string;
@@ -1093,6 +1098,7 @@ export function IntakeForm({
             setScrollTick((tick) => tick + 1);
           }
         }
+        setGrundModulLink(data.code === "nicht_relevant_grund");
         setError(data.error || (response.status === 503 ? SHEETS_RETRY_MESSAGE : "Speichern fehlgeschlagen."));
         return;
       }
@@ -1120,7 +1126,8 @@ export function IntakeForm({
     }
   }
 
-  const summary = useMemo(() => intakeSummary(answers), [answers]);
+  // L2-1: „Angaben prüfen“ zeigt die Stammdaten der Firma, wie Dashboard und PDF.
+  const summary = useMemo(() => intakeSummary(mitFirmenStammdaten(answers, liveFacts)), [answers, liveFacts]);
   const openItems = useMemo(() => (step === INTAKE_STEPS.length ? reviewOpenItems(answers) : []), [answers, step]);
   const offeneVorschlaege = useMemo(() => (step === INTAKE_STEPS.length ? vorschlagSperre(answers) : null), [answers, step]);
   const [jumpQuestion, setJumpQuestion] = useState("");
@@ -1372,6 +1379,7 @@ export function IntakeForm({
             </div>
           )}
           <ModulSeitenLeiste seiten={modulSeiten} aktuell={step} onSeite={geheZuModulSeite} />
+          <AnkerSprung aktiv={step} />
           <IntakeQuestionnaire
             step={step}
             answers={answers}
@@ -1440,6 +1448,22 @@ export function IntakeForm({
             <>
               {" "}
               <Link href={loginHref}>Zur Anmeldung</Link>
+            </>
+          ) : null}
+          {grundModulLink ? (
+            <>
+              {" "}
+              <button
+                type="button"
+                className="btn ghost btn-sm"
+                data-nicht-relevant-grund-link
+                onClick={() => {
+                  const index = CATALOG_STEPS.findIndex((item) => item.id === MODUL_UEBERSICHT_STEP_ID);
+                  if (index >= 0) goToStep(index);
+                }}
+              >
+                Zur Modulübersicht
+              </button>
             </>
           ) : null}
         </p>

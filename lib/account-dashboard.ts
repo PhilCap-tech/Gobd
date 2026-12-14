@@ -254,7 +254,7 @@ export function buildDashboard(
       abwaehlbar,
       nichtRelevantSperre: abwaehlbar ? nichtRelevantSperreText(answers, modul.id) : "",
       nichtRelevantSperreLink: sperreZiel
-        ? { href: hrefMitSchritt(options.hrefFor(modul.id), sperreZiel.stepId), text: sperreZiel.linkText }
+        ? { href: hrefMitSchritt(options.hrefFor(modul.id), sperreZiel.stepId) + (sperreZiel.anker ? "#" + sperreZiel.anker : ""), text: sperreZiel.linkText }
         : null,
       nichtRelevantAufgehoben: abwaehlbar ? nichtRelevantAufgehobenText(answers, modul.id) : "",
       grundFehlt,

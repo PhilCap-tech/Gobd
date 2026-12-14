@@ -12,6 +12,8 @@ import { sheetsOutageResponse } from "@/lib/sheets-http";
 import { runWithSheetsRoute } from "@/lib/sheets-outage";
 import { findDocumentById } from "@/lib/store";
 import { answersFromSheetRow, identityFromSheetRow, type SheetRow } from "@/lib/types";
+import { getOwnedEntity } from "@/lib/store";
+import { mitFirmenStammdaten } from "@/lib/intake-catalog";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -84,9 +86,11 @@ async function downloadPdfBody(
       if (!isGesamt(answers) || !modulById(modul)) {
         return jsonError("Modul-Export nur für Gesamtdokumente.", 400);
       }
+      const modulEntity = row.entityId ? await getOwnedEntity(row.entityId, identityFromSheetRow(row).email) : null;
       const generated = await generatePdf({
-        answers,
-        identity: identityFromSheetRow(row),
+        // L2-1: Modul-Export zeigt Sitz und Firmenname aus den Stammdaten der Firma.
+        answers: mitFirmenStammdaten(answers, modulEntity),
+        identity: modulEntity?.name?.trim() ? { ...identityFromSheetRow(row), company: modulEntity.name.trim() } : identityFromSheetRow(row),
         documentId: row.documentId,
         version: Number(row.version) || 1,
         onlyModul: modul,
