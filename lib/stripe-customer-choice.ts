@@ -2,7 +2,8 @@
  * Customer-Auswahl für Portal, Billing, Kündigung und Abo-Prüfung
  * (Option A zu #455, Präzisierung CoS 14.12.).
  *
- * 1) Customer, dessen metadata.entityId zur Firma passt: die angefragte Firma,
+ * 1) Customer, dessen metadata.entityId zur Firma passt; bei mehreren der mit
+ *    laufendem Abo, sonst der neueste: die angefragte Firma,
  *    sonst die einzige Firma des Kontos. Bei mehreren Firmen ohne angefragte
  *    Firma gibt es keine eindeutige Firma.
  * 2) Nur wenn das Konto genau eine Firma hat und kein Customer zu ihr passt:
@@ -86,7 +87,17 @@ export async function chooseStripeCustomerForEmail(
 
   if (entityId) {
     const matching = candidates.filter((c) => c.entityId === entityId);
-    if (matching.length > 0) return { customerId: preferSheet(matching, sheetIds), lookupFailed: false };
+    if (matching.length === 1) return { customerId: matching[0]!.id, lookupFailed: false };
+    if (matching.length > 1) {
+      // Mehrere Customer der Firma (z. B. Abbruch-Customer): laufendes Abo vor neuerem ohne Abo.
+      const withSub: CustomerCandidate[] = [];
+      for (const c of matching) {
+        const has = await io.hasActiveSubscription(c.id);
+        if (has === null) return { customerId: preferSheet(matching, sheetIds), lookupFailed: false };
+        if (has) withSub.push(c);
+      }
+      return { customerId: preferSheet(withSub.length > 0 ? withSub : matching, sheetIds), lookupFailed: false };
+    }
   }
 
   if (singleFirm) {

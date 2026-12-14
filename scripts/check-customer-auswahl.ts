@@ -77,8 +77,12 @@ async function main() {
   }
   // Abgebrochener Checkout (neuerer Customer ohne Abo) + älterer Customer mit Abo
   {
-    const list = [c("cus_alt_abo", 1), c("cus_abbruch", 9, "firma-1")];
-    ok((await pick(list, ["cus_alt_abo"], { entityId: "firma-1", count: 1, sheetIds: ["cus_alt_abo"] })).customerId === "cus_abbruch", "Abbruch-Customer mit entityId der Firma: Schritt 1 nimmt ihn (siehe Bericht)");
+    const list = [c("cus_alt_abo", 1, "firma-1"), c("cus_abbruch", 9, "firma-1")];
+    ok((await pick(list, ["cus_alt_abo"], { entityId: "firma-1", count: 1, sheetIds: ["cus_alt_abo"] })).customerId === "cus_alt_abo", "Abbruch-Customer mit entityId der Firma: älterer Customer derselben Firma mit Abo gewinnt");
+    ok((await pick(list, [], { entityId: "firma-1", count: 1 })).customerId === "cus_abbruch", "mehrere Customer der Firma, keiner mit Abo: neuester");
+    ok((await pick([c("cus_f1", 1, "firma-1"), c("cus_f2", 5, "firma-1"), c("cus_f3", 9, "firma-1")], ["cus_f1", "cus_f2"], { entityId: "firma-1", count: 1 })).customerId === "cus_f2", "mehrere Customer der Firma mit Abo: neuester mit Abo");
+    const single = await pick([c("cus_f1", 1, "firma-1"), c("cus_x", 3)], [], { entityId: "firma-1", count: 1 });
+    ok(single.customerId === "cus_f1" && !single.calls.includes("sub:cus_f1"), "nur ein Customer der Firma: keine Abo-Abfrage");
     const legacyAbort = [c("cus_alt_abo", 1), c("cus_abbruch", 9)];
     ok((await pick(legacyAbort, ["cus_alt_abo"], { entityId: "firma-1", count: 1 })).customerId === "cus_alt_abo", "abgebrochener Checkout ohne entityId: älterer Alt-Customer mit Abo");
     ok((await pick(legacyAbort, ["cus_alt_abo"], { entityId: "firma-1", count: 1, sheetIds: ["cus_abbruch"] })).customerId === "cus_alt_abo", "Sheet-ID des Abbruch-Customers ohne Abo verdrängt den mit Abo nicht");
