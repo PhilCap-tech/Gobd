@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { clearEntityOwnerCache } from "@/lib/entity-owner-cache";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -1449,6 +1450,7 @@ async function ensureEntitiesSheetHeader(): Promise<string[]> {
 function clearEntityReadCache(): void {
   entityHeaderCache.clear();
   entityValuesCache.clear();
+  clearEntityOwnerCache();
 }
 
 async function appendEntitySheetRow(entity: Entity): Promise<void> {
@@ -1509,6 +1511,7 @@ async function writeEntityFileRows(
 ): Promise<void> {
   await mkdir(dir, { recursive: true });
   await writeFile(file, JSON.stringify(rows, null, 2), "utf8");
+  clearEntityOwnerCache();
 }
 
 function mergeEntities(primary: Entity[], extra: Entity[]): Entity[] {
