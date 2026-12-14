@@ -5,7 +5,7 @@ import { modulById } from "@/lib/module/katalog";
 import {
   NICHT_RELEVANT_GRUNDMODUL,
   NICHT_RELEVANT_GRUND_FEHLT,
-  bereinigeGrund,
+  grundGueltig,
   istGrundmodul,
   nichtRelevantSperreText,
   nimmNichtRelevantZurueck,
@@ -64,7 +64,8 @@ export async function postModulRelevanz(request: Request, io?: DraftWriteIo): Pr
 
   const answers = isGesamt(draft.answers) ? draft.answers : ensureGesamt(draft.answers);
   if (aktion === "setzen") {
-    if (!bereinigeGrund(body.grund)) return jsonError(NICHT_RELEVANT_GRUND_FEHLT, 400);
+    // 1–200 Zeichen nach Bereinigung; zu lange Texte werden abgelehnt, nicht still gekürzt (N-7).
+    if (!grundGueltig(body.grund)) return jsonError(NICHT_RELEVANT_GRUND_FEHLT, 400);
     const sperre = nichtRelevantSperreText(answers, modulId);
     if (sperre) return jsonError(sperre, 400);
   }

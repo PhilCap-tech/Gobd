@@ -1,5 +1,10 @@
 import { randomUUID } from "node:crypto";
-import { NICHT_RELEVANT_GRUNDMODUL, grundmoduleNichtRelevant } from "@/lib/module/nicht-relevant";
+import {
+  NICHT_RELEVANT_GRUNDMODUL,
+  NICHT_RELEVANT_GRUND_FEHLT,
+  grundmoduleNichtRelevant,
+  nichtRelevantOhneGrund,
+} from "@/lib/module/nicht-relevant";
 import { NextResponse } from "next/server";
 import {
   checkoutGrantFromRequest,
@@ -597,6 +602,8 @@ async function writeIntake(
   const answers = applyDateSinceAtCompletion(normalizeIntakeAnswers(body.answers));
   // Grundmodule sind nicht abwählbar (wie beim Entwurf, Prüfer-Fund F-S1).
   if (grundmoduleNichtRelevant(answers).length) return jsonError(NICHT_RELEVANT_GRUNDMODUL, 400);
+  // „Nicht relevant“ braucht einen Grund (1–200 Zeichen), auch bei Alteinträgen (N-1).
+  if (nichtRelevantOhneGrund(answers).length) return jsonError(NICHT_RELEVANT_GRUND_FEHLT, 400);
   const tooLong = freitextOverflows(answers)[0];
   if (tooLong) {
     return NextResponse.json(
