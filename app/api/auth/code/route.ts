@@ -4,11 +4,17 @@ import { authBrowserFamily } from "@/lib/auth-ua-class";
 import { verifyPostIsSameOrigin } from "@/lib/auth-same-origin";
 import { checkoutSessionGrant } from "@/lib/checkout-session-grant";
 import { ownerEmailForLoginNext } from "@/lib/checkout-session";
-import { claimLoginRateSlot, consumeLoginCode, LOGIN_CODE_MAX_ATTEMPTS, requestClientIp } from "@/lib/login-code";
+import {
+  claimLoginRateSlot,
+  consumeLoginCode,
+  LOGIN_CODE_MAX_ATTEMPTS,
+  loginRateRetryAfterSeconds,
+  requestClientIp,
+} from "@/lib/login-code";
 import { queueLoginFailedAlert, queueLoginOkAlert } from "@/lib/activity-alert";
 import { hadValidSession, recordConfirmedLogin } from "@/lib/login-complete";
 import { recordLogin } from "@/lib/login-verlauf";
-import { LOGIN_CODE_FAILED_NOTICE, LOGIN_CODE_LIMITED_NOTICE } from "@/lib/login-code-copy";
+import { LOGIN_CODE_FAILED_NOTICE, LOGIN_CODE_LOCKED_NOTICE, loginCodeLimitedNotice } from "@/lib/login-code-copy";
 import { renewEmailFromToken } from "@/app/api/auth/magic-link/route";
 import { findDocumentById, findLatestDocumentByStripeSessionId } from "@/lib/store";
 import { resolveCheckoutSession } from "@/lib/stripe";
@@ -25,6 +31,15 @@ function logCode(fields: {
   region: string | null;
 }): void {
   console.info("[auth] code " + JSON.stringify(fields));
+}
+
+/** 429 an den Stundengrenzen: Retry-After bis zur nächsten vollen Stunde und die Wartezeit im Text. */
+function limitedResponse(): NextResponse {
+  const seconds = loginRateRetryAfterSeconds();
+  return NextResponse.json(
+    { ok: false, retryAfterSeconds: seconds, error: loginCodeLimitedNotice(seconds) },
+    { status: 429, headers: { "Retry-After": String(seconds) } },
+  );
 }
 
 async function resolveOwnerFromNext(next: string | null | undefined): Promise<string> {
@@ -73,13 +88,13 @@ export async function completeLoginCodeRequest(
     if (!(await claimLoginRateSlot("codeIp", requestClientIp(request.headers)))) {
       result = "limited";
       queueLoginFailedAlert({ email, via: "Code", reason: "Rate-Limit" });
-      return NextResponse.json({ ok: false, error: LOGIN_CODE_LIMITED_NOTICE }, { status: 429 });
+      return limitedResponse();
     }
     const checked = await consumeLoginCode({ email, code: body.code });
     if (checked.state === "limited") {
       result = "limited";
       queueLoginFailedAlert({ email, via: "Code", reason: "Rate-Limit" });
-      return NextResponse.json({ ok: false, error: LOGIN_CODE_LIMITED_NOTICE }, { status: 429 });
+      return limitedResponse();
     }
     if (checked.state !== "ok" || !mayIssueSessionCookie({ channel: "magic", targetEmail: checked.email })) {
       result = "invalid";
@@ -102,7 +117,12 @@ export async function completeLoginCodeRequest(
           queueLoginFailedAlert({ email, via: "Code", reason: "ungültig" });
         }
       }
-      return NextResponse.json({ ok: false, error: LOGIN_CODE_FAILED_NOTICE }, { status: 400 });
+      // Getrennte Texte: gesperrter Code (Link aus der Mail geht weiter) und alles andere.
+      const locked = checked.state === "invalid" && checked.reason === "gesperrt";
+      return NextResponse.json(
+        { ok: false, error: locked ? LOGIN_CODE_LOCKED_NOTICE : LOGIN_CODE_FAILED_NOTICE },
+        { status: 400 },
+      );
     }
     const response = NextResponse.json({ ok: true, redirect: safeNextPath(next) ?? "/account" });
     applySessionCookie(response, checked.email);

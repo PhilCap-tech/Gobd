@@ -155,7 +155,7 @@ const draft: IntakeDraft = {
   draftKey: `email:${OWNER}:ent_test:gesamt`, email: OWNER, stripeSessionId: "", documentId: "", entityId: "ent_test",
   step: 3, answers, updatedAt: "2026-12-12T12:00:00.000Z",
 };
-const bookingHref = dauerhaftCheckoutHref("ent_test", [draft]);
+const bookingHref = dauerhaftCheckoutHref("ent_test", [draft], { vorauswahl: "keine" });
 const html = renderToStaticMarkup(
   createElement(AccountDashboard, {
     entityId: "ent_test",
@@ -172,10 +172,10 @@ ok(html.includes("Ihr nächster Schritt"), "Karte Nächster Schritt");
 ok(html.includes(MEMBER) && html.includes(INVITED) && !html.includes("gobd-test+weg@"), "aktive und eingeladene Personen, widerrufene nicht");
 ok(html.includes("Aktiv") && html.includes("Eingeladen"), "Status aktiv/eingeladen");
 ok(html.includes('href="/account/firma/ent_test#mitwirkende-heading"') && html.includes("Weitere Person einladen"), "Einladen führt in den bestehenden Einladungsweg");
-ok(html.includes(DAUERHAFT_KARTE.button) && html.includes(DAUERHAFT_KARTE.price), "Buchungskarte mit Knopf und Preiszeile");
-ok(DAUERHAFT_KARTE.price === "99 € einmalig + 49 €/Jahr netto", "Preiszeile wie freigegeben");
+ok(html.includes(DAUERHAFT_KARTE.paketeButton) && html.includes(DAUERHAFT_KARTE.paketeText), "neutrale Paketkarte mit Text und Knopf „Pakete ansehen“");
+ok(!html.includes(DAUERHAFT_KARTE.price) && !html.includes("Paket „Dauerhaft“"), "Paketkarte ohne Preiszeile und ohne „Paket Dauerhaft“");
 const buy = html.slice(html.indexOf("data-buchung"));
-ok(/href="\/fragebogen\/paket\?[^"]*paket=mitglied/.test(buy), "Buchung führt in die bestehende Paketwahl „Dauerhaft“");
+ok(/href="\/fragebogen\/paket\?/.test(buy) && !/paket=mitglied/.test(buy), "Paketkarte führt in die Paketwahl, ohne Paket vorauszuwählen");
 ok(!html.includes("Neues Dokument"), "Übersicht nennt „Neues Dokument“ nicht");
 const noMembers = renderToStaticMarkup(
   createElement(AccountDashboard, { entityId: "ent_test", firmName: firm.name, board, next: null, writesOpen: true, bookingHref: "", mitwirkende: null }),

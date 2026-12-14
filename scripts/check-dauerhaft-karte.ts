@@ -3,7 +3,7 @@
  * Rendering der Konto-Übersicht: scripts/check-account-dashboard.tsx.
  * Synthetische Daten, kein Netz, kein Stripe, keine Mail.
  *  - Flag aus / leer / Spalte fehlt: keine Karte, Firmenkarte byte-gleich zur Basis.
- *  - Flag an + Inhaber:in: Karte, Ziel mit Firma und Paket „Dauerhaft“.
+ *  - Flag an + Inhaber:in: Karte, Ziel mit Firma, ohne Paketvorauswahl.
  *  - Mitwirkende (Sitzung ≠ Inhaber:in): keine Karte.
  *  - Flag überlebt das Zurückschreiben der Zeile; fehlende Spalte wird nicht erzeugt.
  */
@@ -139,6 +139,8 @@ ok(pick([flagged], OWNER, { alreadyPurchased: true }) === null, "Plan oder offen
   ok(url.searchParams.get("draftKey") === `email:${OWNER}:ent_beispiel:gesamt`, "Entwurfsschlüssel der Firma geht mit");
   ok(url.searchParams.get("entity_id") === "ent_beispiel", "Paketwahl: Firma vorbelegt");
   ok(url.searchParams.get("paket") === "mitglied", "Paketwahl: Paket „Dauerhaft“ (mitglied) vorbelegt");
+  const neutral = new URL(dauerhaftCheckoutHref("ent_beispiel", [loginDraft()], { vorauswahl: "keine" }), "http://local.invalid");
+  ok(neutral.pathname === "/fragebogen/paket" && neutral.searchParams.get("draftKey") === url.searchParams.get("draftKey") && neutral.searchParams.get("paket") === null, "neutrale Paketkarte: gleiches Ziel, kein Paket vorbelegt");
 
   const noDraft = new URL(dauerhaftCheckoutHref("ent_beispiel", []), "http://local.invalid");
   ok(noDraft.pathname === "/checkout", "ohne Entwurf: bestehender /checkout");
@@ -160,7 +162,13 @@ ok(pick([flagged], OWNER, { alreadyPurchased: true }) === null, "Plan oder offen
 // 5) Preise stimmen mit lib/pricing.ts (Design A, Philip 13.12.) -----------------
 ok(V3_ENTRY_CENTS === 9900 && V3_YEAR_CENTS === 4900, "Preise unverändert: 99 € + 49 €");
 ok(DAUERHAFT_KARTE.price === "99 € einmalig + 49 €/Jahr netto", "Preiszeile 99 € einmalig + 49 €/Jahr netto");
-ok(DAUERHAFT_KARTE.button === "Jetzt kompletten Zugang buchen", "Knopftext wie freigegeben");
+ok(DAUERHAFT_KARTE.button === "Jetzt kompletten Zugang buchen", "Knopftext Einladen-Sperre wie freigegeben");
+ok(DAUERHAFT_KARTE.paketeTitle === "Pakete" && DAUERHAFT_KARTE.paketeButton === "Pakete ansehen", "neutrale Paketkarte: Titel und Knopf (CoS 14.12.)");
+ok(
+  DAUERHAFT_KARTE.paketeText ===
+    "Sie haben die Wahl zwischen den Paketen „Einmalig“ und „Dauerhaft“. Die Zahlung wird erst fällig, wenn die Verfahrensdokumentation erstellt werden soll.",
+  "neutrale Paketkarte: Text wie freigegeben",
+);
 
 // 6) Firmenkarte: kein Badge „Noch nicht bestellt“ (Philip 14.12.) ---------------------
 {

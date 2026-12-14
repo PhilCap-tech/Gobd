@@ -300,7 +300,9 @@ async function main(): Promise<void> {
     const unknownMails = take();
     assert.equal(unknownMails.length, 1);
     assert.match(unknownMails[0].text, /Grund: ungültig/);
-    assert.equal(new Set(bodies).size, 1, "all failures look the same");
+    // P2: ein gesperrter Code hat einen eigenen Text (Link aus der Mail); alle falschen Eingaben und die unbekannte Adresse sehen gleich aus.
+    assert.equal(new Set(bodies.slice(0, LOGIN_CODE_MAX_ATTEMPTS)).size, 1, "all wrong codes look the same");
+    assert.notEqual(bodies[LOGIN_CODE_MAX_ATTEMPTS], bodies[0], "a locked code has its own text");
     // Rate-Limit je IP.
     let limitedCode = 0;
     for (let i = 0; i < LOGIN_RATE_HOURLY_CAPS.codeIp + 3; i += 1) {

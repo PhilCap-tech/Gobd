@@ -17,7 +17,7 @@ import {
   findLatestDocumentByStripeSessionId,
 } from "@/lib/store";
 import { resolveCheckoutSession } from "@/lib/stripe";
-import { LOGIN_LINK_LIMITED_NOTICE } from "@/lib/login-code-copy";
+import { LOGIN_LINK_LIMITED_NOTICE, loginLinkLimitedNotice } from "@/lib/login-code-copy";
 import { loginCooldownNotice } from "@/lib/login-cooldown-copy";
 import { LoginCodeForm } from "./login-code-form";
 import { LoginForm } from "./login-form";
@@ -37,6 +37,7 @@ export default async function LoginPage({
     next?: string | string[];
     sent?: string | string[];
     cooldown?: string | string[];
+    wait?: string | string[];
     ref?: string | string[];
   }>;
 }) {
@@ -54,6 +55,8 @@ export default async function LoginPage({
   const sent = Array.isArray(params.sent) ? params.sent[0] : params.sent;
   const cooldownRaw = firstQueryValue(params.cooldown) ?? "";
   const cooldownSeconds = /^\d{1,2}$/.test(cooldownRaw) ? Math.min(60, Number(cooldownRaw)) : 0;
+  const waitRaw = firstQueryValue(params.wait) ?? "";
+  const waitSeconds = /^\d{1,4}$/.test(waitRaw) ? Math.min(3600, Number(waitRaw)) : 0;
   const checkoutEmail = await ownerEmailForLoginNext(next, {
     findDocumentById,
     findLatestBySession: findLatestDocumentByStripeSessionId,
@@ -81,7 +84,9 @@ export default async function LoginPage({
             Dieser Anmeldelink lässt sich nicht mehr verwenden. Fordern Sie hier einfach einen neuen an.
           </p>
         )}
-        {error === "limit" && <p className="error">{LOGIN_LINK_LIMITED_NOTICE}</p>}
+        {error === "limit" && (
+          <p className="error">{waitSeconds > 0 ? loginLinkLimitedNotice(waitSeconds) : LOGIN_LINK_LIMITED_NOTICE}</p>
+        )}
         {error === "send" && (
           <p className="error">
             Der Anmeldelink konnte gerade nicht gesendet werden. Bitte versuchen Sie es später erneut.
