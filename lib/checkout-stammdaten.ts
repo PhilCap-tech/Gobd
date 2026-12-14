@@ -4,7 +4,7 @@
  *
  * - Stammdaten vorhanden (Firmenname oder Anschrift): einen Stripe-Customer
  *   anlegen oder wiederverwenden (bekannte ID aus Entitlement/Sheet, sonst
- *   neuester Customer zur E-Mail), name/email/address aus den Stammdaten
+ *   Customer dieser Firma per metadata.entityId), name/email/address aus den Stammdaten
  *   setzen, Land fest DE. Die Session bekommt `customer` statt
  *   `customer_email`/`customer_creation` und
  *   `customer_update: { name: "auto", address: "auto" }`.
@@ -104,40 +104,78 @@ function customerParams(
   };
 }
 
-async function findCustomerByEmail(stripe: StammdatenStripe, email: string): Promise<string> {
-  if (!email) return "";
-  const list = await stripe.customers.list({ email: email.toLowerCase(), limit: 10 });
-  const live = list.data.filter((customer) => !("deleted" in customer && customer.deleted));
-  live.sort((a, b) => (b.created ?? 0) - (a.created ?? 0));
-  return live[0]?.id ?? "";
+export const CUSTOMER_ENTITY_METADATA_KEY = "entityId";
+
+type LiveCustomer = Stripe.Customer;
+
+function customerEntityId(customer: LiveCustomer): string {
+  return text(customer.metadata?.[CUSTOMER_ENTITY_METADATA_KEY]);
 }
 
-async function reusableCustomer(
+/**
+ * Customer genau dieser Firma: bekannte ID nur, wenn ihre metadata.entityId
+ * passt (die ID aus Entitlement/Sheet ist nur kontobezogen). Sonst Liste per
+ * E-Mail, gefiltert auf metadata.entityId. Customer anderer Firmen und
+ * Altbestand ohne entityId werden nie verwendet oder umgeschrieben.
+ */
+async function firmCustomer(
   stripe: StammdatenStripe,
   knownId: string,
   email: string,
+  entityId: string,
 ): Promise<string> {
+  if (!entityId) return "";
   if (knownId) {
     try {
       const customer = await stripe.customers.retrieve(knownId);
-      if (!("deleted" in customer && customer.deleted)) return knownId;
+      if (!("deleted" in customer && customer.deleted) && customerEntityId(customer as LiveCustomer) === entityId) {
+        return knownId;
+      }
     } catch {
       // fehlt oder anderer Modus: per E-Mail suchen
     }
   }
-  return findCustomerByEmail(stripe, email);
+  if (!email) return "";
+  const found: LiveCustomer[] = [];
+  let startingAfter: string | undefined;
+  for (let page = 0; page < 10; page += 1) {
+    const list = await stripe.customers.list({
+      email: email.toLowerCase(),
+      limit: 100,
+      ...(startingAfter ? { starting_after: startingAfter } : {}),
+    });
+    for (const customer of list.data) {
+      if (customerEntityId(customer) === entityId) found.push(customer);
+    }
+    const last = list.data.at(-1);
+    if (!list.has_more || !last) break;
+    startingAfter = last.id;
+  }
+  found.sort((a, b) => (b.created ?? 0) - (a.created ?? 0));
+  return found[0]?.id ?? "";
 }
 
+/**
+ * USt-IdNr. der Firma als eu_vat am Firmen-Customer. Gleiche vorhanden: nichts.
+ * Abweichende eu_vat werden erst nach dem Anlegen der neuen entfernt, damit
+ * der Customer nie ohne USt-IdNr. dasteht. Andere Tax-ID-Typen bleiben.
+ */
 async function ensureTaxId(stripe: StammdatenStripe, customerId: string, ustId: string): Promise<void> {
   const vat = normalizeEuVatId(ustId);
   if (!vat) return;
   try {
     const existing = await stripe.customers.listTaxIds(customerId, { limit: 100 });
-    const same = existing.data.some(
-      (taxId) => taxId.type === "eu_vat" && normalizeEuVatId(taxId.value) === vat,
-    );
-    if (same) return;
-    await stripe.customers.createTaxId(customerId, { type: "eu_vat", value: vat });
+    const euVat = existing.data.filter((taxId) => taxId.type === "eu_vat");
+    const same = euVat.some((taxId) => normalizeEuVatId(taxId.value) === vat);
+    if (!same) await stripe.customers.createTaxId(customerId, { type: "eu_vat", value: vat });
+    for (const taxId of euVat) {
+      if (normalizeEuVatId(taxId.value) === vat) continue;
+      try {
+        await stripe.customers.deleteTaxId(customerId, taxId.id);
+      } catch {
+        // alte Tax-ID bleibt; der Checkout läuft weiter
+      }
+    }
   } catch {
     // Tax-ID ist optional; der Checkout läuft ohne sie weiter.
   }
@@ -148,19 +186,25 @@ async function ensureTaxId(stripe: StammdatenStripe, customerId: string, ustId: 
  * Customer, dann bleibt es beim bisherigen Session-Verhalten.
  */
 export async function prepareStammdatenCustomer(
-  input: { email: string; knownCustomerId?: string; stammdaten: BillingStammdaten },
+  input: { email: string; entityId: string; knownCustomerId?: string; stammdaten: BillingStammdaten },
   stripe: StammdatenStripe,
 ): Promise<string> {
   const email = text(input.email);
   try {
-    const existing = await reusableCustomer(stripe, text(input.knownCustomerId), email);
+    const entityId = text(input.entityId);
+    if (!entityId) return "";
+    const existing = await firmCustomer(stripe, text(input.knownCustomerId), email, entityId);
     let customerId = existing;
     if (existing) {
       await stripe.customers.update(existing, customerParams(input.stammdaten, email));
     } else {
       const created = await stripe.customers.create({
         ...customerParams(input.stammdaten, email),
-        metadata: { product: "gobd-verfahrensdoku", source: "checkout-stammdaten" },
+        metadata: {
+          product: "gobd-verfahrensdoku",
+          source: "checkout-stammdaten",
+          [CUSTOMER_ENTITY_METADATA_KEY]: entityId,
+        },
       });
       customerId = created.id;
     }
@@ -200,7 +244,7 @@ export async function withStammdatenCustomer(
     const stammdaten = billingStammdaten(firm, input.company);
     if (stammdaten) {
       customerId = await prepareStammdatenCustomer(
-        { email: input.email, knownCustomerId: input.customerId, stammdaten },
+        { email: input.email, entityId: firm?.entityId ?? "", knownCustomerId: input.customerId, stammdaten },
         io.stripe(),
       );
     }

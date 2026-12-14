@@ -51,9 +51,9 @@ function firm(over: Partial<Entity> = {}): Entity {
 type Call = { method: string; id?: string; params?: unknown };
 
 function stripeStub(opts: {
-  byEmail?: Array<{ id: string; created: number }>;
-  known?: Record<string, { deleted?: boolean }>;
-  taxIds?: Array<{ type: string; value: string }>;
+  byEmail?: Array<{ id: string; created: number; entityId?: string }>;
+  known?: Record<string, { deleted?: boolean; entityId?: string }>;
+  taxIds?: Array<{ id?: string; type: string; value: string }>;
   failCreate?: boolean;
   failTaxId?: boolean;
 } = {}) {
@@ -64,11 +64,14 @@ function stripeStub(opts: {
         calls.push({ method: "retrieve", id });
         const hit = opts.known?.[id];
         if (!hit) throw Object.assign(new Error("No such customer"), { code: "resource_missing" });
-        return hit.deleted ? { id, deleted: true } : { id };
+        return hit.deleted ? { id, deleted: true } : { id, metadata: hit.entityId ? { entityId: hit.entityId } : {} };
       },
       list: async (params: unknown) => {
         calls.push({ method: "list", params });
-        return { data: opts.byEmail ?? [] };
+        return {
+          data: (opts.byEmail ?? []).map((c) => ({ id: c.id, created: c.created, metadata: c.entityId ? { entityId: c.entityId } : {} })),
+          has_more: false,
+        };
       },
       create: async (params: unknown) => {
         calls.push({ method: "create", params });
@@ -82,6 +85,10 @@ function stripeStub(opts: {
       listTaxIds: async (id: string) => {
         calls.push({ method: "listTaxIds", id });
         return { data: opts.taxIds ?? [] };
+      },
+      deleteTaxId: async (id: string, taxId: string) => {
+        calls.push({ method: "deleteTaxId", id, params: taxId });
+        return { id: taxId, deleted: true };
       },
       createTaxId: async (id: string, params: unknown) => {
         calls.push({ method: "createTaxId", id, params });
@@ -183,25 +190,66 @@ async function main() {
   const [, member] = sessions()[1]!;
   const input = { email: OWNER, company: "Musterfirma GmbH", entityId: "firma-1" };
 
-  // Wiederverwendung: bekannte ID
+  const touched = (s: { calls: Call[] }, id: string) =>
+    s.calls.some((c) => (c.method === "update" || c.method === "listTaxIds" || c.method === "createTaxId" || c.method === "deleteTaxId") && c.id === id);
+
+  // Wiederverwendung: bekannte ID dieser Firma
   {
-    const s = stripeStub({ known: { cus_known: {} } });
+    const s = stripeStub({ known: { cus_known: { entityId: "firma-1" } } });
     const out = await withStammdatenCustomer(member, { ...input, customerId: "cus_known" }, { store: storeStub([firm()]), stripe: () => s.stripe });
     const upd = s.calls.find((c) => c.method === "update");
-    ok(out.customer === "cus_known" && upd?.id === "cus_known" && !s.calls.some((c) => c.method === "create"), "bekannte Customer-ID wird wiederverwendet und aktualisiert");
+    ok(out.customer === "cus_known" && upd?.id === "cus_known" && !s.calls.some((c) => c.method === "create"), "bekannte Customer-ID mit passender entityId wird wiederverwendet und aktualisiert");
     ok((upd?.params as { address?: { country?: string } })?.address?.country === "DE", "Aktualisierung setzt Land DE");
   }
-  // Wiederverwendung: bekannte ID gelöscht -> Suche per E-Mail
+  // Bekannte ID ohne entityId (Altbestand, kontobezogen): nicht verwenden, nicht umschreiben
   {
-    const s = stripeStub({ known: { cus_old: { deleted: true } }, byEmail: [{ id: "cus_a", created: 1 }, { id: "cus_b", created: 5 }] });
-    const out = await withStammdatenCustomer(member, { ...input, customerId: "cus_old" }, { store: storeStub([firm()]), stripe: () => s.stripe });
-    ok(out.customer === "cus_b", "gelöschte ID: neuester Customer zur E-Mail");
+    const s = stripeStub({ known: { cus_legacy: {} } });
+    const out = await withStammdatenCustomer(member, { ...input, customerId: "cus_legacy" }, { store: storeStub([firm()]), stripe: () => s.stripe });
+    const created = s.calls.find((c) => c.method === "create")?.params as { metadata?: Record<string, string> } | undefined;
+    ok(out.customer === "cus_new" && !touched(s, "cus_legacy"), "Altbestand ohne entityId bleibt unberührt, neuer Customer");
+    ok(created?.metadata?.entityId === "firma-1", "neuer Customer trägt metadata.entityId der Firma");
   }
-  // Wiederverwendung: keine bekannte ID -> Suche per E-Mail
+  // Bekannte ID einer anderen Firma: nie wiederverwenden
   {
-    const s = stripeStub({ byEmail: [{ id: "cus_mail", created: 3 }] });
+    const s = stripeStub({ known: { cus_fremd: { entityId: "firma-2" } } });
+    const out = await withStammdatenCustomer(member, { ...input, customerId: "cus_fremd" }, { store: storeStub([firm()]), stripe: () => s.stripe });
+    ok(out.customer === "cus_new" && !touched(s, "cus_fremd"), "bekannte ID einer anderen Firma wird nie wiederverwendet");
+  }
+  // Wiederverwendung: bekannte ID gelöscht -> Liste per E-Mail, nur gleiche entityId
+  {
+    const s = stripeStub({
+      known: { cus_old: { deleted: true } },
+      byEmail: [
+        { id: "cus_a", created: 1, entityId: "firma-1" },
+        { id: "cus_b", created: 5, entityId: "firma-1" },
+        { id: "cus_x", created: 9, entityId: "firma-2" },
+        { id: "cus_alt", created: 12 },
+      ],
+    });
+    const out = await withStammdatenCustomer(member, { ...input, customerId: "cus_old" }, { store: storeStub([firm()]), stripe: () => s.stripe });
+    ok(out.customer === "cus_b" && !touched(s, "cus_x") && !touched(s, "cus_alt"), "gelöschte ID: neuester Customer dieser Firma, fremde und Altbestand ignoriert");
+  }
+  // Wiederverwendung: keine bekannte ID -> Liste per E-Mail
+  {
+    const s = stripeStub({ byEmail: [{ id: "cus_mail", created: 3, entityId: "firma-1" }] });
     const out = await withStammdatenCustomer(member, input, { store: storeStub([firm()]), stripe: () => s.stripe });
-    ok(out.customer === "cus_mail" && s.calls.some((c) => c.method === "update" && c.id === "cus_mail"), "ohne bekannte ID: Customer per E-Mail gefunden");
+    ok(out.customer === "cus_mail" && s.calls.some((c) => c.method === "update" && c.id === "cus_mail"), "ohne bekannte ID: Customer dieser Firma per E-Mail gefunden");
+  }
+  // Firma A und B mit derselben E-Mail: zwei Customer, A bleibt unverändert
+  {
+    const firms = [firm({ entityId: "firma-a", name: "Firma A GmbH" }), firm({ entityId: "firma-b", name: "Firma B GmbH", street: "B-Weg 2" })];
+    const a = stripeStub();
+    const outA = await withStammdatenCustomer(member, { email: OWNER, company: "Firma A GmbH", entityId: "firma-a" }, { store: storeStub(firms), stripe: () => a.stripe });
+    const aMeta = (a.calls.find((c) => c.method === "create")?.params as { metadata?: Record<string, string> })?.metadata?.entityId;
+    const b = stripeStub({ known: { cus_a: { entityId: "firma-a" } }, byEmail: [{ id: "cus_a", created: 1, entityId: "firma-a" }] });
+    const outB = await withStammdatenCustomer(member, { email: OWNER, company: "Firma B GmbH", entityId: "firma-b", customerId: "cus_a" }, { store: storeStub(firms), stripe: () => b.stripe });
+    const bCreate = b.calls.find((c) => c.method === "create")?.params as { name?: string; metadata?: Record<string, string> } | undefined;
+    ok(outA.customer === "cus_new" && aMeta === "firma-a", "Firma A: eigener Customer mit entityId firma-a");
+    ok(outB.customer === "cus_new" && bCreate?.metadata?.entityId === "firma-b" && bCreate?.name === "Firma B GmbH", "Firma B mit gleicher E-Mail: eigener neuer Customer");
+    ok(!touched(b, "cus_a"), "Firma A bleibt unverändert, wenn Firma B bestellt");
+    const b2 = stripeStub({ known: { cus_a: { entityId: "firma-a" } }, byEmail: [{ id: "cus_a", created: 1, entityId: "firma-a" }, { id: "cus_b", created: 2, entityId: "firma-b" }] });
+    const outB2 = await withStammdatenCustomer(member, { email: OWNER, company: "Firma B GmbH", entityId: "firma-b", customerId: "cus_a" }, { store: storeStub(firms), stripe: () => b2.stripe });
+    ok(outB2.customer === "cus_b" && !touched(b2, "cus_a"), "Firma B erneut: Customer von B, A unberührt");
   }
   // Konto-Kauf ohne entityId: einzige Firma
   {
@@ -215,6 +263,21 @@ async function main() {
     const s = stripeStub({ taxIds: [{ type: "eu_vat", value: "DE123456789" }] });
     await withStammdatenCustomer(member, input, { store: storeStub([firm({ ustId: "DE 123456789" })]), stripe: () => s.stripe });
     ok(!s.calls.some((c) => c.method === "createTaxId"), "vorhandene Tax-ID wird nicht doppelt angelegt");
+  }
+  // Tax-ID ersetzen statt sammeln
+  {
+    const s = stripeStub({ taxIds: [{ id: "txi_alt", type: "eu_vat", value: "DE999999999" }, { id: "txi_us", type: "us_ein", value: "12-3456789" }] });
+    await withStammdatenCustomer(member, input, { store: storeStub([firm({ ustId: "DE123456789" })]), stripe: () => s.stripe });
+    const createdIdx = s.calls.findIndex((c) => c.method === "createTaxId");
+    const deleted = s.calls.filter((c) => c.method === "deleteTaxId");
+    const deletedIdx = s.calls.findIndex((c) => c.method === "deleteTaxId");
+    ok(createdIdx >= 0 && deleted.length === 1 && deleted[0]?.params === "txi_alt" && deletedIdx > createdIdx, "abweichende eu_vat wird ersetzt (neu angelegt, alte entfernt), andere Typen bleiben");
+  }
+  // Neue Tax-ID abgelehnt: alte bleibt
+  {
+    const s = stripeStub({ failTaxId: true, taxIds: [{ id: "txi_alt", type: "eu_vat", value: "DE999999999" }] });
+    const out = await withStammdatenCustomer(member, input, { store: storeStub([firm({ ustId: "DE123456789" })]), stripe: () => s.stripe });
+    ok(out.customer === "cus_new" && !s.calls.some((c) => c.method === "deleteTaxId"), "neue Tax-ID abgelehnt: alte eu_vat bleibt, Checkout läuft");
   }
   // Ungültige USt-IdNr.
   {
