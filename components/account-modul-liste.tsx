@@ -130,9 +130,15 @@ export function AccountModulListe({
                           previewReadOnly={previewReadOnly}
                         />
                       ) : null}
-                      {writesOpen && item.href && !item.nichtRelevant ? (
-                        <a className="btn ghost btn-sm" href={item.href}>
-                          {item.kategorie === "offen" ? "Beginnen" : item.kategorie === "angaben" ? "Weiter ausfüllen" : "Ansehen"}
+                      {writesOpen && item.href ? (
+                        <a className="btn ghost btn-sm" href={item.href} data-modul-oeffnen={item.nichtRelevant ? "nicht-relevant" : undefined}>
+                          {item.nichtRelevant
+                            ? "Ansehen"
+                            : item.kategorie === "offen"
+                              ? "Beginnen"
+                              : item.kategorie === "angaben"
+                                ? "Weiter ausfüllen"
+                                : "Ansehen"}
                         </a>
                       ) : null}
                     </div>

@@ -10,11 +10,34 @@ export const LOGIN_CODE_HINT =
 
 export const LOGIN_CODE_SUBMIT_LABEL = "Mit Code anmelden";
 
+/** Falscher oder nicht verwendbarer Code (auch unbekannte Adresse, abgelaufen, schon benutzt). */
 export const LOGIN_CODE_FAILED_NOTICE =
-  "Dieser Code passt nicht oder lässt sich nicht mehr verwenden. Prüfen Sie die Eingabe oder fordern Sie einen neuen Link mit Code an.";
+  "Dieser Code passt nicht oder lässt sich nicht mehr verwenden. Prüfen Sie die Eingabe oder öffnen Sie den Link aus der Mail. Sie können auch einen neuen Link mit Code anfordern.";
+
+/** Der Code ist nach zu vielen falschen Eingaben gesperrt; der Link aus derselben Mail geht weiter. */
+export const LOGIN_CODE_LOCKED_NOTICE =
+  "Dieser Code ist nach mehreren falschen Eingaben gesperrt. Öffnen Sie den Link aus der Mail, der funktioniert weiter. Oder fordern Sie einen neuen Link mit Code an.";
 
 export const LOGIN_CODE_LIMITED_NOTICE =
   "Zu viele Versuche für diese Adresse. Bitte versuchen Sie es später erneut oder nutzen Sie den Link aus der Mail.";
+
+/**
+ * Technische Wartezeitangabe bis zur nächsten vollen Stunde (Retry-After), keine Zusage.
+ * Kurze Werte in Sekunden, sonst aufgerundet in Minuten.
+ */
+export function loginWaitPhrase(seconds: number): string {
+  const value = Math.max(1, Math.ceil(seconds));
+  if (value <= 90) return "etwa " + value + " Sekunden";
+  return "etwa " + Math.ceil(value / 60) + " Minuten"; // allow-forbidden: Wartezeit aus Retry-After
+}
+
+export function loginCodeLimitedNotice(retryAfterSeconds: number): string {
+  return "Zu viele Versuche für diese Adresse. Bitte versuchen Sie es in " + loginWaitPhrase(retryAfterSeconds) + " erneut oder nutzen Sie den Link aus der Mail.";
+}
+
+export function loginLinkLimitedNotice(retryAfterSeconds: number): string {
+  return "Zu viele Anfragen für einen Anmeldelink. Bitte versuchen Sie es in " + loginWaitPhrase(retryAfterSeconds) + " erneut.";
+}
 
 /** Bestätigung nach dem Absenden. Gilt für Neu- und Bestandskunden; es wird nicht verraten, ob die Adresse schon bekannt ist. */
 export const LOGIN_SENT_HEADLINE = "Wir haben Ihnen einen Anmeldelink per E-Mail geschickt.";

@@ -4562,3 +4562,42 @@ body.consent-open .sticky-cta {
     min-width: 44px;
   }
 }
+
+/* P2 (14.12.2026): Tippflächen auf Mobil mindestens 44 px. Stripe-Seiten sind nicht Teil dieser Datei. */
+@media (max-width: 640px) {
+  .btn:not(.linkish) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+  }
+
+  select {
+    min-height: 44px;
+  }
+
+  .site-header .nav a:not(.hide-sm),
+  .site-header .logo {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  .site-menu-btn {
+    min-height: 44px;
+  }
+
+  .site-footer .footer-links a,
+  .site-footer .footer-branchen a,
+  .site-footer .footer-text-btn,
+  .site-footer .footer-branchen summary {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .site-footer .footer-branchen li {
+    margin-bottom: 0;
+  }
+}

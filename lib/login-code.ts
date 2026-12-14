@@ -177,6 +177,14 @@ export async function claimLoginRateSlot(
   return slot > 0;
 }
 
+/**
+ * Sekunden bis zur nächsten vollen Stunde. Die Stundengrenzen zählen je Stundenfenster,
+ * danach sind sie wieder frei. Grundlage für Retry-After.
+ */
+export function loginRateRetryAfterSeconds(now = Date.now()): number {
+  return Math.max(1, Math.ceil((HOUR_MS - (now % HOUR_MS)) / 1000));
+}
+
 /** Erste Adresse aus x-forwarded-for, sonst x-real-ip. Leer, wenn keine bekannt ist. */
 export function requestClientIp(headers: { get(name: string): string | null }): string {
   const forwarded = headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "";

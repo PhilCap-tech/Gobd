@@ -91,6 +91,20 @@ export function AccountUpgradeCard({
   );
 }
 
+/**
+ * Der Abo-Block auf /account erst nach der Buchung (Stripe-Kunde) oder bei Zugang ohne Zahlung
+ * (Comp, Digistore24), nie davor. Vor der Buchung führt die Buchungskarte zur Paketwahl.
+ */
+export function aboBlockSichtbar(input: {
+  showAbo: boolean;
+  planView: boolean;
+  compAccess: boolean;
+  ds24Access: boolean;
+  stripeBound: boolean;
+}): boolean {
+  return input.showAbo && !input.planView && (input.compAccess || input.ds24Access || input.stripeBound);
+}
+
 export function AccountAboCard({
   stripeBound,
   notice = null,

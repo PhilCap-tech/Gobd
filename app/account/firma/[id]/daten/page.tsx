@@ -154,6 +154,9 @@ export default async function FirmaDatenPage({ params }: { params: Promise<{ id:
 
             <section className="card" style={{ marginTop: 24 }} aria-labelledby="mitwirkende-heading" data-firma-mitwirkende>
               <h2 id="mitwirkende-heading">{MITWIRKENDE_KARTE.title}</h2>
+              <p className="hint" data-mitwirkende-admin-hinweis>
+                {MITWIRKENDE_KARTE.adminHinweis}
+              </p>
               {/*
                 Mitwirkende sind eingeladene Personen (Einträge in der Mitgliedschaft). Die Inhaber:in bzw.
                 der Administrator steht darüber in der eigenen Karte und ist keine Mitwirkende.

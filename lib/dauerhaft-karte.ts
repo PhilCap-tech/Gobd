@@ -46,6 +46,8 @@ export const MITWIRKENDE_KARTE = {
   title: "Mitwirkende",
   intro:
     "Diese Personen können die Module Ihrer Firma mitbearbeiten. Die PDF-Fassung und die Bestellung bleiben bei Ihnen.",
+  /** Satz unter der Überschrift auf /daten: die Inhaber:in oder der Administrator steht in der eigenen Karte. */
+  adminHinweis: "Der Administrator zählt nicht als Mitwirkende:r.",
   manage: "Mitwirkende verwalten",
   invite: "Weitere Person einladen",
   owner: "Inhaber:in",

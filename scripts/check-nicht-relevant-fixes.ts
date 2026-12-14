@@ -398,7 +398,7 @@ const leerGesamt = ensureGesamt(emptyAnswers());
   ok(ruhenderModulStatus(setModulEintrag(leerGesamt, "m03", { status: "nicht_relevant" }), "m03") === "nicht_relevant", "N-6: Alteintrag ohne Grund öffnet ebenfalls ohne Änderung");
   ok(modulStepId("m12") === "step-M12", "N-6: Modul 12 hat seinen Schritt");
   const hinweisSrc = readFileSync("components/modul-ruht-hinweis.tsx", "utf8");
-  ok(hinweisSrc.includes("data-modul-ruht-umstellen") && /onClick=\{\(\) => \{[\s\S]*setModulEintrag\(answers, modulId, \{ \.\.\.\(eintrag \?\? \{\}\), status: "tool" \}\)/.test(hinweisSrc), "N-6: nur der Klick „Im Tool beschreiben“ stellt um (behält Begründung, Verweis, Datei)");
+  ok(hinweisSrc.includes("data-modul-ruht-umstellen") && /onClick=\{\(\) => \{[\s\S]*setModulEintrag\(answers, modulId, \{ \.\.\.rest, status: "tool" \}\)/.test(hinweisSrc), "N-6: nur der Klick „Im Tool beschreiben“ stellt um (behält Begründung, Verweis, Datei)");
   const frageSrc = readFileSync("components/intake-questionnaire.tsx", "utf8");
   ok(frageSrc.includes("<ModulRuhtHinweis") && frageSrc.includes("ruhenderModulStatus(answers, modulId)"), "N-6: Modul zeigt den Hinweis statt der Fragen");
   ok(!readFileSync("lib/modul-sprung.ts", "utf8").includes("war auf „nicht vorhanden“ gestellt"), "N-6: kein stilles Umstellen mit nachträglichem Hinweis mehr");
