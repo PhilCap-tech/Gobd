@@ -12,6 +12,7 @@
  *   npm run check:kein-muster-im-kunden-pdf
  */
 import assert from "node:assert/strict";
+import PdfkitDocument from "pdfkit";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
@@ -113,13 +114,26 @@ const OWNER = "kunde-muster-check@example.com";
 const HEADER = ["entity_id", "user_email", "name", "street", "zip", "city", "stnr", "ust_id", "created_at", "updated_at"];
 const FIRMA = ["ent_muster_check", OWNER, "TEST Kundenfirma GmbH", "Kundenweg 3", "50667", "Köln", "", "", "2026-12-01", "2026-12-01"];
 
-async function pdfText(buffer: Buffer): Promise<string> {
-  const { execFileSync } = await import("node:child_process");
-  const { mkdtempSync, writeFileSync } = await import("node:fs");
-  const dir = mkdtempSync("/tmp/kein-muster-");
-  const file = path.join(dir, "kunde.pdf");
-  writeFileSync(file, buffer);
-  return execFileSync("pdftotext", ["-layout", file, "-"], { encoding: "utf8" });
+/**
+ * Text, den der Renderer an pdfkit übergibt: fängt doc.text während generatePdf ab.
+ * Ohne Systembinary (pdftotext fehlt auf dem Vercel-Builder) und ohne neue Abhängigkeit.
+ */
+async function mitPdfkitText<T>(lauf: () => Promise<T>): Promise<{ ergebnis: T; text: string }> {
+  // Statischer Import: dieselbe Modul-Instanz wie in lib/delivery.ts (dynamischer Import liefert eine zweite Instanz).
+  const PDFDocument = PdfkitDocument as any;
+  const proto = PDFDocument.prototype;
+  const original = proto.text;
+  const teile: string[] = [];
+  proto.text = function (text: unknown, ...rest: unknown[]) {
+    if (text !== undefined && text !== null) teile.push(String(text));
+    return original.call(this, text, ...rest);
+  };
+  try {
+    const ergebnis = await lauf();
+    return { ergebnis, text: teile.join(" ").replace(/\s+/g, " ") };
+  } finally {
+    proto.text = original;
+  }
 }
 
 async function laufzeit(): Promise<void> {
@@ -149,14 +163,29 @@ async function laufzeit(): Promise<void> {
     const answers = ersetze(structuredClone(m.answers), paare);
     const roh = JSON.stringify(answers);
     ok(!orte.some((o) => roh.includes(o)) && !namen.some((n) => roh.includes(n)), "Laufzeit " + vorlage + ": Eingabe enthält keine Musterorte und keine Musterfirmen");
-    const g = await generatePdf({
-      answers,
-      identity: { ...m.identity, company: "TEST Kundenfirma GmbH", email: OWNER, entityId: "ent_muster_check" },
-      documentId: "doc-muster-check",
-      version: 1,
-      variant: "kunde",
-    });
-    const text = await pdfText(Buffer.from(g.buffer));
+    const { ergebnis: g, text } = await mitPdfkitText(() =>
+      generatePdf({
+        answers,
+        identity: { ...m.identity, company: "TEST Kundenfirma GmbH", email: OWNER, entityId: "ent_muster_check" },
+        documentId: "doc-muster-check",
+        version: 1,
+        variant: "kunde",
+      }),
+    );
+    ok(Buffer.from(g.buffer).subarray(0, 5).toString() === "%PDF-" && text.length > 1000, "Laufzeit " + vorlage + ": Kunden-PDF gerendert, pdfkit-Text abgefangen");
+    if (vorlage === MUSTER_VORLAGEN[0]) {
+      // Gegenprobe: dieselbe Abfangung sieht das Wasserzeichen in der Musterfassung.
+      const muster = await mitPdfkitText(() =>
+        generatePdf({
+          answers,
+          identity: { ...m.identity, company: "TEST Kundenfirma GmbH", email: OWNER, entityId: "ent_muster_check" },
+          documentId: "doc-muster-check",
+          version: 1,
+          variant: "muster",
+        }),
+      );
+      ok(muster.text.includes(MUSTER_WATERMARK), "Gegenprobe: Musterfassung enthält MUSTER_WATERMARK im abgefangenen pdfkit-Text");
+    }
     ok(text.includes("TEST Kundenfirma GmbH"), "Laufzeit " + vorlage + ": Kunden-PDF gerendert");
     const ortTreffer = orte.filter((o) => new RegExp("\\b" + o + "\\b").test(text));
     ok(ortTreffer.length === 0, "Laufzeit " + vorlage + ": kein Sitz/Ort aus MUSTER_FIRMEN im Kunden-PDF" + (ortTreffer.length ? " (" + ortTreffer.join(", ") + ")" : ""));

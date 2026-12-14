@@ -8,6 +8,7 @@
  *   npm run check:standort-n463
  */
 import assert from "node:assert/strict";
+import PdfkitDocument from "pdfkit";
 import { readFileSync } from "node:fs";
 
 for (const key of ["RESEND_API_KEY", "BLOB_READ_WRITE_TOKEN", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET"]) delete process.env[key];
@@ -25,14 +26,26 @@ const OWNER = "kunde-n463@example.com";
 const HEADER = ["entity_id", "user_email", "name", "street", "zip", "city", "stnr", "ust_id", "created_at", "updated_at"];
 let firmaZeile = ["ent_n463", OWNER, "TEST N463 GmbH", "", "", "", "", "", "2026-12-01", "2026-12-01"];
 
-async function pdfText(buffer: Buffer): Promise<string> {
-  const { execFileSync } = await import("node:child_process");
-  const { mkdtempSync, writeFileSync } = await import("node:fs");
-  const path = await import("node:path");
-  const dir = mkdtempSync("/tmp/n463-check-");
-  const file = path.join(dir, "kunde.pdf");
-  writeFileSync(file, buffer);
-  return execFileSync("pdftotext", ["-layout", file, "-"], { encoding: "utf8" }).replace(/\s+/g, " ");
+/**
+ * Text, den der Renderer an pdfkit übergibt: fängt doc.text während generatePdf ab.
+ * Ohne Systembinary (pdftotext fehlt auf dem Vercel-Builder) und ohne neue Abhängigkeit.
+ */
+async function mitPdfkitText<T>(lauf: () => Promise<T>): Promise<{ ergebnis: T; text: string }> {
+  // Statischer Import: dieselbe Modul-Instanz wie in lib/delivery.ts (dynamischer Import liefert eine zweite Instanz).
+  const PDFDocument = PdfkitDocument as any;
+  const proto = PDFDocument.prototype;
+  const original = proto.text;
+  const teile: string[] = [];
+  proto.text = function (text: unknown, ...rest: unknown[]) {
+    if (text !== undefined && text !== null) teile.push(String(text));
+    return original.call(this, text, ...rest);
+  };
+  try {
+    const ergebnis = await lauf();
+    return { ergebnis, text: teile.join(" ").replace(/\s+/g, " ") };
+  } finally {
+    proto.text = original;
+  }
 }
 
 async function main() {
@@ -64,21 +77,23 @@ async function main() {
   firmaZeile = ["ent_n463", OWNER, "TEST N463 GmbH", "", "", "", "", "", "2026-12-01", "2026-12-01"];
   const pruef: any = mitFirmenStammdaten(bau(), firmenStammdatenMitRechnung({ name: "TEST N463 GmbH" }, RECHNUNG));
   ok(pruef.katalog.A01.values.standort === SITZ, "N-463-1: gemeinsame Funktion liefert die Rechnungsadresse wie „Angaben prüfen“");
-  const mitRechnung = await generatePdf({ answers: bau(), identity: ident({ billingAddress: RECHNUNG }) as never, documentId: "doc-n463-1", version: 1, variant: "kunde" });
-  const t1 = await pdfText(Buffer.from(mitRechnung.buffer));
+  const { ergebnis: mitRechnung, text: t_mitRechnung } = await mitPdfkitText(() => generatePdf({ answers: bau(), identity: ident({ billingAddress: RECHNUNG }) as never, documentId: "doc-n463-1", version: 1, variant: "kunde" }));
+  const t1 = t_mitRechnung;
+  ok(Buffer.from(mitRechnung.buffer).subarray(0, 5).toString() === "%PDF-", "N-463-1: generatePdf liefert ein PDF");
+  ok(t1.length > 1000, "N-463-1: pdfkit-Text abgefangen (" + t1.length + " Zeichen)");
   ok(t1.includes("Betriebsstätten: " + SITZ), "N-463-1: PDF zeigt die Rechnungsadresse als Sitz, wenn die Firma keine Anschrift hat");
   ok(t1.includes("Standort/Betriebsstätte: " + A01), "N-463-1: PDF zeigt den abweichenden A01-Wert zusätzlich");
-  const ohneRechnung = await generatePdf({ answers: bau(), identity: ident() as never, documentId: "doc-n463-2", version: 1, variant: "kunde" });
-  const t2 = await pdfText(Buffer.from(ohneRechnung.buffer));
+  const { ergebnis: ohneRechnung, text: t_ohneRechnung } = await mitPdfkitText(() => generatePdf({ answers: bau(), identity: ident() as never, documentId: "doc-n463-2", version: 1, variant: "kunde" }));
+  const t2 = t_ohneRechnung;
   ok(!t2.includes(SITZ) && t2.includes(A01), "N-463-1: ohne Anschrift und ohne Rechnungsadresse bleibt der gespeicherte Wert");
   // Firmenanschrift gewinnt vor der Rechnungsadresse.
   firmaZeile = ["ent_n463", OWNER, "TEST N463 GmbH", "Firmenweg 2", "28195", "Firmenort", "", "", "2026-12-01", "2026-12-01"];
-  const firmaGewinnt = await generatePdf({ answers: bau(), identity: ident({ billingAddress: RECHNUNG }) as never, documentId: "doc-n463-3", version: 1, variant: "kunde" });
-  const t3 = await pdfText(Buffer.from(firmaGewinnt.buffer));
+  const { ergebnis: firmaGewinnt, text: t_firmaGewinnt } = await mitPdfkitText(() => generatePdf({ answers: bau(), identity: ident({ billingAddress: RECHNUNG }) as never, documentId: "doc-n463-3", version: 1, variant: "kunde" }));
+  const t3 = t_firmaGewinnt;
   ok(t3.includes("Betriebsstätten: Firmenweg 2, 28195 Firmenort") && !t3.includes(SITZ), "N-463-1: Firmenanschrift geht der Rechnungsadresse vor");
   // Ohne Firma, nur Rechnungsadresse.
-  const nurRechnung = await generatePdf({ answers: bau(), identity: ident({ entityId: "", billingAddress: RECHNUNG }) as never, documentId: "doc-n463-4", version: 1, variant: "kunde" });
-  const t4 = await pdfText(Buffer.from(nurRechnung.buffer));
+  const { ergebnis: nurRechnung, text: t_nurRechnung } = await mitPdfkitText(() => generatePdf({ answers: bau(), identity: ident({ entityId: "", billingAddress: RECHNUNG }) as never, documentId: "doc-n463-4", version: 1, variant: "kunde" }));
+  const t4 = t_nurRechnung;
   ok(t4.includes("Betriebsstätten: " + SITZ), "N-463-1: ohne Firma, mit Rechnungsadresse: PDF zeigt die Rechnungsadresse");
   // Aufrufer, die vorher selbst überlagern (Absenden, Modul-Export, Blob), bleiben beim zweiten Durchlauf gleich.
   const doppelt: any = mitFirmenStammdaten(pruef, firmenStammdatenMitRechnung({ name: "TEST N463 GmbH" }, RECHNUNG));
