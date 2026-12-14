@@ -12,6 +12,7 @@ import { isStripeSecretConfigured } from "@/lib/env";
 import { lifecycleNotice } from "@/lib/kuendigung";
 import { listLifecycleByEmail } from "@/lib/kuendigung-store";
 import { firstQueryValue } from "@/lib/query";
+import { entityOptions } from "@/lib/customer-entity-option";
 import {
   persistLinkedStripeCustomerId,
   resolveStripeCustomerForEmail,
@@ -59,10 +60,7 @@ export default async function AccountBillingPage({
   try {
     resolved = compAccess
       ? { customerId: null, lookupFailed: false }
-      : await resolveStripeCustomerForEmail(
-          email,
-          firstQueryValue(params.entity_id) ? { entityId: firstQueryValue(params.entity_id) } : {},
-        );
+      : await resolveStripeCustomerForEmail(email, entityOptions(params.entity_id));
     billing =
       stripeReady && resolved.customerId
         ? await loadCustomerBilling(resolved.customerId, { email })
