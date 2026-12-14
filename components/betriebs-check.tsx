@@ -29,7 +29,7 @@ import {
   BUCHFUEHRUNG_OPTIONS,
   parseBuchfuehrung,
 } from "@/lib/angaben-vorschlaege";
-import { MODUL_STATUSES, type CheckAntwort } from "@/lib/module/typen";
+import { MODUL_STATUSES, MODUL_STATUS_AUSWAHL, type CheckAntwort } from "@/lib/module/typen";
 import { customerUploadHref } from "@/lib/blob-ref";
 import { FreitextAlert } from "@/components/freitext-alert";
 import { IntakeStepHeading } from "@/components/intake-step-heading";
@@ -258,7 +258,7 @@ export function ModulUebersichtStep({
       <details className="status-hilfe" open>
         <summary>Was die Status bedeuten</summary>
         <ul>
-          {MODUL_STATUSES.map((status) => (
+          {MODUL_STATUS_AUSWAHL.map((status) => (
             <li key={status}>
               <strong>{STATUS_OPTION_LABEL[status]}:</strong> {STATUS_HILFE[status]}
             </li>
@@ -321,7 +321,7 @@ export function ModulUebersichtStep({
                         });
                       }}
                     >
-                      {MODUL_STATUSES.map((status) => (
+                      {((current?.status ?? row.status) === "nicht_relevant" ? MODUL_STATUSES : MODUL_STATUS_AUSWAHL).map((status) => (
                         <option key={status} value={status}>
                           {STATUS_OPTION_LABEL[status]}
                         </option>

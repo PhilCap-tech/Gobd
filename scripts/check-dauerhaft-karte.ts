@@ -162,18 +162,23 @@ ok(V3_ENTRY_CENTS === 9900 && V3_YEAR_CENTS === 4900, "Preise unverändert: 99 �
 ok(DAUERHAFT_KARTE.price === "99 € einmalig + 49 €/Jahr netto", "Preiszeile 99 € einmalig + 49 €/Jahr netto");
 ok(DAUERHAFT_KARTE.button === "Jetzt kompletten Zugang buchen", "Knopftext wie freigegeben");
 
-// 6) Firmenkarte: Statusmarke nur mit Flag ------------------------------------------
+// 6) Firmenkarte: kein Badge „Noch nicht bestellt“ (Philip 14.12.) ---------------------
 {
   const off = renderCompanyCard();
   ok(renderCompanyCard({ statusLabel: "" }) === off, "leere Statusmarke = ohne Statusmarke");
-  ok(off.startsWith('<article class="card entity-card"><h2>'), "ohne Flag: Firmenkarte beginnt wie bisher mit <article><h2>");
-  const flaggedHtml = renderCompanyCard({ statusLabel: DAUERHAFT_KARTE.companyStatus });
-  ok(flaggedHtml.includes(`<span class="pay-status">${DAUERHAFT_KARTE.companyStatus}</span>`), "mit Flag: Marke „Noch nicht bestellt“");
-  const unwrapped = flaggedHtml.replace(
+  ok(off.startsWith('<article class="card entity-card"><h2>'), "ungebucht: Firmenkarte beginnt mit <article><h2>, ohne Kopfzeile");
+  ok(!off.includes("pay-status") && !off.includes("Noch nicht bestellt"), "ungebucht: kein Status-Badge");
+  const page = readFileSync("app/account/page.tsx", "utf8");
+  ok(!page.includes("companyStatus") && !page.includes("Noch nicht bestellt"), "Konto-Seite gibt keine Marke „Noch nicht bestellt“ mehr an die Firmenkarte");
+  ok(!JSON.stringify(DAUERHAFT_KARTE).includes("Noch nicht bestellt"), "Text „Noch nicht bestellt“ entfernt");
+  // Gebucht: eine übergebene Marke rendert wie bisher (Komponente unverändert).
+  const booked = renderCompanyCard({ statusLabel: "Gebucht" });
+  ok(booked.includes('<span class="pay-status">Gebucht</span>'), "gebucht: Badge rendert wie bisher");
+  const unwrapped = booked.replace(
     /<div class="pay-head"><div>([\s\S]*?)<\/div><span class="pay-status">[^<]*<\/span><\/div>/,
     "$1",
   );
-  ok(unwrapped === off, "mit Flag: außer Kopfzeile und Marke ist die Firmenkarte identisch");
+  ok(unwrapped === off, "gebucht: außer Kopfzeile und Marke ist die Firmenkarte identisch");
 }
 
 // 7) Mitwirkende aus echten Mitgliedschaften --------------------------------------

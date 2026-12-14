@@ -6,12 +6,13 @@ import type { FirmFacts } from "@/lib/intake-catalog";
 import { draftRevision, type IntakeDraft } from "@/lib/intake-draft-shared";
 import {
   draftConflictCopy,
-  MEMBER_SAVED_MESSAGE,
-  MEMBER_SAVE_LABEL,
 } from "@/lib/membership-copy";
 import { setModulEintrag } from "@/lib/module/status";
 import type { IntakeAnswers } from "@/lib/types";
 import { measurePageHints } from "@/lib/measure-client";
+import { ModulSeitenLeiste } from "@/components/modul-seiten-leiste";
+import { CATALOG_STEPS } from "@/lib/intake-catalog";
+import { MODUL_FOOTER_GESPEICHERT, MODUL_FOOTER_SPEICHERN, MODUL_FOOTER_UEBERSICHT } from "@/lib/modul-footer";
 
 export function MitwirkungModulForm({
   draftKey,
@@ -40,6 +41,12 @@ export function MitwirkungModulForm({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [pending, setPending] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  // Unterseiten desselben Moduls (z. B. Modul 1). Alle Seiten liegen in denselben Antworten.
+  const [seite, setSeite] = useState(step);
+  const seiten = CATALOG_STEPS.map((item, index) => ({ item, index }))
+    .filter(({ item }) => item.when?.modul?.[0] === moduleId)
+    .map(({ index }) => index);
 
   const shown = useMemo(() => {
     if (!answers.module) return answers;
@@ -47,8 +54,10 @@ export function MitwirkungModulForm({
     return setModulEintrag(answers, moduleId, { ...current, status: "tool" });
   }, [answers, moduleId]);
 
-  async function save() {
-    if (pending) return;
+  /** true: Server hat den Stand. Ohne Eingabe kein PUT. */
+  async function save(): Promise<boolean> {
+    if (pending) return false;
+    if (!dirty) return true;
     setError("");
     setNotice("");
     setPending(true);
@@ -79,14 +88,14 @@ export function MitwirkungModulForm({
         setRevision(draftRevision(data.draft));
         setUpdatedAt(data.draft.updatedAt ?? "");
         setError(draftConflictCopy(data.updatedBy || data.draft.updatedBy || ""));
-        return;
+        return false;
       }
       if (!response.ok) {
         setError(
           data.error?.trim() ||
             "Der Entwurf konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.",
         );
-        return;
+        return false;
       }
       if (data.draft?.answers) {
         setAnswers(data.draft.answers);
@@ -95,19 +104,32 @@ export function MitwirkungModulForm({
       } else {
         setRevision(nextRevision);
       }
-      setNotice(MEMBER_SAVED_MESSAGE);
+      setDirty(false);
+      return true;
     } catch {
       setError("Die Verbindung ist abgebrochen. Bitte versuchen Sie es erneut.");
+      return false;
     } finally {
       setPending(false);
     }
+  }
+
+  async function speichern() {
+    if (await save()) {
+      setNotice(MODUL_FOOTER_GESPEICHERT);
+      window.setTimeout(() => setNotice(""), 2500);
+    }
+  }
+
+  async function zurUebersicht() {
+    if (await save()) window.location.assign(`/account/mitwirkung/${entityId}`);
   }
 
   return (
     <form
       onSubmit={(event) => {
         event.preventDefault();
-        void save();
+        void speichern();
       }}
     >
       {error ? (
@@ -120,15 +142,28 @@ export function MitwirkungModulForm({
           {notice}
         </p>
       ) : null}
+      <ModulSeitenLeiste seiten={seiten} aktuell={seite} onSeite={(next) => seiten.includes(next) && setSeite(next)} />
       <IntakeQuestionnaire
-        step={step}
+        step={seite}
         answers={shown}
-        onChange={(next) => setAnswers((current) => ({ ...current, katalog: next.katalog }))}
+        onChange={(next) => {
+          setDirty(true);
+          setAnswers((current) => ({ ...current, katalog: next.katalog }));
+        }}
         firm={firm}
       />
       <div className="actions" style={{ marginTop: 16 }}>
-        <button className="btn" type="submit" disabled={pending}>
-          {pending ? "Bitte warten…" : MEMBER_SAVE_LABEL}
+        <button
+          className="btn ghost"
+          type="button"
+          data-modul-footer="uebersicht"
+          disabled={pending}
+          onClick={() => void zurUebersicht()}
+        >
+          {MODUL_FOOTER_UEBERSICHT}
+        </button>
+        <button className="btn" type="submit" data-modul-footer="speichern" disabled={pending}>
+          {pending ? "Bitte warten…" : MODUL_FOOTER_SPEICHERN}
         </button>
       </div>
     </form>

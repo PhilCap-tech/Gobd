@@ -1,3 +1,4 @@
+import { DASH_ABSENDEN_LABEL, DASH_ABSENDEN_VORSCHAU } from "@/lib/abschluss-schritt";
 import { AccountModulListe } from "@/components/account-modul-liste";
 import type { DashActivity, Dashboard, DashNext } from "@/lib/account-dashboard";
 import { dashLead } from "@/lib/account-dashboard";
@@ -50,7 +51,15 @@ export function AccountDashboard({
   mitwirkende,
   bookingHref,
   versionen,
+  relevanzDraftKey = "",
+  previewReadOnly = false,
+  absendenHref = "",
 }: {
+  /** „Angaben prüfen und absenden“ (nur Owner). Leer: kein Knopf. */
+  absendenHref?: string;
+  /** Entwurf der Firma für „Nicht relevant“. Leer: Aktion nicht anbieten. */
+  relevanzDraftKey?: string;
+  previewReadOnly?: boolean;
   entityId: string;
   firmName: string;
   board: Dashboard;
@@ -81,6 +90,23 @@ export function AccountDashboard({
           </p>
         ) : null}
       </div>
+
+      {absendenHref ? (
+        <div className="dash-absenden" data-absenden>
+          {previewReadOnly ? (
+            <>
+              <button type="button" className="btn dash-brass" disabled data-absenden-knopf>
+                {DASH_ABSENDEN_LABEL}
+              </button>
+              {previewReadOnly ? <span className="hint dash-small">{DASH_ABSENDEN_VORSCHAU}</span> : null}
+            </>
+          ) : (
+            <a className="btn dash-brass" href={absendenHref} data-absenden-knopf>
+              {DASH_ABSENDEN_LABEL}
+            </a>
+          )}
+        </div>
+      ) : null}
 
       {bookingHref ? (
         <section className="dash-buy dash-buy-top" aria-labelledby={`dash-buy-${entityId}`} data-buchung>
@@ -173,7 +199,13 @@ export function AccountDashboard({
 
       <div className="dash-layout">
         <div id={listId}>
-          <AccountModulListe teile={board.teile} filterCounts={board.filterCounts} writesOpen={writesOpen} />
+          <AccountModulListe
+            teile={board.teile}
+            filterCounts={board.filterCounts}
+            writesOpen={writesOpen}
+            relevanz={relevanzDraftKey ? { draftKey: relevanzDraftKey, entityId } : null}
+            previewReadOnly={previewReadOnly}
+          />
         </div>
         <aside className="dash-side" aria-label="Mitwirkende und Buchung">
           {mitwirkende ? (

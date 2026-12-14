@@ -1,3 +1,4 @@
+import { ABSCHLUSS_SCHRITT } from "@/lib/abschluss-schritt";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -409,7 +410,7 @@ async function IntakePage({
   const sessionId = sessionIdQuery || checkoutGrant?.sessionId || "";
   const requestedSchritt = firstQueryValue(params.schritt) ?? "";
   const requestedModul = firstQueryValue(params.modul) ?? "";
-  const initialStepId = /^step-[A-Za-z0-9]+$/.test(requestedSchritt) ? requestedSchritt : "";
+  const initialStepId = /^step-[A-Za-z0-9]+$/.test(requestedSchritt) || requestedSchritt === ABSCHLUSS_SCHRITT ? requestedSchritt : "";
   const focusModulId = /^m\d{2}$/.test(requestedModul) ? requestedModul : "";
   const email = firstQueryValue(params.email);
   const company = firstQueryValue(params.company);

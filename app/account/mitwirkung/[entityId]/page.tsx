@@ -21,7 +21,10 @@ import {
 } from "@/lib/membership-draft";
 import { loadMitwirkung } from "@/lib/membership-view";
 import { MODULE } from "@/lib/module/katalog";
-import { ensureGesamt } from "@/lib/module/status";
+import { effectiveModulStatus, ensureGesamt } from "@/lib/module/status";
+import { bereinigeGrund, nichtRelevantAbwaehlbar } from "@/lib/module/nicht-relevant";
+import { NichtRelevantAktion } from "@/components/nicht-relevant-aktion";
+import { isPreviewSession } from "@/lib/preview-session";
 import { SHEETS_RETRY_MESSAGE } from "@/lib/sheets-unavailable";
 import { emailsEqual, emptyAnswers } from "@/lib/types";
 
@@ -105,6 +108,7 @@ export default async function MitwirkungPage({
   const modules = MODULE.filter((modul) => allowed.has(modul.id));
   const savedAt = formatSavedAt(updatedAt);
   const ownSave = Boolean(savedAt) && emailsEqual(updatedBy, email);
+  const previewReadOnly = await isPreviewSession();
 
   return (
     <>
@@ -126,6 +130,8 @@ export default async function MitwirkungPage({
             {modules.map((modul) => {
               const progress = moduleProgressLabel(answers, modul.id);
               const touched = progress !== "noch leer" && ownSave;
+              const eintrag = effectiveModulStatus(answers, modul.id);
+              const nichtRelevant = eintrag.status === "nicht_relevant";
               return (
                 <article className="card" key={modul.id}>
                   <h2>
@@ -135,10 +141,26 @@ export default async function MitwirkungPage({
                     {progress}
                     {touched ? ` · Sie, ${savedAt}` : " · —"}
                   </p>
+                  {nichtRelevant ? (
+                    <p className="doc-meta" data-status="nicht_relevant">
+                      <span className="dash-badge nicht-relevant">Nicht relevant</span>
+                    </p>
+                  ) : null}
                   <div className="actions">
-                    <Link className="btn" href={`/account/mitwirkung/${firm.entityId}/modul/${modul.id}`}>
-                      Modul {modul.nr} ausfüllen
-                    </Link>
+                    {nichtRelevant ? null : (
+                      <Link className="btn" href={`/account/mitwirkung/${firm.entityId}/modul/${modul.id}`}>
+                        Modul {modul.nr} ausfüllen
+                      </Link>
+                    )}
+                    <NichtRelevantAktion
+                      draftKey={draftKey}
+                      entityId={firm.entityId}
+                      modulId={modul.id}
+                      gesetzt={nichtRelevant}
+                      grund={nichtRelevant ? bereinigeGrund(eintrag.reason) : ""}
+                      abwaehlbar={nichtRelevantAbwaehlbar(modul.id)}
+                      previewReadOnly={previewReadOnly}
+                    />
                   </div>
                 </article>
               );

@@ -11,6 +11,7 @@ import {
 } from "@/lib/intake-draft-shared";
 import { MODULE, isKernModul, modulById, modulFragen } from "@/lib/module/katalog";
 import { effectiveModulStatus, isGesamt, modulFortschritt } from "@/lib/module/status";
+import { statusOhneNichtRelevant } from "@/lib/module/nicht-relevant";
 import type { Membership } from "@/lib/memberships";
 import { moduleIdList } from "@/lib/memberships";
 import { emailsEqual, emptyAnswers, type IntakeAnswers } from "@/lib/types";
@@ -211,13 +212,17 @@ function sortValue(value: unknown): unknown {
   return value ?? null;
 }
 
-function moduleControls(answers: IntakeAnswers | null | undefined): unknown {
+function moduleControls(
+  answers: IntakeAnswers | null | undefined,
+  allowed: ReadonlySet<string> = new Set(),
+): unknown {
   const state = answers?.module;
   if (!state) return null;
   return {
     version: state.version,
     check: state.check ?? {},
-    status: state.status ?? {},
+    // „Nicht relevant“ setzen/zurücknehmen in zugewiesenen Modulen ist erlaubt.
+    status: statusOhneNichtRelevant(state.status, allowed),
     stammdaten: state.stammdaten ?? {},
     vorlage: state.vorlage ?? "",
     software: state.software ?? [],
@@ -245,11 +250,11 @@ export function answersStayInAssignment(
 ): boolean {
   before = JSON.parse(JSON.stringify(before)) as IntakeAnswers;
   after = JSON.parse(JSON.stringify(after)) as IntakeAnswers;
-  if (stable(moduleControls(before)) !== stable(moduleControls(after))) return false;
+  const allowed = new Set(allowedIds);
+  if (stable(moduleControls(before, allowed)) !== stable(moduleControls(after, allowed))) return false;
   if (stable(withoutModuleAndCatalog(before)) !== stable(withoutModuleAndCatalog(after))) {
     return false;
   }
-  const allowed = new Set(allowedIds);
   const beforeKat = before.katalog ?? {};
   const afterKat = after.katalog ?? {};
   const ids = new Set([...Object.keys(beforeKat), ...Object.keys(afterKat)]);
