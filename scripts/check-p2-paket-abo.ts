@@ -23,12 +23,22 @@ ok(memberPreselected() === false, "Standard: das teurere Paket ist nicht vorausg
 ok(memberFromPackage(undefined, memberPreselected()) === false, "ohne paket=…: Vorauswahl „Einmalig“");
 ok(memberFromPackage("einstieg", false) === false, "paket=einstieg: Einmalig");
 ok(memberFromPackage("mitglied", false) === true, "paket=mitglied (ausdrückliche Wahl über die Buchungskarte): Dauerhaft");
+const draftX = { draftKey: "email:a@b.example:ent_x:gesamt", stripeSessionId: "", documentId: "", entityId: "ent_x" };
 const page = readFileSync("app/fragebogen/paket/page.tsx", "utf8");
 ok(page.includes('memberFromPackage(firstQueryValue(params.paket), memberPreselected())') && page.includes('? "mitglied"') && page.includes(': "einstieg"'), "Paketseite: Vorauswahl unverändert");
-const href = dauerhaftCheckoutHref("ent_x", []);
-ok(href === "/checkout?entity_id=ent_x", "Paketkarte verlinkt ohne paket=…, nichts vorausgewählt");
-const withDraft = new URL(dauerhaftCheckoutHref("ent_x", []), "http://local.invalid");
-ok(!withDraft.searchParams.has("paket"), "Ziel ohne Paketparameter");
+// Neutrale Paketkarte: ohne paket=…
+ok(dauerhaftCheckoutHref("ent_x", [], { vorauswahl: "keine" }) === "/checkout?entity_id=ent_x", "Paketkarte „Pakete“: ohne Entwurf kein paket=…");
+ok(!new URL(dauerhaftCheckoutHref("ent_x", [draftX], { vorauswahl: "keine" }), "http://local.invalid").searchParams.has("paket"), "Paketkarte „Pakete“: mit Entwurf kein paket=…");
+// „Jetzt kompletten Zugang buchen“ (Weg zur Buchung beim gesperrten Einladen): wie bisher mit paket=mitglied
+ok(dauerhaftCheckoutHref("ent_x", []) === "/checkout?entity_id=ent_x&paket=mitglied", "Einlade-Buchungsweg ohne Entwurf: paket=mitglied wie bisher");
+ok(new URL(dauerhaftCheckoutHref("ent_x", [draftX]), "http://local.invalid").searchParams.get("paket") === "mitglied", "Einlade-Buchungsweg mit Entwurf: paket=mitglied wie bisher");
+const accountSrc = readFileSync("app/account/page.tsx", "utf8");
+ok(accountSrc.includes('const bookingHref = dauerhaftCheckoutHref(entityId, openDrafts, { vorauswahl: "keine" });') && accountSrc.includes('bookingHref: showBooking ? bookingHref : "",'), "Übersicht: Paketkarte bekommt den neutralen Link");
+ok(accountSrc.includes("const inviteBookingHref = dauerhaftCheckoutHref(entityId, openDrafts);") && accountSrc.includes('? { bookingHref: writesOpen && start !== "denied" ? inviteBookingHref : "" }'), "Übersicht: Einlade-Sperre bekommt den Link mit paket=mitglied");
+for (const file of ["app/account/firma/[id]/page.tsx", "app/account/firma/[id]/daten/page.tsx"]) {
+  const src = readFileSync(file, "utf8");
+  ok(src.includes("bookingHref = dauerhaftCheckoutHref(entity.entityId, drafts);") && !src.includes('vorauswahl: "keine"'), file + ": Einlade-Buchungsweg mit paket=mitglied wie bisher");
+}
 const dash = readFileSync("components/account-dashboard.tsx", "utf8");
 const card = dash.slice(dash.indexOf("data-buchung"), dash.indexOf("</section>", dash.indexOf("data-buchung")));
 ok(card.includes("DAUERHAFT_KARTE.paketeTitle") && card.includes("DAUERHAFT_KARTE.paketeText") && card.includes("DAUERHAFT_KARTE.paketeButton"), "Paketkarte: neutraler Titel, Text und Knopf");

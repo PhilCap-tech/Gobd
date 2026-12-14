@@ -138,12 +138,14 @@ ok(pick([flagged], OWNER, { alreadyPurchased: true }) === null, "Plan oder offen
   ok(url.pathname === "/fragebogen/paket", "mit Login-Entwurf: bestehende Paketwahl");
   ok(url.searchParams.get("draftKey") === `email:${OWNER}:ent_beispiel:gesamt`, "Entwurfsschlüssel der Firma geht mit");
   ok(url.searchParams.get("entity_id") === "ent_beispiel", "Paketwahl: Firma vorbelegt");
-  ok(url.searchParams.get("paket") === null, "Paketwahl: kein Paket vorbelegt (neutrale Paketkarte, CoS 14.12.)");
+  ok(url.searchParams.get("paket") === "mitglied", "Paketwahl: Paket „Dauerhaft“ (mitglied) vorbelegt");
+  const neutral = new URL(dauerhaftCheckoutHref("ent_beispiel", [loginDraft()], { vorauswahl: "keine" }), "http://local.invalid");
+  ok(neutral.pathname === "/fragebogen/paket" && neutral.searchParams.get("draftKey") === url.searchParams.get("draftKey") && neutral.searchParams.get("paket") === null, "neutrale Paketkarte: gleiches Ziel, kein Paket vorbelegt");
 
   const noDraft = new URL(dauerhaftCheckoutHref("ent_beispiel", []), "http://local.invalid");
   ok(noDraft.pathname === "/checkout", "ohne Entwurf: bestehender /checkout");
   ok(noDraft.searchParams.get("entity_id") === "ent_beispiel", "/checkout: entity_id wie im bisherigen Kaufweg");
-  ok(noDraft.searchParams.get("paket") === null, "/checkout: kein Paket vorbelegt (neutrale Paketkarte, CoS 14.12.)");
+  ok(noDraft.searchParams.get("paket") === "mitglied", "/checkout: Paket „Dauerhaft“ vorbelegt");
 
   const foreign = new URL(
     dauerhaftCheckoutHref("ent_beispiel", [loginDraft({ draftKey: `email:${OWNER}:ent_andere:gesamt`, entityId: "ent_andere" })]),
