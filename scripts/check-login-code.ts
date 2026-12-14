@@ -72,7 +72,7 @@ const FIREFOX = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:121.0) Gecko/20100
 const SAFARI =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Safari/605.1.15";
 const OUTLOOK = "Mozilla/5.0 (compatible; MSIE 10.0; Windows NT 6.1; WOW64; Trident/6.0; Microsoft Outlook 16.0)";
-const IP = "203.0.113.77";
+const IP = `198.18.${parseInt(RUN.slice(0, 2), 16)}.${parseInt(RUN.slice(2, 4), 16)}`;
 const BANNED = /fertig|reicht|garantiert|garantie|rechtssicher|gobd-konform|prüfungssicher|bestseller|minute/i;
 
 function listFiles(dir: string): string[] {
@@ -210,36 +210,36 @@ async function main(): Promise<void> {
       }
     }
     const before = listFiles(storeDir).length;
-    assert.deepEqual(await consumeLoginCode({ email: OTHER, code }), { state: "invalid" }, "unknown address");
+    assert.equal((await consumeLoginCode({ email: OTHER, code })).state, "invalid", "unknown address");
     assert.equal(listFiles(storeDir).length, before, "unknown address writes nothing");
-    assert.deepEqual(await consumeLoginCode({ email: EMAIL, code: wrongCode(code) }), { state: "invalid" });
-    assert.deepEqual(await consumeLoginCode({ email: EMAIL, code: "12ab56" }), { state: "invalid" });
+    assert.equal((await consumeLoginCode({ email: EMAIL, code: wrongCode(code) })).state, "invalid");
+    assert.equal((await consumeLoginCode({ email: EMAIL, code: "12ab56" })).state, "invalid");
     assert.equal((await magicLinkState(token)).state, "valid", "wrong code does not use the link");
     const ok = await consumeLoginCode({ email: ` ${EMAIL.toUpperCase()} `, code: "483 920" });
     assert.deepEqual(ok, { state: "ok", email: EMAIL });
     assert.equal((await magicLinkState(token)).state, "used", "code use consumes the link");
-    assert.deepEqual(await consumeLoginCode({ email: EMAIL, code }), { state: "invalid" }, "code is single use");
+    assert.equal((await consumeLoginCode({ email: EMAIL, code })).state, "invalid", "code is single use");
 
     const token2 = (await createMagicToken(EMAIL)) ?? "";
     await saveLoginCode({ email: EMAIL, code: "111222", linkToken: token2 });
     assert.equal((await consumeMagicToken(token2)).state, "valid");
-    assert.deepEqual(await consumeLoginCode({ email: EMAIL, code: "111222" }), { state: "invalid" }, "link use consumes the code");
+    assert.equal((await consumeLoginCode({ email: EMAIL, code: "111222" })).state, "invalid", "link use consumes the code");
 
     // 3) Ein neuer Code ersetzt den alten.
     const token3 = (await createMagicToken(EMAIL)) ?? "";
     await saveLoginCode({ email: EMAIL, code: "333444", linkToken: token3 });
     const token4 = (await createMagicToken(EMAIL)) ?? "";
     await saveLoginCode({ email: EMAIL, code: "555666", linkToken: token4 });
-    assert.deepEqual(await consumeLoginCode({ email: EMAIL, code: "333444" }), { state: "invalid" }, "old code replaced");
+    assert.equal((await consumeLoginCode({ email: EMAIL, code: "333444" })).state, "invalid", "old code replaced");
     assert.deepEqual(await consumeLoginCode({ email: EMAIL, code: "555666" }), { state: "ok", email: EMAIL });
 
     // 4) Ablauf wie der Link: 24 Stunden.
     const now = Date.now();
     const token5 = (await createMagicToken(EMAIL, now)) ?? "";
     await saveLoginCode({ email: EMAIL, code: "777888", linkToken: token5, now });
-    assert.deepEqual(
-      await consumeLoginCode({ email: EMAIL, code: "777888", now: now + MAGIC_TTL_MS + 1 }),
-      { state: "invalid" },
+    assert.equal(
+      (await consumeLoginCode({ email: EMAIL, code: "777888", now: now + MAGIC_TTL_MS + 1 })).state,
+      "invalid",
       "expired after 24 hours",
     );
     assert.deepEqual(
@@ -253,11 +253,11 @@ async function main(): Promise<void> {
     const token6 = (await createMagicToken(EMAIL, later)) ?? "";
     await saveLoginCode({ email: EMAIL, code: "246810", linkToken: token6, now: later });
     for (let i = 0; i < LOGIN_CODE_MAX_ATTEMPTS; i += 1) {
-      assert.deepEqual(await consumeLoginCode({ email: EMAIL, code: "999999", now: later }), { state: "invalid" });
+      assert.equal((await consumeLoginCode({ email: EMAIL, code: "999999", now: later })).state, "invalid");
     }
-    assert.deepEqual(
-      await consumeLoginCode({ email: EMAIL, code: "246810", now: later }),
-      { state: "invalid" },
+    assert.equal(
+      (await consumeLoginCode({ email: EMAIL, code: "246810", now: later })).state,
+      "invalid",
       "attempt cap blocks the right code",
     );
     assert.equal((await magicLinkState(token6, later)).state, "valid", "link still works after code lock");

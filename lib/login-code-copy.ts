@@ -24,6 +24,9 @@ export const LOGIN_SENT_SPAM_HINT =
   "Nichts angekommen? Bitte schauen Sie auch im Spam-Ordner nach und prüfen Sie die Schreibweise Ihrer Adresse.";
 export const LOGIN_SENT_LINK_NOTE = "Der Link ist 24 Stunden gültig und lässt sich einmal verwenden.";
 
+export const LOGIN_LINK_LIMITED_NOTICE =
+  "Zu viele Anfragen für einen Anmeldelink. Bitte versuchen Sie es später erneut.";
+
 export const LOGIN_CODE_SENT_HINT =
   "In der Mail steht auch ein sechsstelliger Code. Sie können ihn weiter unten in jedem Browser eingeben.";
 

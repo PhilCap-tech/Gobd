@@ -4,7 +4,7 @@ export const EXPIRED_LINK_HEADING = "Dieser Anmeldelink ist abgelaufen";
 export const USED_LINK_HEADING = "Dieser Anmeldelink wurde bereits verwendet";
 export const OLD_LINK_HEADING = "Dieser Anmeldelink lässt sich nicht mehr verwenden";
 
-export const RENEW_LINK_LABEL = "Neuen Link senden";
+export const RENEW_LINK_LABEL = "Neuen Code anfordern";
 
 /** Bereits verwendeter Link: Wahrscheinlich besteht anderswo schon eine Sitzung (30 Tage). */
 export const USED_LINK_LEAD =
