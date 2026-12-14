@@ -16,7 +16,7 @@ export const LOGIN_CODE_FAILED_NOTICE =
 
 /** Der Code ist nach zu vielen falschen Eingaben gesperrt; der Link aus derselben Mail geht weiter. */
 export const LOGIN_CODE_LOCKED_NOTICE =
-  "Dieser Code ist nach mehreren falschen Eingaben gesperrt. Öffnen Sie den Link aus der Mail, der funktioniert weiter. Oder fordern Sie einen neuen Link mit Code an.";
+  "Dieser Code ist nach mehreren falschen Eingaben gesperrt. Der Link aus der Mail funktioniert weiterhin. Sie können auch einen neuen Link mit Code anfordern.";
 
 export const LOGIN_CODE_LIMITED_NOTICE =
   "Zu viele Versuche für diese Adresse. Bitte versuchen Sie es später erneut oder nutzen Sie den Link aus der Mail.";

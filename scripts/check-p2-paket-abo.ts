@@ -26,8 +26,14 @@ ok(memberFromPackage("mitglied", false) === true, "paket=mitglied (ausdrücklich
 const page = readFileSync("app/fragebogen/paket/page.tsx", "utf8");
 ok(page.includes('memberFromPackage(firstQueryValue(params.paket), memberPreselected())') && page.includes('? "mitglied"') && page.includes(': "einstieg"'), "Paketseite: Vorauswahl unverändert");
 const href = dauerhaftCheckoutHref("ent_x", []);
-ok(href === "/checkout?entity_id=ent_x&paket=mitglied", "Buchungskarte wählt „Dauerhaft“ nur über den eigenen Link");
-ok(DAUERHAFT_KARTE.price === V3_ENTRY_LABEL + " € einmalig + " + V3_YEAR_LABEL + " €/Jahr netto", "Preiszeile der Karte unverändert");
+ok(href === "/checkout?entity_id=ent_x", "Paketkarte verlinkt ohne paket=…, nichts vorausgewählt");
+const withDraft = new URL(dauerhaftCheckoutHref("ent_x", []), "http://local.invalid");
+ok(!withDraft.searchParams.has("paket"), "Ziel ohne Paketparameter");
+const dash = readFileSync("components/account-dashboard.tsx", "utf8");
+const card = dash.slice(dash.indexOf("data-buchung"), dash.indexOf("</section>", dash.indexOf("data-buchung")));
+ok(card.includes("DAUERHAFT_KARTE.paketeTitle") && card.includes("DAUERHAFT_KARTE.paketeText") && card.includes("DAUERHAFT_KARTE.paketeButton"), "Paketkarte: neutraler Titel, Text und Knopf");
+ok(!/DAUERHAFT_KARTE\.(kicker|price|priceGross|list|details|title|button)\b/.test(card), "Paketkarte: kein Paket „Dauerhaft“ und keine Preiszeile mehr");
+void DAUERHAFT_KARTE; void V3_ENTRY_LABEL; void V3_YEAR_LABEL;
 
 // Abo-Block
 const base = { showAbo: true, planView: false, compAccess: false, ds24Access: false, stripeBound: false };

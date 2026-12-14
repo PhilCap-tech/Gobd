@@ -1,5 +1,5 @@
 /**
- * P2 Punkt 7: Auf /daten steht, dass der Administrator nicht als Mitwirkende:r zählt.
+ * P2 Punkt 7: Auf /daten steht, dass der Administrator nicht zu den Mitwirkenden zählt.
  * Statische Prüfung der Quelle, kein Netz.
  *
  *   npm run check:p2-daten-admin
@@ -13,7 +13,7 @@ function ok(cond: unknown, msg: string): void {
   console.log("ok:", msg);
 }
 const satz = MITWIRKENDE_KARTE.adminHinweis;
-ok(satz === "Der Administrator zählt nicht als Mitwirkende:r.", "Satz: " + satz);
+ok(satz === "Der Administrator zählt nicht zu den Mitwirkenden.", "Satz: " + satz);
 ok(!/\b(du|dein|deine|dir)\b/i.test(satz) && !/fertig|reicht|garantiert|rechtssicher|GoBD-konform|prüfungssicher|Bestseller|Minute/i.test(satz), "Sie-Form, keine verbotenen Wörter");
 const daten = readFileSync("app/account/firma/[id]/daten/page.tsx", "utf8");
 const abschnitt = daten.slice(daten.indexOf("data-firma-mitwirkende>"), daten.indexOf("data-firma-mitwirkende-verwalten"));

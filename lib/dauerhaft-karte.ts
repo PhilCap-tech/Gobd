@@ -1,6 +1,6 @@
 /**
  * Konto-Übersicht: Buchungskarte „Jetzt kompletten Zugang buchen“ (Paket
- * „Dauerhaft“, bestehende Paketwahl `paket=mitglied`) und Mitwirkende.
+ * „Dauerhaft“, bestehende Paketwahl) und Mitwirkende.
  * Reine Logik und Texte, kein Zugriff auf Store oder Stripe.
  */
 import { entityOffersDauerhaftCard, type Entity } from "@/lib/entities";
@@ -32,6 +32,14 @@ export const DAUERHAFT_KARTE = {
     "Mitwirkende für Ihre Firma verwalten",
   ],
   details: "Was ist enthalten?",
+  /**
+   * Neutrale Paketkarte der Übersicht (CoS 14.12.2026, L2-5): Titel, Text und Knopf.
+   * Der Link führt ohne paket=… zur Paketwahl, dort bleibt „Einmalig“ vorausgewählt.
+   */
+  paketeTitle: "Pakete",
+  paketeText:
+    "Sie haben die Wahl zwischen den Paketen „Einmalig“ und „Dauerhaft“. Die Zahlung wird erst fällig, wenn die Verfahrensdokumentation erstellt werden soll.",
+  paketeButton: "Pakete ansehen",
   button: "Jetzt kompletten Zugang buchen",
   price: `${V3_ENTRY_LABEL} € einmalig + ${V3_YEAR_LABEL} €/Jahr netto`,
   /**
@@ -47,7 +55,7 @@ export const MITWIRKENDE_KARTE = {
   intro:
     "Diese Personen können die Module Ihrer Firma mitbearbeiten. Die PDF-Fassung und die Bestellung bleiben bei Ihnen.",
   /** Satz unter der Überschrift auf /daten: die Inhaber:in oder der Administrator steht in der eigenen Karte. */
-  adminHinweis: "Der Administrator zählt nicht als Mitwirkende:r.",
+  adminHinweis: "Der Administrator zählt nicht zu den Mitwirkenden.",
   manage: "Mitwirkende verwalten",
   invite: "Weitere Person einladen",
   owner: "Inhaber:in",
@@ -79,8 +87,8 @@ export function dauerhaftKarteEntity(input: {
 }
 
 /**
- * Ziel des Knopfs: die bestehende Paketwahl mit Firma und Paket „Dauerhaft“
- * vorbelegt. Liegt für die Firma ein unbezahlter Login-Entwurf vor, geht der
+ * Ziel des Knopfs der neutralen Paketkarte und des Wegs zur Buchung: die bestehende
+ * Paketwahl mit Firma, ohne paket=… (nichts vorausgewählt außer dem Standard „Einmalig“). Liegt für die Firma ein unbezahlter Login-Entwurf vor, geht der
  * Schlüssel mit (wie im Fragebogen), sonst der normale /checkout. Die
  * Bestätigungen (Unternehmer, Hinweis, AGB) gibt die Kundin dort selbst ab;
  * die Karte legt keine Checkout-Session an.
@@ -95,10 +103,10 @@ export function dauerhaftCheckoutHref(
       isUnpaidLoginDraft(item) && !item.documentId?.trim() && openDraftContinueEntityId(item) === id,
   );
   if (draft) {
-    const params = new URLSearchParams({ draftKey: draft.draftKey, entity_id: id, paket: "mitglied" });
+    const params = new URLSearchParams({ draftKey: draft.draftKey, entity_id: id });
     return `${FRAGEBOGEN_PAKET_PATH}?${params.toString()}`;
   }
-  return `/checkout?${new URLSearchParams({ entity_id: id, paket: "mitglied" }).toString()}`;
+  return `/checkout?${new URLSearchParams({ entity_id: id }).toString()}`;
 }
 
 export type MitwirkendeKarteItem = {
