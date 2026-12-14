@@ -1,5 +1,5 @@
 /**
- * „Prüfen & absenden“: Liste der offenen Punkte mit direktem Einstieg.
+ * „Angaben prüfen und absenden“: Liste der offenen Punkte mit direktem Einstieg.
  * Reine Logik. Je Frage ein Eintrag (jede Frage nur einmal, auch wenn mehrere
  * Abschnitte sie zeigen), in Reihenfolge des Fragebogens, mit dem Abschnitt, in dem
  * die Frage beantwortet wird. Dazu die Module, die auf „später“ stehen.

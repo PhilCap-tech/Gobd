@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { NICHT_RELEVANT_GRUNDMODUL, grundmoduleNichtRelevant } from "@/lib/module/nicht-relevant";
 import { NextResponse } from "next/server";
 import {
   checkoutGrantFromRequest,
@@ -594,6 +595,8 @@ async function writeIntake(
   }
 
   const answers = applyDateSinceAtCompletion(normalizeIntakeAnswers(body.answers));
+  // Grundmodule sind nicht abwählbar (wie beim Entwurf, Prüfer-Fund F-S1).
+  if (grundmoduleNichtRelevant(answers).length) return jsonError(NICHT_RELEVANT_GRUNDMODUL, 400);
   const tooLong = freitextOverflows(answers)[0];
   if (tooLong) {
     return NextResponse.json(

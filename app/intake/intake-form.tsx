@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ModulSeitenLeiste } from "@/components/modul-seiten-leiste";
-import { ABSCHLUSS_SCHRITT } from "@/lib/abschluss-schritt";
+import { ABSCHLUSS_SCHRITT, DASH_ABSENDEN_LABEL } from "@/lib/abschluss-schritt";
 import { useRouter } from "next/navigation";
 import { LoginForm } from "@/app/login/login-form";
 import { guestFlowLoginNext } from "@/lib/login-wait";
@@ -1547,7 +1547,7 @@ export function IntakeForm({
                   ? "Neue Version erzeugen"
                   : prepayHref
                     ? "Weiter zur Paketwahl"
-                    : "Fragebogen absenden"}
+                    : DASH_ABSENDEN_LABEL}
             </button>
           )}
         </div>

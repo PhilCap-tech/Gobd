@@ -77,7 +77,8 @@ for (const [baseName, base] of bases) {
         for (const [key, value] of Object.entries(EXTRA)) {
           ok((kept as Record<string, unknown>)[key] === value, `${label}: ${key} bleibt erhalten`);
         }
-        ok(Boolean(req.geoeffnet) === (status !== "tool"), `${label}: Umstellung nur wenn nötig`);
+        // „Nicht relevant“ gilt bei Grundmodulen und gesperrten Modulen nicht (effektiv schon „tool“): dann ist keine Umstellung nötig.
+        ok(Boolean(req.geoeffnet) === (effectiveModulStatus(answers, modul.id).status !== "tool"), `${label}: Umstellung nur wenn nötig`);
         const sagtEtwas = status === "extern" || status === "nicht_vorhanden";
         ok((modulSprungHinweis(req.geoeffnet) !== "") === sagtEtwas, `${label}: Hinweis bei extern oder nicht vorhanden`);
         // Zweiter Aufruf (Wiederherstellung, Zurück-Taste): derselbe Schritt, keine weitere Umstellung.

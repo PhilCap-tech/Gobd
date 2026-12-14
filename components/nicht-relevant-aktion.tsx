@@ -2,11 +2,14 @@
 
 import { useState } from "react";
 import {
+  NICHT_RELEVANT_BESTAETIGEN,
+  NICHT_RELEVANT_GRUND_FEHLT,
   NICHT_RELEVANT_GRUND_LABEL,
   NICHT_RELEVANT_GRUND_MAX,
   NICHT_RELEVANT_LABEL,
   NICHT_RELEVANT_RUECKGAENGIG,
   NICHT_RELEVANT_VORSCHAU,
+  NICHT_RELEVANT_WARNUNG_ANGABEN,
 } from "@/lib/module/nicht-relevant";
 
 /**
@@ -20,6 +23,8 @@ export function NichtRelevantAktion({
   gesetzt,
   grund,
   abwaehlbar,
+  sperre = "",
+  hatAngaben = false,
   previewReadOnly,
 }: {
   draftKey: string;
@@ -28,6 +33,10 @@ export function NichtRelevantAktion({
   gesetzt: boolean;
   grund: string;
   abwaehlbar: boolean;
+  /** Hinweis, wenn „Nicht relevant“ gesperrt ist (Betriebs-Check oder Stammdaten bejahen den Bereich). */
+  sperre?: string;
+  /** Das Modul hat schon Angaben: Warnung vor dem Setzen. */
+  hatAngaben?: boolean;
   previewReadOnly: boolean;
 }) {
   const [open, setOpen] = useState(false);
@@ -41,6 +50,10 @@ export function NichtRelevantAktion({
 
   async function run(aktion: "setzen" | "zuruecknehmen", grundWert?: string) {
     if (previewReadOnly || pending) return;
+    if (aktion === "setzen" && !(grundWert ?? "").trim()) {
+      setError(NICHT_RELEVANT_GRUND_FEHLT);
+      return;
+    }
     setError("");
     setPending(true);
     try {
@@ -77,7 +90,7 @@ export function NichtRelevantAktion({
     }
   }
 
-  if (previewReadOnly) {
+  if (previewReadOnly && !(sperre && !done)) {
     return (
       <div className="dash-nr-act" data-nicht-relevant="vorschau">
         <button type="button" className="btn ghost btn-sm" disabled>
@@ -110,10 +123,23 @@ export function NichtRelevantAktion({
     );
   }
 
+  if (sperre) {
+    return (
+      <div className="dash-nr-act" data-nicht-relevant="gesperrt">
+        <span className="hint dash-small">{sperre}</span>
+      </div>
+    );
+  }
+
   return (
     <div className="dash-nr-act" data-nicht-relevant="offen">
       {open ? (
         <div className="dash-nr-form">
+          {hatAngaben ? (
+            <p className="hint dash-small" role="note" data-nicht-relevant-warnung>
+              {NICHT_RELEVANT_WARNUNG_ANGABEN}
+            </p>
+          ) : null}
           <label className="hint dash-small" htmlFor={"nr-grund-" + modulId}>
             {NICHT_RELEVANT_GRUND_LABEL}
           </label>
@@ -121,6 +147,7 @@ export function NichtRelevantAktion({
             id={"nr-grund-" + modulId}
             type="text"
             maxLength={NICHT_RELEVANT_GRUND_MAX}
+            required
             value={text}
             onChange={(event) => setText(event.target.value)}
             disabled={pending}
@@ -129,11 +156,11 @@ export function NichtRelevantAktion({
             <button
               type="button"
               className="btn btn-sm"
-              disabled={pending}
+              disabled={pending || !text.trim()}
               data-nicht-relevant-setzen
               onClick={() => void run("setzen", text)}
             >
-              {pending ? "Bitte warten…" : NICHT_RELEVANT_LABEL}
+              {pending ? "Bitte warten…" : hatAngaben ? NICHT_RELEVANT_BESTAETIGEN : NICHT_RELEVANT_LABEL}
             </button>
             <button type="button" className="btn ghost btn-sm" disabled={pending} onClick={() => setOpen(false)}>
               Abbrechen

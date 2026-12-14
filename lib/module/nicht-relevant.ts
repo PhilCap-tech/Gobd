@@ -1,6 +1,14 @@
 /**
  * „Nicht relevant“ je Modul (Philip 14.12.2026): Aktion in der Modulübersicht
- * des Dashboards, mit optionalem Kurzgrund und „Rückgängig“.
+ * des Dashboards, mit Pflichtgrund (1–200 Zeichen) und „Rückgängig“.
+ *
+ * Prüfer-Funde vom 14.12.2026 (code-fachpruefung.md):
+ * - F-F1 Die Begründung bleibt im PDF-Kapitel stehen (gesamt-document.ts schützt das Kapitel).
+ * - F-F2 Sperre statt Widerspruch: siehe nichtRelevantSperre in status.ts.
+ * - F-F3 Grund ist Pflicht, Warnung bei vorhandenen Angaben (Komponente).
+ * - F-F5 Reinigung entfernt nur Zeichen mit Bedeutung in Markdown; „<“, „>“ und „_“ bleiben.
+ *   Das PDF kennt nur `**`, `*…*` und Links, die Oberfläche escaped Text (React).
+ * - F-F6 m02, m03, m04, m07 bleiben abwählbar, aber nur mit Grund.
  *
  * Gespeichert wird im bestehenden Modulstatus des Entwurfs
  * (answers.module.status[modulId] = { status: "nicht_relevant", reason?, vorher? }).
@@ -15,14 +23,22 @@
  * Rahmenkapitel (Teil 3/4), die jede Verfahrensdokumentation enthält.
  */
 import { MODULE, modulById } from "@/lib/module/katalog";
-import { effectiveModulStatus, modulZustand, setModulEintrag } from "@/lib/module/status";
+import { effectiveModulStatus, modulZustand, nichtRelevantSperre, setModulEintrag } from "@/lib/module/status";
 import type { ModulEintrag } from "@/lib/module/typen";
 import type { IntakeAnswers } from "@/lib/types";
 
 export const NICHT_RELEVANT_SATZ = "Dieser Bereich ist für das Unternehmen nicht einschlägig.";
 export const NICHT_RELEVANT_LABEL = "Nicht relevant";
 export const NICHT_RELEVANT_RUECKGAENGIG = "Rückgängig";
-export const NICHT_RELEVANT_GRUND_LABEL = "Kurzgrund (optional)";
+export const NICHT_RELEVANT_GRUND_LABEL = "Grund (erforderlich, höchstens 200 Zeichen)";
+export const NICHT_RELEVANT_GRUND_FEHLT = "Bitte nennen Sie einen kurzen Grund (1 bis 200 Zeichen).";
+export const NICHT_RELEVANT_SPERRE_CHECK =
+  "Im Betriebs-Check ist dieser Bereich als zutreffend angegeben. Bitte passen Sie die Angabe dort an.";
+export const NICHT_RELEVANT_SPERRE_STAMMDATEN =
+  "In den Stammdaten ist für diesen Bereich ein System eingetragen. Bitte passen Sie die Angabe dort an.";
+export const NICHT_RELEVANT_WARNUNG_ANGABEN =
+  "In diesem Modul sind bereits Angaben vorhanden. Wenn Sie es als nicht relevant markieren, erscheinen diese Angaben nicht in der Dokumentation. Die Angaben bleiben gespeichert und sind über Rückgängig wieder verfügbar.";
+export const NICHT_RELEVANT_BESTAETIGEN = "Trotzdem als nicht relevant markieren";
 export const NICHT_RELEVANT_VORSCHAU = "In der Vorschau nicht verfügbar.";
 export const NICHT_RELEVANT_GRUNDMODUL = "Dieses Modul gehört zur Grundlage jeder Verfahrensdokumentation und kann nicht als nicht relevant markiert werden.";
 export const NICHT_RELEVANT_GRUND_MAX = 200;
@@ -46,7 +62,7 @@ export function bereinigeGrund(raw: unknown): string {
   const text = raw
     .normalize("NFC")
     .replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, " ")
-    .replace(/[<>{}\[\]|*_#`\\~^]/g, "")
+    .replace(/[{}\[\]|*#`\\~^]/g, "")
     .replace(/\s+/g, " ")
     .trim();
   return Array.from(text).slice(0, NICHT_RELEVANT_GRUND_MAX).join("").trim();
@@ -56,7 +72,7 @@ export function istNichtRelevant(answers: IntakeAnswers, modulId: string): boole
   return effectiveModulStatus(answers, modulId).status === "nicht_relevant";
 }
 
-/** Setzen. Der bisherige ausdrückliche Eintrag bleibt in „vorher“ für „Rückgängig“. */
+/** Setzen (Grund bereits geprüft). Der bisherige ausdrückliche Eintrag bleibt in „vorher“ für „Rückgängig“. */
 export function setzeNichtRelevant(answers: IntakeAnswers, modulId: string, grund: unknown): IntakeAnswers {
   const stored = modulZustand(answers).status[modulId];
   const vorher = stored?.status === "nicht_relevant" ? stored.vorher : stored;
@@ -129,6 +145,32 @@ export function statusOhneNichtRelevant(
     out[id] = entry;
   }
   return out;
+}
+
+/** Hinweistext, wenn „Nicht relevant“ für das Modul gesperrt ist, sonst leer. */
+export function nichtRelevantSperreText(answers: IntakeAnswers, modulId: string): string {
+  const sperre = nichtRelevantSperre(modulZustand(answers), modulId);
+  return sperre === "check" ? NICHT_RELEVANT_SPERRE_CHECK : sperre === "stammdaten" ? NICHT_RELEVANT_SPERRE_STAMMDATEN : "";
+}
+
+/**
+ * Serverseitige Prüfung für neu gesetzte oder geänderte „Nicht relevant“-Einträge
+ * (Entwurf-PUT, Mitwirkende, modul-relevanz): Grundmodul, Pflichtgrund, Sperre.
+ * Unveränderte ältere Einträge blockieren das Speichern nicht.
+ */
+export function nichtRelevantFehler(before: IntakeAnswers | null | undefined, after: IntakeAnswers): string {
+  const status = after.module?.status;
+  if (!status || typeof status !== "object") return "";
+  const alt = before?.module?.status ?? {};
+  for (const [id, entry] of Object.entries(status)) {
+    if (!entry || entry.status !== "nicht_relevant") continue;
+    if (alt[id] && JSON.stringify(alt[id]) === JSON.stringify(entry)) continue;
+    if (!nichtRelevantAbwaehlbar(id)) return NICHT_RELEVANT_GRUNDMODUL;
+    if (!bereinigeGrund(entry.reason)) return NICHT_RELEVANT_GRUND_FEHLT;
+    const sperre = nichtRelevantSperreText(after, id);
+    if (sperre) return sperre;
+  }
+  return "";
 }
 
 /** Kapiteltext im PDF: genau der neutrale Satz, dazu „Begründung: …“, falls angegeben. */

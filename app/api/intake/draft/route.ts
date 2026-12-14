@@ -48,6 +48,7 @@ import {
   NICHT_RELEVANT_GRUNDMODUL,
   bereinigeNichtRelevant,
   grundmoduleNichtRelevant,
+  nichtRelevantFehler,
 } from "@/lib/module/nicht-relevant";
 import {
   authorizeDeliveredWrite,
@@ -552,6 +553,8 @@ async function saveMemberDraft(
     const allowed = allowedModuleIds(grant.moduleIds, stored?.answers ?? null);
     const after = bereinigeNichtRelevant(normalizeIntakeAnswers(incoming));
     const before = stored ? normalizeIntakeAnswers(stored.answers) : ensureGesamt(emptyAnswers());
+    const nichtRelevantProblem = nichtRelevantFehler(before, after);
+    if (nichtRelevantProblem) return jsonError(nichtRelevantProblem, 400);
     if (!answersStayInAssignment(before, after, allowed)) {
       return jsonError(MODULE_OUTSIDE_MESSAGE, 403);
     }
@@ -739,6 +742,10 @@ async function putIntakeDraftBody(request: Request, io: DraftWriteIo = defaultDr
     return conflictResponse(stored, verdict);
   }
 
+  const ownerAnswers = bereinigeNichtRelevant(normalizeIntakeAnswers(body.answers));
+  const ownerNichtRelevantProblem = nichtRelevantFehler(stored ? normalizeIntakeAnswers(stored.answers) : null, ownerAnswers);
+  if (ownerNichtRelevantProblem) return jsonError(ownerNichtRelevantProblem, 400);
+
   const draft: IntakeDraft = {
     draftKey,
     email: access.ownerEmail || stored?.email || "",
@@ -747,7 +754,7 @@ async function putIntakeDraftBody(request: Request, io: DraftWriteIo = defaultDr
     entityId: body.entityId?.trim() || stored?.entityId || "",
     step: Number.isFinite(body.step) ? Number(body.step) : 0,
     stepId: parseDraftStepId(body.stepId) ?? stored?.stepId,
-    answers: bereinigeNichtRelevant(normalizeIntakeAnswers(body.answers)),
+    answers: ownerAnswers,
     revision: Math.max(draftRevision({ revision: body.revision }), draftRevision(stored)),
     updatedAt: new Date().toISOString(),
     updatedBy: sessionEmail || stored?.updatedBy || "",
