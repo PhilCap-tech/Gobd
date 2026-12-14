@@ -389,10 +389,8 @@ export default async function AccountPage({
         hasUnpaidDraft: source.hasUnpaidDraft,
       });
       const activity: Map<string, DashActivity> = lastActivityByActor(events);
-      // Neutrale Paketkarte: ohne paket=…, Vorauswahl bleibt „Einmalig“.
-      const bookingHref = dauerhaftCheckoutHref(entityId, openDrafts, { vorauswahl: "keine" });
-      // Weg zur Buchung beim gesperrten Einladen („Jetzt kompletten Zugang buchen“): wie bisher mit paket=mitglied.
-      const inviteBookingHref = dauerhaftCheckoutHref(entityId, openDrafts);
+      // Kein Link im Konto wählt das teurere Paket vor (CoS 14.12.2026): Vorauswahl bleibt „Einmalig“.
+      const bookingHref = dauerhaftCheckoutHref(entityId, openDrafts);
       return {
         entityId,
         firmName: source.entity.name,
@@ -415,7 +413,7 @@ export default async function AccountPage({
           lastLogin: lastLoginByActor(events),
           inviteHref: writesOpen ? `${firmaDatenPath(entityId)}#mitwirkende-heading` : "",
           inviteBlocked: inviteBlockedMessage
-            ? { bookingHref: writesOpen && start !== "denied" ? inviteBookingHref : "" }
+            ? { bookingHref: writesOpen && start !== "denied" ? bookingHref : "" }
             : null,
         },
       };

@@ -87,10 +87,11 @@ export function dauerhaftKarteEntity(input: {
 }
 
 /**
- * Ziel des Knopfs: die bestehende Paketwahl mit Firma und Paket „Dauerhaft“
- * vorbelegt (Weg zur Buchung beim gesperrten Einladen, „Jetzt kompletten Zugang buchen“).
- * Mit `{ vorauswahl: "keine" }` ohne paket=…: nur die neutrale Paketkarte „Pakete“
- * auf der Übersicht (Vorauswahl bleibt „Einmalig“). Liegt für die Firma ein unbezahlter Login-Entwurf vor, geht der
+ * Ziel der Knöpfe im Konto (neutrale Paketkarte „Pakete“ und Weg zur Buchung beim
+ * gesperrten Einladen, „Jetzt kompletten Zugang buchen“): die bestehende Paketwahl
+ * mit Firma, ohne paket=…. CoS 14.12.2026: kein Link im Konto wählt „Dauerhaft“
+ * voraus; ohne Parameter bleibt „Einmalig“ vorausgewählt. „Dauerhaft“ wählt nur
+ * der Kunde selbst in der Paketwahl. Liegt für die Firma ein unbezahlter Login-Entwurf vor, geht der
  * Schlüssel mit (wie im Fragebogen), sonst der normale /checkout. Die
  * Bestätigungen (Unternehmer, Hinweis, AGB) gibt die Kundin dort selbst ab;
  * die Karte legt keine Checkout-Session an.
@@ -98,7 +99,6 @@ export function dauerhaftKarteEntity(input: {
 export function dauerhaftCheckoutHref(
   entityId: string,
   drafts: readonly Pick<IntakeDraft, "draftKey" | "stripeSessionId" | "documentId" | "entityId">[],
-  options: { vorauswahl?: "mitglied" | "keine" } = {},
 ): string {
   const id = entityId.trim();
   const draft = drafts.find(
@@ -107,11 +107,9 @@ export function dauerhaftCheckoutHref(
   );
   if (draft) {
     const params = new URLSearchParams({ draftKey: draft.draftKey, entity_id: id });
-    if (options.vorauswahl !== "keine") params.set("paket", "mitglied");
     return `${FRAGEBOGEN_PAKET_PATH}?${params.toString()}`;
   }
   const params = new URLSearchParams({ entity_id: id });
-  if (options.vorauswahl !== "keine") params.set("paket", "mitglied");
   return `/checkout?${params.toString()}`;
 }
 

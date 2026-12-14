@@ -48,7 +48,7 @@ export function planLifecycleEnabled(): boolean {
 
 /**
  * Paket „Dauerhaft“ vorausgewählt? Default: nein (Kundenreise 13.12., S4). Das teurere
- * Paket ist nur vorausgewählt, wenn der Kunde über paket=mitglied kommt
+ * Paket ist nur vorausgewählt, wenn der Kunde über den Paketparameter „mitglied“ kommt
  * („Jetzt kompletten Zugang buchen“) oder die Variable ausdrücklich auf true steht.
  */
 export function memberPreselected(): boolean {
