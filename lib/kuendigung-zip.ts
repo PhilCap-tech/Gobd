@@ -184,5 +184,6 @@ export function hatPdfVersionFuerZip(
     rows.filter((row) => Boolean(row.documentId)),
     "owner",
   );
-  return eigene.some((row) => !isTestEntity(row.entityId) && Boolean(row.pdfUrl));
+  // N-463-3: eine pdfUrl nur aus Leerzeichen ist keine Version (wie in der Export-Route).
+  return eigene.some((row) => !isTestEntity(row.entityId) && Boolean(row.pdfUrl?.trim()));
 }

@@ -1,4 +1,9 @@
 /**
+ * Fixture: Die Antworten stammen aus dem Gastro-Muster (getGesamtMuster("gastro"), lib/module-muster-dense.ts).
+ * Musterwerte wie „Standort Bremen“ auf Deckblatt, in 1.2 „Geltungsbereich und Abgrenzung“, WW06 und WW90
+ * sind Teil dieser Fixture und keine Kundenangabe. Die Muster speisen nur die öffentlichen /muster-Seiten
+ * (scripts/check-kein-muster-im-kunden-pdf.ts).
+ *
  * Rendert Kunden-PDFs aus Testdaten über generatePdf (echter Render-Pfad, Firmen-Stammdaten zur Renderzeit).
  * Isoliert: Sheets-Stub für die Testfirma, kein Blob, kein Netzwerk.
  *

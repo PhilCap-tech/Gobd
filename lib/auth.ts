@@ -346,6 +346,40 @@ async function liveSessionEmail(
   return claims.email;
 }
 
+/**
+ * Wie sessionEmailFromCookieHeader, prüft aber jedes Cookie gobd_session im Header und nimmt die erste
+ * gültige, nicht widerrufene Sitzung. Ein leeres oder ungültiges gobd_session vor dem gültigen
+ * (etwa ein zweites Cookie gleichen Namens mit anderem Pfad) verdeckt die Anmeldung so nicht.
+ * Ohne gültige Sitzung weiterhin null: kein neuer Zugang.
+ */
+export async function sessionEmailFromAnyCookieHeader(
+  header: string | null | undefined,
+): Promise<string | null> {
+  if (!header) return null;
+  const preview = previewSessionEmail(cookieFromHeader(header, PREVIEW_COOKIE));
+  if (preview) return preview;
+  for (const part of header.split(";")) {
+    const index = part.indexOf("=");
+    if (index <= 0) continue;
+    if (part.slice(0, index).trim() !== SESSION_COOKIE) continue;
+    const raw = part.slice(index + 1).trim();
+    if (!raw) continue;
+    let value = raw;
+    try {
+      value = decodeURIComponent(raw);
+    } catch {
+      value = raw;
+    }
+    try {
+      const email = await liveSessionEmail(value);
+      if (email) return email;
+    } catch {
+      // nächstes Cookie gleichen Namens prüfen
+    }
+  }
+  return null;
+}
+
 /** Gültige, nicht widerrufene Sitzung aus dem Cookie-Header einer Anfrage, sonst null. */
 export async function sessionEmailFromCookieHeader(
   header: string | null | undefined,
