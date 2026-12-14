@@ -44,6 +44,8 @@ import {
   catalogStepTitle,
   intakeStepLabel,
   standortPrefillLine,
+  firmAddressLine,
+  FIRMEN_STAMMDATEN_HINWEIS,
   MODUL_UEBERSICHT_STEP_ID,
   setCatalogValue,
   SPECIAL_STEP_IDS,
@@ -981,6 +983,14 @@ export function IntakeQuestionnaire({
                           cleared={Boolean(entry?.cleared?.includes(field.key))}
                           onChange={(value) => commitValue(question.id, field.key, value)}
                         />
+                        {question.id === "A01" &&
+                        (field.key === "company" || field.key === "standort") &&
+                        firm &&
+                        (firm.name?.trim() || firmAddressLine(firm)) ? (
+                          <p className="hint" data-firmen-stammdaten-hinweis={field.key}>
+                            {FIRMEN_STAMMDATEN_HINWEIS}
+                          </p>
+                        ) : null}
                         <AngabenVorschlagBox
                           questionId={question.id}
                           fieldKey={field.key}

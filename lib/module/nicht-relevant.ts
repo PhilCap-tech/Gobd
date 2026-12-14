@@ -180,7 +180,10 @@ function sperreOrt(sperre: NonNullable<NichtRelevantSperre>): string {
 /** Hinweistext, wenn „Nicht relevant“ für das Modul gesperrt ist, sonst leer. Nennt die auslösende Angabe. */
 export function nichtRelevantSperreText(answers: IntakeAnswers, modulId: string): string {
   const sperre = sperreVon(answers, modulId);
-  return sperre ? `Sie haben ${sperreOrt(sperre)}. Bitte passen Sie die Angabe dort an.` : "";
+  if (!sperre) return "";
+  // F1-c: A03 gibt es im 24-Module-Ablauf nicht, daher kein Verweis auf „dort“.
+  if (sperre.frageId === "A03") return `Sie haben ${sperreOrt(sperre)}.`;
+  return `Sie haben ${sperreOrt(sperre)}. Bitte passen Sie die Angabe dort an.`;
 }
 
 /** Modul, dessen Systemfeld den Stammdatenwert spiegelt (Kasse → Modul 8 usw.). */
@@ -212,7 +215,7 @@ function sichtbarerSchritt(answers: IntakeAnswers, frageId: string, feld?: strin
     if (!step.id.startsWith("step-M")) continue;
     const opened = requestedStep(answers, step.id, "");
     if (opened.step === null || CATALOG_STEPS[opened.step].id !== step.id) continue;
-    if (!catalogStepApplies(step, answers) && !step.when?.modul?.length) continue;
+    if (!catalogStepApplies(step, answers)) continue;
     const question = step.questions.find((item) => item.id === frageId);
     if (!question) continue;
     // Ist der Schritt selbst sichtbar, muss auch die Frage sichtbar sein (Teil „Nein“ im Betriebs-Check).
@@ -221,6 +224,16 @@ function sichtbarerSchritt(answers: IntakeAnswers, frageId: string, feld?: strin
     return step.id;
   }
   return "";
+}
+
+/** F1-a: Betriebs-Check-Frage des Moduls, bevorzugt eine mit „Nein“ (dadurch ist das Modul ausgeblendet). */
+function checkAnkerFuerModul(answers: IntakeAnswers, modulId: string): string {
+  const modul = modulById(modulId);
+  const keys: string[] =
+    modulId === "m13" ? ["online", "retouren"] : modulId === "m12" ? ["personal", "zeiterfassung"] : modul?.trigger ? [modul.trigger] : [];
+  const check = modulZustand(answers).check as Record<string, string | undefined>;
+  const key = keys.find((item) => check[item] === "nein") ?? keys[0];
+  return key ? "check-" + key : "";
 }
 
 /**
@@ -241,15 +254,37 @@ export function nichtRelevantSperreZiel(
   if (sperre.art === "stammdaten") {
     const ziel = STAMM_MODUL[modulId];
     const stepId = ziel ? sichtbarerSchritt(answers, ziel[0], ziel[1]) : "";
-    return stepId ? { stepId, linkText: "Zum Systemfeld im Modul", ...(ziel ? { anker: ziel[0] + "-" + ziel[1] } : {}) } : null;
+    if (stepId) return { stepId, linkText: "Zum Systemfeld im Modul", ...(ziel ? { anker: ziel[0] + "-" + ziel[1] } : {}) };
+    // F1-a: Modulschritt ausgeblendet, dort wären die Fragen verborgen: zum Betriebs-Check.
+    if (!ziel) return null;
+    const stammAnker = checkAnkerFuerModul(answers, modulId);
+    return { stepId: BETRIEBS_CHECK_STEP_ID, linkText: "Zum Betriebs-Check", ...(stammAnker ? { anker: stammAnker } : {}) };
   }
   if (!sperre.frageId) return null;
   let stepId = sichtbarerSchritt(answers, sperre.frageId, sperre.feld);
   // A01-Folgefeld nur bei gewählter Tätigkeit sichtbar: sonst zum Systemfeld des Moduls.
   const ziel = STAMM_MODUL[modulId];
   if (!stepId && sperre.frageId === "A01" && ziel) stepId = sichtbarerSchritt(answers, ziel[0], ziel[1]);
-  if (!stepId) return null;
-  const anker = sperre.art === "systemliste" ? "angabe-B01" : sperre.frageId && sperre.feld && sperre.frageId !== "A01" ? sperre.frageId + "-" + sperre.feld : sperre.frageId ? "angabe-" + sperre.frageId : "";
+  if (!stepId) {
+    // F1-c: A03 gibt es im 24-Module-Ablauf nicht, daher kein Link.
+    if (sperre.frageId === "A03" || !ziel) return null;
+    // F1-a: Modulschritt ausgeblendet: zum Betriebs-Check statt in einen Schritt mit verborgenen Fragen.
+    const modulAnker = checkAnkerFuerModul(answers, modulId);
+    return { stepId: BETRIEBS_CHECK_STEP_ID, linkText: "Zum Betriebs-Check", ...(modulAnker ? { anker: modulAnker } : {}) };
+  }
+  // F1-b: A01-Folgefelder liegen in step-M01 (id a01-<feld>); sonst Anker des Feldes im Zielschritt.
+  const anker =
+    sperre.art === "systemliste"
+      ? "angabe-B01"
+      : sperre.frageId === "A01" && stepId === "step-M01" && sperre.feld
+        ? "a01-" + sperre.feld
+        : sperre.frageId === "A01" && ziel
+          ? ziel[0] + "-" + ziel[1]
+          : sperre.frageId && sperre.feld
+            ? sperre.frageId + "-" + sperre.feld
+            : sperre.frageId
+              ? "angabe-" + sperre.frageId
+              : "";
   return { stepId, linkText: sperre.art === "systemliste" ? "Zur Systemliste" : "Zur Angabe im Fragebogen", ...(anker ? { anker } : {}) };
 }
 

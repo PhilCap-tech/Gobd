@@ -63,7 +63,7 @@ import {
   getEntity,
   listDocumentFamily,
 } from "../lib/store";
-import { emptyAnswers, emptySheetRow, type IntakeAnswers, type SheetRow } from "../lib/types";
+import { answersFromSheetRow, emptyAnswers, emptySheetRow, type IntakeAnswers, type SheetRow } from "../lib/types";
 
 for (const key of ["RESEND_API_KEY", "BLOB_READ_WRITE_TOKEN", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET"]) delete process.env[key];
 const lifecycle = process.env.npm_lifecycle_event ?? "";
@@ -279,7 +279,11 @@ const leerGesamt = ensureGesamt(emptyAnswers());
       ok(nichtRelevantSperre(modulZustand(ohne), id, ohne.katalog) === null, "N-5: " + qid + "." + feld + " = „" + nein + "“ sperrt " + id + " nicht");
     }
     const sperrText = nichtRelevantSperreText(mit, id);
-    ok(sperrText.startsWith("Sie haben im Fragebogen bei „") && sperrText.endsWith("Bitte passen Sie die Angabe dort an."), "N-8: Sperrhinweis nennt das Modulfeld (" + qid + "." + feld + ")");
+    if (qid === "A03") {
+      ok(sperrText.startsWith("Sie haben im Fragebogen bei „") && !sperrText.includes("dort"), "F1-c: A03-Sperrhinweis ohne „dort anpassen“ (" + id + ")");
+    } else {
+      ok(sperrText.startsWith("Sie haben im Fragebogen bei „") && sperrText.endsWith("Bitte passen Sie die Angabe dort an."), "N-8: Sperrhinweis nennt das Modulfeld (" + qid + "." + feld + ")");
+    }
     const ziel = nichtRelevantSperreZiel(mit, id);
     if (qid === "A03") {
       ok(ziel === null, "F1: A03 ist im 24-Module-Ablauf nicht erreichbar, daher kein Link (" + id + ")");
@@ -287,7 +291,14 @@ const leerGesamt = ensureGesamt(emptyAnswers());
       // A01-Folgefelder erscheinen nur bei gewählter Tätigkeit; sonst führt der Link zum Systemfeld des Moduls.
       const erwartet = qid === "A01" && a01Sichtbar(mit, feld) ? "step-M01" : "step-M" + id.slice(1);
       const zielStep = ziel ? CATALOG_STEPS.find((step) => step.id === ziel.stepId) : undefined;
+      // F1-a: Ist der Modulschritt ausgeblendet (Fragen dort verborgen), führt der Link zum Betriebs-Check.
+      const modulSchritt = CATALOG_STEPS.find((step) => step.id === erwartet);
+      const ausgeblendet = Boolean(modulSchritt && !catalogStepApplies(modulSchritt, mit));
+      if (ausgeblendet) {
+        ok(ziel?.stepId === "step-BC" && ziel.linkText === "Zum Betriebs-Check" && Boolean(ziel.anker?.startsWith("check-")), "F1-a: Modulschritt " + erwartet + " ausgeblendet, Link führt zum Betriebs-Check (" + qid + "." + feld + ", " + ziel?.stepId + ")");
+      } else {
       ok(ziel?.stepId === erwartet && Boolean(zielStep?.id.startsWith("step-M")), "F1/N-8: Link führt zum Modulschritt der Frage " + qid + "." + feld + " (" + erwartet + ", war " + ziel?.stepId + ")");
+      }
     }
     // Alle anderen Abwahl-Module bleiben frei.
     for (const other of ["m02", "m03", "m05", "m06", "m07", "m11", "m14"]) {
@@ -329,12 +340,14 @@ const leerGesamt = ensureGesamt(emptyAnswers());
   ok(nichtRelevantSperreZiel(bc, "m12")?.stepId === BETRIEBS_CHECK_STEP_ID && nichtRelevantSperreZiel(bc, "m12")?.linkText === "Zum Betriebs-Check", "N-8: Link führt zum Betriebs-Check");
   ok(SPERRE_STAMM_M08 === "Sie haben in den Stammdaten bei „Kasse“ ein System eingetragen. Bitte passen Sie die Angabe dort an.", "N-8: Stammdaten-Hinweis nennt das Feld");
   const stamm = { ...leerGesamt, module: { ...modulZustand(leerGesamt), stammdaten: { kasse: "KassaPro" } } } as IntakeAnswers;
-  ok(nichtRelevantSperreZiel(stamm, "m08")?.stepId === "step-M08" && nichtRelevantSperreZiel(stamm, "m08")?.linkText === "Zum Systemfeld im Modul", "F1/N-8: Stammdaten-Link führt zum Systemfeld in Modul 8, nicht zum Betriebs-Check");
+  ok(nichtRelevantSperreZiel(stamm, "m08")?.stepId === "step-BC" && nichtRelevantSperreZiel(stamm, "m08")?.anker === "check-bargeld", "F1-a: Stammdaten-Sperre bei ausgeblendetem Modul 8 führt zum Betriebs-Check (Frage Bargeld)");
+  const stammSichtbar = setModulEintrag(stamm, "m08", { status: "nicht_relevant", reason: "x", vorher: { status: "tool" } } as never);
+  ok(nichtRelevantSperreZiel(stammSichtbar, "m08")?.stepId === "step-M08" && nichtRelevantSperreZiel(stammSichtbar, "m08")?.linkText === "Zum Systemfeld im Modul" && nichtRelevantSperreZiel(stammSichtbar, "m08")?.anker === "KA01-system", "F1/N-8: Stammdaten-Link führt bei sichtbarem Modul 8 zum Systemfeld");
   ok(nichtRelevantSperreZiel(leerGesamt, "m08") === null && nichtRelevantSperreText(leerGesamt, "m08") === "", "N-8: ohne Sperre kein Hinweis und kein Link");
   const dash = buildDashboard(mitKatalog(leerGesamt, "KA01", { system: "KassaPro" }), { hrefFor: (id) => "/account/firma/ent_x?modul=" + id });
   const zeile = dash.module.find((m) => m.modul === "m08")!;
-  const kaStep = "step-M08";
-  ok(zeile.nichtRelevantSperreLink?.href === "/account/firma/ent_x?schritt=" + kaStep + "#KA01-system" && zeile.nichtRelevantSperreLink.text === "Zur Angabe im Fragebogen", "N-8: Dashboard m08 verlinkt auf die Kassenfrage (" + kaStep + ")");
+  const kaStep = "step-BC";
+  ok(zeile.nichtRelevantSperreLink?.href === "/account/firma/ent_x?schritt=" + kaStep + "#check-bargeld" && zeile.nichtRelevantSperreLink.text === "Zum Betriebs-Check", "N-8: Dashboard m08 verlinkt auf die Kassenfrage (" + kaStep + ")");
   ok(dash.module.find((m) => m.modul === "m03")!.nichtRelevantSperreLink === null, "N-8: Dashboard m03 ohne Link");
 
   // N-3: Hinweis, wenn ein späteres „ja“ die Markierung aufhebt
@@ -536,6 +549,31 @@ async function submitHarness(): Promise<void> {
   }
   const regel = await submit(setModulEintrag(gut, "m03", { status: "nicht_relevant", reason: "Kein Einkauf" }));
   ok(regel.status === 200, "F-S1: Absenden mit abwählbarem Modul m03 bleibt möglich (200)");
+  // L2-1 (neu): Absenden speichert den Entwurf unverändert; nur das PDF bekommt die Firmen-Stammdaten.
+  {
+    let pdfAnswers: IntakeAnswers | null = null;
+    let pdfCompany = "";
+    intakeIo.listEntitiesByEmail = async () => [{ entityId: "ent_nrf" }] as never;
+    intakeIo.getOwnedEntity = async () =>
+      ({ entityId: "ent_nrf", userEmail: BUYER, name: "Firma Beispiel GmbH", street: "Musterstraße 1", zip: "12345", city: "Teststadt", stnr: "", ustId: "", createdAt: "", updatedAt: "", checkoutPrefill: "done" }) as never;
+    intakeIo.generatePdf = async (input) => {
+      pdfAnswers = input.answers;
+      pdfCompany = input.identity.company;
+      return { buffer: Buffer.from("%PDF-1.4\n"), documentId: input.documentId || "pdf", plan: { status: "ready", chapters: [], openItems: [], pdf: null } };
+    };
+    for (const [name, wert] of [["abweichend", "Sonnenscheinweg 5, 10115 Berlin"], ["gleich", "Musterstraße 1, 12345 Teststadt"]] as const) {
+      const eingabe = mitKatalog(gut, "A01", { standort: wert, company: "Alter Name" });
+      const res = await submit(eingabe);
+      const gespeichert = rows.length ? answersFromSheetRow(rows[rows.length - 1]) : null;
+      const pdf = pdfAnswers as IntakeAnswers | null;
+      ok(res.status === 200, "L2-1 Absenden " + name + ": 200 (war " + res.status + ")");
+      ok(gespeichert?.katalog?.A01?.values?.standort === wert && gespeichert?.katalog?.A01?.values?.company === "Alter Name", "L2-1 Absenden " + name + ": gespeicherte Zeile behält A01-Standort und Firmenname aus dem Entwurf");
+      ok(!JSON.stringify(gespeichert ?? {}).includes("standortBetriebsstaetteAnzeige"), "L2-1 Absenden " + name + ": gespeicherte Zeile enthält keinen Anzeige-Schlüssel");
+      ok(pdf?.katalog?.A01?.values?.standort === "Musterstraße 1, 12345 Teststadt" && pdf?.katalog?.A01?.values?.company === "Firma Beispiel GmbH" && pdfCompany === "Firma Beispiel GmbH", "L2-1 Absenden " + name + ": PDF bekommt Sitz und Firmenname aus den Stammdaten");
+            const extra = pdf?.katalog?.A01?.values?.standortBetriebsstaetteAnzeige;
+      ok(name === "abweichend" ? extra === wert : !extra, "L2-1 Absenden " + name + ": abweichender Standort " + (name === "abweichend" ? "steht zusätzlich im PDF" : "erscheint nicht zusätzlich"));
+    }
+  }
 }
 
 
@@ -568,7 +606,11 @@ async function fixN8Harness(): Promise<void> {
           ok(art !== "systemliste", "F1 " + muster + " " + modul + " " + art + ": kein Link nur, wenn kein Schritt erreichbar ist");
           continue;
         }
-        ok(ziel.stepId.startsWith("step-M"), "F1 " + muster + " " + modul + " " + art + ": Link auf Modulschritt " + ziel.stepId + " (nicht step-A/B/BR)");
+        // F1-a: Ist der Modulschritt oder die Frage dort ausgeblendet, führt der Link zum Betriebs-Check.
+        const zielSchritt = CATALOG_STEPS.find((step) => step.id === ziel.stepId);
+        const zielSichtbar = ziel.stepId === "step-BC" || Boolean(zielSchritt && catalogStepApplies(zielSchritt, a));
+        ok((ziel.stepId.startsWith("step-M") || ziel.stepId === "step-BC") && zielSichtbar, "F1 " + muster + " " + modul + " " + art + ": Link auf sichtbaren Modulschritt oder Betriebs-Check " + ziel.stepId + " (nicht step-A/B/BR)");
+        if (ziel.stepId === "step-BC") ok(ziel.linkText === "Zum Betriebs-Check" && Boolean(ziel.anker?.startsWith("check-")), "F1-a " + muster + " " + modul + " " + art + ": Betriebs-Check-Link mit Anker der Frage");
         const opened = requestedStep(a, ziel.stepId, "");
         ok(opened.step !== null && CATALOG_STEPS[opened.step].id === ziel.stepId, "F1 " + muster + " " + modul + " " + art + ": Fragebogen öffnet " + ziel.stepId);
         ok(JSON.stringify(opened.answers) === JSON.stringify(a), "F1 " + muster + " " + modul + " " + art + ": Öffnen des Links ändert keine Antwort");
@@ -698,21 +740,42 @@ async function main(): Promise<void> {
     ok((chapter(a, "modul-m13")?.body ?? "").includes("Begründung: Kein Shop [Stand 2026]"), "L2-3: PDF-Kapitel enthält „[Stand 2026]“");
     ok(readFileSync("lib/pdf-markdown.ts", "utf8").includes("\\[([^\\]]+)\\]\\((https?:"), "L2-3: PDF-Ausgabe entfernt nur echte Links [Text](https://…), keine Klammern");
   }
-  // L2-1: Stammdaten der Firma sind die einzige Quelle für „Angaben prüfen“ und PDF
+  // L2-1 (neu): Anzeige aus den Firmen-Stammdaten, gespeicherter Entwurf bleibt unverändert
   {
     const firma = { name: "Firma Beispiel GmbH", street: "Musterstraße 1", zip: "12345", city: "Teststadt" };
-    const alt = mitKatalog(dienst, "A01", { standort: "Sonnenscheinweg 5, 10115 Berlin", company: "Alter Name" });
-    const neu = mitFirmenStammdaten(alt, firma);
-    ok(neu.katalog?.A01?.values?.standort === "Musterstraße 1, 12345 Teststadt", "L2-1: Standort kommt aus den Stammdaten der Firma");
-    ok(neu.katalog?.A01?.values?.company === "Firma Beispiel GmbH", "L2-1: Unternehmen kommt aus den Stammdaten der Firma");
-    const summary = catalogSummary(neu).map((row) => row.join(" ")).join("\n");
-    ok(summary.includes("Musterstraße 1, 12345 Teststadt") && !summary.includes("Sonnenscheinweg"), "L2-1: „Angaben prüfen“ zeigt die Firmenadresse, nicht den alten Wert");
-    const pdf = renderGesamtChapters(neu, "T").map((c) => c.body).join("\n");
-    ok(!pdf.includes("Sonnenscheinweg"), "L2-1: PDF enthält den alten Standort nicht");
-    ok(pdf.includes("Musterstraße 1, 12345 Teststadt"), "L2-1: PDF enthält die Firmenadresse");
-    ok(mitFirmenStammdaten(alt, null) === alt && mitFirmenStammdaten(alt, {}) === alt, "L2-1: ohne Firmenangaben bleibt der gespeicherte Wert");
+    const route = readFileSync("app/api/intake/route.ts", "utf8");
+    ok(route.includes("const answers = applyDateSinceAtCompletion(normalizeIntakeAnswers(body.answers));"), "L2-1: Absenden speichert die Antworten ohne Ersetzen durch die Firmen-Stammdaten");
+    ok(route.includes("answers: mitFirmenStammdaten(answers, firmaStamm),"), "L2-1: nur das PDF bekommt die Anzeige-Kopie mit den Firmen-Stammdaten");
     ok(readFileSync("app/intake/intake-form.tsx", "utf8").includes("intakeSummary(mitFirmenStammdaten(answers, liveFacts))"), "L2-1: Prüfansicht nutzt die Firmen-Stammdaten");
-    ok(readFileSync("app/api/intake/route.ts", "utf8").includes("mitFirmenStammdaten("), "L2-1: Absenden setzt die Firmen-Stammdaten vor dem PDF");
+
+    // Fall 1: A01.standort weicht ab
+    const abw = mitKatalog(dienst, "A01", { standort: "Sonnenscheinweg 5, 10115 Berlin", company: "Alter Name" });
+    const vorher = JSON.stringify(abw);
+    const zeige = mitFirmenStammdaten(abw, firma);
+    ok(JSON.stringify(abw) === vorher, "L2-1 abweichend: der übergebene Entwurf bleibt unverändert");
+    ok(abw.katalog?.A01?.values?.standort === "Sonnenscheinweg 5, 10115 Berlin" && abw.katalog?.A01?.values?.company === "Alter Name", "L2-1 abweichend: gespeicherter Standort und Name bleiben stehen");
+    const s1 = catalogSummary(zeige).map((row) => row.join(" ")).join("\n");
+    const p1 = renderGesamtChapters(zeige, "T").map((c) => c.body).join("\n");
+    for (const [wo, text] of [["Angaben prüfen", s1], ["PDF", p1]] as const) {
+      ok(text.includes("Firma Beispiel GmbH") && text.includes("Musterstraße 1, 12345 Teststadt"), "L2-1 abweichend: " + wo + " zeigt Firmenname und Sitz aus den Stammdaten");
+      ok(!text.includes("Alter Name"), "L2-1 abweichend: " + wo + " zeigt den alten Firmennamen nicht");
+      ok(text.includes("Standort/Betriebsstätte: Sonnenscheinweg 5, 10115 Berlin"), "L2-1 abweichend: " + wo + " zeigt den abweichenden Standort zusätzlich mit Label „Standort/Betriebsstätte“");
+    }
+
+    // Fall 2: A01.standort gleich (nur Schreibweise anders) oder leer
+    for (const [name, wert] of [["gleich", "Musterstraße 1, 12345 Teststadt"], ["gleich, andere Schreibweise", "musterstr.  1 ,12345  teststadt"], ["leer", ""]] as const) {
+      const gl = mitKatalog(dienst, "A01", { standort: wert, company: "Alter Name" });
+      const vor = JSON.stringify(gl);
+      const z = mitFirmenStammdaten(gl, firma);
+      ok(JSON.stringify(gl) === vor, "L2-1 " + name + ": der übergebene Entwurf bleibt unverändert");
+      const s2 = catalogSummary(z).map((row) => row.join(" ")).join("\n");
+      const p2 = renderGesamtChapters(z, "T").map((c) => c.body).join("\n");
+      for (const [wo, text] of [["Angaben prüfen", s2], ["PDF", p2]] as const) {
+        ok(text.includes("Firma Beispiel GmbH") && text.includes("Musterstraße 1, 12345 Teststadt"), "L2-1 " + name + ": " + wo + " zeigt Firmenname und Sitz aus den Stammdaten");
+        ok(!text.includes("Standort/Betriebsstätte"), "L2-1 " + name + ": " + wo + " zeigt kein zusätzliches „Standort/Betriebsstätte“");
+      }
+    }
+    ok(mitFirmenStammdaten(abw, null) === abw && mitFirmenStammdaten(abw, {}) === abw, "L2-1: ohne Firmenangaben bleibt die Anzeige wie gespeichert");
   }
 
 
@@ -720,7 +783,7 @@ async function main(): Promise<void> {
   {
     const hrefFor = (id: string) => "/account/fragebogen?entity=ent1&modul=" + id;
     type Fall = { name: string; muster: string; modul: string; bau: (a: IntakeAnswers) => IntakeAnswers; step: string; anker: string; text: string };
-    const mark = (muster: string, modul: string) => setModulEintrag(getGesamtMuster(muster)!.answers, modul, { status: "nicht_relevant", reason: "Trifft nicht zu" });
+    const mark = (muster: string, modul: string) => setModulEintrag(getGesamtMuster(muster)!.answers, modul, { status: "nicht_relevant", reason: "Trifft nicht zu", vorher: { status: "tool" } } as never);
     const karte = (a: IntakeAnswers, name: string, funktion: string) =>
       mitKatalog(a, "B01", { systeme: [...(((a.katalog?.B01?.values?.systeme as unknown[]) ?? [])), { name, funktion }] });
     const faelle: Fall[] = [
@@ -732,11 +795,11 @@ async function main(): Promise<void> {
       { name: "Stammdaten Kasse", muster: "dienstleister", modul: "m08", bau: (a) => setStammdaten(a, { kasse: "Orderbird" } as never), step: "step-M08", anker: "KA01-system", text: "Zum Systemfeld im Modul" },
       { name: "Stammdaten Warenwirtschaft", muster: "dienstleister", modul: "m10", bau: (a) => setStammdaten(a, { warenwirtschaft: "JTL" } as never), step: "step-M10", anker: "WW01-system", text: "Zum Systemfeld im Modul" },
       { name: "Stammdaten Lohn", muster: "handwerk", modul: "m12", bau: (a) => setStammdaten(setCheckAntwort(setCheckAntwort(a, "personal", "nein"), "zeiterfassung", "nein"), { lohn: "DATEV Lohn" } as never), step: "step-M12", anker: "LO01-system", text: "Zum Systemfeld im Modul" },
-      { name: "Stammdaten Shop", muster: "dienstleister", modul: "m13", bau: (a) => setStammdaten(a, { shop: "Shopware" } as never), step: "step-M13", anker: "EC02-system", text: "Zum Systemfeld im Modul" },
+      { name: "Stammdaten Shop", muster: "dienstleister", modul: "m13", bau: (a) => setStammdaten(setCheckAntwort(a, "online", "spaeter" as never), { shop: "Shopware" } as never), step: "step-M13", anker: "EC02-system", text: "Zum Systemfeld im Modul" },
       { name: "Modulfeld KA01", muster: "dienstleister", modul: "m08", bau: (a) => mitKatalog(a, "KA01", { system: "Orderbird" }), step: "step-M08", anker: "KA01-system", text: "Zur Angabe im Fragebogen" },
       { name: "Modulfeld WW01", muster: "dienstleister", modul: "m10", bau: (a) => mitKatalog(a, "WW01", { system: "JTL" }), step: "step-M10", anker: "WW01-system", text: "Zur Angabe im Fragebogen" },
       { name: "Modulfeld LO01", muster: "handwerk", modul: "m12", bau: (a) => mitKatalog(setCheckAntwort(setCheckAntwort(a, "personal", "nein"), "zeiterfassung", "nein"), "LO01", { system: "DATEV Lohn" }), step: "step-M12", anker: "LO01-system", text: "Zur Angabe im Fragebogen" },
-      { name: "Modulfeld EC02", muster: "dienstleister", modul: "m13", bau: (a) => mitKatalog(a, "EC02", { system: "Shopware" }), step: "step-M13", anker: "EC02-system", text: "Zur Angabe im Fragebogen" },
+      { name: "Modulfeld EC02", muster: "dienstleister", modul: "m13", bau: (a) => mitKatalog(setCheckAntwort(a, "online", "spaeter" as never), "EC02", { system: "Shopware" }), step: "step-M13", anker: "EC02-system", text: "Zur Angabe im Fragebogen" },
       { name: "Systemliste Kasse", muster: "dienstleister", modul: "m08", bau: (a) => karte(a, "Orderbird", "Kasse"), step: "step-M17", anker: "angabe-B01", text: "Zur Systemliste" },
       { name: "Systemliste Warenwirtschaft", muster: "dienstleister", modul: "m10", bau: (a) => karte(a, "JTL", "Warenwirtschaft"), step: "step-M17", anker: "angabe-B01", text: "Zur Systemliste" },
       { name: "Systemliste Lohn", muster: "handwerk", modul: "m12", bau: (a) => karte(mitKatalog(setCheckAntwort(setCheckAntwort(a, "personal", "nein"), "zeiterfassung", "nein"), "LO01", { system: "" }), "Lexware", "Lohnabrechnung"), step: "step-M17", anker: "angabe-B01", text: "Zur Systemliste" },
@@ -761,6 +824,50 @@ async function main(): Promise<void> {
     ok(nichtRelevantSperreZiel(a03, "m10") === null, "F1 A03: kein Link, weil die Frage im 24-Module-Ablauf nicht vorkommt");
     ok(readFileSync("components/anker-sprung.tsx", "utf8").includes("scrollIntoView") && readFileSync("app/intake/intake-form.tsx", "utf8").includes("<AnkerSprung"), "F1: Anker-Sprung mit Scroll und Fokus eingebunden");
     ok(readFileSync("components/betriebs-check.tsx", "utf8").includes("check-"), "F1: Betriebs-Check-Fragen haben den Anker check-<schlüssel>");
+  }
+
+  // L2-1-b: jeder Render-Pfad zeigt die Stammdaten der Firma; leere Stammdaten lassen den gespeicherten Wert.
+  {
+    const bestand = mitKatalog(dienst, "A01", { standort: "Sonnenscheinweg 5, 10115 Berlin", company: "Alter Name" });
+    const leer = mitFirmenStammdaten(bestand, { name: "", street: "", zip: "", city: "" });
+    ok(leer === bestand, "L2-1-b: leere Firmen-Stammdaten lassen den gespeicherten Wert unverändert (nichts erfinden)");
+    const nurName = mitFirmenStammdaten(bestand, { name: "Firma Beispiel GmbH" });
+    ok(nurName.katalog?.A01?.values?.standort === "Sonnenscheinweg 5, 10115 Berlin" && nurName.katalog?.A01?.values?.company === "Firma Beispiel GmbH", "L2-1-b: Firma ohne Anschrift: Name aus Stammdaten, Standort bleibt der gespeicherte");
+    const delivery = readFileSync("lib/delivery.ts", "utf8");
+    ok(delivery.includes("input = await mitFirmenStammdatenFuerPdf(input, variant);") && delivery.includes('variant !== "kunde"'), "L2-1-b: generatePdf setzt die Firmen-Stammdaten zentral zur Renderzeit (alle PDF-Pfade: Absenden, Dokument ändern, Download, Modul-Export)");
+    for (const datei of ["app/api/intake/route.ts", "app/api/document/route.ts", "app/api/docs/[id]/download/route.ts", "lib/blob.ts"]) {
+      ok(readFileSync(datei, "utf8").includes("generatePdf("), "L2-1-b: " + datei + " rendert über generatePdf");
+    }
+    ok(readFileSync("lib/document-content.ts", "utf8").includes("mitFirmenStammdaten(answersFromSheetRow(row), firma)") && readFileSync("app/account/dokument/[id]/page.tsx", "utf8").includes("}, firma);"), "L2-1-b: Dokumentbearbeitung zeigt die Firmen-Stammdaten");
+    const q = readFileSync("components/intake-questionnaire.tsx", "utf8");
+    ok(q.includes("data-firmen-stammdaten-hinweis") && q.includes("{FIRMEN_STAMMDATEN_HINWEIS}"), "L2-1-a: Modul 1 zeigt den Hinweis zu den Firmen-Stammdaten");
+  }
+
+  // F1-a/b/c
+  {
+    const dienstBasis = getGesamtMuster("dienstleister")!.answers;
+    const verborgen = setStammdaten(setModulEintrag(dienstBasis, "m08", { status: "nicht_relevant", reason: "x" }), { kasse: "Orderbird" } as never);
+    const zv = nichtRelevantSperreZiel(verborgen, "m08");
+    ok(zv?.stepId === "step-BC" && zv.linkText === "Zum Betriebs-Check" && zv.anker === "check-bargeld", "F1-a: ausgeblendetes Modul 8: Stammdaten-Sperre verlinkt zum Betriebs-Check mit Anker check-bargeld");
+    const feldVerborgen = mitKatalog(setModulEintrag(dienstBasis, "m10", { status: "nicht_relevant", reason: "x" }), "WW01", { system: "JTL" });
+    const zf = nichtRelevantSperreZiel(feldVerborgen, "m10");
+    ok(zf?.stepId === "step-BC" && zf.anker === "check-lager", "F1-a: ausgeblendetes Modul 10: Modulfeld-Sperre verlinkt zum Betriebs-Check mit Anker check-lager");
+    const a03 = mitKatalog(setModulEintrag(dienstBasis, "m10", { status: "nicht_relevant", reason: "x" }), "A03", { lager: "ja" });
+    ok(nichtRelevantSperreZiel(a03, "m10") === null && !nichtRelevantSperreText(a03, "m10").includes("dort") && nichtRelevantSperreText(a03, "m10").length > 0, "F1-c: A03 ohne Link und ohne „dort anpassen“");
+    const basisD = getGesamtMuster("dienstleister")!.answers;
+    for (const [modul, feld, keys, tat] of [["m08", "gastroKasse", ["bargeld"], "Gastronomie"], ["m10", "onlineWawi", ["lager"], "Onlinehandel"], ["m13", "onlineShop", ["online", "retouren"], "Onlinehandel"]] as const) {
+      let a: IntakeAnswers = setModulEintrag(basisD, modul, { status: "nicht_relevant", reason: "x", vorher: { status: "tool" } } as never);
+      for (const k of keys) a = setCheckAntwort(a, k, "spaeter" as never);
+      const sichtbar = mitKatalog(a, "A01", { branchen: [tat], [feld]: "System A01" });
+      const zs = nichtRelevantSperreZiel(sichtbar, modul);
+      ok(nichtRelevantSperre(modulZustand(sichtbar), modul, sichtbar.katalog)?.frageId === "A01" && zs?.stepId === "step-M01" && zs.anker === "a01-" + feld, "F1-b: A01." + feld + " sichtbar: step-M01 mit Anker a01-" + feld + " (ist " + zs?.stepId + " #" + zs?.anker + ")");
+      const unsichtbar = mitKatalog(a, "A01", { [feld]: "System A01" });
+      const zu = nichtRelevantSperreZiel(unsichtbar, modul);
+      if (nichtRelevantSperre(modulZustand(unsichtbar), modul, unsichtbar.katalog)?.frageId === "A01") {
+        ok(Boolean(zu) && zu?.anker !== "angabe-A01" && zu?.stepId !== "step-M01", "F1-b: A01." + feld + " nicht sichtbar: Ziel ist das Systemfeld des Moduls, kein Anker angabe-A01 (ist " + zu?.stepId + " #" + zu?.anker + ")");
+      }
+    }
+    ok(readFileSync("components/intake-questionnaire.tsx", "utf8").includes("a01-"), "F1-b: A01-Folgefelder haben die id a01-<feld>");
   }
 
   await submitHarness();

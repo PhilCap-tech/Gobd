@@ -2949,6 +2949,9 @@ function summaryBits(
     if (detail) bits.push(detail);
     if (extraActivity) bits.push(extraActivity);
     bits.push(...describedActivityLines(entry?.values ?? {}));
+    // L2-1: abweichender gespeicherter Standort, nur in der Anzeige-Kopie gesetzt.
+    const betriebsstaette = asText(entry?.values?.[STANDORT_BETRIEBSSTAETTE_KEY]).trim();
+    if (betriebsstaette) bits.push(`${STANDORT_BETRIEBSSTAETTE_LABEL}: ${betriebsstaette}`);
   }
   if (question.id === "A02") {
     const where = asText(entry?.values?.ausgeschlossenWo);
@@ -3070,34 +3073,48 @@ export function catalogAnswerLine(
   };
 }
 
+/** Anzeige-Schlüssel (nur in der Anzeige-Kopie, nie im gespeicherten Entwurf): abweichender A01-Standort. */
+export const STANDORT_BETRIEBSSTAETTE_KEY = "standortBetriebsstaetteAnzeige";
+export const STANDORT_BETRIEBSSTAETTE_LABEL = "Standort/Betriebsstätte";
+/** L2-1-a: Hinweis in Modul 1 bei Firmenname und Standort (Freigabe durch den CoS offen). */
+export const FIRMEN_STAMMDATEN_HINWEIS =
+  "Firmenname und Sitz kommen aus den Stammdaten Ihrer Firma. „Angaben prüfen“ und das PDF zeigen diese Stammdaten. Weicht der hier eingetragene Standort davon ab, erscheint er dort zusätzlich als „Standort/Betriebsstätte“.";
+
+function sitzNormalisiert(value: string): string {
+  return value
+    .normalize("NFC")
+    .toLowerCase()
+    .replace(/stra(?:ß|ss)e\b/g, "str")
+    .replace(/str\./g, "str")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+}
+
 /**
- * L2-1: Eine Quelle für die Stammdaten. Stehen bei der Firma Anschrift oder Name,
- * gelten sie für Standort und Unternehmen in A01 (und den Spiegel UO01.standorte,
- * wenn er dem bisherigen Standort folgt). Ein im Fragebogen abweichend gespeicherter
- * Wert wird dadurch nicht angezeigt. Ohne Firmenangabe bleibt der gespeicherte Wert.
+ * L2-1: Nur für die Anzeige („Angaben prüfen“, PDF). Gibt eine Kopie zurück, in der
+ * Firmenname und Sitz in A01 aus den Stammdaten der Firma kommen. Weicht der gespeicherte
+ * A01-Standort (normalisiert verglichen) vom Sitz ab, steht er zusätzlich als
+ * „Standort/Betriebsstätte“ in der Kopie. Der übergebene Entwurf bleibt unverändert.
+ * Ohne Firmenangabe bleibt alles, wie es gespeichert ist.
  */
 export function mitFirmenStammdaten(answers: IntakeAnswers, firm?: FirmFacts | null): IntakeAnswers {
   if (!firm || !answers.katalog) return answers;
-  const adresse = standortPrefillLine(firm);
+  const adresse = firmAddressLine(firm);
   const name = firm.name?.trim() ?? "";
   if (!adresse && !name) return answers;
   const katalog: CatalogState = { ...answers.katalog };
   const a01 = katalog.A01;
-  const vorher = asText(a01?.values?.standort);
-  if (a01) {
-    const values = { ...(a01.values ?? {}) };
-    if (adresse) values.standort = adresse;
-    if (name) values.company = name;
-    katalog.A01 = { ...a01, values };
-  }
-  const uo01 = katalog.UO01;
-  if (adresse && uo01) {
-    const values = { ...(uo01.values ?? {}) };
-    const gespeichert = uo01StoredText(values.standorte);
-    if (!gespeichert || gespeichert === vorher) {
-      values.standorte = adresse;
-      katalog.UO01 = { ...uo01, values };
+  const values = { ...(a01?.values ?? {}) };
+  const gespeichert = asText(values.standort).trim();
+  if (adresse) {
+    values.standort = adresse;
+    if (gespeichert && sitzNormalisiert(gespeichert) !== sitzNormalisiert(adresse)) {
+      values[STANDORT_BETRIEBSSTAETTE_KEY] = gespeichert;
+    } else {
+      delete values[STANDORT_BETRIEBSSTAETTE_KEY];
     }
   }
-  return { ...answers, katalog, ...(adresse ? { standort: adresse } : {}) };
+  if (name) values.company = name;
+  katalog.A01 = { ...(a01 ?? {}), values };
+  return { ...answers, katalog };
 }

@@ -1,3 +1,4 @@
+import { mitFirmenStammdaten } from "@/lib/intake-catalog";
 import { renderDeliveryDocument } from "@/lib/delivery-templates";
 import type { DeliveryDocumentContent } from "@/lib/delivery";
 import { parseDocumentVersion } from "@/lib/documents";
@@ -138,11 +139,15 @@ export function serializeDocumentContent(
   return json;
 }
 
-export function editableDocumentFromRow(row: SheetRow): EditableDocument {
+export function editableDocumentFromRow(
+  row: SheetRow,
+  /** L2-1-b: Stammdaten der Firma; Firmenname und Sitz kommen daraus, nichts wird gespeichert. */
+  firma?: { name?: string; street?: string; zip?: string; city?: string } | null,
+): EditableDocument {
   const stored = parseDocumentContent(row.chapterContent);
   const rendered = renderDeliveryDocument({
     identity: identityFromSheetRow(row),
-    answers: answersFromSheetRow(row),
+    answers: mitFirmenStammdaten(answersFromSheetRow(row), firma),
     documentId: row.documentId || "edit",
     version: parseDocumentVersion(row),
   });

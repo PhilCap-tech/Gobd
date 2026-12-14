@@ -26,6 +26,7 @@ import {
 } from "@/lib/document-content";
 import { canAccessDocument } from "@/lib/documents";
 import { applyEntityToIdentity } from "@/lib/entities";
+import { mitFirmenStammdaten } from "@/lib/intake-catalog";
 import { isBlobConfigured, isSheetsConfigured } from "@/lib/env";
 import {
   DurableStoreError,
@@ -587,8 +588,9 @@ export async function loadDocumentPdf(row: SheetRow, io: BlobIo = defaultBlobIo)
     ? await getOwnedEntity(row.entityId, sourceIdentity.email)
     : null;
   const generated = await generatePdf({
-    answers: answersFromSheetRow(row),
-    identity: applyEntityToIdentity(sourceIdentity, entity),
+    // L2-1: auch ein neu erzeugtes PDF zeigt Sitz und Firmenname aus den Stammdaten der Firma.
+    answers: mitFirmenStammdaten(answersFromSheetRow(row), entity),
+    identity: entity?.name?.trim() ? { ...applyEntityToIdentity(sourceIdentity, entity), company: entity.name.trim() } : applyEntityToIdentity(sourceIdentity, entity),
     documentId: row.documentId || "regenerated",
     version: Number.parseInt(row.version || "1", 10) || 1,
     content: parseDocumentContent(await resolveChapterContent(row.chapterContent, io)),

@@ -602,11 +602,9 @@ async function writeIntake(
     return jsonError("Fragebogen unvollständig.", 400);
   }
 
-  // L2-1: Das PDF nimmt Standort und Unternehmen aus den Stammdaten der Firma.
-  const answers = mitFirmenStammdaten(
-    applyDateSinceAtCompletion(normalizeIntakeAnswers(body.answers)),
-    entity ? { name: entity.name, street: entity.street, zip: entity.zip, city: entity.city } : null,
-  );
+  // L2-1: Der gespeicherte Entwurf bleibt unverändert; nur das PDF zeigt die Stammdaten der Firma.
+  const answers = applyDateSinceAtCompletion(normalizeIntakeAnswers(body.answers));
+  const firmaStamm = entity ? { name: entity.name, street: entity.street, zip: entity.zip, city: entity.city } : null;
   // Grundmodule sind nicht abwählbar (wie beim Entwurf, Prüfer-Fund F-S1).
   if (grundmoduleNichtRelevant(answers).length) return jsonError(NICHT_RELEVANT_GRUNDMODUL, 400);
   // „Nicht relevant“ braucht einen Grund (1–200 Zeichen), auch bei Alteinträgen (N-1).
@@ -781,8 +779,8 @@ async function writeIntake(
     } else {
       try {
         const generated = await io.generatePdf({
-          answers,
-          identity,
+          answers: mitFirmenStammdaten(answers, firmaStamm),
+          identity: entity?.name?.trim() ? { ...identity, company: entity.name.trim() } : identity,
           documentId,
           version,
           versionMeta,
