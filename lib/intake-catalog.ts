@@ -3095,6 +3095,8 @@ function sitzNormalisiert(value: string): string {
  * Firmenname und Sitz in A01 aus den Stammdaten der Firma kommen. Weicht der gespeicherte
  * A01-Standort (normalisiert verglichen) vom Sitz ab, steht er zusätzlich als
  * „Standort/Betriebsstätte“ in der Kopie. Der übergebene Entwurf bleibt unverändert.
+ * D1: Spiegelt UO01.standorte (Kapitel 1.2) den gespeicherten A01-Standort, zeigt die Kopie
+ * dort den Sitz und denselben Zusatz.
  * Ohne Firmenangabe bleibt alles, wie es gespeichert ist.
  */
 export function mitFirmenStammdaten(answers: IntakeAnswers, firm?: FirmFacts | null): IntakeAnswers {
@@ -3105,13 +3107,23 @@ export function mitFirmenStammdaten(answers: IntakeAnswers, firm?: FirmFacts | n
   const katalog: CatalogState = { ...answers.katalog };
   const a01 = katalog.A01;
   const values = { ...(a01?.values ?? {}) };
-  const gespeichert = asText(values.standort).trim();
+  const gespeichert = listFieldDisplay(values.standort).trim() || asText(values.standort).trim();
+  let zusatz = "";
   if (adresse) {
     values.standort = adresse;
     if (gespeichert && sitzNormalisiert(gespeichert) !== sitzNormalisiert(adresse)) {
+      zusatz = gespeichert;
       values[STANDORT_BETRIEBSSTAETTE_KEY] = gespeichert;
     } else {
       delete values[STANDORT_BETRIEBSSTAETTE_KEY];
+    }
+    // D1: UO01.standorte folgt dem gespeicherten A01-Standort (Vorbelegung): in der Kopie wie A01 behandeln.
+    const uo01 = katalog.UO01;
+    const spiegel = uo01 ? uo01StoredText(uo01.values?.standorte) : "";
+    if (uo01 && gespeichert && spiegel && sitzNormalisiert(spiegel) === sitzNormalisiert(gespeichert)) {
+      const uoValues = { ...(uo01.values ?? {}) };
+      uoValues.standorte = zusatz ? `${adresse} · ${STANDORT_BETRIEBSSTAETTE_LABEL}: ${zusatz}` : adresse;
+      katalog.UO01 = { ...uo01, values: uoValues };
     }
   }
   if (name) values.company = name;
