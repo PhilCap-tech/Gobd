@@ -17,8 +17,8 @@ import {
   nextVersionNumber,
 } from "@/lib/documents";
 import { pdfAllowedForMembership } from "@/lib/membership-access";
-import { emailsEqual } from "@/lib/types";
-import { ensureAccountEntities, findDocumentById, listDocumentFamily } from "@/lib/store";
+import { emailsEqual, identityFromSheetRow } from "@/lib/types";
+import { ensureAccountEntities, findDocumentById, getOwnedEntity, listDocumentFamily } from "@/lib/store";
 import { DocumentEditor } from "./document-editor";
 
 export const dynamic = "force-dynamic";
@@ -106,10 +106,11 @@ export default async function DocumentEditPage({
   let draft: EditableDocument | null = null;
   if (allowed && latest) {
     try {
+      const firma = latest.entityId ? await getOwnedEntity(latest.entityId, identityFromSheetRow(latest).email).catch(() => null) : null;
       draft = editableDocumentFromRow({
         ...latest,
         chapterContent: await resolveChapterContent(latest.chapterContent),
-      });
+      }, firma);
     } catch (error) {
       if (!(error instanceof BlobStorageError)) throw error;
       console.error("[document] Kapiteltext nicht lesbar", blobFailureClass(error));

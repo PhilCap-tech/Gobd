@@ -28,6 +28,29 @@ import { mitEinzelaufzeichnung, mitFreiberuf, mitKassenNotverfahren } from "@/li
 import { SV_FOOTER } from "@/lib/schnellversion-copy";
 import { neutralizeStandardText, offeneKasseText } from "@/lib/schnellversion-neutral";
 import type { CheckoutIdentity, IntakeAnswers } from "@/lib/types";
+import { mitFirmenStammdaten } from "@/lib/intake-catalog";
+import { getOwnedEntity } from "@/lib/store";
+
+async function mitFirmenStammdatenFuerPdf<T extends { answers: IntakeAnswers; identity: CheckoutIdentity; standard?: unknown }>(
+  input: T,
+  variant: PdfVariant,
+): Promise<T> {
+  const entityId = input.identity.entityId?.trim() ?? "";
+  if (variant !== "kunde" || input.standard || !entityId || !input.identity.email) return input;
+  let entity = null;
+  try {
+    entity = await getOwnedEntity(entityId, input.identity.email);
+  } catch {
+    return input;
+  }
+  if (!entity) return input;
+  const name = entity.name?.trim() ?? "";
+  return {
+    ...input,
+    answers: mitFirmenStammdaten(input.answers, { name: entity.name, street: entity.street, zip: entity.zip, city: entity.city }),
+    identity: name ? { ...input.identity, company: name } : input.identity,
+  };
+}
 import type { VersionHistoryEntry, VersionPdfMeta } from "@/lib/versioning";
 
 /**
@@ -594,6 +617,8 @@ export async function generatePdf(input: {
   const documentId = input.documentId || randomUUID();
   const version = input.version && input.version > 0 ? input.version : 1;
   const variant: PdfVariant = !input.standard && isMuster(input.variant) ? "muster" : "kunde";
+  // L2-1-b: Jede Kundenfassung zeigt Firmenname und Sitz aus den Stammdaten der Firma (nur zur Renderzeit, nichts wird gespeichert).
+  input = await mitFirmenStammdatenFuerPdf(input, variant);
   const plan = planDelivery(input.answers, input.identity, version);
 
   const buffer = await new Promise<Buffer>((resolve, reject) => {

@@ -2949,6 +2949,9 @@ function summaryBits(
     if (detail) bits.push(detail);
     if (extraActivity) bits.push(extraActivity);
     bits.push(...describedActivityLines(entry?.values ?? {}));
+    // L2-1: abweichender gespeicherter Standort, nur in der Anzeige-Kopie gesetzt.
+    const betriebsstaette = asText(entry?.values?.[STANDORT_BETRIEBSSTAETTE_KEY]).trim();
+    if (betriebsstaette) bits.push(`${STANDORT_BETRIEBSSTAETTE_LABEL}: ${betriebsstaette}`);
   }
   if (question.id === "A02") {
     const where = asText(entry?.values?.ausgeschlossenWo);
@@ -3068,4 +3071,50 @@ export function catalogAnswerLine(
     details: summaryBits(question, entry, answers),
     reason: entry?.status === "nicht_zutreffend" ? asText(entry.reason) : "",
   };
+}
+
+/** Anzeige-Schlüssel (nur in der Anzeige-Kopie, nie im gespeicherten Entwurf): abweichender A01-Standort. */
+export const STANDORT_BETRIEBSSTAETTE_KEY = "standortBetriebsstaetteAnzeige";
+export const STANDORT_BETRIEBSSTAETTE_LABEL = "Standort/Betriebsstätte";
+/** L2-1-a: Hinweis in Modul 1 bei Firmenname und Standort (Freigabe durch den CoS offen). */
+export const FIRMEN_STAMMDATEN_HINWEIS =
+  "Firmenname und Sitz kommen aus den Stammdaten Ihrer Firma. „Angaben prüfen“ und das PDF zeigen diese Stammdaten. Weicht der hier eingetragene Standort davon ab, erscheint er dort zusätzlich als „Standort/Betriebsstätte“.";
+
+function sitzNormalisiert(value: string): string {
+  return value
+    .normalize("NFC")
+    .toLowerCase()
+    .replace(/stra(?:ß|ss)e\b/g, "str")
+    .replace(/str\./g, "str")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+}
+
+/**
+ * L2-1: Nur für die Anzeige („Angaben prüfen“, PDF). Gibt eine Kopie zurück, in der
+ * Firmenname und Sitz in A01 aus den Stammdaten der Firma kommen. Weicht der gespeicherte
+ * A01-Standort (normalisiert verglichen) vom Sitz ab, steht er zusätzlich als
+ * „Standort/Betriebsstätte“ in der Kopie. Der übergebene Entwurf bleibt unverändert.
+ * Ohne Firmenangabe bleibt alles, wie es gespeichert ist.
+ */
+export function mitFirmenStammdaten(answers: IntakeAnswers, firm?: FirmFacts | null): IntakeAnswers {
+  if (!firm || !answers.katalog) return answers;
+  const adresse = firmAddressLine(firm);
+  const name = firm.name?.trim() ?? "";
+  if (!adresse && !name) return answers;
+  const katalog: CatalogState = { ...answers.katalog };
+  const a01 = katalog.A01;
+  const values = { ...(a01?.values ?? {}) };
+  const gespeichert = asText(values.standort).trim();
+  if (adresse) {
+    values.standort = adresse;
+    if (gespeichert && sitzNormalisiert(gespeichert) !== sitzNormalisiert(adresse)) {
+      values[STANDORT_BETRIEBSSTAETTE_KEY] = gespeichert;
+    } else {
+      delete values[STANDORT_BETRIEBSSTAETTE_KEY];
+    }
+  }
+  if (name) values.company = name;
+  katalog.A01 = { ...(a01 ?? {}), values };
+  return { ...answers, katalog };
 }

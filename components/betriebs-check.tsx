@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { IntakeQuestionHint } from "@/components/intake-question-hint";
+import { NICHT_RELEVANT_CHECK_HINWEIS } from "@/lib/module/nicht-relevant";
 import { prefillKnownFacts, prefillStammdatenInput, removeKanzleiEintrag, type CatalogIssue } from "@/lib/intake-catalog";
 import {
   KANZLEI_JA,
@@ -99,6 +100,11 @@ export function BetriebsCheckStep({
       </div>
       <div className="card">
         <h2>Betriebs-Check</h2>
+        {Object.values(answers.module?.status ?? {}).some((eintrag) => eintrag?.status === "nicht_relevant") ? (
+          <p className="hint" data-nicht-relevant-check-hinweis>
+            {NICHT_RELEVANT_CHECK_HINWEIS}
+          </p>
+        ) : null}
         {CHECK_FRAGEN.map((frage) => {
           const gap = issues.find((issue) => issue.fieldKey === frage.key && issue.anchor === `check-${frage.key}`);
           return (
