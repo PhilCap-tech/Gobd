@@ -152,13 +152,14 @@ export default async function FirmaDatenPage({ params }: { params: Promise<{ id:
               <AccountAdminName initialName={adminName} previewReadOnly={await isPreviewSession()} />
             </section>
 
-            <section className="card" style={{ marginTop: 24 }} aria-labelledby="firma-mitwirkende-heading" data-firma-mitwirkende>
-              <h2 id="firma-mitwirkende-heading">{MITWIRKENDE_KARTE.title}</h2>
-              {members === null ? (
-                <p className="error">{MITWIRKENDE_KARTE.unavailable}</p>
-              ) : members.length === 0 ? (
-                <p className="hint">Für diese Firma sind noch keine weiteren Personen eingetragen.</p>
-              ) : (
+            <section className="card" style={{ marginTop: 24 }} aria-labelledby="mitwirkende-heading" data-firma-mitwirkende>
+              <h2 id="mitwirkende-heading">{MITWIRKENDE_KARTE.title}</h2>
+              {/*
+                Mitwirkende sind eingeladene Personen (Einträge in der Mitgliedschaft). Die Inhaber:in bzw.
+                der Administrator steht darüber in der eigenen Karte und ist keine Mitwirkende.
+                Ohne Mitwirkende zeigt die Liste nichts; „Noch keine aktive Person.“ steht einmal im Bereich darunter.
+              */}
+              {members === null || members.length === 0 ? null : (
                 <ul className="firma-mitwirkende-liste">
                   {members.map((item) => (
                     <li key={item.membershipId} data-member-status={item.status}>
@@ -185,6 +186,7 @@ export default async function FirmaDatenPage({ params }: { params: Promise<{ id:
                 firmName={entity.name}
                 members={panelMembers}
                 unavailable={members === null}
+                ohneUeberschrift
                 inviteBlocked={inviteBlocked}
                 bookingHref={bookingHref}
                 bookingLabel={DAUERHAFT_KARTE.button}

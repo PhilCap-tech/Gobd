@@ -107,5 +107,8 @@ export function groupOpenItems(items: readonly ReviewOpenItem[]): OpenItemGroup[
 
 export function openItemsHeading(count: number): string {
   if (count === 0) return "Keine offenen Punkte";
-  return count === 1 ? "1 offener Punkt" : `${count} offene Punkte`;
+  // Keine Sperre: offene Punkte dürfen später ergänzt werden (Tester-Recheck 14.12.2026).
+  return count === 1
+    ? "1 Punkt ist noch offen – Sie können diesen auch später ergänzen."
+    : `${count} Punkte sind noch offen – Sie können diese auch später ergänzen.`;
 }

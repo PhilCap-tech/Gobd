@@ -137,7 +137,7 @@ function clean(text: string, where: string) {
 
   const groups = groupOpenItems(items);
   ok(groups.reduce((sum, group) => sum + group.items.length, 0) === items.length, "S13: Gruppen decken alle Punkte ab");
-  ok(openItemsHeading(0) === "Keine offenen Punkte" && openItemsHeading(1) === "1 offener Punkt" && openItemsHeading(7) === "7 offene Punkte", "S13: Überschrift mit Zähler");
+  ok(openItemsHeading(0) === "Keine offenen Punkte" && openItemsHeading(1) === "1 Punkt ist noch offen – Sie können diesen auch später ergänzen." && openItemsHeading(7) === "7 Punkte sind noch offen – Sie können diese auch später ergänzen.", "S13: Überschrift mit Zähler");
 
   const html = renderToStaticMarkup(createElement(IntakeOffenePunkte, { items, onOpen: () => undefined }));
   ok(html.includes(openItemsHeading(items.length)), "S13: Überschrift zeigt die Zahl der Liste");

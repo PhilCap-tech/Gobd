@@ -45,7 +45,7 @@ export default async function PaketPage({
   if (!email && intakeGuestStartEnabled()) {
     return (
       <>
-        <SiteHeader backHref={FRAGEBOGEN_PATH} backLabel="← Zurück zum Fragebogen" />
+        <SiteHeader backHref={FRAGEBOGEN_PATH} backLabel="← Zum Fragebogen" />
         <main className="wrap page">
           <h1>Paket wählen</h1>
           <LoginForm
@@ -80,7 +80,7 @@ export default async function PaketPage({
     : undefined;
   return (
     <>
-      <SiteHeader backHref={backHref} backLabel="← Zurück zum Fragebogen" />
+      <SiteHeader backHref={backHref} backLabel="← Zum Fragebogen" />
       <main className="wrap page">
         <h1>{PAKET_H1}</h1>
         <p className="lead">{PAKET_INTRO}</p>
