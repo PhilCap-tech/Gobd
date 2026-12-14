@@ -1,12 +1,13 @@
 /**
  * P2 Punkt 5 (L2-5): Paketwahl und Abo-Block. Die Vorauswahl bleibt „Einmalig“ und nie das teurere Paket;
- * „Dauerhaft“ nur auf ausdrückliche Wahl (paket=mitglied). Der Abo-Block erscheint erst nach der Buchung.
+ * Hotfix 14.12.: kein Link im Konto setzt paket=mitglied; „Dauerhaft“ wählt nur der Kunde in der Paketwahl. Der Abo-Block erscheint erst nach der Buchung.
  * Preise und Paketlogik bleiben unverändert. Kein Netz.
  *
  *   npm run check:p2-paket-abo
  */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
 import { aboBlockSichtbar } from "../components/account-abo";
 import { dauerhaftCheckoutHref, DAUERHAFT_KARTE } from "../lib/dauerhaft-karte";
 import { memberFromPackage } from "../lib/plan-checkout";
@@ -26,19 +27,41 @@ ok(memberFromPackage("mitglied", false) === true, "paket=mitglied (ausdrücklich
 const draftX = { draftKey: "email:a@b.example:ent_x:gesamt", stripeSessionId: "", documentId: "", entityId: "ent_x" };
 const page = readFileSync("app/fragebogen/paket/page.tsx", "utf8");
 ok(page.includes('memberFromPackage(firstQueryValue(params.paket), memberPreselected())') && page.includes('? "mitglied"') && page.includes(': "einstieg"'), "Paketseite: Vorauswahl unverändert");
-// Neutrale Paketkarte: ohne paket=…
-ok(dauerhaftCheckoutHref("ent_x", [], { vorauswahl: "keine" }) === "/checkout?entity_id=ent_x", "Paketkarte „Pakete“: ohne Entwurf kein paket=…");
-ok(!new URL(dauerhaftCheckoutHref("ent_x", [draftX], { vorauswahl: "keine" }), "http://local.invalid").searchParams.has("paket"), "Paketkarte „Pakete“: mit Entwurf kein paket=…");
-// „Jetzt kompletten Zugang buchen“ (Weg zur Buchung beim gesperrten Einladen): wie bisher mit paket=mitglied
-ok(dauerhaftCheckoutHref("ent_x", []) === "/checkout?entity_id=ent_x&paket=mitglied", "Einlade-Buchungsweg ohne Entwurf: paket=mitglied wie bisher");
-ok(new URL(dauerhaftCheckoutHref("ent_x", [draftX]), "http://local.invalid").searchParams.get("paket") === "mitglied", "Einlade-Buchungsweg mit Entwurf: paket=mitglied wie bisher");
+// Hotfix 14.12. (CoS): kein Link im Konto setzt paket=mitglied, auch nicht der Weg zur Buchung beim Einladen.
+ok(dauerhaftCheckoutHref("ent_x", []) === "/checkout?entity_id=ent_x", "ohne Entwurf: /checkout ohne paket=…");
+const draftHref = new URL(dauerhaftCheckoutHref("ent_x", [draftX]), "http://local.invalid");
+ok(draftHref.pathname === "/fragebogen/paket" && !draftHref.searchParams.has("paket"), "mit Entwurf: Paketwahl ohne paket=…");
+ok(memberFromPackage(new URL(dauerhaftCheckoutHref("ent_x", []), "http://local.invalid").searchParams.get("paket") ?? undefined, memberPreselected()) === false, "Ziel des Kontolinks: Vorauswahl „Einmalig“");
 const accountSrc = readFileSync("app/account/page.tsx", "utf8");
-ok(accountSrc.includes('const bookingHref = dauerhaftCheckoutHref(entityId, openDrafts, { vorauswahl: "keine" });') && accountSrc.includes('bookingHref: showBooking ? bookingHref : "",'), "Übersicht: Paketkarte bekommt den neutralen Link");
-ok(accountSrc.includes("const inviteBookingHref = dauerhaftCheckoutHref(entityId, openDrafts);") && accountSrc.includes('? { bookingHref: writesOpen && start !== "denied" ? inviteBookingHref : "" }'), "Übersicht: Einlade-Sperre bekommt den Link mit paket=mitglied");
+ok(!accountSrc.includes("inviteBookingHref") && !accountSrc.includes("vorauswahl"), "Übersicht: ein gemeinsamer Link ohne Vorauswahl für Paketkarte und Einlade-Sperre");
+ok(accountSrc.includes('? { bookingHref: writesOpen && start !== "denied" ? bookingHref : "" }'), "Übersicht: Einlade-Sperre nutzt denselben Link ohne paket=…");
 for (const file of ["app/account/firma/[id]/page.tsx", "app/account/firma/[id]/daten/page.tsx"]) {
   const src = readFileSync(file, "utf8");
-  ok(src.includes("bookingHref = dauerhaftCheckoutHref(entity.entityId, drafts);") && !src.includes('vorauswahl: "keine"'), file + ": Einlade-Buchungsweg mit paket=mitglied wie bisher");
+  ok(src.includes("bookingHref = dauerhaftCheckoutHref(entity.entityId, drafts);"), file + ": Einlade-Buchungsweg über dieselbe Funktion ohne paket=…");
 }
+
+// Statischer Scan: „paket=mitglied“ bzw. paket: "mitglied" nur in der Paketwahl selbst.
+// Erlaubt: app/fragebogen/paket/** und app/checkout/** (dort wählt der Kunde „Dauerhaft“ selbst bzw. die Wahl wird übergeben).
+const ALLOWED = [/^app\/fragebogen\/paket\//, /^app\/checkout\//];
+const PATTERN = /paket=mitglied|paket\s*[:=]\s*["'\`]mitglied["'\`]|set\(\s*["'\`]paket["'\`]\s*,\s*["'\`]mitglied["'\`]|paket=\$\{\s*["'\`]?mitglied/;
+function walk(dir: string): string[] {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    return statSync(path).isDirectory() ? walk(path) : /\.(ts|tsx|js|jsx|mjs)$/.test(name) ? [path] : [];
+  });
+}
+const scanned = ["app/account", "app/daten", "components", "lib"].flatMap(walk);
+ok(scanned.length > 50, "Scan findet die Kontodateien (" + scanned.length + ")");
+const hits: string[] = [];
+for (const file of scanned) {
+  if (ALLOWED.some((rule) => rule.test(file))) continue;
+  readFileSync(file, "utf8").split("\n").forEach((line, index) => {
+    if (PATTERN.test(line)) hits.push(file + ":" + (index + 1));
+  });
+}
+ok(hits.length === 0, "kein paket=mitglied in app/account, app/daten, components, lib" + (hits.length ? ": " + hits.join(", ") : ""));
+ok(PATTERN.test('href="/checkout?entity_id=x&paket=mitglied"') && PATTERN.test('params.set("paket", "mitglied")') && PATTERN.test("paket: 'mitglied'"), "Scan-Muster erkennt die Schreibweisen");
 const dash = readFileSync("components/account-dashboard.tsx", "utf8");
 const card = dash.slice(dash.indexOf("data-buchung"), dash.indexOf("</section>", dash.indexOf("data-buchung")));
 ok(card.includes("DAUERHAFT_KARTE.paketeTitle") && card.includes("DAUERHAFT_KARTE.paketeText") && card.includes("DAUERHAFT_KARTE.paketeButton"), "Paketkarte: neutraler Titel, Text und Knopf");
