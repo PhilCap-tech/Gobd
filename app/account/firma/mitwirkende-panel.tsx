@@ -90,6 +90,7 @@ export function MitwirkendePanel({
   bookingHref = "",
   bookingLabel = "",
   previewReadOnly = false,
+  ohneUeberschrift = false,
 }: {
   entityId: string;
   firmName: string;
@@ -104,6 +105,11 @@ export function MitwirkendePanel({
   bookingLabel?: string;
   /** Nur-Lese-Vorschau: „Module ändern“ und „Zugriff entziehen“ gesperrt. */
   previewReadOnly?: boolean;
+  /**
+   * Unter /account/firma/<id>/daten steht die Überschrift „Mitwirkende“ schon über der Liste.
+   * Dann keine zweite Überschrift; der Bereich heißt über aria-label gleich.
+   */
+  ohneUeberschrift?: boolean;
 }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -255,8 +261,12 @@ export function MitwirkendePanel({
   }
 
   return (
-    <section className="card" style={{ marginTop: 24 }} aria-labelledby="mitwirkende-heading">
-      <h2 id="mitwirkende-heading">Mitwirkende</h2>
+    <section
+      className="card"
+      style={{ marginTop: 24 }}
+      {...(ohneUeberschrift ? { "aria-label": "Mitwirkende" } : { "aria-labelledby": "mitwirkende-heading" })}
+    >
+      {ohneUeberschrift ? null : <h2 id="mitwirkende-heading">Mitwirkende</h2>}
       <p>
         Personen, die Module ausfüllen. Höchstens fünf aktive Personen je Firma. Abo,
         Rechnungen und die PDF-Fassung bleiben bei Ihnen.
@@ -320,7 +330,8 @@ export function MitwirkendePanel({
         </p>
       ) : null}
       {active.length === 0 ? (
-        <p className="hint">Noch keine aktive Person.</p>
+        // Nur wenn es auch keine offene Einladung gibt: sonst steht dort schon eine Person.
+        invited.length === 0 ? <p className="hint">Noch keine aktive Person.</p> : null
       ) : (
         <ul>
           {active.map((item) => (
