@@ -625,6 +625,7 @@ export default async function AccountPage({
               notice={notice}
               compAccess={compAccess}
               ds24Access={ds24Access}
+              hatVersion={docs.some((row) => Boolean(row.documentId?.trim()))}
             />
           ) : null}
         </div>

@@ -870,6 +870,39 @@ async function main(): Promise<void> {
     ok(readFileSync("components/intake-questionnaire.tsx", "utf8").includes("a01-"), "F1-b: A01-Folgefelder haben die id a01-<feld>");
   }
 
+  // D1 (Delta-Nachtest #460): Kapitel 1.2 „Standorte und Betriebsstätten“.
+  {
+    const firma = { name: "Firma Beispiel GmbH", street: "Musterstraße 1", zip: "12345", city: "Teststadt" };
+    const SITZ = "Musterstraße 1, 12345 Teststadt";
+    const ALT = "Sonnenscheinweg 5, 10115 Berlin";
+    const bau = (a01: unknown, uo: unknown) =>
+      mitKatalog(mitKatalog(dienst, "A01", { standort: a01, company: "Alter Name" }), "UO01", { standorte: uo });
+    const texte = (a: IntakeAnswers) => ({
+      pruefen: catalogSummary(a).map((row) => row.join(" ")).join("\n"),
+      pdf: renderGesamtChapters(a, "T").map((c) => c.body).join("\n"),
+    });
+    const k12 = (pdf: string) => pdf.split("\n").find((l) => l.includes("Standorte und Betriebsstätten:")) ?? "";
+    const d1 = bau(ALT, ALT);
+    const d1vor = JSON.stringify(d1);
+    const d1z = mitFirmenStammdaten(d1, firma);
+    ok(JSON.stringify(d1) === d1vor, "D1: der übergebene Entwurf bleibt unverändert");
+    ok(d1.katalog?.UO01?.values?.standorte === ALT, "D1: gespeichertes UO01.standorte bleibt stehen");
+    ok(d1z.katalog?.UO01?.values?.standorte === SITZ + " · Standort/Betriebsstätte: " + ALT, "D1: UO01.standorte in der Anzeige-Kopie = Sitz + Zusatz");
+    for (const [wo, text] of Object.entries(texte(d1z))) {
+      const zeile = wo === "pdf" ? k12(text) : text.split("\n").find((l) => l.startsWith("Welche Gesellschaften")) ?? "";
+      ok(zeile.includes(SITZ) && zeile.includes("Standort/Betriebsstätte: " + ALT), "D1 abweichend: " + wo + " Kapitel 1.2 nennt den Sitz aus den Stammdaten und den abweichenden Standort zusätzlich");
+      ok(!zeile.includes("Betriebsstätten: " + ALT), "D1 abweichend: " + wo + " Kapitel 1.2 zeigt den alten Wert nicht mehr als Sitz");
+    }
+    for (const [name, wert] of [["gleich", SITZ], ["leer", ""]] as const) {
+      const z = mitFirmenStammdaten(bau(wert, wert), firma);
+      const t = texte(z);
+      ok(z.katalog?.UO01?.values?.standorte === (wert === "" ? "" : SITZ), "D1 " + name + ": UO01.standorte = " + JSON.stringify(z.katalog?.UO01?.values?.standorte));
+      ok(!t.pdf.includes("Standort/Betriebsstätte") && !t.pruefen.includes("Standort/Betriebsstätte"), "D1 " + name + ": kein Zusatz");
+    }
+    const eigen = mitFirmenStammdaten(bau(ALT, "Hauptsitz Bremen und Filiale Hamburg"), firma);
+    ok(eigen.katalog?.UO01?.values?.standorte === "Hauptsitz Bremen und Filiale Hamburg", "D1: eigener UO01-Text bleibt unverändert");
+  }
+
   await submitHarness();
   await fixN8Harness();
   console.log("check-nicht-relevant-fixes: alles ok");
