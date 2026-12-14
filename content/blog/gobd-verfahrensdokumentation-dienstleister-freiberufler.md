@@ -136,3 +136,4 @@ Dann beschreiben Sie Format, Versand und Ablage in der Verfahrensdokumentation u
 - [Verfahrensdokumentation Muster für Ausgangsrechnungen und Korrekturen](/blog/verfahrensdokumentation-muster-ausgangsrechnungen)
 - [Verfahrensdokumentation Muster zur Belegablage](/blog/verfahrensdokumentation-belegablage)
 - [Verfahrensdokumentation und Steuerberater: Wer macht was?](/blog/verfahrensdokumentation-steuerberater-arbeitsteilung)
+- [Verfahrensdokumentation Notar: BNotK-Muster und GoBD-Dokumentation](/blog/verfahrensdokumentation-notar)
