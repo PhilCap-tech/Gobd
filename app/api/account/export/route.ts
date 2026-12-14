@@ -1,4 +1,4 @@
-import { getSessionEmail } from "@/lib/auth";
+import { getSessionEmail, sessionEmailFromRequest } from "@/lib/auth";
 import {
   loadDocumentPdf,
   pdfDownloadName,
@@ -43,8 +43,9 @@ function jsonError(error: string, status: number): Response {
   );
 }
 
-export async function GET() {
-  const email = await getSessionEmail();
+export async function GET(request: Request) {
+  // E1: dieselbe Sitzungsprüfung wie die Download-Routen, zusätzlich aus dem Cookie-Header der Anfrage.
+  const email = (await getSessionEmail()) ?? (await sessionEmailFromRequest(request));
   if (!email) {
     return jsonError("Bitte melden Sie sich an.", 401);
   }

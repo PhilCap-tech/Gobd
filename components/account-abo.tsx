@@ -96,6 +96,7 @@ export function AccountAboCard({
   notice = null,
   compAccess = false,
   ds24Access = false,
+  hatVersion = false,
 }: {
   stripeBound: boolean;
   notice?: LifecycleNotice | null;
@@ -103,6 +104,8 @@ export function AccountAboCard({
   compAccess?: boolean;
   /** Active Digistore24 purchase: full product, billed by Digistore24. */
   ds24Access?: boolean;
+  /** E1: „ZIP aller PDF-Versionen herunterladen“ nur, wenn mindestens eine Version existiert. */
+  hatVersion?: boolean;
 }) {
   const ended = notice?.phase === "restore" || notice?.phase === "purged";
   if (ds24Access && !stripeBound && !ended) {
@@ -114,7 +117,7 @@ export function AccountAboCard({
           ausfüllen, als PDF erzeugen und herunterladen. Rechnung und Kündigung finden Sie in
           Ihrer Bestellbestätigung von Digistore24.
         </p>
-        {notice?.downloadsOpen ? (
+        {notice?.downloadsOpen && hatVersion ? (
           <div className="actions">
             <a className="btn ghost" href="/api/account/export">
               ZIP aller PDF-Versionen herunterladen
@@ -133,7 +136,7 @@ export function AccountAboCard({
           ausfüllen, als PDF erzeugen und herunterladen. Eine Zahlung ist dafür nicht
           erforderlich.
         </p>
-        {notice?.downloadsOpen ? (
+        {notice?.downloadsOpen && hatVersion ? (
           <div className="actions">
             <a className="btn ghost" href="/api/account/export">
               ZIP aller PDF-Versionen herunterladen
@@ -205,7 +208,7 @@ export function AccountAboCard({
             Kündigen
           </Link>
         )}
-        {notice?.downloadsOpen && stripeBound && (
+        {notice?.downloadsOpen && stripeBound && hatVersion && (
           <a className="btn ghost" href="/api/account/export">
             ZIP aller PDF-Versionen herunterladen
           </a>
