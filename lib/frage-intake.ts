@@ -7,6 +7,8 @@ import {
 } from "@/lib/intake-catalog";
 import type { IntakeAnswers, KontrolleEintrag, VorsystemArt } from "@/lib/types";
 import { emptyAnswers } from "@/lib/types";
+import { MODULE } from "@/lib/module/katalog";
+import { effectiveModulStatus, isGesamt } from "@/lib/module/status";
 
 /** Status captured per MVP question. Only `bestätigt` may become a lived sentence. */
 export const FRAGE_STATUSES = [
@@ -840,4 +842,23 @@ export function seedDemoFragen(answers: IntakeAnswers): IntakeAnswers {
   set("I04", "unbekannt");
   set("I05", "unbekannt");
   return { ...answers, fragen, formate: answers.formate ?? [] };
+}
+
+/**
+ * P2: „Angaben prüfen“ nennt je Modul, das als „Nicht relevant“ gilt, die Begründung.
+ * Nur Anzeige, der Entwurf bleibt unverändert.
+ */
+export function nichtRelevantBegruendungZeilen(answers: IntakeAnswers): Array<[string, string]> {
+  if (!isGesamt(answers)) return [];
+  const rows: Array<[string, string]> = [];
+  for (const modul of MODULE) {
+    const eintrag = effectiveModulStatus(answers, modul.id);
+    if (eintrag.status !== "nicht_relevant") continue;
+    const grund = (eintrag.reason ?? "").trim();
+    rows.push([
+      `Modul ${modul.nr} „${modul.titel}“: Nicht relevant`,
+      grund ? `Begründung: ${grund}` : "Ohne Begründung",
+    ]);
+  }
+  return rows;
 }

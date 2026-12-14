@@ -58,7 +58,7 @@ import {
   type VersionChangeDraft,
 } from "@/components/version-change-fields";
 import type { EntityChoice } from "@/lib/entities";
-import { intakeSummary } from "@/lib/frage-intake";
+import { intakeSummary, nichtRelevantBegruendungZeilen } from "@/lib/frage-intake";
 import {
   BETRIEBS_CHECK_STEP_ID,
   CATALOG_STEPS,
@@ -1127,7 +1127,14 @@ export function IntakeForm({
   }
 
   // L2-1: „Angaben prüfen“ zeigt die Stammdaten der Firma, wie Dashboard und PDF.
-  const summary = useMemo(() => intakeSummary(mitFirmenStammdaten(answers, liveFacts)), [answers, liveFacts]);
+  const summary = useMemo(
+    () => [
+      ...intakeSummary(mitFirmenStammdaten(answers, liveFacts)),
+      // P2: Begründung zu „Nicht relevant“ nur anzeigen.
+      ...nichtRelevantBegruendungZeilen(answers),
+    ],
+    [answers, liveFacts],
+  );
   const openItems = useMemo(() => (step === INTAKE_STEPS.length ? reviewOpenItems(answers) : []), [answers, step]);
   const offeneVorschlaege = useMemo(() => (step === INTAKE_STEPS.length ? vorschlagSperre(answers) : null), [answers, step]);
   const [jumpQuestion, setJumpQuestion] = useState("");

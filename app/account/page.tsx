@@ -8,6 +8,7 @@ import { loadAccountPlanView } from "@/lib/plan-view";
 import { AccountCompanyCard, accountModuleHref } from "@/components/account-company-card";
 import { AccountDashboard } from "@/components/account-dashboard";
 import { dashboardVersionen } from "@/lib/account-versionen";
+import { hatPdfVersionFuerZip } from "@/lib/kuendigung-zip";
 import { buildDashboard, dashNext, lastActivityByActor, lastEditsFromAudit, latestEditedModule, type DashActivity } from "@/lib/account-dashboard";
 import { listAuditForEntity } from "@/lib/audit-store";
 import { lastLoginByActor } from "@/lib/login-verlauf";
@@ -622,7 +623,7 @@ export default async function AccountPage({
               notice={notice}
               compAccess={compAccess}
               ds24Access={ds24Access}
-              hatVersion={docs.some((row) => Boolean(row.documentId?.trim()))}
+              hatVersion={hatPdfVersionFuerZip(email, docs)}
             />
           ) : null}
         </div>

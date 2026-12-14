@@ -3090,32 +3090,52 @@ function sitzNormalisiert(value: string): string {
     .trim();
 }
 
+/** D6: Teilangabe. Der normalisierte A01-Wert ist vollständig (an Wortgrenzen) im Sitz enthalten. */
+function teilangabeImSitz(wert: string, sitz: string): boolean {
+  const w = sitzNormalisiert(wert);
+  const s = sitzNormalisiert(sitz);
+  return Boolean(w) && ` ${s} `.includes(` ${w} `);
+}
+
+/** Ein im Entwurf mitgeschickter Anzeige-Wert wird nie übernommen (D5). */
+function ohneAnzeigeSchluessel(answers: IntakeAnswers): IntakeAnswers {
+  const a01 = answers.katalog?.A01;
+  if (!answers.katalog || !a01?.values || !(STANDORT_BETRIEBSSTAETTE_KEY in a01.values)) return answers;
+  const values = { ...a01.values };
+  delete values[STANDORT_BETRIEBSSTAETTE_KEY];
+  return { ...answers, katalog: { ...answers.katalog, A01: { ...a01, values } } };
+}
+
 /**
  * L2-1: Nur für die Anzeige („Angaben prüfen“, PDF). Gibt eine Kopie zurück, in der
- * Firmenname und Sitz in A01 aus den Stammdaten der Firma kommen. Weicht der gespeicherte
- * A01-Standort (normalisiert verglichen) vom Sitz ab, steht er zusätzlich als
- * „Standort/Betriebsstätte“ in der Kopie. Der übergebene Entwurf bleibt unverändert.
- * D1: Spiegelt UO01.standorte (Kapitel 1.2) den gespeicherten A01-Standort, zeigt die Kopie
- * dort den Sitz und denselben Zusatz.
- * Ohne Firmenangabe bleibt alles, wie es gespeichert ist.
+ * Firmenname und Sitz in A01 aus den Stammdaten der Firma kommen (Firmenadresse, sonst
+ * Rechnungsadresse, D3). Weicht der gespeicherte A01-Standort (normalisiert verglichen) vom Sitz ab,
+ * steht er zusätzlich als „Standort/Betriebsstätte“ in der Kopie; eine Teilangabe des Sitzes nicht (D6).
+ * Spiegelt UO01.standorte (Kapitel 1.2) den gespeicherten A01-Standort, zeigt die Kopie dort den Sitz
+ * und denselben Zusatz (D1). Enthält UO01 einen eigenen Text, steht davor „Sitz: <Sitz>“ und der Text
+ * bleibt unverändert (N1, Variante B). Der Anzeige-Schlüssel wird immer neu abgeleitet (D5).
+ * Der übergebene Entwurf bleibt unverändert. Ohne Firmenangabe bleibt alles, wie es gespeichert ist.
  */
 export function mitFirmenStammdaten(answers: IntakeAnswers, firm?: FirmFacts | null): IntakeAnswers {
-  if (!firm || !answers.katalog) return answers;
-  const adresse = firmAddressLine(firm);
+  const basis = ohneAnzeigeSchluessel(answers);
+  if (!firm || !answers.katalog) return basis;
+  const adresse = standortPrefillLine(firm);
   const name = firm.name?.trim() ?? "";
-  if (!adresse && !name) return answers;
-  const katalog: CatalogState = { ...answers.katalog };
+  if (!adresse && !name) return basis;
+  const katalog: CatalogState = { ...basis.katalog! };
   const a01 = katalog.A01;
   const values = { ...(a01?.values ?? {}) };
   const gespeichert = listFieldDisplay(values.standort).trim() || asText(values.standort).trim();
   let zusatz = "";
   if (adresse) {
     values.standort = adresse;
-    if (gespeichert && sitzNormalisiert(gespeichert) !== sitzNormalisiert(adresse)) {
+    if (
+      gespeichert &&
+      sitzNormalisiert(gespeichert) !== sitzNormalisiert(adresse) &&
+      !teilangabeImSitz(gespeichert, adresse)
+    ) {
       zusatz = gespeichert;
       values[STANDORT_BETRIEBSSTAETTE_KEY] = gespeichert;
-    } else {
-      delete values[STANDORT_BETRIEBSSTAETTE_KEY];
     }
     // D1: UO01.standorte folgt dem gespeicherten A01-Standort (Vorbelegung): in der Kopie wie A01 behandeln.
     const uo01 = katalog.UO01;
@@ -3124,9 +3144,14 @@ export function mitFirmenStammdaten(answers: IntakeAnswers, firm?: FirmFacts | n
       const uoValues = { ...(uo01.values ?? {}) };
       uoValues.standorte = zusatz ? `${adresse} · ${STANDORT_BETRIEBSSTAETTE_LABEL}: ${zusatz}` : adresse;
       katalog.UO01 = { ...uo01, values: uoValues };
+    } else if (uo01 && spiegel) {
+      // N1 (Variante B): eigener UO01-Text bleibt unverändert, davor steht der Sitz aus den Stammdaten.
+      const uoValues = { ...(uo01.values ?? {}) };
+      uoValues.standorte = `Sitz: ${adresse} · ${spiegel}`;
+      katalog.UO01 = { ...uo01, values: uoValues };
     }
   }
   if (name) values.company = name;
   katalog.A01 = { ...(a01 ?? {}), values };
-  return { ...answers, katalog };
+  return { ...basis, katalog };
 }
