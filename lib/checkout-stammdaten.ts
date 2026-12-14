@@ -1,0 +1,211 @@
+/**
+ * Rechnungsdaten aus den Stammdaten der Firma für den Stripe-Checkout
+ * (Philip 14.12. 09:16).
+ *
+ * - Stammdaten vorhanden (Firmenname oder Anschrift): einen Stripe-Customer
+ *   anlegen oder wiederverwenden (bekannte ID aus Entitlement/Sheet, sonst
+ *   neuester Customer zur E-Mail), name/email/address aus den Stammdaten
+ *   setzen, Land fest DE. Die Session bekommt `customer` statt
+ *   `customer_email`/`customer_creation` und
+ *   `customer_update: { name: "auto", address: "auto" }`.
+ * - USt-IdNr. aus den Stammdaten (`ustId`) als Tax-ID `eu_vat` am Customer,
+ *   nicht doppelt; ungültige Werte werden übersprungen.
+ * - `tax_id_collection` ist immer aus (Kästchen „Ich kaufe als Unternehmen ein“).
+ * - Keine Stammdaten oder ein Fehler beim Customer: bisheriges Verhalten
+ *   (bis auf `tax_id_collection`), der Checkout bricht nicht.
+ *
+ * Preise, Price-IDs und Paketlogik bleiben unberührt.
+ */
+import type Stripe from "stripe";
+import { DEFAULT_ENTITY_NAME, entityOwnedByEmail, type Entity } from "@/lib/entities";
+
+export type StammdatenFirm = Pick<Entity, "entityId" | "name" | "street" | "zip" | "city" | "ustId" | "userEmail">;
+
+export type BillingStammdaten = {
+  name: string;
+  street: string;
+  zip: string;
+  city: string;
+  ustId: string;
+};
+
+export type StammdatenStore = {
+  getEntity: (entityId: string) => Promise<Entity | null>;
+  listEntitiesByEmail: (email: string) => Promise<Entity[]>;
+};
+
+export type StammdatenStripe = Pick<Stripe, "customers">;
+
+const EU_VAT_RE =
+  /^(ATU\d{8}|BE[01]\d{9}|BG\d{9,10}|CY\d{8}[A-Z]|CZ\d{8,10}|DE\d{9}|DK\d{8}|EE\d{9}|EL\d{9}|GR\d{9}|ES[A-Z0-9]\d{7}[A-Z0-9]|FI\d{8}|FR[A-Z0-9]{2}\d{9}|HR\d{11}|HU\d{8}|IE(\d{7}[A-W]|\d[A-Z*+]\d{5}[A-W]|\d{7}[A-W][AH])|IT\d{11}|LT(\d{9}|\d{12})|LU\d{8}|LV\d{11}|MT\d{8}|NL\d{9}B\d{2}|PL\d{10}|PT\d{9}|RO\d{2,10}|SE\d{12}|SI\d{8}|SK\d{10}|XI(\d{9}|\d{12}|GD\d{3}|HA\d{3}))$/;
+
+/** Normalisierte EU-USt-IdNr. oder leer, wenn das Format nicht passt. */
+export function normalizeEuVatId(raw: unknown): string {
+  if (typeof raw !== "string") return "";
+  const value = raw.toUpperCase().replace(/[\s.\-/]/g, "");
+  return EU_VAT_RE.test(value) ? value : "";
+}
+
+function text(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+/**
+ * Firma für die Rechnungsdaten: die gebundene Firma, wenn sie der Checkout-Mail
+ * gehört. Ohne Bindung genau eine Firma des Kontos; bei mehreren nur die mit
+ * gleichem Namen. Sonst keine.
+ */
+export async function loadBillingFirm(
+  input: { email: string; entityId?: string; company?: string },
+  store: StammdatenStore,
+): Promise<StammdatenFirm | null> {
+  const email = text(input.email);
+  if (!email) return null;
+  const entityId = text(input.entityId);
+  if (entityId) {
+    const entity = await store.getEntity(entityId);
+    return entity && entityOwnedByEmail(entity, email) ? entity : null;
+  }
+  const firms = (await store.listEntitiesByEmail(email)).filter((firm) => entityOwnedByEmail(firm, email));
+  if (firms.length === 1) return firms[0] ?? null;
+  const company = text(input.company).toLocaleLowerCase("de-DE");
+  if (firms.length > 1 && company) {
+    const same = firms.filter((firm) => text(firm.name).toLocaleLowerCase("de-DE") === company);
+    if (same.length === 1) return same[0] ?? null;
+  }
+  return null;
+}
+
+/** Stammdaten für den Customer, oder null, wenn nichts Brauchbares da ist. */
+export function billingStammdaten(firm: StammdatenFirm | null, company: string): BillingStammdaten | null {
+  if (!firm) return null;
+  const firmName = text(firm.name);
+  const name = firmName && firmName !== DEFAULT_ENTITY_NAME ? firmName : text(company) || firmName;
+  const street = text(firm.street);
+  const zip = text(firm.zip);
+  const city = text(firm.city);
+  if (!name && !street && !zip && !city) return null;
+  return { name, street, zip, city, ustId: text(firm.ustId) };
+}
+
+function customerParams(
+  data: BillingStammdaten,
+  email: string,
+): { name?: string; email?: string; address: Stripe.AddressParam } {
+  return {
+    ...(data.name ? { name: data.name } : {}),
+    ...(email ? { email } : {}),
+    address: {
+      line1: data.street,
+      postal_code: data.zip,
+      city: data.city,
+      country: "DE",
+    },
+  };
+}
+
+async function findCustomerByEmail(stripe: StammdatenStripe, email: string): Promise<string> {
+  if (!email) return "";
+  const list = await stripe.customers.list({ email: email.toLowerCase(), limit: 10 });
+  const live = list.data.filter((customer) => !("deleted" in customer && customer.deleted));
+  live.sort((a, b) => (b.created ?? 0) - (a.created ?? 0));
+  return live[0]?.id ?? "";
+}
+
+async function reusableCustomer(
+  stripe: StammdatenStripe,
+  knownId: string,
+  email: string,
+): Promise<string> {
+  if (knownId) {
+    try {
+      const customer = await stripe.customers.retrieve(knownId);
+      if (!("deleted" in customer && customer.deleted)) return knownId;
+    } catch {
+      // fehlt oder anderer Modus: per E-Mail suchen
+    }
+  }
+  return findCustomerByEmail(stripe, email);
+}
+
+async function ensureTaxId(stripe: StammdatenStripe, customerId: string, ustId: string): Promise<void> {
+  const vat = normalizeEuVatId(ustId);
+  if (!vat) return;
+  try {
+    const existing = await stripe.customers.listTaxIds(customerId, { limit: 100 });
+    const same = existing.data.some(
+      (taxId) => taxId.type === "eu_vat" && normalizeEuVatId(taxId.value) === vat,
+    );
+    if (same) return;
+    await stripe.customers.createTaxId(customerId, { type: "eu_vat", value: vat });
+  } catch {
+    // Tax-ID ist optional; der Checkout läuft ohne sie weiter.
+  }
+}
+
+/**
+ * Customer aus den Stammdaten anlegen oder aktualisieren. Leer = kein
+ * Customer, dann bleibt es beim bisherigen Session-Verhalten.
+ */
+export async function prepareStammdatenCustomer(
+  input: { email: string; knownCustomerId?: string; stammdaten: BillingStammdaten },
+  stripe: StammdatenStripe,
+): Promise<string> {
+  const email = text(input.email);
+  try {
+    const existing = await reusableCustomer(stripe, text(input.knownCustomerId), email);
+    let customerId = existing;
+    if (existing) {
+      await stripe.customers.update(existing, customerParams(input.stammdaten, email));
+    } else {
+      const created = await stripe.customers.create({
+        ...customerParams(input.stammdaten, email),
+        metadata: { product: "gobd-verfahrensdoku", source: "checkout-stammdaten" },
+      });
+      customerId = created.id;
+    }
+    if (!customerId) return "";
+    await ensureTaxId(stripe, customerId, input.stammdaten.ustId);
+    return customerId;
+  } catch {
+    return "";
+  }
+}
+
+/** Session-Parameter: `tax_id_collection` aus, mit Customer aus Stammdaten ggf. `customer` setzen. */
+export function applyStammdatenToSession(
+  params: Stripe.Checkout.SessionCreateParams,
+  customerId: string,
+): Stripe.Checkout.SessionCreateParams {
+  const next: Stripe.Checkout.SessionCreateParams = { ...params };
+  delete next.tax_id_collection;
+  if (!customerId) return next;
+  delete next.customer_email;
+  delete next.customer_creation;
+  next.customer = customerId;
+  next.customer_update = { name: "auto", address: "auto" };
+  next.billing_address_collection = "required";
+  return next;
+}
+
+/** Gesamter Schritt für createCheckoutSession. Wirft nie. */
+export async function withStammdatenCustomer(
+  params: Stripe.Checkout.SessionCreateParams,
+  input: { email: string; company: string; entityId?: string; customerId?: string },
+  io: { store: StammdatenStore; stripe: () => StammdatenStripe },
+): Promise<Stripe.Checkout.SessionCreateParams> {
+  let customerId = "";
+  try {
+    const firm = await loadBillingFirm(input, io.store);
+    const stammdaten = billingStammdaten(firm, input.company);
+    if (stammdaten) {
+      customerId = await prepareStammdatenCustomer(
+        { email: input.email, knownCustomerId: input.customerId, stammdaten },
+        io.stripe(),
+      );
+    }
+  } catch {
+    customerId = "";
+  }
+  return applyStammdatenToSession(params, customerId);
+}
