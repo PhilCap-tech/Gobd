@@ -69,7 +69,9 @@ import {
   openDraftContinueEntityId,
   openDraftIsBereich,
   openDraftLabel,
+  openDraftContinuePath,
 } from "@/lib/open-drafts";
+import { abschlussHref } from "@/lib/abschluss-schritt";
 import { firstQueryValue } from "@/lib/query";
 import { findLatestStripeCustomerIdByEmail, findUndocumentedPaidSessionId } from "@/lib/store";
 import { portalStatusCopy, portalStatusFromQuery } from "@/lib/stripe";
@@ -395,6 +397,12 @@ export default async function AccountPage({
         bookingHref: showBooking ? bookingHref : "",
         versionen: dashboardVersionen(source.families, source.drafts, downloadsOpen),
         relevanzDraftKey: source.draft?.draftKey ?? "",
+        // Owner-Dashboard einer Gesamt-Firma: zum Abschluss-Schritt (bestehende Absende-Logik).
+        absendenHref: abschlussHref(
+          source.draft
+            ? openDraftContinuePath(source.draft, { covered: source.covered })
+            : source.hrefFor("m01"),
+        ),
         mitwirkende: {
           ownerEmail: email,
           ownerName: profile?.name ?? "",
@@ -451,6 +459,7 @@ export default async function AccountPage({
             versionen={dash.versionen}
             relevanzDraftKey={dash.relevanzDraftKey}
             previewReadOnly={previewReadOnly}
+            absendenHref={dash.absendenHref}
           />
         ))}
 

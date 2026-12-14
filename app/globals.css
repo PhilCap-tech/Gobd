@@ -4494,3 +4494,39 @@ body.consent-open .sticky-cta {
 .dash-version-nr {
   font-weight: 600;
 }
+
+/* Seitenleiste oben im Modul mit Unterseiten (14.12.2026) */
+.modul-seiten {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 14px;
+}
+
+.modul-seiten-stand {
+  font-size: 13.5px;
+  color: var(--muted);
+  margin-right: 4px;
+  white-space: nowrap;
+}
+
+.modul-seiten .btn {
+  min-width: 36px;
+  padding: 4px 10px;
+}
+
+.modul-seiten .modul-seite[aria-current="page"] {
+  background: var(--forest);
+  color: #fff;
+  border-color: var(--forest);
+}
+
+/* Dashboard: „Angaben prüfen und absenden“ (14.12.2026) */
+.dash-absenden {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 16px;
+}

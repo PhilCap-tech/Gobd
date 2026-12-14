@@ -1,3 +1,4 @@
+import { ABSCHLUSS_SCHRITT } from "@/lib/abschluss-schritt";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { SiteFooter } from "@/components/site-footer";
@@ -45,7 +46,7 @@ export default async function FragebogenPage({
   const requestedEntityId = firstQueryValue(params.entity_id) ?? "";
   const requestedSchritt = firstQueryValue(params.schritt) ?? "";
   const requestedModul = firstQueryValue(params.modul) ?? "";
-  const initialStepId = /^step-[A-Za-z0-9]+$/.test(requestedSchritt) ? requestedSchritt : "";
+  const initialStepId = /^step-[A-Za-z0-9]+$/.test(requestedSchritt) || requestedSchritt === ABSCHLUSS_SCHRITT ? requestedSchritt : "";
   const focusModulId = /^m\d{2}$/.test(requestedModul) ? requestedModul : "";
   const email = await getSessionEmail();
   const guestStart = intakeGuestStartEnabled();

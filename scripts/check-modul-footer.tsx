@@ -21,6 +21,14 @@ import {
 import { STATUS_LABEL, ensureGesamt, setModulEintrag } from "../lib/module/status";
 import { buildDashboard } from "../lib/account-dashboard";
 import { emptyAnswers } from "../lib/types";
+import { AccountDashboard } from "../components/account-dashboard";
+import { ModulSeitenLeiste } from "../components/modul-seiten-leiste";
+import {
+  DASH_ABSENDEN_LABEL,
+  DASH_ABSENDEN_VORSCHAU,
+  abschlussHref,
+} from "../lib/abschluss-schritt";
+import { parseQuestionnaireStepParams } from "../lib/fragebogen";
 
 function ok(cond: unknown, msg: string): void {
   assert.ok(cond, msg);
@@ -109,5 +117,69 @@ ok(MODUL_FOOTER_VORSCHAU === "In der Vorschau nicht verfügbar.", "Vorschau-Hinw
   const a = setModulEintrag(ensureGesamt(emptyAnswers()), "m05", { status: "offen" });
   ok(STATUS_LABEL.offen === "Später ausfüllen", "Status „offen“ heißt weiter „Später ausfüllen“");
   ok(a.module?.status?.m05?.status === "offen" && buildDashboard(a, { hrefFor: () => "" }).module.find((m) => m.modul === "m05")?.kategorie === "offen", "gespeicherter Status „später“ wird weiter angezeigt (Dashboard: offen)");
+}
+// 8) Dashboard: „Angaben prüfen und absenden“ (Owner), Ziel Abschluss-Schritt, Vorschau deaktiviert
+{
+  const dash = (props: Record<string, unknown>) =>
+    renderToStaticMarkup(
+      createElement(AccountDashboard, {
+        entityId: "ent-test",
+        firmName: "Test GmbH",
+        board: buildDashboard(ensureGesamt(emptyAnswers()), { hrefFor: () => "/fragebogen?entity_id=ent-test" }),
+        next: null,
+        writesOpen: true,
+        mitwirkende: null,
+        bookingHref: "",
+        absendenHref: abschlussHref("/fragebogen?entity_id=ent-test&schritt=step-M03&modul=m03"),
+        ...props,
+      } as never),
+    );
+  const owner = dash({});
+  ok(owner.includes("data-absenden-knopf") && owner.includes(DASH_ABSENDEN_LABEL), "Owner: Knopf „Angaben prüfen und absenden“ im Dashboard");
+  ok(/<a class="btn dash-brass" href="\/fragebogen\?entity_id=ent-test&amp;schritt=abschluss" data-absenden-knopf="true">/.test(owner), "Knopf führt zum Abschluss-Schritt (?schritt=abschluss), alte Schrittparameter entfernt");
+  const preview = dash({ previewReadOnly: true });
+  ok(/<button type="button" class="btn dash-brass" disabled="" data-absenden-knopf="true">/.test(preview) && !preview.includes('href="/fragebogen?entity_id=ent-test&amp;schritt=abschluss"'), "Vorschau: Knopf deaktiviert, kein Link");
+  ok(preview.includes(DASH_ABSENDEN_VORSCHAU), "Vorschau: Hinweis „In der Vorschau nicht verfügbar.“");
+  ok(!dash({ absendenHref: "" }).includes("data-absenden"), "ohne Ziel: kein Knopf");
+  const page = readFileSync("app/account/page.tsx", "utf8");
+  ok(page.includes("absendenHref={dash.absendenHref}"), "Konto-Seite gibt den Knopf nur an das Owner-Dashboard");
+  const mitwirkung = readFileSync("app/account/mitwirkung/[entityId]/page.tsx", "utf8");
+  ok(!mitwirkung.includes("absenden") && !readFileSync("app/account/mitwirkung/modul-form.tsx", "utf8").includes("DASH_ABSENDEN"), "Mitwirkende: kein Knopf");
+  // Abschluss-Schritt per Adresse
+  ok(parseQuestionnaireStepParams("schritt=abschluss").schritt === "abschluss", "Adresse ?schritt=abschluss wird erkannt");
+  ok(parseQuestionnaireStepParams("schritt=unsinn").schritt === "", "unbekannter Schritt weiter ignoriert");
+  const intake = readFileSync("app/intake/page.tsx", "utf8");
+  const fb = readFileSync("app/fragebogen/page.tsx", "utf8");
+  ok(intake.includes("requestedSchritt === ABSCHLUSS_SCHRITT") && fb.includes("requestedSchritt === ABSCHLUSS_SCHRITT"), "/intake und /fragebogen reichen ?schritt=abschluss durch");
+  ok(form.includes('const restoredStep = abschlussAngefragt\n          ? INTAKE_STEPS.length') && form.includes('return { answers: req.answers, step: INTAKE_STEPS.length, hinweis: "" };'), "Fragebogen öffnet mit ?schritt=abschluss den Abschluss-Schritt");
+  ok(form.includes('{step === INTAKE_STEPS.length && (') && form.includes('onClick={submit}'), "Abschluss-Schritt mit Absenden unverändert vorhanden");
+  const banned = /\b(fertig|reicht|garantiert|Garantie|rechtssicher|GoBD-konform|prüfungssicher|Bestseller|Minute|Minuten)\b/i;
+  ok(!banned.test(DASH_ABSENDEN_LABEL) && DASH_ABSENDEN_LABEL === "Angaben prüfen und absenden", "Knopftext wie beauftragt, keine verbotenen Wörter");
+  ok(abschlussHref("/intake?document_id=doc-1") === "/intake?document_id=doc-1&schritt=abschluss", "Version einer Firma: Abschluss-Schritt im selben Fragebogen");
+}
+
+// 9) Seitenleiste bei Unterseiten
+{
+  const m01 = CATALOG_STEPS.map((s, i) => ({ s, i })).filter(({ s }) => s.when?.modul?.[0] === "m01").map(({ i }) => i);
+  const m03 = CATALOG_STEPS.map((s, i) => ({ s, i })).filter(({ s }) => s.when?.modul?.[0] === "m03").map(({ i }) => i);
+  ok(m01.length === 5 && m03.length === 1, "Modul 1 hat 5 Unterseiten, Modul 3 eine Seite");
+  const leiste = (seiten: number[], aktuell: number) =>
+    renderToStaticMarkup(createElement(ModulSeitenLeiste, { seiten, aktuell, onSeite: () => {} }));
+  const l = leiste(m01, m01[1]);
+  ok(l.includes("Seite 2 von 5"), "Leiste zeigt „Seite x von N“");
+  ok((l.match(/data-modul-seite="\d"/g) ?? []).length === 5 && l.includes('data-modul-seite="zurueck"') && l.includes('data-modul-seite="vor"'), "Leiste: 5 anklickbare Seiten, vor/zurück");
+  ok(l.includes('aria-current="page"'), "aktuelle Seite markiert");
+  ok(/data-modul-seite="zurueck" disabled=""/.test(leiste(m01, m01[0])) && /data-modul-seite="vor" disabled=""/.test(leiste(m01, m01[4])), "erste Seite: zurück gesperrt; letzte Seite: vor gesperrt");
+  ok(leiste(m03, m03[0]) === "", "Modul ohne Unterseiten: keine Leiste");
+  ok(form.includes("<ModulSeitenLeiste seiten={modulSeiten} aktuell={step} onSeite={geheZuModulSeite} />"), "Fragebogen zeigt die Leiste oben im Modul");
+  ok(form.includes('item.when?.modul?.[0] === CATALOG_STEPS[step]?.when?.modul?.[0]'), "Leiste nur für die Seiten desselben Moduls");
+  const nav = block(form, "function geheZuModulSeite(", "\n  }\n");
+  ok(nav.includes("goToStep(target)") && !/postServerDraft|fetch\(|saveModul/.test(nav), "Seitenwechsel ist nur ein Schrittwechsel wie bisher „Weiter“/„Zurück“ (Autosave-Logik: ohne Eingabe kein PUT, Vorschau speichert nicht)");
+  ok(member.includes("<ModulSeitenLeiste seiten={seiten} aktuell={seite}"), "Mitwirkende: Leiste im Modul");
+  ok(/onSeite=\{\(next\) => seiten\.includes\(next\) && setSeite\(next\)\}/.test(member) && member.includes("step={seite}"), "Mitwirkende: Seitenwechsel nur Anzeige, kein Speichern");
+  const css = readFileSync("app/globals.css", "utf8");
+  ok(/\.modul-seiten \{\s*display: flex;\s*flex-wrap: wrap;/.test(css), "390 px: Leiste bricht um (flex-wrap)");
+  const footer = block(form, "{onModulStep ? (", "{!onOverview && !onModulStep && step > firstStep && (");
+  ok((footer.match(/<button/g) ?? []).length === 2, "Footer hat weiter genau zwei Buttons");
 }
 console.log("check-modul-footer: alles ok");

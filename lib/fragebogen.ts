@@ -1,3 +1,4 @@
+import { ABSCHLUSS_SCHRITT } from "@/lib/abschluss-schritt";
 import { DRAFT_DEFAULT_ENTITY } from "@/lib/intake-draft-shared";
 
 /** Neues Preismodell, Login zuerst: Pfade des Fragebogens vor der Zahlung. */
@@ -97,7 +98,7 @@ export function parseQuestionnaireStepParams(
   const schritt = (params.get("schritt") ?? "").trim();
   const modul = (params.get("modul") ?? "").trim();
   return {
-    schritt: QUESTIONNAIRE_SCHRITT_RE.test(schritt) ? schritt : "",
+    schritt: QUESTIONNAIRE_SCHRITT_RE.test(schritt) || schritt === ABSCHLUSS_SCHRITT ? schritt : "",
     modul: QUESTIONNAIRE_MODUL_RE.test(modul) ? modul : "",
   };
 }

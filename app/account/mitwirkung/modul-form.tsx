@@ -10,6 +10,8 @@ import {
 import { setModulEintrag } from "@/lib/module/status";
 import type { IntakeAnswers } from "@/lib/types";
 import { measurePageHints } from "@/lib/measure-client";
+import { ModulSeitenLeiste } from "@/components/modul-seiten-leiste";
+import { CATALOG_STEPS } from "@/lib/intake-catalog";
 import { MODUL_FOOTER_GESPEICHERT, MODUL_FOOTER_SPEICHERN, MODUL_FOOTER_UEBERSICHT } from "@/lib/modul-footer";
 
 export function MitwirkungModulForm({
@@ -40,6 +42,11 @@ export function MitwirkungModulForm({
   const [notice, setNotice] = useState("");
   const [pending, setPending] = useState(false);
   const [dirty, setDirty] = useState(false);
+  // Unterseiten desselben Moduls (z. B. Modul 1). Alle Seiten liegen in denselben Antworten.
+  const [seite, setSeite] = useState(step);
+  const seiten = CATALOG_STEPS.map((item, index) => ({ item, index }))
+    .filter(({ item }) => item.when?.modul?.[0] === moduleId)
+    .map(({ index }) => index);
 
   const shown = useMemo(() => {
     if (!answers.module) return answers;
@@ -135,8 +142,9 @@ export function MitwirkungModulForm({
           {notice}
         </p>
       ) : null}
+      <ModulSeitenLeiste seiten={seiten} aktuell={seite} onSeite={(next) => seiten.includes(next) && setSeite(next)} />
       <IntakeQuestionnaire
-        step={step}
+        step={seite}
         answers={shown}
         onChange={(next) => {
           setDirty(true);

@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { ModulSeitenLeiste } from "@/components/modul-seiten-leiste";
+import { ABSCHLUSS_SCHRITT } from "@/lib/abschluss-schritt";
 import { useRouter } from "next/navigation";
 import { LoginForm } from "@/app/login/login-form";
 import { guestFlowLoginNext } from "@/lib/login-wait";
@@ -241,6 +243,9 @@ function resolveInitialStart(
   modulId?: string,
 ): { answers: IntakeAnswers; step: number; hinweis: string } {
   const req = requestedStep(answers, stepId, modulId);
+  if (stepId === ABSCHLUSS_SCHRITT && isGesamt(req.answers)) {
+    return { answers: req.answers, step: INTAKE_STEPS.length, hinweis: "" };
+  }
   return {
     answers: req.answers,
     step: req.step ?? nextApplicableStep(-1, req.answers),
@@ -466,6 +471,10 @@ export function IntakeForm({
   useEffect(() => {
     function onPop() {
       const parsed = parseQuestionnaireStepParams(window.location.search);
+      if (parsed.schritt === ABSCHLUSS_SCHRITT && isGesamt(answersRef.current)) {
+        setStep(INTAKE_STEPS.length);
+        return;
+      }
       const req = requestedStep(answersRef.current, parsed.schritt, parsed.modul);
       if (req.geoeffnet) {
         answersRef.current = req.answers;
@@ -753,10 +762,12 @@ export function IntakeForm({
         const prefilled = prefillKnownFacts(scoped, liveFactsRef.current);
         // Ein ausdrücklich angefragter Schritt (?schritt=, ?modul=) gewinnt gegen den gespeicherten Stand.
         const req = requestedStep(prefilled, initialStepId, focusModulId);
+        const abschlussAngefragt = initialStepId === ABSCHLUSS_SCHRITT && isGesamt(prefilled);
         const restoredAnswers = req.answers;
         if (req.geoeffnet) setModulHinweis(modulSprungHinweis(req.geoeffnet));
-        const restoredStep =
-          req.step ??
+        const restoredStep = abschlussAngefragt
+          ? INTAKE_STEPS.length
+          : req.step ??
           resumeIntakeStep({
             step: decision.step,
             stepId: chosen?.stepId,
@@ -1142,6 +1153,22 @@ export function IntakeForm({
     !onOverview && CATALOG_STEPS[step]?.when?.modul?.[0] && CATALOG_STEPS[step]?.id.startsWith("step-M"),
   );
 
+  // Unterseiten desselben Moduls (z. B. Modul 1): Seitenleiste oben.
+  const modulSeiten = onModulStep
+    ? CATALOG_STEPS.map((item, index) => ({ item, index }))
+        .filter(({ item }) => item.when?.modul?.[0] === CATALOG_STEPS[step]?.when?.modul?.[0])
+        .map(({ index }) => index)
+    : [];
+
+  /** Seitenwechsel wie bisher „Weiter“/„Zurück“: nur Schrittwechsel, gleiche Speicherlogik. */
+  function geheZuModulSeite(target: number | undefined) {
+    if (target === undefined || target === step || !modulSeiten.includes(target)) return;
+    setError("");
+    setShowGaps(false);
+    setNotice("");
+    goToStep(target);
+  }
+
   /**
    * Speichern aus der Modul-Fußzeile. Vorschau: nichts. Ohne Eingabe: kein PUT
    * (wie #448). Gast: nur der lokale Entwurf. Sonst derselbe Weg wie das Autosave.
@@ -1353,6 +1380,7 @@ export function IntakeForm({
               />
             </div>
           )}
+          <ModulSeitenLeiste seiten={modulSeiten} aktuell={step} onSeite={geheZuModulSeite} />
           <IntakeQuestionnaire
             step={step}
             answers={answers}
