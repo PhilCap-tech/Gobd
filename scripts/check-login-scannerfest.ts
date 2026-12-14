@@ -199,7 +199,7 @@ async function main(): Promise<void> {
     assert.equal(new URL(bad.headers.get("location") ?? "").pathname, "/auth/abgelaufen", "old link → renew page");
     assert.equal(new URL(bad.headers.get("location") ?? "").searchParams.has("token"), false, "unknown token is not echoed");
     assert.equal(renewLinkHeading("expired"), "Dieser Anmeldelink ist abgelaufen");
-    assert.equal(RENEW_LINK_LABEL, "Neuen Link senden");
+    assert.equal(RENEW_LINK_LABEL, "Neuen Code anfordern");
     for (const lead of [EXPIRED_LINK_LEAD, EXPIRED_LINK_DRAFT_LEAD, OLD_LINK_LEAD]) {
       assert.ok(!lead.includes("Kein Problem"), "renew lead is neutral");
       assert.ok(!lead.includes("abgelaufen"), "renew lead does not repeat the heading");

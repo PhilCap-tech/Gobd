@@ -30,9 +30,20 @@ export const LOGIN_CODE_MAX_ATTEMPTS = 5;
 export const LOGIN_CODE_EMAIL_HOURLY_CAP = 10;
 const HOUR_MS = 60 * 60 * 1000;
 
+/**
+ * Warum ein Code nicht passte. Nur für den internen Alarm; die Antwort an den
+ * Browser bleibt für alle Fälle gleich.
+ */
+export type LoginCodeFailure =
+  | { reason: "unbekannt" }
+  | { reason: "abgelaufen" }
+  | { reason: "falsch"; attempt: number }
+  | { reason: "gesperrt" }
+  | { reason: "benutzt" };
+
 export type LoginCodeResult =
   | { state: "ok"; email: string }
-  | { state: "invalid" }
+  | ({ state: "invalid" } & Partial<LoginCodeFailure>)
   | { state: "limited" };
 
 export function newLoginCode(): string {
@@ -125,17 +136,51 @@ export async function saveLoginCode(input: {
   return store.replace(key, body);
 }
 
-/** Zählt einen Versuch atomar. false, sobald alle Plätze vergeben sind. */
-async function claimAttempt(scope: string, cap: number): Promise<boolean> {
+/** Zählt einen Versuch atomar. Liefert die Nummer (1-basiert) oder 0, sobald alle Plätze vergeben sind. */
+async function claimAttemptNumber(scope: string, cap: number): Promise<number> {
   const store = mailLinkTokenStore();
   for (let slot = 0; slot < cap; slot += 1) {
     const written = await store.write(
       mailLinkTokenHash(`logincode-try:${scope}:${slot}`),
       JSON.stringify({ purpose: "logincode-try", slot }),
     );
-    if (written === "created") return true;
+    if (written === "created") return slot + 1;
   }
-  return false;
+  return 0;
+}
+
+/** Höchstens `cap` Aufrufe je Bereich und Stunde. Gleicher Speicher wie die Codeversuche. */
+export const LOGIN_RATE_HOURLY_CAPS = {
+  /** Anfordern: Link und Code je Adresse. */
+  requestEmail: 8,
+  /** Anfordern je Netzadresse. */
+  requestIp: 20,
+  /** Code prüfen je Netzadresse. */
+  codeIp: 30,
+} as const;
+
+/**
+ * Zählt einen Aufruf gegen eine Stundengrenze. true = noch erlaubt.
+ * Der Schlüssel ist nur ein Hash; Adresse und IP werden nie gespeichert.
+ */
+export async function claimLoginRateSlot(
+  area: keyof typeof LOGIN_RATE_HOURLY_CAPS,
+  subject: string,
+  now = Date.now(),
+): Promise<boolean> {
+  const key = subject.trim().toLowerCase();
+  if (!key) return true;
+  const slot = await claimAttemptNumber(
+    `rate:${area}:${mailLinkTokenHash(key)}:${Math.floor(now / HOUR_MS)}`,
+    LOGIN_RATE_HOURLY_CAPS[area],
+  );
+  return slot > 0;
+}
+
+/** Erste Adresse aus x-forwarded-for, sonst x-real-ip. Leer, wenn keine bekannt ist. */
+export function requestClientIp(headers: { get(name: string): string | null }): string {
+  const forwarded = headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "";
+  return forwarded || headers.get("x-real-ip")?.trim() || "";
 }
 
 /**
@@ -154,19 +199,21 @@ export async function consumeLoginCode(input: {
 
   const store = mailLinkTokenStore();
   const record = parseRecord(await store.read(recordKey(email)));
-  if (!record || record.exp < now) return { state: "invalid" };
+  if (!record) return { state: "invalid", reason: "unbekannt" };
+  if (record.exp < now) return { state: "invalid", reason: "abgelaufen" };
 
-  const hourly = await claimAttempt(
+  const hourly = await claimAttemptNumber(
     `email:${mailLinkTokenHash(email)}:${Math.floor(now / HOUR_MS)}`,
     LOGIN_CODE_EMAIL_HOURLY_CAP,
   );
-  if (!hourly) return { state: "limited" };
-  if (!(await claimAttempt(`code:${record.codeId}`, LOGIN_CODE_MAX_ATTEMPTS))) {
-    return { state: "invalid" };
-  }
+  if (hourly === 0) return { state: "limited" };
+  const attempt = await claimAttemptNumber(`code:${record.codeId}`, LOGIN_CODE_MAX_ATTEMPTS);
+  if (attempt === 0) return { state: "invalid", reason: "gesperrt" };
 
-  if (!macEquals(codeMac(record.codeId, email, code), record.mac)) return { state: "invalid" };
-  if (await isMailLinkUsedByHash(record.usedKey)) return { state: "invalid" };
-  if (!(await claimMailLinkUseByHash(record.usedKey, now))) return { state: "invalid" };
+  if (!macEquals(codeMac(record.codeId, email, code), record.mac)) {
+    return { state: "invalid", reason: "falsch", attempt };
+  }
+  if (await isMailLinkUsedByHash(record.usedKey)) return { state: "invalid", reason: "benutzt" };
+  if (!(await claimMailLinkUseByHash(record.usedKey, now))) return { state: "invalid", reason: "benutzt" };
   return { state: "ok", email };
 }
