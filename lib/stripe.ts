@@ -25,6 +25,7 @@ import {
   v3PriceIds,
 } from "@/lib/pricing-model";
 import { logError } from "@/lib/log-error";
+import { withStammdatenCustomer } from "@/lib/checkout-stammdaten";
 
 const CUSTOMER_LIST_TTL_MS = 60_000;
 const CUSTOMER_LIST_EMPTY_TTL_MS = 5_000;
@@ -430,7 +431,8 @@ export async function resolveV3Prices(): Promise<{ prices: V3Prices; missing: st
  * Subscription mode already creates invoices. `invoice_creation` is only for
  * one-time payments, so it stays unset. The seller VAT ID is the Stripe
  * account default and is printed on those invoices without an override here.
- * `tax_id_collection` stays on so the customer's own VAT ID can appear.
+ * `tax_id_collection` ist aus (Philip 14.12.): die USt-IdNr. kommt aus den
+ * Stammdaten der Firma und wird als Tax-ID am Customer hinterlegt.
  */
 export function buildCheckoutSessionParams(
   input: CheckoutSessionInput,
@@ -536,9 +538,21 @@ export async function createCheckoutSession(
 
   const stripe = getStripe();
   // Eine einzige Session-Erzeugung für altes Modell und v2 (Preismodell v2: planParams).
-  const session = await stripe.checkout.sessions.create(
+  // Rechnungsdaten aus den Stammdaten der Firma (Philip 14.12.): Customer mit
+  // name/address (Land DE), kein tax_id_collection. Ohne Stammdaten wie bisher.
+  const sessionParams = await withStammdatenCustomer(
     planParams ?? buildCheckoutSessionParams(input),
+    input,
+    {
+      // Dynamisch: lib/store.ts importiert dieses Modul.
+      store: {
+        getEntity: async (id) => (await import("@/lib/store")).getEntity(id),
+        listEntitiesByEmail: async (email) => (await import("@/lib/store")).listEntitiesByEmail(email),
+      },
+      stripe: getStripe,
+    },
   );
+  const session = await stripe.checkout.sessions.create(sessionParams);
 
   if (!session.url) {
     throw new Error("Stripe Session ohne URL");
