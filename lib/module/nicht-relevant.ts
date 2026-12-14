@@ -183,6 +183,10 @@ export function nichtRelevantSperreText(answers: IntakeAnswers, modulId: string)
   if (!sperre) return "";
   // F1-c: A03 gibt es im 24-Module-Ablauf nicht, daher kein Verweis auf „dort“.
   if (sperre.frageId === "A03") return `Sie haben ${sperreOrt(sperre)}.`;
+  // D4: Führt der Link zum Betriebs-Check, obwohl die Angabe woanders steht (F1-a), passt der Text dazu.
+  if (sperre.art !== "check" && nichtRelevantSperreZiel(answers, modulId)?.stepId === BETRIEBS_CHECK_STEP_ID) {
+    return `Sie haben ${sperreOrt(sperre)}. Bitte passen Sie die Antwort im Betriebs-Check an.`;
+  }
   return `Sie haben ${sperreOrt(sperre)}. Bitte passen Sie die Angabe dort an.`;
 }
 
