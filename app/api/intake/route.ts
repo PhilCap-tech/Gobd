@@ -2,9 +2,12 @@ import { randomUUID } from "node:crypto";
 import {
   NICHT_RELEVANT_GRUNDMODUL,
   NICHT_RELEVANT_GRUND_FEHLT,
+  grundZuLang,
   grundmoduleNichtRelevant,
   nichtRelevantOhneGrund,
 } from "@/lib/module/nicht-relevant";
+import { MODUL_UEBERSICHT_STEP_ID, mitFirmenStammdaten } from "@/lib/intake-catalog";
+import { modulById } from "@/lib/module/katalog";
 import { NextResponse } from "next/server";
 import {
   checkoutGrantFromRequest,
@@ -599,11 +602,33 @@ async function writeIntake(
     return jsonError("Fragebogen unvollständig.", 400);
   }
 
-  const answers = applyDateSinceAtCompletion(normalizeIntakeAnswers(body.answers));
+  // L2-1: Das PDF nimmt Standort und Unternehmen aus den Stammdaten der Firma.
+  const answers = mitFirmenStammdaten(
+    applyDateSinceAtCompletion(normalizeIntakeAnswers(body.answers)),
+    entity ? { name: entity.name, street: entity.street, zip: entity.zip, city: entity.city } : null,
+  );
   // Grundmodule sind nicht abwählbar (wie beim Entwurf, Prüfer-Fund F-S1).
   if (grundmoduleNichtRelevant(answers).length) return jsonError(NICHT_RELEVANT_GRUNDMODUL, 400);
   // „Nicht relevant“ braucht einen Grund (1–200 Zeichen), auch bei Alteinträgen (N-1).
-  if (nichtRelevantOhneGrund(answers).length) return jsonError(NICHT_RELEVANT_GRUND_FEHLT, 400);
+  const ohneGrund = nichtRelevantOhneGrund(answers);
+  if (ohneGrund.length) {
+    // F6: die Meldung nennt die betroffenen Module mit Namen; die Übersicht ist der Ort zum Ergänzen.
+    const status = answers.module?.status ?? {};
+    const namen = ohneGrund.map((id) => {
+      const modul = modulById(id);
+      const zuLang = grundZuLang(status[id]?.reason);
+      return `Modul ${modul?.nr ?? id} „${modul?.titel ?? id}“${zuLang ? " (Begründung länger als 200 Zeichen)" : ""}`;
+    });
+    return NextResponse.json(
+      {
+        error: `${NICHT_RELEVANT_GRUND_FEHLT} Betroffen: ${namen.join(", ")}. Bitte ergänzen Sie die Begründung in der Modulübersicht Ihres Kontos.`,
+        code: "nicht_relevant_grund",
+        module: ohneGrund,
+        schritt: MODUL_UEBERSICHT_STEP_ID,
+      },
+      { status: 400 },
+    );
+  }
   const tooLong = freitextOverflows(answers)[0];
   if (tooLong) {
     return NextResponse.json(

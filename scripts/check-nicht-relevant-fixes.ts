@@ -15,8 +15,11 @@ import { SESSION_COOKIE, createSessionToken } from "../lib/auth";
 import { ENTITY_SHEET_COLUMNS, emptyEntity, entitySheetValues } from "../lib/entities";
 import { clearEntityOwnerCache, sessionOwnsEntity } from "../lib/entity-owner-cache";
 import { renderGesamtChapters } from "../lib/gesamt-document";
-import { BETRIEBS_CHECK_STEP_ID, CATALOG_STEPS, catalogOpenPoints } from "../lib/intake-catalog";
-import { modulStepId, openModulSprung, ruhenderModulStatus } from "../lib/modul-sprung";
+import { BETRIEBS_CHECK_STEP_ID, CATALOG_STEPS, catalogOpenPoints, catalogSummary, mitFirmenStammdaten } from "../lib/intake-catalog";
+import { modulStepId, openModulSprung, requestedStep, ruhenderModulStatus } from "../lib/modul-sprung";
+import { catalogStepApplies } from "../lib/intake-catalog";
+import { setStammdaten } from "../lib/module/status";
+import { NICHT_RELEVANT_CHECK_HINWEIS } from "../lib/module/nicht-relevant";
 import type { IntakeDraft } from "../lib/intake-draft-shared";
 import { normalizeDraftKey } from "../lib/intake-draft-shared";
 import { INTAKE_REVIEW } from "../lib/intake-questions";
@@ -108,6 +111,12 @@ function ohneSperre(answers: IntakeAnswers, modulId: string): IntakeAnswers {
 
 const SPERRE_CHECK_M08 = nichtRelevantSperreText(setCheckAntwort(ensureGesamt(emptyAnswers()), "bargeld", "ja"), "m08");
 const SPERRE_STAMM_M08 = nichtRelevantSperreText({ ...ensureGesamt(emptyAnswers()), module: { ...modulZustand(ensureGesamt(emptyAnswers())), stammdaten: { kasse: "System Beispiel" } } } as IntakeAnswers, "m08");
+const a01Sichtbar = (answers: IntakeAnswers, feld: string): boolean => {
+  const t: Record<string, string> = { gastroKasse: "Gastronomie", onlineWawi: "Onlinehandel", onlineShop: "Onlinehandel" };
+  const b = answers.katalog?.A01?.values?.branchen;
+  const liste = Array.isArray(b) ? b.map(String) : [];
+  return !t[feld] || liste.includes(t[feld]);
+};
 const gastro = getGesamtMuster("gastro")!.answers;
 const dienst = getGesamtMuster("dienstleister")!.answers;
 
@@ -216,7 +225,7 @@ const dienst = getGesamtMuster("dienstleister")!.answers;
 // ---- F-F5: Reinigung verändert den Sinn nicht ---------------------------------------------------
 {
   ok(bereinigeGrund("Umsatz <22.000 € ab_2026") === "Umsatz <22.000 € ab_2026", "F-F5: „<“ und „_“ bleiben stehen");
-  ok(bereinigeGrund("A **fett** [x] {y} | #z \u0060 \\ ~ ^") === "A fett x y z", "F-F5: Markdown-Zeichen weiter entfernt");
+  ok(bereinigeGrund("A **fett** [x] {y} | #z \u0060 \\ ~ ^") === "A fett [x] y z", "F-F5: Markdown-Zeichen weiter entfernt, eckige Klammern bleiben (L2-3)");
   const src = ["components/nicht-relevant-aktion.tsx", "components/account-modul-liste.tsx", "app/account/mitwirkung/[entityId]/page.tsx", "lib/pdf-markdown.ts"].map((f) => readFileSync(f, "utf8")).join("\n");
   ok(!src.includes("dangerouslySetInnerHTML"), "F-F5: Anzeige und PDF setzen keinen Text als HTML");
   const a = setzeNichtRelevant(ohneSperre(dienst, "m13"), "m13", "Umsatz <22.000 € ab_2026");
@@ -272,8 +281,14 @@ const leerGesamt = ensureGesamt(emptyAnswers());
     const sperrText = nichtRelevantSperreText(mit, id);
     ok(sperrText.startsWith("Sie haben im Fragebogen bei „") && sperrText.endsWith("Bitte passen Sie die Angabe dort an."), "N-8: Sperrhinweis nennt das Modulfeld (" + qid + "." + feld + ")");
     const ziel = nichtRelevantSperreZiel(mit, id);
-    const stepOfQ = CATALOG_STEPS.find((step) => step.questions.some((q) => q.id === qid))?.id;
-    ok(ziel?.stepId === stepOfQ && Boolean(stepOfQ), "N-8: Link führt zum Schritt der Frage " + qid + " (" + stepOfQ + ")");
+    if (qid === "A03") {
+      ok(ziel === null, "F1: A03 ist im 24-Module-Ablauf nicht erreichbar, daher kein Link (" + id + ")");
+    } else {
+      // A01-Folgefelder erscheinen nur bei gewählter Tätigkeit; sonst führt der Link zum Systemfeld des Moduls.
+      const erwartet = qid === "A01" && a01Sichtbar(mit, feld) ? "step-M01" : "step-M" + id.slice(1);
+      const zielStep = ziel ? CATALOG_STEPS.find((step) => step.id === ziel.stepId) : undefined;
+      ok(ziel?.stepId === erwartet && Boolean(zielStep?.id.startsWith("step-M")), "F1/N-8: Link führt zum Modulschritt der Frage " + qid + "." + feld + " (" + erwartet + ", war " + ziel?.stepId + ")");
+    }
     // Alle anderen Abwahl-Module bleiben frei.
     for (const other of ["m02", "m03", "m05", "m06", "m07", "m11", "m14"]) {
       ok(nichtRelevantSperre(modulZustand(mit), other, mit.katalog) === null, "N-5: " + qid + "." + feld + " sperrt " + other + " nicht");
@@ -288,7 +303,7 @@ const leerGesamt = ensureGesamt(emptyAnswers());
     const s = nichtRelevantSperre(modulZustand(mit), id, mit.katalog);
     ok(s?.art === "systemliste" && s.angabe === name, "N-5: Systemliste „" + name + " / " + funktion + "“ sperrt " + id);
     ok(nichtRelevantSperreText(mit, id) === "Sie haben in der Systemliste (Modul 17) „" + name + "“ eingetragen. Bitte passen Sie die Angabe dort an.", "N-8: Sperrhinweis nennt die Karte der Systemliste (" + id + ")");
-    ok(nichtRelevantSperreZiel(mit, id)?.stepId === CATALOG_STEPS.find((step) => step.questions.some((q) => q.id === "B01"))?.id, "N-8: Link führt zur Systemliste (B01)");
+    ok(nichtRelevantSperreZiel(mit, id)?.stepId === "step-M17", "F1/N-8: Link führt zur Systemliste in Modul 17 (step-M17)");
   }
   for (const id of ["m08", "m10", "m12", "m13"]) {
     const harmlos = mitKatalog(leerGesamt, "B01", { systeme: [{ name: "DATEV", funktion: "Finanzbuchhaltung" }, { name: "Workshop-Planer", funktion: "Termine" }, { name: "Positionsliste", funktion: "Tabelle" }, { name: "Keine", funktion: "Kasse" }] });
@@ -314,12 +329,12 @@ const leerGesamt = ensureGesamt(emptyAnswers());
   ok(nichtRelevantSperreZiel(bc, "m12")?.stepId === BETRIEBS_CHECK_STEP_ID && nichtRelevantSperreZiel(bc, "m12")?.linkText === "Zum Betriebs-Check", "N-8: Link führt zum Betriebs-Check");
   ok(SPERRE_STAMM_M08 === "Sie haben in den Stammdaten bei „Kasse“ ein System eingetragen. Bitte passen Sie die Angabe dort an.", "N-8: Stammdaten-Hinweis nennt das Feld");
   const stamm = { ...leerGesamt, module: { ...modulZustand(leerGesamt), stammdaten: { kasse: "KassaPro" } } } as IntakeAnswers;
-  ok(nichtRelevantSperreZiel(stamm, "m08")?.stepId === BETRIEBS_CHECK_STEP_ID && nichtRelevantSperreZiel(stamm, "m08")?.linkText === "Zu den Stammdaten", "N-8: Link führt zu den Stammdaten");
+  ok(nichtRelevantSperreZiel(stamm, "m08")?.stepId === "step-M08" && nichtRelevantSperreZiel(stamm, "m08")?.linkText === "Zum Systemfeld im Modul", "F1/N-8: Stammdaten-Link führt zum Systemfeld in Modul 8, nicht zum Betriebs-Check");
   ok(nichtRelevantSperreZiel(leerGesamt, "m08") === null && nichtRelevantSperreText(leerGesamt, "m08") === "", "N-8: ohne Sperre kein Hinweis und kein Link");
   const dash = buildDashboard(mitKatalog(leerGesamt, "KA01", { system: "KassaPro" }), { hrefFor: (id) => "/account/firma/ent_x?modul=" + id });
   const zeile = dash.module.find((m) => m.modul === "m08")!;
-  const kaStep = CATALOG_STEPS.find((step) => step.questions.some((q) => q.id === "KA01"))!.id;
-  ok(zeile.nichtRelevantSperreLink?.href === "/account/firma/ent_x?schritt=" + kaStep && zeile.nichtRelevantSperreLink.text === "Zur Angabe im Fragebogen", "N-8: Dashboard m08 verlinkt auf die Kassenfrage (" + kaStep + ")");
+  const kaStep = "step-M08";
+  ok(zeile.nichtRelevantSperreLink?.href === "/account/firma/ent_x?schritt=" + kaStep + "#KA01-system" && zeile.nichtRelevantSperreLink.text === "Zur Angabe im Fragebogen", "N-8: Dashboard m08 verlinkt auf die Kassenfrage (" + kaStep + ")");
   ok(dash.module.find((m) => m.modul === "m03")!.nichtRelevantSperreLink === null, "N-8: Dashboard m03 ohne Link");
 
   // N-3: Hinweis, wenn ein späteres „ja“ die Markierung aufhebt
@@ -497,10 +512,98 @@ async function submitHarness(): Promise<void> {
   for (const eintrag of [{ status: "nicht_relevant" as const }, { status: "nicht_relevant" as const, reason: "   " }, { status: "nicht_relevant" as const, reason: "###" }]) {
     const rowsBefore = rows.length;
     const res = await submit(setModulEintrag(gut, "m03", eintrag));
-    ok(res.status === 400 && (await errorOf(res)) === NICHT_RELEVANT_GRUND_FEHLT && rows.length === rowsBefore, "N-1: POST /api/intake mit „Nicht relevant“ ohne Grund (" + JSON.stringify(eintrag.reason ?? null) + "): 400, nichts gespeichert");
+    ok(res.status === 400 && (await errorOf(res)).startsWith(NICHT_RELEVANT_GRUND_FEHLT) && rows.length === rowsBefore, "N-1: POST /api/intake mit „Nicht relevant“ ohne Grund (" + JSON.stringify(eintrag.reason ?? null) + "): 400, nichts gespeichert");
+  }
+  // F3: Gründe über 200 Zeichen werden beim Absenden abgelehnt, 200 bleiben erlaubt.
+  for (const n of [199, 200]) {
+    const res = await submit(setModulEintrag(gut, "m03", { status: "nicht_relevant", reason: "z".repeat(n) }));
+    ok(res.status === 200, "F3: POST /api/intake mit Grund aus " + n + " Zeichen: 200");
+  }
+  for (const n of [201, 500]) {
+    const rowsBefore = rows.length;
+    const res = await submit(setModulEintrag(gut, "m03", { status: "nicht_relevant", reason: "z".repeat(n) }));
+    ok(res.status === 400 && rows.length === rowsBefore, "F3: POST /api/intake mit Grund aus " + n + " Zeichen: 400, nichts gespeichert");
+  }
+  {
+    const zwei = setModulEintrag(setModulEintrag(gut, "m03", { status: "nicht_relevant" }), "m04", { status: "nicht_relevant", reason: "  " });
+    const res = await submit(zwei);
+    const data = (await res.json()) as { error?: string; module?: string[]; schritt?: string; code?: string };
+    const m03 = MODULE.find((m) => m.id === "m03")!;
+    const m04 = MODULE.find((m) => m.id === "m04")!;
+    ok(res.status === 400 && (data.error ?? "").includes("Modul " + m03.nr + " „" + m03.titel + "“") && (data.error ?? "").includes("Modul " + m04.nr + " „" + m04.titel + "“"), "F6: Meldung nennt die betroffenen Module mit Nummer und Namen");
+    ok(JSON.stringify(data.module) === JSON.stringify(["m03", "m04"]) && data.schritt === "step-MO" && data.code === "nicht_relevant_grund", "F6: Antwort nennt die Module und den Schritt der Modulübersicht");
+    ok((data.error ?? "").includes("Modulübersicht"), "F6: Meldung verweist auf die Modulübersicht");
   }
   const regel = await submit(setModulEintrag(gut, "m03", { status: "nicht_relevant", reason: "Kein Einkauf" }));
   ok(regel.status === 200, "F-S1: Absenden mit abwählbarem Modul m03 bleibt möglich (200)");
+}
+
+
+/** Prüfer-Funde zu #458: F1 (Sperrlink), F2 (Randfälle), F3 (Länge beim Absenden), F4 (Öffnen), F5, F6. */
+async function fixN8Harness(): Promise<void> {
+  const hrefFor = (id: string) => "/account/fragebogen?entity=ent1&modul=" + id;
+  // F1: jeder Auslöser zeigt auf einen Schritt, den der Fragebogen öffnet, und nie auf step-A/B/BR.
+  for (const muster of ["gastro", "handel", "dienstleister", "handwerk"] as const) {
+    const quelle = getGesamtMuster(muster);
+    if (!quelle) continue;
+    for (const modul of ["m08", "m10", "m12", "m13"]) {
+      const basis = setModulEintrag(quelle.answers, modul, { status: "nicht_relevant", reason: "Trifft nicht zu" });
+      const stammKey = ({ m08: "kasse", m10: "warenwirtschaft", m12: "lohn", m13: "shop" } as Record<string, string>)[modul];
+      const feld = ({ m08: ["KA01", "system"], m10: ["WW01", "system"], m12: ["LO01", "system"], m13: ["EC02", "system"] } as Record<string, [string, string]>)[modul];
+      const funktion = ({ m08: "Kasse", m10: "Warenwirtschaft", m12: "Lohnabrechnung", m13: "Onlineshop" } as Record<string, string>)[modul];
+      const vorhanden = ((basis.katalog?.B01?.values?.systeme as unknown[]) ?? []);
+      const varianten: Array<[string, IntakeAnswers]> = [
+        ["stammdaten", setStammdaten(basis, { [stammKey]: "System Beispiel" } as never)],
+        ["modulfeld", mitKatalog(basis, feld[0], { [feld[1]]: "System Beispiel" })],
+        ["systemliste", mitKatalog(basis, "B01", { systeme: [...vorhanden, { name: "System Beispiel", funktion }] })],
+      ];
+      for (const [art, a] of varianten) {
+        const ziel = nichtRelevantSperreZiel(a, modul);
+        // Steht der Betriebs-Check des Bereichs auf „Ja“, ist er der Auslöser: Link zum Betriebs-Check.
+        if (nichtRelevantSperre(modulZustand(a), modul, a.katalog)?.art === "check") {
+          ok(ziel?.stepId === "step-BC", "F1 " + muster + " " + modul + " " + art + ": Betriebs-Check „Ja“ ist der Auslöser, Link zum Betriebs-Check");
+          continue;
+        }
+        if (!ziel) {
+          ok(art !== "systemliste", "F1 " + muster + " " + modul + " " + art + ": kein Link nur, wenn kein Schritt erreichbar ist");
+          continue;
+        }
+        ok(ziel.stepId.startsWith("step-M"), "F1 " + muster + " " + modul + " " + art + ": Link auf Modulschritt " + ziel.stepId + " (nicht step-A/B/BR)");
+        const opened = requestedStep(a, ziel.stepId, "");
+        ok(opened.step !== null && CATALOG_STEPS[opened.step].id === ziel.stepId, "F1 " + muster + " " + modul + " " + art + ": Fragebogen öffnet " + ziel.stepId);
+        ok(JSON.stringify(opened.answers) === JSON.stringify(a), "F1 " + muster + " " + modul + " " + art + ": Öffnen des Links ändert keine Antwort");
+        const row = buildDashboard(a, { hrefFor }).module.find((m) => m.modul === modul)!;
+        if (row.nichtRelevantSperreLink) {
+          const sp = new URL(row.nichtRelevantSperreLink.href, "http://x").searchParams.get("schritt") ?? "";
+          ok(sp.startsWith("step-M") || sp === "step-BC", "F1 Dashboard " + muster + " " + modul + " " + art + ": Linkziel " + sp);
+          if (art === "stammdaten") ok(row.nichtRelevantSperreLink.text !== "Zu den Stammdaten", "F1: Link heißt nicht „Zu den Stammdaten“");
+        }
+      }
+    }
+  }
+  void catalogStepApplies;
+  // F2: nur die eindeutigen Randfälle
+  for (const t of ["Alte Kasse abgeschafft, jetzt Orderbird", "Nicht alle Filialen: Kasse X"]) ok(!istVerneint(t), "F2: „" + t + "“ gilt als System");
+  for (const t of ["Kasse: keine", "Excel (kein WaWi)"]) ok(istVerneint(t), "F2: „" + t + "“ gilt als verneint");
+  for (const t of ["keine", "Keins mehr", "KassaPro (gekündigt)", "Kasse nicht mehr genutzt", "Kein Lager"]) ok(istVerneint(t), "F2 Regression: „" + t + "“ bleibt verneint");
+  for (const t of ["KassaPro", "Shopify", "Kassenbuch Excel"]) ok(!istVerneint(t), "F2 Regression: „" + t + "“ bleibt System");
+
+  // F4: Öffnen überschreibt keine gesperrte Markierung
+  const h = getGesamtMuster("handwerk")!.answers;
+  for (const vorher of [undefined, { status: "tool" }, { status: "offen" }, { status: "nicht_vorhanden", reason: "x" }, { status: "extern", ref: "r" }] as Array<Record<string, unknown> | undefined>) {
+    const a = setModulEintrag(h, "m10", { status: "nicht_relevant", reason: "Kein Lager", ...(vorher ? { vorher } : {}) } as never);
+    for (const [schritt, param] of [["step-M10", "m10"], ["step-M10", ""], ["", "m10"]] as const) {
+      const o = openModulSprung(a, schritt, param);
+      ok(JSON.stringify(o.answers.module?.status?.m10) === JSON.stringify(a.module?.status?.m10) && !o.geoeffnet, "F4: Öffnen von m10 (gesperrt, vorher=" + JSON.stringify(vorher) + ") lässt Markierung und Grund unverändert");
+    }
+  }
+
+  // F5: Hinweistext im Betriebs-Check
+  ok(NICHT_RELEVANT_CHECK_HINWEIS === "Sie haben Bereiche als „Nicht relevant“ markiert. Antworten Sie hier bei einem solchen Bereich mit „Ja“, gilt die Markierung nicht mehr, solange die Antwort „Ja“ lautet.", "F5: Hinweistext wörtlich");
+  ok(!banned.test(NICHT_RELEVANT_CHECK_HINWEIS), "F5: keine verbotenen Wörter");
+  const bcSrc = readFileSync("components/betriebs-check.tsx", "utf8");
+  ok(bcSrc.includes("data-nicht-relevant-check-hinweis") && bcSrc.includes("NICHT_RELEVANT_CHECK_HINWEIS"), "F5: Betriebs-Check zeigt den Hinweis, wenn eine Markierung gespeichert ist");
+  ok(readFileSync("app/intake/intake-form.tsx", "utf8").includes("data-nicht-relevant-grund-link"), "F6: Link „Zur Modulübersicht“ in der Absende-Meldung");
 }
 
 async function main(): Promise<void> {
@@ -587,7 +690,81 @@ async function main(): Promise<void> {
     ok(grund.status === 200 && stored("m03")?.reason === "Kein Einkauf über Bestellungen", "N-2 Server: Begründung ergänzen speichert (200)");
   }
 
+
+  // L2-3: eckige Klammern bleiben im Grund, auch im PDF
+  {
+    ok(bereinigeGrund("Kein Lager [Stand 2026]") === "Kein Lager [Stand 2026]", "L2-3: eckige Klammern bleiben erhalten");
+    const a = setzeNichtRelevant(ohneSperre(dienst, "m13"), "m13", "Kein Shop [Stand 2026]");
+    ok((chapter(a, "modul-m13")?.body ?? "").includes("Begründung: Kein Shop [Stand 2026]"), "L2-3: PDF-Kapitel enthält „[Stand 2026]“");
+    ok(readFileSync("lib/pdf-markdown.ts", "utf8").includes("\\[([^\\]]+)\\]\\((https?:"), "L2-3: PDF-Ausgabe entfernt nur echte Links [Text](https://…), keine Klammern");
+  }
+  // L2-1: Stammdaten der Firma sind die einzige Quelle für „Angaben prüfen“ und PDF
+  {
+    const firma = { name: "Firma Beispiel GmbH", street: "Musterstraße 1", zip: "12345", city: "Teststadt" };
+    const alt = mitKatalog(dienst, "A01", { standort: "Sonnenscheinweg 5, 10115 Berlin", company: "Alter Name" });
+    const neu = mitFirmenStammdaten(alt, firma);
+    ok(neu.katalog?.A01?.values?.standort === "Musterstraße 1, 12345 Teststadt", "L2-1: Standort kommt aus den Stammdaten der Firma");
+    ok(neu.katalog?.A01?.values?.company === "Firma Beispiel GmbH", "L2-1: Unternehmen kommt aus den Stammdaten der Firma");
+    const summary = catalogSummary(neu).map((row) => row.join(" ")).join("\n");
+    ok(summary.includes("Musterstraße 1, 12345 Teststadt") && !summary.includes("Sonnenscheinweg"), "L2-1: „Angaben prüfen“ zeigt die Firmenadresse, nicht den alten Wert");
+    const pdf = renderGesamtChapters(neu, "T").map((c) => c.body).join("\n");
+    ok(!pdf.includes("Sonnenscheinweg"), "L2-1: PDF enthält den alten Standort nicht");
+    ok(pdf.includes("Musterstraße 1, 12345 Teststadt"), "L2-1: PDF enthält die Firmenadresse");
+    ok(mitFirmenStammdaten(alt, null) === alt && mitFirmenStammdaten(alt, {}) === alt, "L2-1: ohne Firmenangaben bleibt der gespeicherte Wert");
+    ok(readFileSync("app/intake/intake-form.tsx", "utf8").includes("intakeSummary(mitFirmenStammdaten(answers, liveFacts))"), "L2-1: Prüfansicht nutzt die Firmen-Stammdaten");
+    ok(readFileSync("app/api/intake/route.ts", "utf8").includes("mitFirmenStammdaten("), "L2-1: Absenden setzt die Firmen-Stammdaten vor dem PDF");
+  }
+
+
+  // F1 eindeutig: jeder Auslösertyp mit Ziel-Schritt, Anker und Erreichbarkeit des Ziels.
+  {
+    const hrefFor = (id: string) => "/account/fragebogen?entity=ent1&modul=" + id;
+    type Fall = { name: string; muster: string; modul: string; bau: (a: IntakeAnswers) => IntakeAnswers; step: string; anker: string; text: string };
+    const mark = (muster: string, modul: string) => setModulEintrag(getGesamtMuster(muster)!.answers, modul, { status: "nicht_relevant", reason: "Trifft nicht zu" });
+    const karte = (a: IntakeAnswers, name: string, funktion: string) =>
+      mitKatalog(a, "B01", { systeme: [...(((a.katalog?.B01?.values?.systeme as unknown[]) ?? [])), { name, funktion }] });
+    const faelle: Fall[] = [
+      { name: "Betriebs-Check bargeld=ja", muster: "dienstleister", modul: "m08", bau: (a) => setCheckAntwort(a, "bargeld", "ja"), step: "step-BC", anker: "check-bargeld", text: "Zum Betriebs-Check" },
+      { name: "Betriebs-Check lager=ja", muster: "dienstleister", modul: "m10", bau: (a) => setCheckAntwort(a, "lager", "ja"), step: "step-BC", anker: "check-lager", text: "Zum Betriebs-Check" },
+      { name: "Betriebs-Check personal=ja", muster: "dienstleister", modul: "m12", bau: (a) => setCheckAntwort(a, "personal", "ja"), step: "step-BC", anker: "check-personal", text: "Zum Betriebs-Check" },
+      { name: "Betriebs-Check zeiterfassung=ja", muster: "handwerk", modul: "m12", bau: (a) => setCheckAntwort(setCheckAntwort(a, "personal", "nein"), "zeiterfassung", "ja"), step: "step-BC", anker: "check-zeiterfassung", text: "Zum Betriebs-Check" },
+      { name: "Betriebs-Check online=ja", muster: "dienstleister", modul: "m13", bau: (a) => setCheckAntwort(a, "online", "ja"), step: "step-BC", anker: "check-online", text: "Zum Betriebs-Check" },
+      { name: "Stammdaten Kasse", muster: "dienstleister", modul: "m08", bau: (a) => setStammdaten(a, { kasse: "Orderbird" } as never), step: "step-M08", anker: "KA01-system", text: "Zum Systemfeld im Modul" },
+      { name: "Stammdaten Warenwirtschaft", muster: "dienstleister", modul: "m10", bau: (a) => setStammdaten(a, { warenwirtschaft: "JTL" } as never), step: "step-M10", anker: "WW01-system", text: "Zum Systemfeld im Modul" },
+      { name: "Stammdaten Lohn", muster: "handwerk", modul: "m12", bau: (a) => setStammdaten(setCheckAntwort(setCheckAntwort(a, "personal", "nein"), "zeiterfassung", "nein"), { lohn: "DATEV Lohn" } as never), step: "step-M12", anker: "LO01-system", text: "Zum Systemfeld im Modul" },
+      { name: "Stammdaten Shop", muster: "dienstleister", modul: "m13", bau: (a) => setStammdaten(a, { shop: "Shopware" } as never), step: "step-M13", anker: "EC02-system", text: "Zum Systemfeld im Modul" },
+      { name: "Modulfeld KA01", muster: "dienstleister", modul: "m08", bau: (a) => mitKatalog(a, "KA01", { system: "Orderbird" }), step: "step-M08", anker: "KA01-system", text: "Zur Angabe im Fragebogen" },
+      { name: "Modulfeld WW01", muster: "dienstleister", modul: "m10", bau: (a) => mitKatalog(a, "WW01", { system: "JTL" }), step: "step-M10", anker: "WW01-system", text: "Zur Angabe im Fragebogen" },
+      { name: "Modulfeld LO01", muster: "handwerk", modul: "m12", bau: (a) => mitKatalog(setCheckAntwort(setCheckAntwort(a, "personal", "nein"), "zeiterfassung", "nein"), "LO01", { system: "DATEV Lohn" }), step: "step-M12", anker: "LO01-system", text: "Zur Angabe im Fragebogen" },
+      { name: "Modulfeld EC02", muster: "dienstleister", modul: "m13", bau: (a) => mitKatalog(a, "EC02", { system: "Shopware" }), step: "step-M13", anker: "EC02-system", text: "Zur Angabe im Fragebogen" },
+      { name: "Systemliste Kasse", muster: "dienstleister", modul: "m08", bau: (a) => karte(a, "Orderbird", "Kasse"), step: "step-M17", anker: "angabe-B01", text: "Zur Systemliste" },
+      { name: "Systemliste Warenwirtschaft", muster: "dienstleister", modul: "m10", bau: (a) => karte(a, "JTL", "Warenwirtschaft"), step: "step-M17", anker: "angabe-B01", text: "Zur Systemliste" },
+      { name: "Systemliste Lohn", muster: "handwerk", modul: "m12", bau: (a) => karte(mitKatalog(setCheckAntwort(setCheckAntwort(a, "personal", "nein"), "zeiterfassung", "nein"), "LO01", { system: "" }), "Lexware", "Lohnabrechnung"), step: "step-M17", anker: "angabe-B01", text: "Zur Systemliste" },
+      { name: "Systemliste Shop", muster: "dienstleister", modul: "m13", bau: (a) => karte(a, "Shopware", "Onlineshop"), step: "step-M17", anker: "angabe-B01", text: "Zur Systemliste" },
+    ];
+    for (const f of faelle) {
+      const a = f.bau(mark(f.muster, f.modul));
+      const sperre = nichtRelevantSperre(modulZustand(a), f.modul, a.katalog);
+      const ziel = nichtRelevantSperreZiel(a, f.modul);
+      ok(Boolean(sperre), "F1 " + f.name + ": Sperre aktiv (" + (sperre?.art ?? "keine") + ")");
+      ok(ziel?.stepId === f.step, "F1 " + f.name + ": Ziel-Schritt " + f.step + " (ist " + (ziel?.stepId ?? "kein Link") + ")");
+      ok(ziel?.anker === f.anker, "F1 " + f.name + ": Anker " + f.anker + " (ist " + (ziel?.anker ?? "keiner") + ")");
+      ok(ziel?.linkText === f.text, "F1 " + f.name + ": Linktext");
+      const opened = requestedStep(a, ziel?.stepId ?? "", "");
+      ok(opened.step !== null && CATALOG_STEPS[opened.step].id === f.step, "F1 " + f.name + ": Fragebogen öffnet " + f.step + " (Ziel erreichbar)");
+      ok(JSON.stringify(opened.answers) === JSON.stringify(a), "F1 " + f.name + ": Öffnen des Ziels ändert keine Antwort");
+      const row = buildDashboard(a, { hrefFor }).module.find((m) => m.modul === f.modul)!;
+      const href = row.nichtRelevantSperreLink?.href ?? "";
+      ok(href.includes("schritt=" + f.step) && href.endsWith("#" + f.anker), "F1 " + f.name + ": Dashboard-Link " + href);
+    }
+    const a03 = mitKatalog(mark("dienstleister", "m10"), "A03", { lager: "ja" });
+    ok(nichtRelevantSperreZiel(a03, "m10") === null, "F1 A03: kein Link, weil die Frage im 24-Module-Ablauf nicht vorkommt");
+    ok(readFileSync("components/anker-sprung.tsx", "utf8").includes("scrollIntoView") && readFileSync("app/intake/intake-form.tsx", "utf8").includes("<AnkerSprung"), "F1: Anker-Sprung mit Scroll und Fokus eingebunden");
+    ok(readFileSync("components/betriebs-check.tsx", "utf8").includes("check-"), "F1: Betriebs-Check-Fragen haben den Anker check-<schlüssel>");
+  }
+
   await submitHarness();
+  await fixN8Harness();
   console.log("check-nicht-relevant-fixes: alles ok");
 }
 

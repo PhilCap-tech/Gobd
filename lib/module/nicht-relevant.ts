@@ -22,8 +22,15 @@
  * (Buchführung/Kanzlei) und m24 (Anlagenliste in Anhang B); m15–m23 beschreiben die
  * Rahmenkapitel (Teil 3/4), die jede Verfahrensdokumentation enthält.
  */
-import { BETRIEBS_CHECK_STEP_ID, CATALOG_STEPS } from "@/lib/intake-catalog";
-import { NICHT_RELEVANT_GRUND_MAX, bereinigeGrund, grundGueltig } from "@/lib/module/grund";
+import {
+  BETRIEBS_CHECK_STEP_ID,
+  CATALOG_STEPS,
+  catalogQuestionApplies,
+  catalogStepApplies,
+} from "@/lib/intake-catalog";
+import { activityFollowupsFor } from "@/lib/intake-present";
+import { requestedStep } from "@/lib/modul-sprung";
+import { NICHT_RELEVANT_GRUND_MAX, bereinigeGrund, grundGueltig, grundZuLang } from "@/lib/module/grund";
 import { MODULE, modulById } from "@/lib/module/katalog";
 import {
   effectiveModulStatus,
@@ -45,7 +52,10 @@ export const NICHT_RELEVANT_WARNUNG_ANGABEN =
 export const NICHT_RELEVANT_BESTAETIGEN = "Trotzdem als nicht relevant markieren";
 export const NICHT_RELEVANT_VORSCHAU = "In der Vorschau nicht verfügbar.";
 export const NICHT_RELEVANT_GRUNDMODUL = "Dieses Modul gehört zur Grundlage jeder Verfahrensdokumentation und kann nicht als nicht relevant markiert werden.";
-export { NICHT_RELEVANT_GRUND_MAX, bereinigeGrund, grundGueltig };
+export { NICHT_RELEVANT_GRUND_MAX, bereinigeGrund, grundGueltig, grundZuLang };
+/** F5: Hinweis im Betriebs-Check. */
+export const NICHT_RELEVANT_CHECK_HINWEIS =
+  "Sie haben Bereiche als „Nicht relevant“ markiert. Antworten Sie hier bei einem solchen Bereich mit „Ja“, gilt die Markierung nicht mehr, solange die Antwort „Ja“ lautet.";
 export const NICHT_RELEVANT_GRUND_ERGAENZEN = "Bitte Begründung ergänzen";
 
 export const GRUNDMODULE: readonly string[] = MODULE.filter((modul) => modul.typ === "kern").map((modul) => modul.id);
@@ -110,7 +120,7 @@ export function nichtRelevantOhneGrund(answers: IntakeAnswers | null | undefined
       ([id, entry]) =>
         nichtRelevantAbwaehlbar(id) &&
         (entry as { status?: string } | undefined)?.status === "nicht_relevant" &&
-        !bereinigeGrund((entry as { reason?: unknown }).reason),
+        !grundGueltig((entry as { reason?: unknown }).reason),
     )
     .map(([id]) => id)
     .sort();
@@ -173,18 +183,74 @@ export function nichtRelevantSperreText(answers: IntakeAnswers, modulId: string)
   return sperre ? `Sie haben ${sperreOrt(sperre)}. Bitte passen Sie die Angabe dort an.` : "";
 }
 
-/** Ziel des Links im Sperrhinweis: Schritt des Fragebogens und Linktext. */
+/** Modul, dessen Systemfeld den Stammdatenwert spiegelt (Kasse → Modul 8 usw.). */
+const STAMM_MODUL: Record<string, [string, string]> = {
+  m08: ["KA01", "system"],
+  m10: ["WW01", "system"],
+  m12: ["LO01", "system"],
+  m13: ["EC02", "system"],
+};
+
+/** Tätigkeits-Folgefelder in Modul 1 (A01), die nur bei gewählter Tätigkeit erscheinen. */
+const A01_TAETIGKEIT: Record<string, string> = { gastroKasse: "Gastronomie", onlineWawi: "Onlinehandel", onlineShop: "Onlinehandel" };
+
+function a01FeldSichtbar(answers: IntakeAnswers, feld: string): boolean {
+  const taetigkeit = A01_TAETIGKEIT[feld];
+  if (!taetigkeit) return true;
+  const branchen = answers.katalog?.A01?.values?.branchen;
+  const liste = Array.isArray(branchen) ? branchen.map(String) : typeof branchen === "string" ? branchen.split(",") : [];
+  return activityFollowupsFor(liste.map((item) => item.trim())).some((group) => group.fields.some((field) => field.key === feld));
+}
+
+/**
+ * Erster Schritt des 24-Module-Ablaufs, der die Frage zeigt (nicht die alten Schritte step-A/B/BR).
+ * Ein Schritt zählt, wenn er sichtbar ist oder der Fragebogen ihn auf Anfrage öffnet
+ * (ausgeblendetes Modul mit Hinweis, ohne die Antwort zu ändern).
+ */
+function sichtbarerSchritt(answers: IntakeAnswers, frageId: string, feld?: string): string {
+  for (const step of CATALOG_STEPS) {
+    if (!step.id.startsWith("step-M")) continue;
+    const opened = requestedStep(answers, step.id, "");
+    if (opened.step === null || CATALOG_STEPS[opened.step].id !== step.id) continue;
+    if (!catalogStepApplies(step, answers) && !step.when?.modul?.length) continue;
+    const question = step.questions.find((item) => item.id === frageId);
+    if (!question) continue;
+    // Ist der Schritt selbst sichtbar, muss auch die Frage sichtbar sein (Teil „Nein“ im Betriebs-Check).
+    if (catalogStepApplies(step, answers) && !catalogQuestionApplies(question, answers)) continue;
+    if (frageId === "A01" && feld && !a01FeldSichtbar(answers, feld)) continue;
+    return step.id;
+  }
+  return "";
+}
+
+/**
+ * Ziel des Links im Sperrhinweis: Schritt des Fragebogens und Linktext (F1).
+ * Immer ein Schritt, der im 24-Module-Ablauf sichtbar ist. Stammdaten haben im Betriebs-Check
+ * kein eigenes Feld, deshalb führt der Link zum gespiegelten Systemfeld des Moduls.
+ * Gibt es keinen sichtbaren Schritt (z. B. A03 oder Modul ausgeblendet), entfällt der Link.
+ */
 export function nichtRelevantSperreZiel(
   answers: IntakeAnswers,
   modulId: string,
-): { stepId: string; linkText: string } | null {
+): { stepId: string; linkText: string; anker?: string } | null {
   const sperre = sperreVon(answers, modulId);
   if (!sperre) return null;
-  if (sperre.art === "check") return { stepId: BETRIEBS_CHECK_STEP_ID, linkText: "Zum Betriebs-Check" };
-  if (sperre.art === "stammdaten") return { stepId: BETRIEBS_CHECK_STEP_ID, linkText: "Zu den Stammdaten" };
-  const stepId = CATALOG_STEPS.find((step) => step.questions.some((question) => question.id === sperre.frageId))?.id ?? "";
+  if (sperre.art === "check") {
+    return { stepId: BETRIEBS_CHECK_STEP_ID, linkText: "Zum Betriebs-Check", ...(sperre.checkKey ? { anker: "check-" + sperre.checkKey } : {}) };
+  }
+  if (sperre.art === "stammdaten") {
+    const ziel = STAMM_MODUL[modulId];
+    const stepId = ziel ? sichtbarerSchritt(answers, ziel[0], ziel[1]) : "";
+    return stepId ? { stepId, linkText: "Zum Systemfeld im Modul", ...(ziel ? { anker: ziel[0] + "-" + ziel[1] } : {}) } : null;
+  }
+  if (!sperre.frageId) return null;
+  let stepId = sichtbarerSchritt(answers, sperre.frageId, sperre.feld);
+  // A01-Folgefeld nur bei gewählter Tätigkeit sichtbar: sonst zum Systemfeld des Moduls.
+  const ziel = STAMM_MODUL[modulId];
+  if (!stepId && sperre.frageId === "A01" && ziel) stepId = sichtbarerSchritt(answers, ziel[0], ziel[1]);
   if (!stepId) return null;
-  return { stepId, linkText: sperre.art === "systemliste" ? "Zur Systemliste" : "Zur Angabe im Fragebogen" };
+  const anker = sperre.art === "systemliste" ? "angabe-B01" : sperre.frageId && sperre.feld && sperre.frageId !== "A01" ? sperre.frageId + "-" + sperre.feld : sperre.frageId ? "angabe-" + sperre.frageId : "";
+  return { stepId, linkText: sperre.art === "systemliste" ? "Zur Systemliste" : "Zur Angabe im Fragebogen", ...(anker ? { anker } : {}) };
 }
 
 /**

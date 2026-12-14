@@ -262,9 +262,22 @@ const VERNEINT_ANFANG =
 const VERNEINT_UEBERALL =
   /(?<![\p{L}])(nicht\s+(?:mehr\s+)?(?:vorhanden|genutzt|im\s+einsatz|relevant)|nicht\s+mehr|entfällt|entfaellt|abgeschafft|aufgegeben|gekündigt|gekuendigt)(?![\p{L}])/iu;
 
+/**
+ * F2, nur die eindeutigen Randfälle: eine Verneinung, der ein anderes System folgt
+ * („Alte Kasse abgeschafft, jetzt Orderbird“) oder eine Einschränkung („Nicht alle Filialen: Kasse X“),
+ * schließt kein System aus. Umgekehrt ist „Kasse: keine“ oder „Excel (kein WaWi)“ verneint.
+ */
+const VERNEINT_MIT_FOLGESYSTEM =
+  /(?<![\p{L}])(?:abgeschafft|aufgegeben|gekündigt|gekuendigt|nicht\s+mehr(?:\s+(?:vorhanden|genutzt|im\s+einsatz))?)\s*[,;:]?\s*(?:jetzt|nun|dafür|dafuer|ersetzt\s+durch|neu|stattdessen)\s+(?!kein)\S/iu;
+const EINSCHRAENKUNG_ANFANG = /^nicht\s+(?:alle|jede[rsn]?|immer|überall|ueberall|nur)(?![\p{L}])/iu;
+const VERNEINT_NACHGESTELLT =
+  /(?:[:,]\s*(?:kein\p{L}*|nein|nicht\s+vorhanden|nichts)\s*[.!]?|\(\s*(?:kein\p{L}*|nein|nicht\s+vorhanden|nichts)[^()]*\)\s*[.!]?)$/iu;
+
 export function istVerneint(text: string): boolean {
   const value = text.normalize("NFC").trim();
   if (!value) return true;
+  if (VERNEINT_NACHGESTELLT.test(value)) return true;
+  if (EINSCHRAENKUNG_ANFANG.test(value) || VERNEINT_MIT_FOLGESYSTEM.test(value)) return false;
   return VERNEINT_ANFANG.test(value) || VERNEINT_UEBERALL.test(value);
 }
 
@@ -301,6 +314,8 @@ export type NichtRelevantSperre = {
   frageId?: string;
   /** Feld in dieser Frage (modulfeld). */
   feld?: string;
+  /** Betriebs-Check-Schlüssel der auslösenden Antwort (check). */
+  checkKey?: CheckKey;
 } | null;
 
 function asRowsOf(value: unknown): Array<Record<string, unknown>> {
@@ -313,7 +328,7 @@ export function nichtRelevantSperre(zustand: ModulZustand, modulId: string, kata
   const modul = modulById(modulId);
   if (!modul || modul.typ === "kern") return null;
   const checkKey = triggerKeys(modul.id, modul.trigger).find((key) => zustand.check[key] === "ja");
-  if (checkKey) return { art: "check", angabe: CHECK_FRAGEN.find((frage) => frage.key === checkKey)?.label ?? checkKey };
+  if (checkKey) return { art: "check", angabe: CHECK_FRAGEN.find((frage) => frage.key === checkKey)?.label ?? checkKey, checkKey };
   const stammKey = SPERRE_STAMMDATEN[modul.id];
   const value = stammKey ? zustand.stammdaten?.[stammKey]?.trim() : "";
   if (stammKey && value && !istVerneint(value)) return { art: "stammdaten", angabe: STAMM_ANZEIGE[stammKey] ?? stammKey };

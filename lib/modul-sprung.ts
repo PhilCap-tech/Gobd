@@ -13,6 +13,7 @@ import { CATALOG_STEPS, catalogStepApplies, MODUL_UEBERSICHT_STEP_ID } from "@/l
 import { MODULE } from "@/lib/module/katalog";
 import { betriebsCheckNeinKeys } from "@/lib/betriebs-check-nein";
 import { effectiveModulStatus, isGesamt, modulZustand, nichtRelevantGrundFehlt, setModulEintrag } from "@/lib/module/status";
+import { nichtRelevantAbwaehlbar } from "@/lib/module/nicht-relevant";
 import type { ModulStatus } from "@/lib/module/typen";
 import type { IntakeAnswers } from "@/lib/types";
 
@@ -35,6 +36,13 @@ export function ruhenderModulStatus(answers: IntakeAnswers, modulId: string): Ru
   // Nur ausdrücklich gesetzte Status. Ein aus dem Betriebs-Check abgeleiteter Status ist keine Modulantwort:
   // „Beginnen“ öffnet das Modul (Prod-Check #438), der Hinweis „Sie haben … Nein angegeben“ bleibt.
   if (!modulZustand(answers).status[modulId]) return null;
+  // F4: eine gespeicherte Markierung „Nicht relevant“ bleibt beim Öffnen immer erhalten, auch wenn
+  // eine Sperre sie gerade außer Kraft setzt und „vorher“ offen oder nicht gesetzt ist.
+  if (modulZustand(answers).status[modulId]?.status === "nicht_relevant" && nichtRelevantAbwaehlbar(modulId)) {
+    const effektiv = effectiveModulStatus(answers, modulId).status;
+    if (effektiv === "nicht_vorhanden" || effektiv === "extern") return effektiv;
+    return "nicht_relevant";
+  }
   const status = effectiveModulStatus(answers, modulId).status;
   if (status === "nicht_vorhanden" || status === "extern" || status === "nicht_relevant") return status;
   return nichtRelevantGrundFehlt(answers, modulId) ? "nicht_relevant" : null;

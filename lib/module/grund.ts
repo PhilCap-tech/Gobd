@@ -10,7 +10,7 @@ function bereinigtOhneKuerzung(raw: unknown): string {
   return raw
     .normalize("NFC")
     .replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, " ")
-    .replace(/[{}\[\]|*#`\\~^]/g, "")
+    .replace(/[{}|*#`\\~^]/g, "")
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -29,4 +29,8 @@ export function grundVorhanden(raw: unknown): boolean {
 export function grundGueltig(raw: unknown): boolean {
   const length = Array.from(bereinigtOhneKuerzung(raw)).length;
   return length >= 1 && length <= NICHT_RELEVANT_GRUND_MAX;
+}
+/** Grund zu lang: mehr als 200 Zeichen nach Bereinigung (F3). */
+export function grundZuLang(raw: unknown): boolean {
+  return Array.from(bereinigtOhneKuerzung(raw)).length > NICHT_RELEVANT_GRUND_MAX;
 }

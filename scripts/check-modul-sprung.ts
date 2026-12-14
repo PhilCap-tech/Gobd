@@ -65,7 +65,12 @@ for (const [baseName, base] of bases) {
           ok(req.step !== null, `${label}: Modul öffnet mit Hinweis (${schritt || "-"}/${param || "-"})`);
           const zielRuht = CATALOG_STEPS[req.step!];
           ok(zielRuht.id === `step-M${modul.id.slice(1)}` || zielRuht.when?.modul?.includes(modul.id), `${label}: Ziel gehört zum Modul`);
-          ok(effectiveModulStatus(req.answers, modul.id).status === ruht, `${label}: Status bleibt ${ruht}`);
+          // Gespeicherter Eintrag bleibt; wirksam ist er nur ohne Sperre (F4: gesperrte Markierung bleibt gespeichert).
+          const gespeichertRuht = req.answers.module?.status?.[modul.id]?.status;
+          ok(
+            effectiveModulStatus(req.answers, modul.id).status === ruht || (gespeichertRuht === "nicht_relevant" && ruht === "nicht_relevant"),
+            `${label}: Status bleibt ${ruht}`,
+          );
           const keptRuht = req.answers.module?.status?.[modul.id] as ModulEintrag;
           for (const [key, value] of Object.entries(EXTRA)) {
             ok((keptRuht as Record<string, unknown>)[key] === value, `${label}: ${key} bleibt erhalten`);

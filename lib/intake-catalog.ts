@@ -3069,3 +3069,35 @@ export function catalogAnswerLine(
     reason: entry?.status === "nicht_zutreffend" ? asText(entry.reason) : "",
   };
 }
+
+/**
+ * L2-1: Eine Quelle für die Stammdaten. Stehen bei der Firma Anschrift oder Name,
+ * gelten sie für Standort und Unternehmen in A01 (und den Spiegel UO01.standorte,
+ * wenn er dem bisherigen Standort folgt). Ein im Fragebogen abweichend gespeicherter
+ * Wert wird dadurch nicht angezeigt. Ohne Firmenangabe bleibt der gespeicherte Wert.
+ */
+export function mitFirmenStammdaten(answers: IntakeAnswers, firm?: FirmFacts | null): IntakeAnswers {
+  if (!firm || !answers.katalog) return answers;
+  const adresse = standortPrefillLine(firm);
+  const name = firm.name?.trim() ?? "";
+  if (!adresse && !name) return answers;
+  const katalog: CatalogState = { ...answers.katalog };
+  const a01 = katalog.A01;
+  const vorher = asText(a01?.values?.standort);
+  if (a01) {
+    const values = { ...(a01.values ?? {}) };
+    if (adresse) values.standort = adresse;
+    if (name) values.company = name;
+    katalog.A01 = { ...a01, values };
+  }
+  const uo01 = katalog.UO01;
+  if (adresse && uo01) {
+    const values = { ...(uo01.values ?? {}) };
+    const gespeichert = uo01StoredText(values.standorte);
+    if (!gespeichert || gespeichert === vorher) {
+      values.standorte = adresse;
+      katalog.UO01 = { ...uo01, values };
+    }
+  }
+  return { ...answers, katalog, ...(adresse ? { standort: adresse } : {}) };
+}
