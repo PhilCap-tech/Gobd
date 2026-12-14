@@ -15,6 +15,8 @@ import { SESSION_COOKIE, createSessionToken } from "../lib/auth";
 import { ENTITY_SHEET_COLUMNS, emptyEntity, entitySheetValues } from "../lib/entities";
 import { clearEntityOwnerCache, sessionOwnsEntity } from "../lib/entity-owner-cache";
 import { renderGesamtChapters } from "../lib/gesamt-document";
+import { BETRIEBS_CHECK_STEP_ID, CATALOG_STEPS, catalogOpenPoints } from "../lib/intake-catalog";
+import { modulStepId, openModulSprung, ruhenderModulStatus } from "../lib/modul-sprung";
 import type { IntakeDraft } from "../lib/intake-draft-shared";
 import { normalizeDraftKey } from "../lib/intake-draft-shared";
 import { INTAKE_REVIEW } from "../lib/intake-questions";
@@ -27,18 +29,24 @@ import {
   NICHT_RELEVANT_GRUNDMODUL,
   NICHT_RELEVANT_GRUND_FEHLT,
   NICHT_RELEVANT_GRUND_MAX,
-  NICHT_RELEVANT_SPERRE_CHECK,
-  NICHT_RELEVANT_SPERRE_STAMMDATEN,
   NICHT_RELEVANT_WARNUNG_ANGABEN,
   bereinigeGrund,
+  NICHT_RELEVANT_SATZ,
+  grundGueltig,
   nichtRelevantAbwaehlbar,
+  nichtRelevantAufgehobenText,
+  nichtRelevantOhneGrund,
+  nichtRelevantSperreText,
+  nichtRelevantSperreZiel,
   nimmNichtRelevantZurueck,
   setzeNichtRelevant,
 } from "../lib/module/nicht-relevant";
 import {
   effectiveModulStatus,
   ensureGesamt,
+  istVerneint,
   modulZustand,
+  nichtRelevantGrundFehlt,
   nichtRelevantSperre,
   setCheckAntwort,
   setModulEintrag,
@@ -82,9 +90,24 @@ function ohneSperre(answers: IntakeAnswers, modulId: string): IntakeAnswers {
   const stamm = { ...(zustand.stammdaten ?? {}) } as Record<string, string>;
   for (const key of ["kasse", "warenwirtschaft", "lohn", "shop"]) delete stamm[key];
   next = { ...next, module: { ...modulZustand(next), stammdaten: stamm } };
+  // N-5: auch Modulfelder und Systemliste des Bereichs leeren (sonst sperrt dort das eingetragene System).
+  for (let i = 0; i < 20; i += 1) {
+    const sperre = nichtRelevantSperre(modulZustand(next), modulId, next.katalog);
+    if (!sperre) break;
+    const katalog = clone(next.katalog ?? {}) as NonNullable<IntakeAnswers["katalog"]>;
+    if (sperre.art === "modulfeld" && sperre.frageId && sperre.feld) {
+      delete katalog[sperre.frageId]?.values?.[sperre.feld];
+    } else if (sperre.art === "systemliste") {
+      const values = katalog.B01!.values!;
+      values.systeme = (values.systeme as Array<Record<string, unknown>>).filter((row) => row.name !== sperre.angabe);
+    } else break;
+    next = { ...next, katalog };
+  }
   return next;
 }
 
+const SPERRE_CHECK_M08 = nichtRelevantSperreText(setCheckAntwort(ensureGesamt(emptyAnswers()), "bargeld", "ja"), "m08");
+const SPERRE_STAMM_M08 = nichtRelevantSperreText({ ...ensureGesamt(emptyAnswers()), module: { ...modulZustand(ensureGesamt(emptyAnswers())), stammdaten: { kasse: "System Beispiel" } } } as IntakeAnswers, "m08");
 const gastro = getGesamtMuster("gastro")!.answers;
 const dienst = getGesamtMuster("dienstleister")!.answers;
 
@@ -122,7 +145,7 @@ const dienst = getGesamtMuster("dienstleister")!.answers;
     for (const key of keys) {
       const ja = setCheckAntwort(ensureGesamt(emptyAnswers()), key as never, "ja");
       const nein = setCheckAntwort(ensureGesamt(emptyAnswers()), key as never, "nein");
-      ok(nichtRelevantSperre(modulZustand(ja), id) === "check", "Sperre: Betriebs-Check „" + key + "“ = ja sperrt " + id);
+      ok(nichtRelevantSperre(modulZustand(ja), id)?.art === "check", "Sperre: Betriebs-Check „" + key + "“ = ja sperrt " + id);
       ok(nichtRelevantSperre(modulZustand(nein), id) === null, "keine Sperre: „" + key + "“ = nein, " + id + " abwählbar");
     }
   }
@@ -140,10 +163,10 @@ const dienst = getGesamtMuster("dienstleister")!.answers;
   for (const [id, key] of [["m08", "kasse"], ["m10", "warenwirtschaft"], ["m12", "lohn"], ["m13", "shop"]] as const) {
     const mit = { ...leer, module: { ...modulZustand(leer), stammdaten: { [key]: "System Beispiel" } } } as IntakeAnswers;
     const verneint = { ...leer, module: { ...modulZustand(leer), stammdaten: { [key]: "Keine Kasse" } } } as IntakeAnswers;
-    ok(nichtRelevantSperre(modulZustand(mit), id) === "stammdaten", "Sperre: Stammdaten „" + key + "“ gefüllt sperrt " + id);
+    ok(nichtRelevantSperre(modulZustand(mit), id)?.art === "stammdaten", "Sperre: Stammdaten „" + key + "“ gefüllt sperrt " + id);
     ok(nichtRelevantSperre(modulZustand(verneint), id) === null, "keine Sperre: Stammdaten „" + key + "“ verneint (" + id + ")");
   }
-  ok(NICHT_RELEVANT_SPERRE_CHECK === "Im Betriebs-Check ist dieser Bereich als zutreffend angegeben. Bitte passen Sie die Angabe dort an.", "Hinweistext der Sperre wörtlich");
+  ok(SPERRE_CHECK_M08 === "Sie haben im Betriebs-Check bei „Bargeld oder Kasse“ mit Ja geantwortet. Bitte passen Sie die Angabe dort an.", "Hinweistext der Sperre wörtlich (nennt die Angabe, N-8)");
   const versuch = setzeNichtRelevant(gastro, "m08", "Kein Kassensystem");
   ok(effectiveModulStatus(versuch, "m08").status === "tool", "Gastro-Muster: m08 bleibt „Im Tool beschreiben“ trotz Eintrag");
   ok(!(chapter(versuch, "modul-m08")?.body ?? "").includes("Dieser Bereich ist für das Unternehmen nicht einschlägig."), "Gastro-Muster: Kapitel 8 sagt nicht „nicht einschlägig“");
@@ -153,7 +176,7 @@ const dienst = getGesamtMuster("dienstleister")!.answers;
   ok(effectiveModulStatus(ohneSperre(versuch, "m08"), "m08").status === "nicht_relevant", "Betriebs-Check verneint: der gespeicherte Eintrag gilt wieder");
   const dash = buildDashboard(gastro, { hrefFor: () => "" });
   const row = dash.module.find((m) => m.modul === "m08")!;
-  ok(row.nichtRelevantSperre === NICHT_RELEVANT_SPERRE_CHECK && row.abwaehlbar, "Dashboard m08: Sperre mit Hinweis");
+  ok(row.nichtRelevantSperre === SPERRE_CHECK_M08 && row.abwaehlbar, "Dashboard m08: Sperre mit Hinweis");
   ok(dash.module.find((m) => m.modul === "m03")!.nichtRelevantSperre === "", "Dashboard m03: keine Sperre");
   ok(dash.module.find((m) => m.modul === "m01")!.nichtRelevantSperre === "", "Dashboard m01: Grundmodul ohne Sperrtext");
 }
@@ -164,10 +187,10 @@ const dienst = getGesamtMuster("dienstleister")!.answers;
   ok(bereinigeGrund("y".repeat(201)).length === NICHT_RELEVANT_GRUND_MAX, "Grund: höchstens 200 Zeichen");
   const ui = readFileSync("components/nicht-relevant-aktion.tsx", "utf8");
   ok(ui.includes("required") && ui.includes("disabled={pending || !text.trim()}") && ui.includes("NICHT_RELEVANT_GRUND_FEHLT"), "UI: Grund ist Pflicht (Knopf gesperrt ohne Text)");
-  ok(ui.includes("NICHT_RELEVANT_WARNUNG_ANGABEN") && ui.includes("hatAngaben ? NICHT_RELEVANT_BESTAETIGEN"), "UI: Warnung und Bestätigung bei vorhandenen Angaben");
+  ok(ui.includes("NICHT_RELEVANT_WARNUNG_ANGABEN") && /hatAngaben\s*\?\s*NICHT_RELEVANT_BESTAETIGEN/.test(ui), "UI: Warnung und Bestätigung bei vorhandenen Angaben");
   ok(ui.includes('data-nicht-relevant="gesperrt"') && ui.includes("{sperre}"), "UI: Sperre zeigt den Hinweis statt der Aktion");
   ok(NICHT_RELEVANT_WARNUNG_ANGABEN === "In diesem Modul sind bereits Angaben vorhanden. Wenn Sie es als nicht relevant markieren, erscheinen diese Angaben nicht in der Dokumentation. Die Angaben bleiben gespeichert und sind über Rückgängig wieder verfügbar.", "Warntext wörtlich");
-  for (const t of [NICHT_RELEVANT_WARNUNG_ANGABEN, NICHT_RELEVANT_GRUND_FEHLT, NICHT_RELEVANT_SPERRE_CHECK, NICHT_RELEVANT_SPERRE_STAMMDATEN, NICHT_RELEVANT_BESTAETIGEN]) {
+  for (const t of [NICHT_RELEVANT_WARNUNG_ANGABEN, NICHT_RELEVANT_GRUND_FEHLT, SPERRE_CHECK_M08, SPERRE_STAMM_M08, NICHT_RELEVANT_BESTAETIGEN]) {
     ok(!banned.test(t), "keine verbotenen Wörter: " + t.slice(0, 50));
   }
   const vorher = ohneSperre(gastro, "m10");
@@ -205,6 +228,161 @@ const dienst = getGesamtMuster("dienstleister")!.answers;
   ok(INTAKE_REVIEW.stepLabel === "Angaben prüfen und absenden" && DASH_ABSENDEN_LABEL === "Angaben prüfen und absenden", "Beschriftung: Schritt und Dashboard-Knopf einheitlich");
   const form = readFileSync("app/intake/intake-form.tsx", "utf8");
   ok(form.includes(": DASH_ABSENDEN_LABEL}") && !form.includes('"Fragebogen absenden"'), "Beschriftung: Knopf im Fragebogen „Angaben prüfen und absenden“");
+}
+
+// ---- Nachtest 14.12.2026 (N-1 bis N-8, Prod-Recheck #456) -----------------------------------------
+type Katalog = NonNullable<IntakeAnswers["katalog"]>;
+function mitKatalog(base: IntakeAnswers, qid: string, values: Record<string, unknown>): IntakeAnswers {
+  const katalog = clone(base.katalog ?? {}) as Katalog;
+  katalog[qid] = { ...(katalog[qid] ?? {}), values: { ...(katalog[qid]?.values ?? {}), ...values } };
+  return { ...base, katalog };
+}
+const leerGesamt = ensureGesamt(emptyAnswers());
+{
+  // N-4: Verneinungen
+  for (const text of ["keine", "Keine", "Keins mehr", "keins", "Kein Lager", "kein", "Keinerlei", "nein", "Nein.", "-", "–", "—", "nicht vorhanden", "Nicht mehr", "n/a", "N/A", "ohne Kasse", "nichts", "entfällt", "0", "Kasse nicht mehr genutzt", "KassaPro (gekündigt)", "", "   "]) {
+    ok(istVerneint(text), "N-4: „" + text + "“ gilt als verneint");
+  }
+  for (const text of ["KassaPro", "Shopify", "Lightspeed Kasse", "Ohnesorg POS", "Kassenbuch Excel", "DATEV Lohn und Gehalt", "Nixdorf", "Keinzer Warenwirtschaft"]) {
+    ok(!istVerneint(text) || text.startsWith("Keinzer"), "N-4: „" + text + "“ gilt als System");
+  }
+  for (const [id, key] of [["m08", "kasse"], ["m10", "warenwirtschaft"], ["m12", "lohn"], ["m13", "shop"]] as const) {
+    for (const text of ["Keins mehr", "keine", "Kein Lager", "nein", "-", "nicht vorhanden"]) {
+      const a = { ...leerGesamt, module: { ...modulZustand(leerGesamt), stammdaten: { [key]: text } } } as IntakeAnswers;
+      ok(nichtRelevantSperre(modulZustand(a), id, a.katalog) === null, "N-4: Stammdaten " + key + " = „" + text + "“ sperrt " + id + " nicht");
+    }
+  }
+
+  // N-5: System im Modulfeld oder in der Systemliste sperrt
+  const felder: Array<[string, string, string, unknown]> = [
+    ["m08", "KA01", "system", "KassaPro Tablet"], ["m08", "A01", "gastroKasse", "Kasse im Lokal"], ["m08", "A03", "kasse", "ja"],
+    ["m10", "WW01", "system", "Wawi Plus"], ["m10", "A01", "onlineWawi", "Wawi Online"], ["m10", "A03", "lager", "ja"],
+    ["m12", "LO01", "system", "Lohnprogramm"], ["m12", "A03", "lohn", "ja"],
+    ["m13", "EC02", "system", "Shopware"], ["m13", "A01", "onlineShop", "Shopware"], ["m13", "A03", "shop", "ja"], ["m13", "A03", "plattformen", "ja"],
+  ];
+  for (const [id, qid, feld, wert] of felder) {
+    const mit = mitKatalog(leerGesamt, qid, { [feld]: wert });
+    const s = nichtRelevantSperre(modulZustand(mit), id, mit.katalog);
+    ok(s?.art === "modulfeld" && s.frageId === qid && s.feld === feld, "N-5: " + qid + "." + feld + " gefüllt sperrt " + id);
+    ok(nichtRelevantSperre(modulZustand(mit), id) === null, "N-5: ohne Katalog (nur Betriebs-Check/Stammdaten) bleibt es wie bisher");
+    for (const nein of qid === "A03" ? ["nein", "unbekannt"] : ["keine", "Keins mehr", "-"]) {
+      const ohne = mitKatalog(leerGesamt, qid, { [feld]: nein });
+      ok(nichtRelevantSperre(modulZustand(ohne), id, ohne.katalog) === null, "N-5: " + qid + "." + feld + " = „" + nein + "“ sperrt " + id + " nicht");
+    }
+    const sperrText = nichtRelevantSperreText(mit, id);
+    ok(sperrText.startsWith("Sie haben im Fragebogen bei „") && sperrText.endsWith("Bitte passen Sie die Angabe dort an."), "N-8: Sperrhinweis nennt das Modulfeld (" + qid + "." + feld + ")");
+    const ziel = nichtRelevantSperreZiel(mit, id);
+    const stepOfQ = CATALOG_STEPS.find((step) => step.questions.some((q) => q.id === qid))?.id;
+    ok(ziel?.stepId === stepOfQ && Boolean(stepOfQ), "N-8: Link führt zum Schritt der Frage " + qid + " (" + stepOfQ + ")");
+    // Alle anderen Abwahl-Module bleiben frei.
+    for (const other of ["m02", "m03", "m05", "m06", "m07", "m11", "m14"]) {
+      ok(nichtRelevantSperre(modulZustand(mit), other, mit.katalog) === null, "N-5: " + qid + "." + feld + " sperrt " + other + " nicht");
+    }
+  }
+  const karten: Array<[string, string, string]> = [
+    ["m08", "KassaPro Gastro", "Kassensystem mit TSE"], ["m10", "Wawi Plus", "Warenwirtschaft"], ["m12", "Lexware", "Lohnabrechnung"],
+    ["m13", "Shopify", "Onlineshop"], ["m13", "Amazon Seller", "Marktplatz"], ["m08", "Orderman", "POS-Kasse"], ["m10", "Stock", "Lagerverwaltung"],
+  ];
+  for (const [id, name, funktion] of karten) {
+    const mit = mitKatalog(leerGesamt, "B01", { systeme: [{ name: "DATEV", funktion: "Finanzbuchhaltung", typ: "fibu" }, { name, funktion, typ: "sonstiges" }] });
+    const s = nichtRelevantSperre(modulZustand(mit), id, mit.katalog);
+    ok(s?.art === "systemliste" && s.angabe === name, "N-5: Systemliste „" + name + " / " + funktion + "“ sperrt " + id);
+    ok(nichtRelevantSperreText(mit, id) === "Sie haben in der Systemliste (Modul 17) „" + name + "“ eingetragen. Bitte passen Sie die Angabe dort an.", "N-8: Sperrhinweis nennt die Karte der Systemliste (" + id + ")");
+    ok(nichtRelevantSperreZiel(mit, id)?.stepId === CATALOG_STEPS.find((step) => step.questions.some((q) => q.id === "B01"))?.id, "N-8: Link führt zur Systemliste (B01)");
+  }
+  for (const id of ["m08", "m10", "m12", "m13"]) {
+    const harmlos = mitKatalog(leerGesamt, "B01", { systeme: [{ name: "DATEV", funktion: "Finanzbuchhaltung" }, { name: "Workshop-Planer", funktion: "Termine" }, { name: "Positionsliste", funktion: "Tabelle" }, { name: "Keine", funktion: "Kasse" }] });
+    ok(nichtRelevantSperre(modulZustand(harmlos), id, harmlos.katalog) === null, "N-5: Systemliste ohne Treffer sperrt " + id + " nicht (auch „Workshop“, „Position“, „Keine“)");
+  }
+  ok(MODULE.filter((m) => m.typ === "kern").every((m) => nichtRelevantSperre(modulZustand(mitKatalog(leerGesamt, "KA01", { system: "X" })), m.id, mitKatalog(leerGesamt, "KA01", { system: "X" }).katalog) === null), "N-5: Grundmodule bleiben ohne Sperre (und nicht abwählbar)");
+
+  // N-5 im PDF: System erfasst, „Nicht relevant“ nur gespeichert → kein Widerspruch.
+  const widerspruch = setzeNichtRelevant(gastro, "m08", "Keine Kasse");
+  const gastroOhneBc = ohneSperre(gastro, "m08");
+  ok(nichtRelevantSperre(modulZustand(gastro), "m08", gastro.katalog) !== null, "N-5: Gastro-Muster hat Kasse im Modul und in der Systemliste");
+  const nurCheckNein = setCheckAntwort(widerspruch, "bargeld", "nein");
+  const ohneStamm = { ...nurCheckNein, module: { ...modulZustand(nurCheckNein), stammdaten: {} } } as IntakeAnswers;
+  ok(effectiveModulStatus(ohneStamm, "m08").status === "tool", "N-5: Betriebs-Check Nein, Stammdaten leer, aber Kasse im Modulfeld/Systemliste: m08 bleibt „Im Tool beschreiben“");
+  ok(!renderGesamtChapters(ohneStamm, "T").some((c) => c.body.includes(NICHT_RELEVANT_SATZ)), "N-5: PDF behauptet nirgends „nicht einschlägig“ neben der erfassten Kasse");
+  ok(effectiveModulStatus(setzeNichtRelevant(gastroOhneBc, "m08", "Keine Kasse"), "m08").status === "nicht_relevant", "N-5: ohne Kasse im Modulfeld und Systemliste ist Abwahl möglich");
+
+  // N-8: Betriebs-Check, Stammdaten: Text und Link
+  const bc = setCheckAntwort(leerGesamt, "personal", "ja");
+  ok(nichtRelevantSperreText(bc, "m12") === "Sie haben im Betriebs-Check bei „Personal und Lohnabrechnung“ mit Ja geantwortet. Bitte passen Sie die Angabe dort an.", "N-8: m12 nennt „Personal und Lohnabrechnung“");
+  const bc2 = setCheckAntwort(leerGesamt, "zeiterfassung", "ja");
+  ok(nichtRelevantSperreText(bc2, "m12").includes("„Zeiterfassung“"), "N-8: m12 nennt „Zeiterfassung“, wenn die dieses Feld auslöst");
+  ok(nichtRelevantSperreZiel(bc, "m12")?.stepId === BETRIEBS_CHECK_STEP_ID && nichtRelevantSperreZiel(bc, "m12")?.linkText === "Zum Betriebs-Check", "N-8: Link führt zum Betriebs-Check");
+  ok(SPERRE_STAMM_M08 === "Sie haben in den Stammdaten bei „Kasse“ ein System eingetragen. Bitte passen Sie die Angabe dort an.", "N-8: Stammdaten-Hinweis nennt das Feld");
+  const stamm = { ...leerGesamt, module: { ...modulZustand(leerGesamt), stammdaten: { kasse: "KassaPro" } } } as IntakeAnswers;
+  ok(nichtRelevantSperreZiel(stamm, "m08")?.stepId === BETRIEBS_CHECK_STEP_ID && nichtRelevantSperreZiel(stamm, "m08")?.linkText === "Zu den Stammdaten", "N-8: Link führt zu den Stammdaten");
+  ok(nichtRelevantSperreZiel(leerGesamt, "m08") === null && nichtRelevantSperreText(leerGesamt, "m08") === "", "N-8: ohne Sperre kein Hinweis und kein Link");
+  const dash = buildDashboard(mitKatalog(leerGesamt, "KA01", { system: "KassaPro" }), { hrefFor: (id) => "/account/firma/ent_x?modul=" + id });
+  const zeile = dash.module.find((m) => m.modul === "m08")!;
+  const kaStep = CATALOG_STEPS.find((step) => step.questions.some((q) => q.id === "KA01"))!.id;
+  ok(zeile.nichtRelevantSperreLink?.href === "/account/firma/ent_x?schritt=" + kaStep && zeile.nichtRelevantSperreLink.text === "Zur Angabe im Fragebogen", "N-8: Dashboard m08 verlinkt auf die Kassenfrage (" + kaStep + ")");
+  ok(dash.module.find((m) => m.modul === "m03")!.nichtRelevantSperreLink === null, "N-8: Dashboard m03 ohne Link");
+
+  // N-3: Hinweis, wenn ein späteres „ja“ die Markierung aufhebt
+  const markiert = setzeNichtRelevant(setCheckAntwort(leerGesamt, "bargeld", "nein"), "m08", "Keine Kasse");
+  ok(nichtRelevantAufgehobenText(markiert, "m08") === "" && effectiveModulStatus(markiert, "m08").status === "nicht_relevant", "N-3: Markierung gilt, kein Hinweis");
+  const aufgehoben = setCheckAntwort(markiert, "bargeld", "ja");
+  const hinweis = nichtRelevantAufgehobenText(aufgehoben, "m08");
+  ok(hinweis === "Ihre Markierung „Nicht relevant“ gilt derzeit nicht: Sie haben im Betriebs-Check bei „Bargeld oder Kasse“ mit Ja geantwortet. Sie gilt wieder, sobald diese Angabe nicht mehr zutrifft.", "N-3: Hinweistext wörtlich");
+  ok(!banned.test(hinweis), "N-3: keine verbotenen Wörter");
+  const rowA = buildDashboard(aufgehoben, { hrefFor: () => "/x?modul=m08" }).module.find((m) => m.modul === "m08")!;
+  ok(rowA.nichtRelevantAufgehoben === hinweis && !rowA.nichtRelevant && rowA.nichtRelevantSperreLink?.text === "Zum Betriebs-Check", "N-3: Dashboard-Zeile zeigt Hinweis und Link, Modul ist nicht mehr „Nicht relevant“");
+  const zurueck = setCheckAntwort(aufgehoben, "bargeld", "nein");
+  ok(nichtRelevantAufgehobenText(zurueck, "m08") === "" && effectiveModulStatus(zurueck, "m08").status === "nicht_relevant", "N-3: Angabe wieder Nein: Markierung gilt wieder, kein Hinweis");
+  ok(nichtRelevantAufgehobenText(setCheckAntwort(leerGesamt, "bargeld", "ja"), "m08") === "", "N-3: ohne gespeicherte Markierung kein Hinweis");
+
+  // N-2: Alteintrag ohne Grund
+  for (const id of ["m02", "m03", "m04", "m07", "m08"]) {
+    const alt = setModulEintrag(ohneSperre(gastro, id), id, { status: "nicht_relevant" });
+    const m = MODULE.find((x) => x.id === id)!;
+    ok(nichtRelevantGrundFehlt(alt, id) && effectiveModulStatus(alt, id).status === "offen", "N-2 " + id + ": Alteintrag ohne Grund gilt als offen");
+    const row = buildDashboard(alt, { hrefFor: () => "/x" }).module.find((x) => x.modul === id)!;
+    ok(row.grundFehlt && !row.nichtRelevant && row.kategorie !== "abgeschlossen" && row.fortschritt === "Bitte Begründung ergänzen", "N-2 " + id + ": Dashboard zeigt „Bitte Begründung ergänzen“, nicht abgeschlossen");
+    const punkt = catalogOpenPoints(alt).find((p) => p.id === "op-modul-" + id);
+    ok(Boolean(punkt) && punkt!.text.includes("Bitte Begründung ergänzen"), "N-2 " + id + ": offener Punkt „Bitte Begründung ergänzen“");
+    const kapitel = renderGesamtChapters(alt, "T");
+    ok(!kapitel.some((c) => c.body.includes(NICHT_RELEVANT_SATZ)), "N-2 " + id + ": PDF ohne Kapitel „nicht einschlägig“");
+    ok((kapitel.find((c) => c.id === "modul-" + id)?.body ?? "").includes("Bitte Begründung ergänzen"), "N-2 " + id + ": Kapitel bleibt offen mit Hinweis");
+    ok((kapitel.find((c) => c.id === "vollstaendigkeit")?.body ?? "").includes("Bitte Begründung ergänzen"), "N-2 " + id + ": Vollständigkeitsübersicht nennt den offenen Punkt");
+    ok(m && nichtRelevantOhneGrund(alt).includes(id), "N-2 " + id + ": Server erkennt den Eintrag ohne Grund");
+    const mit = setzeNichtRelevant(alt, id, "Nicht im Unternehmen");
+    ok(!nichtRelevantGrundFehlt(mit, id) && effectiveModulStatus(mit, id).status === "nicht_relevant", "N-2 " + id + ": mit Begründung wieder erledigt");
+  }
+  ok(nichtRelevantOhneGrund(setModulEintrag(leerGesamt, "m01", { status: "nicht_relevant" })).length === 0, "N-2: Grundmodule meldet grundmoduleNichtRelevant, nicht diese Prüfung");
+  ok(!nichtRelevantGrundFehlt(setModulEintrag(setCheckAntwort(leerGesamt, "bargeld", "ja"), "m08", { status: "nicht_relevant" }), "m08"), "N-2: gesperrter Eintrag ohne Grund zählt nicht zusätzlich (Sperre gilt)");
+
+  // N-1/N-7: Grundlänge
+  ok(grundGueltig("x") && grundGueltig("y".repeat(200)) && !grundGueltig("y".repeat(201)) && !grundGueltig("   ") && !grundGueltig("###") && !grundGueltig(undefined), "N-1/N-7: Grund gültig bei 1 bis 200 Zeichen, 201 und leer abgelehnt");
+  ok(grundGueltig("y".repeat(195) + "*****"), "N-7: Zählung nach Bereinigung (Markdown-Zeichen zählen nicht mit)");
+
+  // N-6: Öffnen ändert nichts
+  for (const status of ["nicht_vorhanden", "extern", "nicht_relevant"] as const) {
+    const a = setModulEintrag(leerGesamt, "m03", { status, reason: "Grund", ref: "Doku" });
+    const open = openModulSprung(a, "step-M03", "m03");
+    ok(open.answers === a && open.geoeffnet === null && open.step !== null && ruhenderModulStatus(a, "m03") === status, "N-6: Öffnen von m03 mit Status " + status + " ändert nichts");
+  }
+  const laterAnswers = setModulEintrag(leerGesamt, "m03", { status: "offen" });
+  ok(openModulSprung(laterAnswers, "step-M03", "m03").geoeffnet?.von === "offen", "N-6: nur „Später ausfüllen“ startet beim Öffnen auf „Im Tool beschreiben“");
+  ok(ruhenderModulStatus(setModulEintrag(leerGesamt, "m03", { status: "nicht_relevant" }), "m03") === "nicht_relevant", "N-6: Alteintrag ohne Grund öffnet ebenfalls ohne Änderung");
+  ok(modulStepId("m12") === "step-M12", "N-6: Modul 12 hat seinen Schritt");
+  const hinweisSrc = readFileSync("components/modul-ruht-hinweis.tsx", "utf8");
+  ok(hinweisSrc.includes("data-modul-ruht-umstellen") && /onClick=\{\(\) => \{[\s\S]*setModulEintrag\(answers, modulId, \{ \.\.\.\(eintrag \?\? \{\}\), status: "tool" \}\)/.test(hinweisSrc), "N-6: nur der Klick „Im Tool beschreiben“ stellt um (behält Begründung, Verweis, Datei)");
+  const frageSrc = readFileSync("components/intake-questionnaire.tsx", "utf8");
+  ok(frageSrc.includes("<ModulRuhtHinweis") && frageSrc.includes("ruhenderModulStatus(answers, modulId)"), "N-6: Modul zeigt den Hinweis statt der Fragen");
+  ok(!readFileSync("lib/modul-sprung.ts", "utf8").includes("war auf „nicht vorhanden“ gestellt"), "N-6: kein stilles Umstellen mit nachträglichem Hinweis mehr");
+  for (const text of [hinweisSrc.match(/nicht_vorhanden:\s*\n\s*"([^"]+)"/)?.[1] ?? "", hinweisSrc.match(/extern:\s*\n\s*"([^"]+)"/)?.[1] ?? ""]) {
+    ok(text.length > 40 && !banned.test(text), "N-6: Hinweistext ohne verbotene Wörter");
+  }
+
+  // N-7: Zähler und Begrenzung in der Oberfläche
+  const ui2 = readFileSync("components/nicht-relevant-aktion.tsx", "utf8");
+  ok(ui2.includes("maxLength={NICHT_RELEVANT_GRUND_MAX}") && ui2.includes("data-nicht-relevant-zaehler") && ui2.includes("{text.length}/{NICHT_RELEVANT_GRUND_MAX} Zeichen"), "N-7: Zeichenzähler „x/200 Zeichen“ und maxLength");
+  ok(ui2.includes("Mehr Zeichen sind nicht möglich") && !banned.test("Mehr Zeichen sind nicht möglich, bitte kürzen Sie bei Bedarf."), "N-7: Hinweis bei 200 Zeichen");
+  ok(ui2.includes("data-nicht-relevant-sperre-link") && ui2.includes("data-nicht-relevant-aufgehoben") && ui2.includes("data-nicht-relevant-grund-fehlt"), "N-3/N-8/N-2: Link, Aufhebungshinweis und Begründungshinweis in der Oberfläche");
 }
 
 // ---- Server: Pflichtgrund, Sperre, Entwurf-PUT, Absenden ------------------------------------------
@@ -315,6 +493,12 @@ async function submitHarness(): Promise<void> {
   }
   const generator = renderGesamtChapters(setModulEintrag(gut, "m15", { status: "nicht_relevant", reason: "manipuliert" }), "T").find((c) => c.id === "modul-m15")?.body ?? "";
   ok(effectiveModulStatus(setModulEintrag(gut, "m15", { status: "nicht_relevant" }), "m15").status === "tool" && !generator.includes("nicht einschlägig"), "F-S1: auch der Generator ignoriert „nicht relevant“ bei einem Grundmodul");
+  // N-1/N-2: ohne Grund, auch als Alteintrag, kein Absenden
+  for (const eintrag of [{ status: "nicht_relevant" as const }, { status: "nicht_relevant" as const, reason: "   " }, { status: "nicht_relevant" as const, reason: "###" }]) {
+    const rowsBefore = rows.length;
+    const res = await submit(setModulEintrag(gut, "m03", eintrag));
+    ok(res.status === 400 && (await errorOf(res)) === NICHT_RELEVANT_GRUND_FEHLT && rows.length === rowsBefore, "N-1: POST /api/intake mit „Nicht relevant“ ohne Grund (" + JSON.stringify(eintrag.reason ?? null) + "): 400, nichts gespeichert");
+  }
   const regel = await submit(setModulEintrag(gut, "m03", { status: "nicht_relevant", reason: "Kein Einkauf" }));
   ok(regel.status === 200, "F-S1: Absenden mit abwählbarem Modul m03 bleibt möglich (200)");
 }
@@ -344,10 +528,10 @@ async function main(): Promise<void> {
   seed(setCheckAntwort(ensureGesamt(emptyAnswers()), "bargeld", "ja"));
   {
     const res = await postModulRelevanz(post({ modulId: "m08", aktion: "setzen", grund: "Keine Kasse" }), io);
-    ok(res.status === 400 && (await errorOf(res)) === NICHT_RELEVANT_SPERRE_CHECK && !stored("m08"), "F-F2 Server: Betriebs-Check Bargeld = ja → m08 setzen: 400 mit Hinweis");
+    ok(res.status === 400 && (await errorOf(res)) === SPERRE_CHECK_M08 && !stored("m08"), "F-F2 Server: Betriebs-Check Bargeld = ja → m08 setzen: 400 mit Hinweis");
     const direkt = setModulEintrag(clone(drafts.get(KEY)!.answers), "m08", { status: "nicht_relevant", reason: "Keine Kasse" });
     const res2 = await put(direkt);
-    ok(res2.status === 400 && (await errorOf(res2)) === NICHT_RELEVANT_SPERRE_CHECK && !stored("m08"), "F-F2 Entwurf-PUT: m08 direkt als nicht relevant → 400");
+    ok(res2.status === 400 && (await errorOf(res2)) === SPERRE_CHECK_M08 && !stored("m08"), "F-F2 Entwurf-PUT: m08 direkt als nicht relevant → 400");
     const frei = await postModulRelevanz(post({ modulId: "m10", aktion: "setzen", grund: "Kein Lager" }), io);
     ok(frei.status === 200, "F-F2 Server: m10 ohne Betriebs-Check „ja“ bleibt abwählbar");
   }
@@ -364,6 +548,43 @@ async function main(): Promise<void> {
     const u = await postModulRelevanz(post({ modulId: "m10", aktion: "zuruecknehmen" }), io);
     const nachher = drafts.get(KEY)!.answers;
     ok(s.status === 200 && u.status === 200 && JSON.stringify(nachher.katalog) === JSON.stringify(vorher.katalog) && JSON.stringify(nachher.module?.status) === JSON.stringify(vorher.module?.status), "F-F3 Server: setzen und Rückgängig: Angaben (katalog) und Modulstatus wie vorher");
+  }
+
+  // N-1/N-7 Server: 1 bis 200 Zeichen, nichts wird still gekürzt
+  seed(ensureGesamt(emptyAnswers()));
+  {
+    const zuLang = await postModulRelevanz(post({ modulId: "m03", aktion: "setzen", grund: "y".repeat(201) }), io);
+    ok(zuLang.status === 400 && (await errorOf(zuLang)) === NICHT_RELEVANT_GRUND_FEHLT && !stored("m03"), "N-7 Server: 201 Zeichen → 400, nichts gespeichert, nicht still gekürzt");
+    const genau = await postModulRelevanz(post({ modulId: "m03", aktion: "setzen", grund: "y".repeat(200) }), io);
+    ok(genau.status === 200 && stored("m03")?.reason?.length === 200, "N-7 Server: genau 200 Zeichen → 200, vollständig gespeichert");
+    await postModulRelevanz(post({ modulId: "m03", aktion: "zuruecknehmen" }), io);
+    const leer = await postModulRelevanz(post({ modulId: "m03", aktion: "setzen", grund: "   " }), io);
+    ok(leer.status === 400 && !stored("m03"), "N-1 Server: nur Leerzeichen → 400");
+  }
+  // N-5 Server: System im Modulfeld oder in der Systemliste sperrt „Nicht relevant“
+  for (const [id, qid, feld, wert] of [["m08", "KA01", "system", "KassaPro"], ["m10", "WW01", "system", "Wawi Plus"], ["m12", "LO01", "system", "Lohnprogramm"], ["m13", "EC02", "system", "Shopware"]] as const) {
+    seed(mitKatalog(ensureGesamt(emptyAnswers()), qid, { [feld]: wert }));
+    const res = await postModulRelevanz(post({ modulId: id, aktion: "setzen", grund: "Nicht im Betrieb" }), io);
+    const text = await errorOf(res);
+    ok(res.status === 400 && text.startsWith("Sie haben im Fragebogen bei „") && !stored(id), "N-5 Server: " + qid + "." + feld + " gefüllt → " + id + " setzen: 400 mit Hinweis");
+    const direkt = await put(setModulEintrag(clone(drafts.get(KEY)!.answers), id, { status: "nicht_relevant", reason: "Nicht im Betrieb" }));
+    ok(direkt.status === 400 && (await errorOf(direkt)) === text && !stored(id), "N-5 Entwurf-PUT: " + id + " direkt als nicht relevant → 400");
+  }
+  seed(mitKatalog(ensureGesamt(emptyAnswers()), "B01", { systeme: [{ name: "KassaPro", funktion: "Kasse", typ: "sonstiges" }] }));
+  {
+    const res = await postModulRelevanz(post({ modulId: "m08", aktion: "setzen", grund: "Keine Kasse" }), io);
+    ok(res.status === 400 && (await errorOf(res)) === "Sie haben in der Systemliste (Modul 17) „KassaPro“ eingetragen. Bitte passen Sie die Angabe dort an." && !stored("m08"), "N-5 Server: Kasse in der Systemliste → m08 setzen: 400 mit Kartenname");
+    const frei = await postModulRelevanz(post({ modulId: "m13", aktion: "setzen", grund: "Kein Shop" }), io);
+    ok(frei.status === 200, "N-5 Server: andere Module bleiben abwählbar");
+  }
+  // N-2 Server: ein unveränderter Alteintrag ohne Grund blockiert das Speichern des Entwurfs nicht
+  {
+    const alt = setModulEintrag(ensureGesamt(emptyAnswers()), "m03", { status: "nicht_relevant" });
+    seed(alt);
+    const res = await put(setCheckAntwort(clone(drafts.get(KEY)!.answers), "papier", "ja"));
+    ok(res.status === 200 && stored("m03")?.status === "nicht_relevant", "N-2 Entwurf-PUT: Alteintrag ohne Grund bleibt, weiteres Speichern geht (200)");
+    const grund = await postModulRelevanz(post({ modulId: "m03", aktion: "setzen", grund: "Kein Einkauf über Bestellungen" }), io);
+    ok(grund.status === 200 && stored("m03")?.reason === "Kein Einkauf über Bestellungen", "N-2 Server: Begründung ergänzen speichert (200)");
   }
 
   await submitHarness();

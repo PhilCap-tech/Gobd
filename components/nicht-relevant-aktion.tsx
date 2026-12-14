@@ -24,6 +24,9 @@ export function NichtRelevantAktion({
   grund,
   abwaehlbar,
   sperre = "",
+  sperreLink = null,
+  aufgehoben = "",
+  grundFehlt = false,
   hatAngaben = false,
   previewReadOnly,
 }: {
@@ -35,11 +38,17 @@ export function NichtRelevantAktion({
   abwaehlbar: boolean;
   /** Hinweis, wenn „Nicht relevant“ gesperrt ist (Betriebs-Check oder Stammdaten bejahen den Bereich). */
   sperre?: string;
+  /** Link zur Angabe, die „Nicht relevant“ sperrt. */
+  sperreLink?: { href: string; text: string } | null;
+  /** Hinweis, wenn eine gespeicherte Markierung „Nicht relevant“ wegen späterer Angaben nicht mehr gilt. */
+  aufgehoben?: string;
+  /** Alteintrag „Nicht relevant“ ohne Grund: Begründung ergänzen oder Rückgängig. */
+  grundFehlt?: boolean;
   /** Das Modul hat schon Angaben: Warnung vor dem Setzen. */
   hatAngaben?: boolean;
   previewReadOnly: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(grundFehlt);
   const [text, setText] = useState(grund);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -126,15 +135,31 @@ export function NichtRelevantAktion({
   if (sperre) {
     return (
       <div className="dash-nr-act" data-nicht-relevant="gesperrt">
-        <span className="hint dash-small">{sperre}</span>
+        {aufgehoben ? (
+          <span className="hint dash-small" data-nicht-relevant-aufgehoben>
+            {aufgehoben}
+          </span>
+        ) : (
+          <span className="hint dash-small">{sperre}</span>
+        )}
+        {sperreLink ? (
+          <a className="btn ghost btn-sm" href={sperreLink.href} data-nicht-relevant-sperre-link>
+            {sperreLink.text}
+          </a>
+        ) : null}
       </div>
     );
   }
 
   return (
-    <div className="dash-nr-act" data-nicht-relevant="offen">
+    <div className="dash-nr-act" data-nicht-relevant={grundFehlt ? "grund-fehlt" : "offen"}>
       {open ? (
         <div className="dash-nr-form">
+          {grundFehlt ? (
+            <p className="hint dash-small" role="note" data-nicht-relevant-grund-fehlt>
+              Dieser Bereich ist als „Nicht relevant“ markiert, aber ohne Grund. Bitte ergänzen Sie die Begründung.
+            </p>
+          ) : null}
           {hatAngaben ? (
             <p className="hint dash-small" role="note" data-nicht-relevant-warnung>
               {NICHT_RELEVANT_WARNUNG_ANGABEN}
@@ -151,7 +176,12 @@ export function NichtRelevantAktion({
             value={text}
             onChange={(event) => setText(event.target.value)}
             disabled={pending}
+            aria-describedby={"nr-zaehler-" + modulId}
           />
+          <span className="hint dash-small" id={"nr-zaehler-" + modulId} data-nicht-relevant-zaehler aria-live="polite">
+            {text.length}/{NICHT_RELEVANT_GRUND_MAX} Zeichen
+            {text.length >= NICHT_RELEVANT_GRUND_MAX ? ". Mehr Zeichen sind nicht möglich, bitte kürzen Sie bei Bedarf." : ""}
+          </span>
           <div className="actions" style={{ marginTop: 6 }}>
             <button
               type="button"
@@ -160,11 +190,29 @@ export function NichtRelevantAktion({
               data-nicht-relevant-setzen
               onClick={() => void run("setzen", text)}
             >
-              {pending ? "Bitte warten…" : hatAngaben ? NICHT_RELEVANT_BESTAETIGEN : NICHT_RELEVANT_LABEL}
+              {pending
+                ? "Bitte warten…"
+                : grundFehlt
+                  ? "Begründung speichern"
+                  : hatAngaben
+                    ? NICHT_RELEVANT_BESTAETIGEN
+                    : NICHT_RELEVANT_LABEL}
             </button>
-            <button type="button" className="btn ghost btn-sm" disabled={pending} onClick={() => setOpen(false)}>
-              Abbrechen
-            </button>
+            {grundFehlt ? (
+              <button
+                type="button"
+                className="btn ghost btn-sm"
+                disabled={pending}
+                data-nicht-relevant-rueckgaengig
+                onClick={() => void run("zuruecknehmen")}
+              >
+                {NICHT_RELEVANT_RUECKGAENGIG}
+              </button>
+            ) : (
+              <button type="button" className="btn ghost btn-sm" disabled={pending} onClick={() => setOpen(false)}>
+                Abbrechen
+              </button>
+            )}
           </div>
         </div>
       ) : (

@@ -103,7 +103,7 @@ ok(STATUS_LABEL.nicht_relevant === NICHT_RELEVANT_LABEL && NICHT_RELEVANT_LABEL 
 {
   const withImport: IntakeAnswers = JSON.parse(JSON.stringify(base));
   const before = buildDashboard(withImport, { hrefFor: () => "" });
-  const set = setzeNichtRelevant(withImport, "m03", "");
+  const set = setzeNichtRelevant(withImport, "m03", "Kein Einkauf");
   const after = buildDashboard(set, { hrefFor: () => "" });
   const row = after.module.find((m) => m.modul === "m03");
   ok(row?.nichtRelevant === true && row.kategorie === "abgeschlossen", "Dashboard: m03 „Nicht relevant“, zählt als abgeschlossen");
@@ -118,12 +118,12 @@ ok(STATUS_LABEL.nicht_relevant === NICHT_RELEVANT_LABEL && NICHT_RELEVANT_LABEL 
 // ---- 5) PDF-Kapitel, Offene Punkte ----------------------------------------------------------
 {
   const mit = setzeNichtRelevant(setModulEintrag(base, "m03", { status: "offen" }), "m03", "Kein Einkauf über Bestellungen");
-  const ohne = setzeNichtRelevant(base, "m03", "");
+  const ohne = setModulEintrag(base, "m03", { status: "nicht_relevant" });
   const chap = (x: IntakeAnswers) => renderGesamtChapters(x, "").find((c) => c.id === "modul-m03");
   const m = MODULE.find((x) => x.id === "m03")!;
   const head = "# " + m.nr + " " + m.titel;
   ok(chap(mit)?.body === head + "\n\n" + NICHT_RELEVANT_SATZ + "\n\nBegründung: Kein Einkauf über Bestellungen", "PDF mit Grund: nur Überschrift, neutraler Satz, „Begründung: …“");
-  ok(chap(ohne)?.body === head + "\n\n" + NICHT_RELEVANT_SATZ, "PDF ohne Grund: nur Überschrift und neutraler Satz");
+  ok(!(chap(ohne)?.body ?? "").includes(NICHT_RELEVANT_SATZ), "PDF ohne Grund (Alteintrag): kein Satz „nicht einschlägig“ (N-2, siehe check:nicht-relevant-fixes)");
   ok(NICHT_RELEVANT_SATZ === "Dieser Bereich ist für das Unternehmen nicht einschlägig.", "Satz wörtlich wie beauftragt");
   ok(!catalogOpenPoints(mit).some((p) => p.id.includes("m03")), "keine Offenen Punkte für das Modul (vorher „später“)");
   ok(!reviewOpenItems(mit).some((item) => item.id.includes("m03")), "keine Offene-Punkte-Liste im Fragebogen für das Modul");
@@ -242,9 +242,9 @@ const stored = (id: string) => drafts.get(KEY)?.answers.module?.status?.[id];
 async function main(): Promise<void> {
   reset();
   seed();
-  const r1 = await postModulRelevanz(post(OWNER, { modulId: "m03", aktion: "setzen", grund: "  Kein <b>Einkauf</b>\n" + "y".repeat(400) }), io);
+  const r1 = await postModulRelevanz(post(OWNER, { modulId: "m03", aktion: "setzen", grund: "  Kein <b>Einkauf</b>\n" + "y".repeat(150) }), io);
   ok(r1.status === 200 && stored("m03")?.status === "nicht_relevant", "Inhaber: setzen 200, gespeichert im Modulstatus des Entwurfs");
-  ok((stored("m03")?.reason ?? "").startsWith("Kein <b>Einkauf</b> y") && (stored("m03")?.reason ?? "").length === NICHT_RELEVANT_GRUND_MAX, "Server: Grund bereinigt und auf 200 begrenzt");
+  ok((stored("m03")?.reason ?? "").startsWith("Kein <b>Einkauf</b> y") && (stored("m03")?.reason ?? "").length === 170 && !(stored("m03")?.reason ?? "").includes("\n"), "Server: Grund bereinigt (Zeilenumbruch → Leerzeichen); über 200 Zeichen lehnt check:nicht-relevant-fixes ab (N-7)");
   ok((drafts.get(KEY)?.revision ?? 0) === 5 && drafts.get(KEY)?.step === 3, "Revision +1, Schritt unverändert");
   const r2 = await postModulRelevanz(post(OWNER, { modulId: "m03", aktion: "zuruecknehmen" }), io);
   ok(r2.status === 200 && !stored("m03"), "Inhaber: zurücknehmen 200, Eintrag entfernt");

@@ -49,6 +49,7 @@ import {
   isGesamt,
   modulStatusError,
   modulZustand,
+  nichtRelevantGrundFehlt,
   STATUS_LABEL as MODUL_STATUS_LABEL,
   toolModules,
 } from "@/lib/module/status";
@@ -2097,7 +2098,9 @@ export function catalogOpenPoints(answers: IntakeAnswers): CatalogOpenPoint[] {
         points.push({
           id: `op-modul-${modul.id}`,
           priority: "hoch",
-          text: `Modul ${modul.nr} „${modul.titel}“ hat den Status „${MODUL_STATUS_LABEL.offen}“.`,
+          text: nichtRelevantGrundFehlt(answers, modul.id)
+            ? `Modul ${modul.nr} „${modul.titel}“ ist als „Nicht relevant“ markiert, aber ohne Grund. Bitte Begründung ergänzen.`
+            : `Modul ${modul.nr} „${modul.titel}“ hat den Status „${MODUL_STATUS_LABEL.offen}“.`,
           chapter: `modul-${modul.id}`,
           suppress: [],
         });

@@ -2,6 +2,7 @@
  * Statusableitung und Betriebs-Check für die 24 Module.
  */
 import type { IntakeAnswers } from "@/lib/types";
+import { grundVorhanden } from "@/lib/module/grund";
 import { MODULE, modulById, modulFragen } from "@/lib/module/katalog";
 import type {
   CheckAntwort,
@@ -251,27 +252,120 @@ const SPERRE_STAMMDATEN: Record<string, keyof Stammdaten> = {
   m12: "lohn",
   m13: "shop",
 };
-const STAMMDATEN_VERNEINT = /^(kein|keine|keiner|keines|nein|nicht|n\/a|-|–|—)(\s|$|[.,;:!])/i;
 
-export type NichtRelevantSperre = "check" | "stammdaten" | null;
+/**
+ * Angabe, die ein System ausschließt („keine“, „keins mehr“, „Kein Lager“, „nein“, „-“,
+ * „nicht vorhanden“, „ohne Kasse“ …). Alles andere gilt als eingetragenes System.
+ */
+const VERNEINT_ANFANG =
+  /^(kein\p{L}*|nein|nicht|nichts|ohne|entfällt|entfaellt|n\/a|n\.a\.|na|0|-+|–|—|\/)(?![\p{L}\p{N}])/iu;
+const VERNEINT_UEBERALL =
+  /(?<![\p{L}])(nicht\s+(?:mehr\s+)?(?:vorhanden|genutzt|im\s+einsatz|relevant)|nicht\s+mehr|entfällt|entfaellt|abgeschafft|aufgegeben|gekündigt|gekuendigt)(?![\p{L}])/iu;
 
-export function nichtRelevantSperre(zustand: ModulZustand, modulId: string): NichtRelevantSperre {
+export function istVerneint(text: string): boolean {
+  const value = text.normalize("NFC").trim();
+  if (!value) return true;
+  return VERNEINT_ANFANG.test(value) || VERNEINT_UEBERALL.test(value);
+}
+
+/**
+ * Felder im Fragebogen, in denen ein System des Bereichs stehen kann
+ * (Stammdaten-Abgleich, siehe STAMM_TEXT_FELDER): Frage, Feld, Anzeigename.
+ */
+const SPERRE_MODULFELDER: Record<string, Array<[string, string, string]>> = {
+  m08: [["KA01", "system", "Kassensystem"], ["A01", "gastroKasse", "Kasse in der Gastronomie"], ["A03", "kasse", "Vorsysteme: Kasse"]],
+  m10: [["WW01", "system", "Warenwirtschaftssystem"], ["A01", "onlineWawi", "Warenwirtschaft im Onlinehandel"], ["A03", "lager", "Vorsysteme: Lager"]],
+  m12: [["LO01", "system", "Lohnsystem"], ["A03", "lohn", "Vorsysteme: Lohn"]],
+  m13: [
+    ["EC02", "system", "Shopsystem"],
+    ["A01", "onlineShop", "Onlineshop"],
+    ["A03", "shop", "Vorsysteme: Shop"],
+    ["A03", "plattformen", "Vorsysteme: Plattformen"],
+  ],
+};
+
+/** Stichworte in Name oder Funktion einer Karte der Systemliste (B01, speist Modul 14, 17 und Anhang D). */
+const SPERRE_SYSTEMLISTE: Record<string, RegExp> = {
+  m08: /(?<![\p{L}])(?:kasse|kassen|registrierkasse|pos(?![\p{L}])|tse(?![\p{L}]))/iu,
+  m10: /(?<![\p{L}])(?:warenwirtschaft|wawi|lager|inventur|erp(?![\p{L}]))/iu,
+  m12: /(?<![\p{L}])(?:lohn|gehalt|payroll|personalabrechnung|zeiterfassung)/iu,
+  m13: /(?<![\p{L}])(?:(?:online|web)?shop|marktplatz|marktplätze|amazon|ebay|etsy|woocommerce|magento)/iu,
+};
+
+export type NichtRelevantSperre = {
+  /** Wo die Angabe steht: Betriebs-Check, Stammdaten, Feld im Fragebogen oder Systemliste. */
+  art: "check" | "stammdaten" | "modulfeld" | "systemliste";
+  /** Anzeigename der auslösenden Angabe. */
+  angabe: string;
+  /** Frage des Fragebogens, in der die Angabe steht (modulfeld, systemliste). */
+  frageId?: string;
+  /** Feld in dieser Frage (modulfeld). */
+  feld?: string;
+} | null;
+
+function asRowsOf(value: unknown): Array<Record<string, unknown>> {
+  return Array.isArray(value)
+    ? value.filter((row): row is Record<string, unknown> => Boolean(row) && typeof row === "object")
+    : [];
+}
+
+export function nichtRelevantSperre(zustand: ModulZustand, modulId: string, katalog?: IntakeAnswers["katalog"]): NichtRelevantSperre {
   const modul = modulById(modulId);
   if (!modul || modul.typ === "kern") return null;
-  if (triggerKeys(modul.id, modul.trigger).some((key) => zustand.check[key] === "ja")) return "check";
+  const checkKey = triggerKeys(modul.id, modul.trigger).find((key) => zustand.check[key] === "ja");
+  if (checkKey) return { art: "check", angabe: CHECK_FRAGEN.find((frage) => frage.key === checkKey)?.label ?? checkKey };
   const stammKey = SPERRE_STAMMDATEN[modul.id];
   const value = stammKey ? zustand.stammdaten?.[stammKey]?.trim() : "";
-  if (value && !STAMMDATEN_VERNEINT.test(value)) return "stammdaten";
+  if (stammKey && value && !istVerneint(value)) return { art: "stammdaten", angabe: STAMM_ANZEIGE[stammKey] ?? stammKey };
+  if (!katalog) return null;
+  for (const [frageId, key, label] of SPERRE_MODULFELDER[modul.id] ?? []) {
+    const raw = katalog[frageId]?.values?.[key];
+    const text = typeof raw === "string" ? raw.trim() : "";
+    // Vorsysteme (A03) sind ja/nein/unbekannt, die Systemfelder Freitext.
+    const gesetzt = frageId === "A03" ? text === "ja" : text !== "" && !istVerneint(text);
+    if (gesetzt) return { art: "modulfeld", angabe: label, frageId, feld: key };
+  }
+  const muster = SPERRE_SYSTEMLISTE[modul.id];
+  if (muster) {
+    for (const row of asRowsOf(katalog.B01?.values?.systeme)) {
+      const name = String(row.name ?? "").trim();
+      if (!name || istVerneint(name)) continue;
+      const funktion = String(row.funktion ?? "").trim();
+      if (muster.test(name) || (funktion && !istVerneint(funktion) && muster.test(funktion))) {
+        return { art: "systemliste", angabe: name, frageId: "B01" };
+      }
+    }
+  }
   return null;
+}
+
+const STAMM_ANZEIGE: Partial<Record<keyof Stammdaten, string>> = {
+  kasse: "Kasse",
+  warenwirtschaft: "Warenwirtschaft",
+  lohn: "Lohnabrechnung",
+  shop: "Shop",
+};
+
+/**
+ * „Nicht relevant“ gespeichert, aber ohne Grund (Alteintrag aus der Zeit vor dem Pflichtgrund)
+ * und nicht schon durch Grundmodul oder Sperre außer Kraft: gilt nicht als erledigt (N-2).
+ */
+export function nichtRelevantGrundFehlt(answers: IntakeAnswers, modulId: string): boolean {
+  const zustand = modulZustand(answers);
+  const stored = zustand.status[modulId];
+  if (stored?.status !== "nicht_relevant" || grundVorhanden(stored.reason)) return false;
+  return modulById(modulId)?.typ !== "kern" && !nichtRelevantSperre(zustand, modulId, answers.katalog);
 }
 
 export function effectiveModulStatus(answers: IntakeAnswers, modulId: string): ModulEintrag {
   const zustand = modulZustand(answers);
   const stored = zustand.status[modulId];
   // Ein „Nicht relevant“-Eintrag gilt nicht, wenn das Modul Grundmodul ist oder die Angaben den Bereich bejahen.
-  if (stored?.status === "nicht_relevant" && (modulById(modulId)?.typ === "kern" || nichtRelevantSperre(zustand, modulId))) {
+  if (stored?.status === "nicht_relevant" && (modulById(modulId)?.typ === "kern" || nichtRelevantSperre(zustand, modulId, answers.katalog))) {
     return (stored.vorher as ModulEintrag | undefined) ?? derivedModulStatus(zustand, modulId);
   }
+  // Alteintrag ohne Grund: gilt nicht als erledigt, das Modul bleibt ein offener Punkt (N-2).
+  if (stored?.status === "nicht_relevant" && !grundVorhanden(stored.reason)) return { status: "offen" };
   return stored ?? derivedModulStatus(zustand, modulId);
 }
 
@@ -1008,7 +1102,9 @@ export function vollstaendigkeitsZeilen(answers: IntakeAnswers): Array<{
         : eintrag.status === "nicht_vorhanden" || eintrag.status === "nicht_relevant"
           ? eintrag.reason ?? ""
           : eintrag.status === "offen"
-            ? `Offener Punkt: Status „${STATUS_LABEL.offen}“.`
+            ? nichtRelevantGrundFehlt(answers, modul.id)
+              ? "Offener Punkt: Als „Nicht relevant“ markiert, aber ohne Grund. Bitte Begründung ergänzen."
+              : `Offener Punkt: Status „${STATUS_LABEL.offen}“.`
             : "";
     return {
       modul: modul.id,

@@ -151,7 +151,7 @@ ok(MODUL_FOOTER_VORSCHAU === "In der Vorschau nicht verfügbar.", "Vorschau-Hinw
   const intake = readFileSync("app/intake/page.tsx", "utf8");
   const fb = readFileSync("app/fragebogen/page.tsx", "utf8");
   ok(intake.includes("requestedSchritt === ABSCHLUSS_SCHRITT") && fb.includes("requestedSchritt === ABSCHLUSS_SCHRITT"), "/intake und /fragebogen reichen ?schritt=abschluss durch");
-  ok(form.includes('const restoredStep = abschlussAngefragt\n          ? INTAKE_STEPS.length') && form.includes('return { answers: req.answers, step: INTAKE_STEPS.length, hinweis: "" };'), "Fragebogen öffnet mit ?schritt=abschluss den Abschluss-Schritt");
+  ok(form.includes('const restoredStep = abschlussAngefragt\n          ? INTAKE_STEPS.length') && form.includes('return { answers: req.answers, step: INTAKE_STEPS.length };'), "Fragebogen öffnet mit ?schritt=abschluss den Abschluss-Schritt");
   ok(form.includes('{step === INTAKE_STEPS.length && (') && form.includes('onClick={submit}'), "Abschluss-Schritt mit Absenden unverändert vorhanden");
   const banned = /\b(fertig|reicht|garantiert|Garantie|rechtssicher|GoBD-konform|prüfungssicher|Bestseller|Minute|Minuten)\b/i;
   ok(!banned.test(DASH_ABSENDEN_LABEL) && DASH_ABSENDEN_LABEL === "Angaben prüfen und absenden", "Knopftext wie beauftragt, keine verbotenen Wörter");

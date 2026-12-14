@@ -28,7 +28,7 @@ import {
   type OpenDraftContinueOptions,
 } from "@/lib/open-drafts";
 import { buildDashboard, dashSummary, nurVorbelegt, type DashFirm } from "@/lib/account-dashboard";
-import { modulStepId, openModulSprung } from "@/lib/modul-sprung";
+import { modulStepId, openModulSprung, ruhenderModulStatus } from "@/lib/modul-sprung";
 import { suggestionCountsAsAnswered } from "@/lib/modul-verstaendnis";
 import { emptyAnswers, type IntakeAnswers } from "@/lib/types";
 
@@ -331,12 +331,16 @@ export function hrefWithStep(href: string, stepId: string): string {
 
 /**
  * Ziel eines „Beginnen“/„Weiter ausfüllen“: die Stelle, an der es im Modul weitergeht.
- * Steht das Modul auf „Später“ oder „nicht vorhanden“, gilt der Stand nach dem Öffnen
- * (Status „Im Tool beschreiben“, siehe lib/modul-sprung). Bestehende Dokumentation wird
- * angesehen, nicht umgestellt: leer = Modulübersicht mit dem Modul markiert.
+ * Steht das Modul auf „Später“, gilt der Stand nach dem Öffnen (Status „Im Tool beschreiben“,
+ * siehe lib/modul-sprung). „Nicht vorhanden“ und „Nicht relevant“ öffnen das Modul mit Hinweis,
+ * ohne den Status zu ändern. Bestehende Dokumentation wird angesehen, nicht umgestellt:
+ * leer = Modulübersicht mit dem Modul markiert.
  */
 export function moduleOpenStepId(answers: IntakeAnswers, modulId: string, firm?: DashFirm | null): string {
-  if (effectiveModulStatus(answers, modulId).status === "extern") return "";
+  const ruht = ruhenderModulStatus(answers, modulId);
+  if (ruht === "extern") return "";
+  // „Nicht vorhanden“ und „Nicht relevant“: das Modul öffnet mit Hinweis, der Status bleibt.
+  if (ruht) return modulStepId(modulId);
   const opened = openModulSprung(answers, undefined, modulId).answers;
   return moduleResumeStepId(opened, modulId, firm) || modulStepId(modulId);
 }
