@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { isRealLoginNavigation, queueMailClickAlert, validActivityRef } from "@/lib/activity-alert";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { getSessionEmail, safeNextPath } from "@/lib/auth";
@@ -15,6 +17,7 @@ import {
   findLatestDocumentByStripeSessionId,
 } from "@/lib/store";
 import { resolveCheckoutSession } from "@/lib/stripe";
+import { LOGIN_LINK_LIMITED_NOTICE } from "@/lib/login-code-copy";
 import { loginCooldownNotice } from "@/lib/login-cooldown-copy";
 import { LoginCodeForm } from "./login-code-form";
 import { LoginForm } from "./login-form";
@@ -34,10 +37,14 @@ export default async function LoginPage({
     next?: string | string[];
     sent?: string | string[];
     cooldown?: string | string[];
+    ref?: string | string[];
   }>;
 }) {
   const params = await searchParams;
   const next = safeNextPath(firstQueryValue(params.next));
+  // Mail-Klick: nur die Kennung aus dem Button der Kundenmail, ohne Cookie und ohne Identität.
+  const ref = validActivityRef(firstQueryValue(params.ref));
+  if (ref && isRealLoginNavigation(await headers())) queueMailClickAlert(ref);
   const email = await getSessionEmail();
   if (email) {
     redirect(next ?? "/account");
@@ -74,6 +81,7 @@ export default async function LoginPage({
             Dieser Anmeldelink lässt sich nicht mehr verwenden. Fordern Sie hier einfach einen neuen an.
           </p>
         )}
+        {error === "limit" && <p className="error">{LOGIN_LINK_LIMITED_NOTICE}</p>}
         {error === "send" && (
           <p className="error">
             Der Anmeldelink konnte gerade nicht gesendet werden. Bitte versuchen Sie es später erneut.
@@ -82,6 +90,7 @@ export default async function LoginPage({
         {cooldownSeconds > 0 ? <p className="banner">{loginCooldownNotice(cooldownSeconds)}</p> : null}
         <LoginForm
           next={next}
+          refId={ref}
           maskedEmail={fields.masked}
           resolveOwner={fields.resolveOwner}
           initialSent={sent === "1"}

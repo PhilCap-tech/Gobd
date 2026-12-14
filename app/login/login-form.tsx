@@ -14,6 +14,7 @@ import { LOGIN_WAIT_POLL_MS, loginWaitShouldPoll } from "@/lib/login-wait";
 
 export function LoginForm({
   next,
+  refId = "",
   maskedEmail = "",
   resolveOwner = false,
   initialSent = false,
@@ -22,6 +23,8 @@ export function LoginForm({
   submitLabel = "",
 }: {
   next?: string | null;
+  /** Kennung aus dem Mail-Button. Nur ein Formularfeld für den internen Alarm, nie in Mails oder Cookies. */
+  refId?: string;
   maskedEmail?: string;
   /** Send to the checkout owner resolved from next. The address is not in the browser. */
   resolveOwner?: boolean;
@@ -56,8 +59,8 @@ export function LoginForm({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(
           resolveOwner
-            ? { next: next || undefined }
-            : { email: email.trim(), next: next || undefined },
+            ? { next: next || undefined, ref: refId || undefined }
+            : { email: email.trim(), next: next || undefined, ref: refId || undefined },
         ),
       });
       const data = (await response.json()) as {
@@ -144,6 +147,7 @@ export function LoginForm({
   return (
     <form className="card" method="post" action="/api/auth/magic-link" onSubmit={onSubmit}>
       {next ? <input type="hidden" name="next" value={next} /> : null}
+      {refId ? <input type="hidden" name="ref" value={refId} /> : null}
       {resolveOwner ? null : (
         <div className="field">
           <label htmlFor="login-email">E-Mail</label>

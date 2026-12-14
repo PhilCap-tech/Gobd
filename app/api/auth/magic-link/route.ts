@@ -9,6 +9,9 @@ import {
   type LoginMailStatus,
 } from "@/lib/login-mail";
 import { loginMailLockRemainingSeconds } from "@/lib/mail-dedupe";
+import { claimLoginRateSlot, requestClientIp } from "@/lib/login-code";
+import { queueLoginFailedAlert, queueLoginRequestedAlert } from "@/lib/activity-alert";
+import { LOGIN_LINK_LIMITED_NOTICE } from "@/lib/login-code-copy";
 import { loginCooldownNotice } from "@/lib/login-cooldown-copy";
 import {
   findDocumentById,
@@ -19,8 +22,10 @@ import { resolveCheckoutSession } from "@/lib/stripe";
 export const runtime = "nodejs";
 
 export async function completeMagicLinkRequest(
-  body: { email?: string; next?: string; renewToken?: string },
+  body: { email?: string; next?: string; renewToken?: string; ref?: string },
   deps: {
+    /** Stundengrenzen für Anfordern. false = Grenze erreicht. Ohne Angabe keine Grenze. */
+    allowRequest?: (email: string) => Promise<boolean>;
     deliver: (email: string, next?: string | null) => Promise<LoginMailStatus | "duplicate">;
     resolveOwner: (next: string | null | undefined) => Promise<string>;
     /** Abgelaufener oder verwendeter Link → Adresse. Gültige oder fremde Tokens liefern "". */
@@ -35,7 +40,18 @@ export async function completeMagicLinkRequest(
     return NextResponse.json({ error: "Bitte eine gültige E-Mail angeben." }, { status: 400 });
   }
 
+  if (deps.allowRequest && !(await deps.allowRequest(email))) {
+    queueLoginFailedAlert({ email, via: "Anfordern", reason: "Rate-Limit" });
+    // Gleiche Antwort für jede Adresse: die Grenze verrät nichts über ein Konto.
+    return NextResponse.json({ ok: false, limited: true, error: LOGIN_LINK_LIMITED_NOTICE }, { status: 429 });
+  }
+
   const status = await deps.deliver(email, body.next);
+  queueLoginRequestedAlert({
+    email,
+    ref: body.ref,
+    delivery: status === "sent" || status === "stub" ? "gesendet" : status === "duplicate" ? "Mailsperre (60 s)" : "fehlgeschlagen",
+  });
   const retryAfterSeconds = status === "duplicate" ? await loginMailLockRemainingSeconds(email) : null;
   if (status === "failed") {
     return NextResponse.json(
@@ -75,17 +91,17 @@ async function resolveOwnerFromNext(next: string | null | undefined): Promise<st
   });
 }
 
-function loginReturnUrl(request: Request, next: string | undefined, sent: boolean): URL {
+function loginReturnUrl(request: Request, next: string | undefined, sent: boolean, error = "send"): URL {
   const url = new URL("/login", request.url);
   const safe = safeNextPath(next);
   if (safe) url.searchParams.set("next", safe);
-  url.searchParams.set(sent ? "sent" : "error", sent ? "1" : "send");
+  url.searchParams.set(sent ? "sent" : "error", sent ? "1" : error);
   return url;
 }
 
 export async function POST(request: Request) {
   const contentType = request.headers.get("content-type") ?? "";
-  let body: { email?: string; next?: string; renewToken?: string };
+  let body: { email?: string; next?: string; renewToken?: string; ref?: string };
   let formPost = false;
   if (contentType.includes("application/json")) {
     try {
@@ -103,20 +119,26 @@ export async function POST(request: Request) {
     }
     const email = form.get("email");
     const next = form.get("next");
+    const ref = form.get("ref");
     body = {
       email: typeof email === "string" ? email : "",
       next: typeof next === "string" ? next : "",
+      ref: typeof ref === "string" ? ref : "",
     };
   }
 
+  const ip = requestClientIp(request.headers);
   const response = await completeMagicLinkRequest(body, {
+    allowRequest: async (address) =>
+      (await claimLoginRateSlot("requestEmail", address)) && (await claimLoginRateSlot("requestIp", ip)),
     deliver: deliverLoginLinkReportingDuplicate,
     resolveOwner: resolveOwnerFromNext,
     resolveRenew: renewEmailFromToken,
   });
   if (!formPost) return response;
   if (response.status === 429) {
-    const data = (await response.clone().json()) as { retryAfterSeconds?: number };
+    const data = (await response.clone().json()) as { retryAfterSeconds?: number; limited?: boolean };
+    if (data.limited) return NextResponse.redirect(loginReturnUrl(request, body.next, false, "limit"), 303);
     const url = loginReturnUrl(request, body.next, false);
     url.searchParams.delete("error");
     url.searchParams.set("cooldown", String(data.retryAfterSeconds ?? 60));

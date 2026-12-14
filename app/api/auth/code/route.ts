@@ -4,7 +4,8 @@ import { authBrowserFamily } from "@/lib/auth-ua-class";
 import { verifyPostIsSameOrigin } from "@/lib/auth-same-origin";
 import { checkoutSessionGrant } from "@/lib/checkout-session-grant";
 import { ownerEmailForLoginNext } from "@/lib/checkout-session";
-import { consumeLoginCode } from "@/lib/login-code";
+import { claimLoginRateSlot, consumeLoginCode, LOGIN_CODE_MAX_ATTEMPTS, requestClientIp } from "@/lib/login-code";
+import { queueLoginFailedAlert, queueLoginOkAlert } from "@/lib/activity-alert";
 import { hadValidSession, recordConfirmedLogin } from "@/lib/login-complete";
 import { recordLogin } from "@/lib/login-verlauf";
 import { LOGIN_CODE_FAILED_NOTICE, LOGIN_CODE_LIMITED_NOTICE } from "@/lib/login-code-copy";
@@ -69,13 +70,38 @@ export async function completeLoginCodeRequest(
       result = "bad_request";
       return NextResponse.json({ ok: false, error: "Bitte eine gültige E-Mail angeben." }, { status: 400 });
     }
+    if (!(await claimLoginRateSlot("codeIp", requestClientIp(request.headers)))) {
+      result = "limited";
+      queueLoginFailedAlert({ email, via: "Code", reason: "Rate-Limit" });
+      return NextResponse.json({ ok: false, error: LOGIN_CODE_LIMITED_NOTICE }, { status: 429 });
+    }
     const checked = await consumeLoginCode({ email, code: body.code });
     if (checked.state === "limited") {
       result = "limited";
+      queueLoginFailedAlert({ email, via: "Code", reason: "Rate-Limit" });
       return NextResponse.json({ ok: false, error: LOGIN_CODE_LIMITED_NOTICE }, { status: 429 });
     }
     if (checked.state !== "ok" || !mayIssueSessionCookie({ channel: "magic", targetEmail: checked.email })) {
       result = "invalid";
+      if (checked.state === "invalid") {
+        const failure = checked;
+        if (failure.reason === "falsch") {
+          queueLoginFailedAlert({
+            email,
+            via: "Code",
+            reason: "Code falsch",
+            attempt: { n: failure.attempt ?? 0, max: LOGIN_CODE_MAX_ATTEMPTS },
+          });
+        } else if (failure.reason === "gesperrt") {
+          queueLoginFailedAlert({ email, via: "Code", reason: "Code gesperrt" });
+        } else if (failure.reason === "benutzt") {
+          queueLoginFailedAlert({ email, via: "Code", reason: "benutzt" });
+        } else if (failure.reason === "abgelaufen") {
+          queueLoginFailedAlert({ email, via: "Code", reason: "abgelaufen" });
+        } else {
+          queueLoginFailedAlert({ email, via: "Code", reason: "ungültig" });
+        }
+      }
       return NextResponse.json({ ok: false, error: LOGIN_CODE_FAILED_NOTICE }, { status: 400 });
     }
     const response = NextResponse.json({ ok: true, redirect: safeNextPath(next) ?? "/account" });
@@ -86,6 +112,7 @@ export async function completeLoginCodeRequest(
       referrerHeader: null,
       gobdTest: null,
     });
+    queueLoginOkAlert({ email: checked.email, via: "Code" });
     return response;
   } finally {
     logCode({ result, hadSession, browser, region });
