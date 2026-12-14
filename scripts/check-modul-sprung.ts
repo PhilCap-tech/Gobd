@@ -1,8 +1,9 @@
 /**
  * Sprung in ein Modul: für alle 24 Module und alle Status ist der Ziel-Schritt
- * sichtbar und bleibt gewählt; „Später“, „nicht vorhanden“ und „bestehende
- * Dokumentation“ werden beim Öffnen auf „Im Tool beschreiben“ gestellt, ohne
- * Begründung, Verweis, Link oder Upload zu verlieren. Synthetische Daten, kein Netz.
+ * vorhanden und bleibt gewählt. „Später“ wird beim Öffnen auf „Im Tool beschreiben“
+ * gestellt; ausdrücklich „nicht vorhanden“, „bestehende Dokumentation“ und „Nicht relevant“
+ * bleiben beim Öffnen unverändert (N-6, Hinweis im Modul), ohne Begründung, Verweis, Link
+ * oder Upload zu verlieren. Synthetische Daten, kein Netz.
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -12,7 +13,7 @@ import type { IntakeDraft } from "../lib/intake-draft-shared";
 import { MODULE } from "../lib/module/katalog";
 import { CHECK_FRAGEN, effectiveModulStatus, ensureGesamt, setCheckAntwort, setModulEintrag } from "../lib/module/status";
 import { MODUL_STATUSES, type ModulEintrag, type ModulStatus } from "../lib/module/typen";
-import { firstModulStepIndex, modulSprungHinweis, modulStepId, openModulSprung, requestedStep } from "../lib/modul-sprung";
+import { firstModulStepIndex, modulStepId, openModulSprung, requestedStep, ruhenderModulStatus } from "../lib/modul-sprung";
 import { emptyAnswers, type IntakeAnswers } from "../lib/types";
 
 function ok(cond: unknown, msg: string) {
@@ -41,6 +42,7 @@ const bases: Array<[string, IntakeAnswers]> = [
 
 let cases = 0;
 let ausgeblendet = 0;
+let ruhend = 0;
 for (const [baseName, base] of bases) {
   for (const modul of MODULE) {
     const stepId = modulStepId(modul.id);
@@ -56,6 +58,22 @@ for (const [baseName, base] of bases) {
         // Betriebs-Check-Antworten ändert das Öffnen nie.
         ok(JSON.stringify(opened.answers.module?.check ?? {}) === before, `${label}: Betriebs-Check unverändert (Öffnen)`);
         ok(JSON.stringify(req.answers.module?.check ?? {}) === before, `${label}: Betriebs-Check unverändert (Anfrage)`);
+        // Ausdrücklich „nicht vorhanden“, „extern“, „Nicht relevant“: das Öffnen ändert nichts (N-6).
+        const ruht = ruhenderModulStatus(answers, modul.id);
+        if (ruht) {
+          ok(opened.answers === answers && req.answers === answers && !opened.geoeffnet && !req.geoeffnet, `${label}: Öffnen ändert keine Antwort`);
+          ok(req.step !== null, `${label}: Modul öffnet mit Hinweis (${schritt || "-"}/${param || "-"})`);
+          const zielRuht = CATALOG_STEPS[req.step!];
+          ok(zielRuht.id === `step-M${modul.id.slice(1)}` || zielRuht.when?.modul?.includes(modul.id), `${label}: Ziel gehört zum Modul`);
+          ok(effectiveModulStatus(req.answers, modul.id).status === ruht, `${label}: Status bleibt ${ruht}`);
+          const keptRuht = req.answers.module?.status?.[modul.id] as ModulEintrag;
+          for (const [key, value] of Object.entries(EXTRA)) {
+            ok((keptRuht as Record<string, unknown>)[key] === value, `${label}: ${key} bleibt erhalten`);
+          }
+          ruhend += 1;
+          cases += 1;
+          continue;
+        }
         // Blendet ein „Nein“ die Fragen trotz Status „Im Tool beschreiben“ aus, bleibt das bisherige Verhalten.
         const sichtbar = firstModulStepIndex(setModulEintrag(answers, modul.id, { ...(answers.module?.status?.[modul.id] as ModulEintrag), status: "tool" }), modul.id) !== null;
         if (!sichtbar) {
@@ -79,8 +97,6 @@ for (const [baseName, base] of bases) {
         }
         // „Nicht relevant“ gilt bei Grundmodulen und gesperrten Modulen nicht (effektiv schon „tool“): dann ist keine Umstellung nötig.
         ok(Boolean(req.geoeffnet) === (effectiveModulStatus(answers, modul.id).status !== "tool"), `${label}: Umstellung nur wenn nötig`);
-        const sagtEtwas = status === "extern" || status === "nicht_vorhanden";
-        ok((modulSprungHinweis(req.geoeffnet) !== "") === sagtEtwas, `${label}: Hinweis bei extern oder nicht vorhanden`);
         // Zweiter Aufruf (Wiederherstellung, Zurück-Taste): derselbe Schritt, keine weitere Umstellung.
         const again = requestedStep(req.answers, schritt, param);
         ok(again.step === req.step && !again.geoeffnet, `${label}: Ziel bleibt gewählt`);
@@ -133,7 +149,7 @@ for (const [baseName, base] of bases) {
       const href = accountDraftModuleHref(draftWith(withStatus(ensureGesamt(emptyAnswers()), modul.id, status)), modul.id);
       const url = new URL(href, "http://local.invalid");
       const schritt = url.searchParams.get("schritt");
-      if (status === "extern") ok(schritt === MODUL_UEBERSICHT_STEP_ID, `Link ${modul.id} extern: Modulübersicht`);
+      if (ruhenderModulStatus(withStatus(ensureGesamt(emptyAnswers()), modul.id, status), modul.id) === "extern") ok(schritt === MODUL_UEBERSICHT_STEP_ID, `Link ${modul.id} extern: Modulübersicht`);
       else {
         ok(Boolean(schritt) && schritt !== MODUL_UEBERSICHT_STEP_ID, `Link ${modul.id} ${status}: Fragen des Moduls`);
         const opened = requestedStep(withStatus(ensureGesamt(emptyAnswers()), modul.id, status), schritt ?? "", "");
@@ -181,6 +197,7 @@ for (const [baseName, base] of bases) {
   ok(bc.includes('className="modul-status-select"') && bc.includes("\n                            ...current,\n                            status,"), "Statuswechsel behält Upload-Felder");
 }
 
+ok(ruhend > 0, "Ruhende Status wurden geprüft");
 ok(ausgeblendet === 0, "Kein Modul bleibt durch den Betriebs-Check unsichtbar, auch Modul 12 bei Personal und Zeiterfassung Nein");
 
 // Modul 12 bei Betriebs-Check „Personal = Nein“ (Prod-Check #438): Beginnen und „Im Tool beschreiben“ öffnen Modul 12.
@@ -190,7 +207,6 @@ ok(ausgeblendet === 0, "Kein Modul bleibt durch den Betriebs-Check unsichtbar, a
   for (const [name, answers] of [
     ["Status aus dem Betriebs-Check (nicht vorhanden)", personalNein],
     ["Status „Im Tool beschreiben“", withStatus(personalNein, "m12", "tool")],
-    ["Status „nicht vorhanden“ ausdrücklich", withStatus(personalNein, "m12", "nicht_vorhanden")],
   ] as Array<[string, IntakeAnswers]>) {
     for (const [schritt, param] of [["step-M12", "m12"], ["step-M12", ""], ["", "m12"]] as const) {
       const req = requestedStep(answers, schritt, param);
@@ -199,7 +215,14 @@ ok(ausgeblendet === 0, "Kein Modul bleibt durch den Betriebs-Check unsichtbar, a
       ok(effectiveModulStatus(req.answers, "m12").status === "tool", `Modul 12, Personal Nein, ${name}: steht auf Im Tool beschreiben`);
     }
   }
+  // N-6 (Prod-Check #456, Befund 4): ausdrücklich „nicht vorhanden“ bleibt beim Öffnen stehen, das Modul öffnet mit Hinweis.
+  const ausdruecklich = withStatus(personalNein, "m12", "nicht_vorhanden");
+  for (const [schritt, param] of [["step-M12", "m12"], ["step-M12", ""], ["", "m12"]] as const) {
+    const req = requestedStep(ausdruecklich, schritt, param);
+    ok(req.step !== null && CATALOG_STEPS[req.step].id === "step-M12", `Modul 12 ausdrücklich nicht vorhanden: öffnet step-M12 (${schritt || "-"}/${param || "-"})`);
+    ok(req.answers === ausdruecklich && effectiveModulStatus(req.answers, "m12").status === "nicht_vorhanden", "Modul 12 ausdrücklich nicht vorhanden: Status bleibt, Öffnen ändert nichts");
+  }
   // Ohne Öffnen bleibt Modul 12 im linearen Ablauf ausgeblendet, solange der Status nicht „Im Tool beschreiben“ ist.
   ok(!catalogStepApplies(CATALOG_STEPS.find((s) => s.id === "step-M12")!, personalNein), "Modul 12, Personal Nein: ohne Öffnen weiter nicht im Ablauf");
 }
-console.log(`${ausgeblendet} davon durch Betriebs-Check ausgeblendet; check-modul-sprung: ${cases} Fälle (3 Ausgangslagen × 24 Module × 4 Status × 3 Wege), alles ok`);
+console.log(`${ruhend} davon ohne Statusänderung geöffnet (nicht vorhanden, extern, Nicht relevant); check-modul-sprung: ${cases} Fälle (3 Ausgangslagen × 24 Module × 5 Status × 3 Wege), alles ok`);

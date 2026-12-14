@@ -4,6 +4,8 @@ import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react
 import { IntakeQuestionHint } from "@/components/intake-question-hint";
 import { BetriebsCheckNeinHinweis } from "@/components/betriebs-check-nein-hinweis";
 import { betriebsCheckNeinKeys } from "@/lib/betriebs-check-nein";
+import { ModulRuhtHinweis } from "@/components/modul-ruht-hinweis";
+import { ruhenderModulStatus } from "@/lib/modul-sprung";
 import { IntakeFieldHelp } from "@/components/intake-field-help";
 import { DeDateInput } from "@/components/de-date-input";
 import { AngabenVorschlagBox, AngabenVorschlagProvider } from "@/components/angaben-vorschlag-box";
@@ -730,6 +732,10 @@ export function IntakeQuestionnaire({
   const stepLabel = intakeStepLabel(step, answers);
   const modulId = catalogStep.when?.modul?.[0] ?? "";
   const modulVorschlaege = modulId ? offeneVorschlaegeAnzahl(answers, modulId) : 0;
+  // Fragen ausgeblendet, weil das Modul einen Status hat, den das Öffnen nicht ändert (Hinweis statt Fragen).
+  const ruht = catalogStepApplies(catalogStep, answers) ? null : ruhenderModulStatus(answers, modulId);
+  const neinHinweis = betriebsCheckNeinKeys(answers, modulId).length > 0;
+  const fragenVerborgen = !catalogStepApplies(catalogStep, answers) && (neinHinweis || Boolean(ruht));
 
   function commitValue(questionId: string, key: string, value: unknown) {
     onChange(applyAnswerFieldChange(answers, questionId, key, value, firm));
@@ -749,6 +755,7 @@ export function IntakeQuestionnaire({
         )}
         onChange={onChange}
       />
+      <ModulRuhtHinweis status={neinHinweis ? null : ruht} modulId={modulId} answers={answers} onChange={onChange} />
       <OpenOnPage issues={issues} />
       {modulVorschlaege > 0 ? (
         <div className="banner vorschlag-modul" role="status">
@@ -765,11 +772,9 @@ export function IntakeQuestionnaire({
         </div>
       ) : null}
       <AngabenVorschlagProvider answers={answers} onAnswersChange={onChange}>
-      {betriebsCheckNeinKeys(answers, catalogStep.when?.modul?.[0] ?? "").length > 0 &&
-      !catalogStepApplies(catalogStep, answers) ? null : (
+      {fragenVerborgen ? null : (
       <div className="card">
-        {betriebsCheckNeinKeys(answers, catalogStep.when?.modul?.[0] ?? "").length > 0 &&
-        !catalogStepApplies(catalogStep, answers) ? null : !catalogStepApplies(catalogStep, answers) || (questions.length === 0 && !SPECIAL_STEP_IDS.has(catalogStep.id)) ? (
+        {!catalogStepApplies(catalogStep, answers) || (questions.length === 0 && !SPECIAL_STEP_IDS.has(catalogStep.id)) ? (
           <p className="prose">Dieser Schritt entfällt. Er gilt nur, wenn ein passender Weg gewählt ist.</p>
         ) : (
           questions.map((question) => {
