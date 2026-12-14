@@ -888,10 +888,12 @@ export type ResolvedStripeCustomer = {
  * Sheet/cache ids are verified (`customers.retrieve`). Missing, deleted, or
  * wrong-mode ids are skipped — then `customers.list` by e-mail. A recovered
  * Live id is persisted so later lookups do not keep serving the stale id.
+ *
+ * Bisherige Wahl per E-Mail. Weiter genutzt von findLatestStripeCustomerIdByEmail
+ * (Checkout, Intake, Konto-Bindung).
  */
-export async function resolveStripeCustomerForEmail(
+export async function resolveLegacyStripeCustomerForEmail(
   email: string,
-  options: { entityId?: string } = {},
 ): Promise<ResolvedStripeCustomer> {
   if (!email.trim()) return { customerId: null, lookupFailed: false };
 
@@ -902,46 +904,67 @@ export async function resolveStripeCustomerForEmail(
     return { customerId: candidates[0] ?? null, lookupFailed: false };
   }
 
-  const valid: string[] = [];
   for (const id of candidates) {
     const verified = await verifyStripeCustomerId(id);
-    if (verified === "valid") valid.push(id);
+    if (verified === "valid") {
+      return { customerId: id, lookupFailed: false };
+    }
   }
 
   const listed = await lookupStripeCustomerIdByEmail(email);
-  if (listed.lookupFailed && valid.length === 0) {
+  if (listed.lookupFailed) {
     return { customerId: null, lookupFailed: true };
   }
-  if (listed.id && !candidates.includes(listed.id)) {
-    await persistLinkedStripeCustomerId(email, listed.id);
+  if (listed.id) {
+    if (!candidates.includes(listed.id)) {
+      await persistLinkedStripeCustomerId(email, listed.id);
+    }
+    return { customerId: listed.id, lookupFailed: false };
   }
-
-  // Mehrere Customer zur E-Mail (ein Customer pro Firma, #455): Firma, dann
-  // laufendes Abo, dann wie bisher. Fehler dabei: bisheriges Ergebnis.
-  try {
-    const { chooseStripeCustomerForEmail, stripeCustomerChoiceIo } = await import(
-      "@/lib/stripe-customer-choice"
-    );
-    const { getStripe } = await import("@/lib/stripe");
-    const entityId = (options.entityId ?? "").trim() || (await soleFirmEntityId(email));
-    return await chooseStripeCustomerForEmail(
-      { email, sheetIds: valid, entityId, newestByEmail: listed.id ?? "" },
-      stripeCustomerChoiceIo(getStripe()),
-    );
-  } catch (error) {
-    logError("[store] Customer-Auswahl fehlgeschlagen, bisherige Wahl", error, { level: "warn" });
-    return { customerId: valid[0] ?? listed.id ?? null, lookupFailed: false };
-  }
+  return { customerId: null, lookupFailed: false };
 }
 
-/** entityId, wenn das Konto genau eine Firma hat, sonst leer. */
-async function soleFirmEntityId(email: string): Promise<string> {
-  try {
-    const firms = await listEntitiesByEmail(email);
-    return firms.length === 1 ? (firms[0]?.entityId ?? "").trim() : "";
-  } catch {
-    return "";
+/**
+ * Portal, Billing, Kündigung, Abo-Prüfung: Customer pro Firma über
+ * metadata.entityId (Option A zu #455, lib/stripe-customer-choice.ts).
+ * Ohne Stripe bleibt die Sheet-ID wie bisher.
+ */
+export async function resolveStripeCustomerForEmail(
+  email: string,
+  options: { entityId?: string } = {},
+): Promise<ResolvedStripeCustomer> {
+  if (!email.trim()) return { customerId: null, lookupFailed: false };
+  if (!isStripeSecretConfigured()) {
+    const { rows } = await loadRows();
+    return { customerId: candidateCustomerIdsFromRows(rows, email)[0] ?? null, lookupFailed: false };
   }
+
+  const { rows } = await loadRows();
+  const valid: string[] = [];
+  for (const id of candidateCustomerIdsFromRows(rows, email)) {
+    if ((await verifyStripeCustomerId(id)) === "valid") valid.push(id);
+  }
+
+  let firms: { entityId: string; count: number } = { entityId: "", count: 0 };
+  try {
+    const owned = await listEntitiesByEmail(email);
+    const requested = (options.entityId ?? "").trim();
+    const requestedOwned = requested && owned.some((firm) => firm.entityId === requested) ? requested : "";
+    firms = {
+      count: owned.length,
+      entityId: requestedOwned || (owned.length === 1 ? (owned[0]?.entityId ?? "").trim() : ""),
+    };
+  } catch (error) {
+    logError("[store] Firmen für Customer-Auswahl nicht lesbar", error, { level: "warn" });
+    return { customerId: null, lookupFailed: true };
+  }
+
+  const { chooseStripeCustomerForEmail, stripeCustomerChoiceIo } = await import("@/lib/stripe-customer-choice");
+  const { getStripe } = await import("@/lib/stripe");
+  return chooseStripeCustomerForEmail(
+    { email, sheetIds: valid, firms, legacyCustomerId: null },
+    stripeCustomerChoiceIo(getStripe()),
+  );
 }
 
 /**
@@ -951,7 +974,7 @@ async function soleFirmEntityId(email: string): Promise<string> {
 export async function findLatestStripeCustomerIdByEmail(
   email: string,
 ): Promise<string | null> {
-  const resolved = await resolveStripeCustomerForEmail(email);
+  const resolved = await resolveLegacyStripeCustomerForEmail(email);
   return resolved.customerId;
 }
 

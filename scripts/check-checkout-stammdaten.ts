@@ -56,6 +56,8 @@ function stripeStub(opts: {
   taxIds?: Array<{ id?: string; type: string; value: string }>;
   failCreate?: boolean;
   failTaxId?: boolean;
+  /** Customer-IDs mit laufendem Abo. */
+  activeSubs?: string[];
 } = {}) {
   const calls: Call[] = [];
   const stub = {
@@ -97,7 +99,16 @@ function stripeStub(opts: {
       },
     },
   };
-  return { calls, stripe: stub as unknown as StammdatenStripe };
+  const withSubs = {
+    ...stub,
+    subscriptions: {
+      list: async (params: { customer: string }) => {
+        calls.push({ method: "subscriptions.list", id: params.customer });
+        return { data: (opts.activeSubs ?? []).includes(params.customer) ? [{ status: "active" }] : [] };
+      },
+    },
+  };
+  return { calls, stripe: withSubs as unknown as StammdatenStripe };
 }
 
 function storeStub(firms: Entity[], fail = false): StammdatenStore {
@@ -201,12 +212,34 @@ async function main() {
     ok(out.customer === "cus_known" && upd?.id === "cus_known" && !s.calls.some((c) => c.method === "create"), "bekannte Customer-ID mit passender entityId wird wiederverwendet und aktualisiert");
     ok((upd?.params as { address?: { country?: string } })?.address?.country === "DE", "Aktualisierung setzt Land DE");
   }
-  // Bekannte ID ohne entityId (Altbestand, kontobezogen): nicht verwenden, nicht umschreiben
+  // Übernahme: eine Firma im Konto, Alt-Customer ohne entityId wird übernommen und bekommt metadata.entityId
   {
     const s = stripeStub({ known: { cus_legacy: {} } });
     const out = await withStammdatenCustomer(member, { ...input, customerId: "cus_legacy" }, { store: storeStub([firm()]), stripe: () => s.stripe });
+    const upd = s.calls.find((c) => c.method === "update" && c.id === "cus_legacy")?.params as { metadata?: Record<string, string>; address?: { country?: string } } | undefined;
+    ok(out.customer === "cus_legacy" && !s.calls.some((c) => c.method === "create"), "eine Firma: Alt-Customer ohne entityId wird im eigenen Checkout übernommen");
+    ok(JSON.stringify(upd?.metadata) === JSON.stringify({ entityId: "firma-1" }), "Übernahme setzt nur metadata.entityId");
+  }
+  // Übernahme: Alt-Customer per E-Mail, bevorzugt der mit laufendem Abo
+  {
+    const s = stripeStub({ byEmail: [{ id: "cus_alt_abo", created: 1 }, { id: "cus_abbruch", created: 9 }], activeSubs: ["cus_alt_abo"] });
+    const out = await withStammdatenCustomer(member, input, { store: storeStub([firm()]), stripe: () => s.stripe });
+    const upd = s.calls.find((c) => c.method === "update" && c.id === "cus_alt_abo")?.params as { metadata?: Record<string, string> } | undefined;
+    ok(out.customer === "cus_alt_abo" && upd?.metadata?.entityId === "firma-1" && !touched(s, "cus_abbruch"), "eine Firma: Alt-Customer mit laufendem Abo übernommen, Abbruch-Customer unberührt");
+  }
+  // Übernahme: mehrere Alt-Customer ohne Abo -> keine Übernahme
+  {
+    const s = stripeStub({ byEmail: [{ id: "cus_l1", created: 1 }, { id: "cus_l2", created: 9 }] });
+    const out = await withStammdatenCustomer(member, input, { store: storeStub([firm()]), stripe: () => s.stripe });
+    ok(out.customer === "cus_new" && !touched(s, "cus_l1") && !touched(s, "cus_l2"), "mehrere Alt-Customer ohne Abo: keine Übernahme, neuer Customer");
+  }
+  // Mehrere Firmen: keine Übernahme, Altbestand bleibt unberührt
+  {
+    const firms = [firm(), firm({ entityId: "firma-2", name: "Zweite GmbH" })];
+    const s = stripeStub({ known: { cus_legacy: {} }, byEmail: [{ id: "cus_legacy", created: 1 }], activeSubs: ["cus_legacy"] });
+    const out = await withStammdatenCustomer(member, { ...input, customerId: "cus_legacy" }, { store: storeStub(firms), stripe: () => s.stripe });
     const created = s.calls.find((c) => c.method === "create")?.params as { metadata?: Record<string, string> } | undefined;
-    ok(out.customer === "cus_new" && !touched(s, "cus_legacy"), "Altbestand ohne entityId bleibt unberührt, neuer Customer");
+    ok(out.customer === "cus_new" && !touched(s, "cus_legacy"), "mehrere Firmen: Altbestand ohne entityId bleibt unberührt, neuer Customer");
     ok(created?.metadata?.entityId === "firma-1", "neuer Customer trägt metadata.entityId der Firma");
   }
   // Bekannte ID einer anderen Firma: nie wiederverwenden

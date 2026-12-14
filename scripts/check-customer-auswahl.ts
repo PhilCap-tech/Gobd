@@ -1,6 +1,6 @@
 /**
- * Customer-Auswahl bei mehreren Stripe-Customern zur E-Mail (Option A zu #455).
- * Stub, kein Netz, keine Keys.
+ * Customer-Auswahl für Portal, Billing, Kündigung und Abo-Prüfung
+ * (Option A zu #455, Präzisierung CoS 14.12.). Stub, kein Netz, keine Keys.
  *
  *   npx tsx scripts/check-customer-auswahl.ts
  */
@@ -19,78 +19,75 @@ function ok(cond: unknown, msg: string) {
   }
 }
 
-function io(customers: CustomerCandidate[], activeIds: string[], opts: { failSubs?: boolean } = {}) {
-  const calls: string[] = [];
-  const stub: CustomerChoiceIo = {
-    listByEmail: async () => customers,
-    retrieve: async (id) => customers.find((c) => c.id === id) ?? null,
-    hasActiveSubscription: async (id) => {
-      calls.push(id);
-      if (opts.failSubs) return null;
-      return activeIds.includes(id);
-    },
-  };
-  return { stub, calls };
-}
-
 const c = (id: string, created: number, entityId = ""): CustomerCandidate => ({ id, created, entityId });
 
 async function pick(
   customers: CustomerCandidate[],
   activeIds: string[],
-  input: { sheetIds?: string[]; entityId?: string; newestByEmail?: string },
-  opts: { failSubs?: boolean } = {},
+  input: { sheetIds?: string[]; entityId?: string; count: number },
 ) {
-  const s = io(customers, activeIds, opts);
-  const newest = input.newestByEmail ?? [...customers].sort((a, b) => b.created - a.created)[0]?.id ?? "";
+  const calls: string[] = [];
+  const stub: CustomerChoiceIo = {
+    listByEmail: async () => {
+      calls.push("list");
+      return customers;
+    },
+    retrieve: async (id) => customers.find((x) => x.id === id) ?? null,
+    hasActiveSubscription: async (id) => {
+      calls.push("sub:" + id);
+      return activeIds.includes(id);
+    },
+  };
   const out = await chooseStripeCustomerForEmail(
-    { email: "konto@example.com", sheetIds: input.sheetIds ?? [], entityId: input.entityId ?? "", newestByEmail: newest },
-    s.stub,
+    {
+      email: "konto@example.com",
+      sheetIds: input.sheetIds ?? [],
+      firms: { entityId: input.entityId ?? "", count: input.count },
+      legacyCustomerId: null,
+    },
+    stub,
   );
-  return { ...out, calls: s.calls };
+  return { ...out, calls };
 }
 
 async function main() {
-  // Abgebrochener Checkout ohne Abo (neuerer Customer) + älterer Customer mit Abo
+  // Auswahl per entityId
   {
-    const r = await pick([c("cus_alt_abo", 1), c("cus_neu_abbruch", 9, "firma-1")], ["cus_alt_abo"], { sheetIds: ["cus_alt_abo"] });
-    ok(r.customerId === "cus_alt_abo", "abgebrochener Checkout: Portal nimmt den älteren Customer mit Abo (ohne entityId-Treffer)");
-    const r2 = await pick([c("cus_alt_abo", 1), c("cus_neu_abbruch", 9)], ["cus_alt_abo"], { sheetIds: [] });
-    ok(r2.customerId === "cus_alt_abo", "abgebrochener Checkout ohne Sheet-ID: älterer Customer mit Abo");
-    const r3 = await pick([c("cus_alt_abo", 1), c("cus_neu_abbruch", 9)], ["cus_alt_abo"], { sheetIds: ["cus_neu_abbruch"] });
-    ok(r3.customerId === "cus_alt_abo", "Sheet-ID des abgebrochenen Customers ohne Abo verdrängt den Customer mit Abo nicht");
+    const list = [c("cus_a", 1, "firma-a"), c("cus_b", 5, "firma-b"), c("cus_alt", 9)];
+    ok((await pick(list, ["cus_alt"], { entityId: "firma-a", count: 2 })).customerId === "cus_a", "mehrere Firmen, angefragt firma-a: Customer von A");
+    ok((await pick(list, [], { entityId: "firma-b", count: 2 })).customerId === "cus_b", "mehrere Firmen, angefragt firma-b: Customer von B");
+    ok((await pick(list, [], { entityId: "firma-a", count: 1 })).customerId === "cus_a", "eine Firma firma-a: Customer mit entityId firma-a");
+    ok((await pick([c("cus_a1", 1, "firma-a"), c("cus_a2", 4, "firma-a")], [], { entityId: "firma-a", count: 1 })).customerId === "cus_a2", "mehrere Customer der Firma: neuester davon");
+    ok((await pick(list, [], { entityId: "firma-a", count: 2, sheetIds: ["cus_a"] })).customerId === "cus_a", "Sheet-ID passt zur Firma: erlaubt");
   }
-  // entityId-Priorität
+  // Mehrere Firmen ohne Fallback
   {
-    const list = [c("cus_a", 1, "firma-a"), c("cus_b", 5, "firma-b")];
-    ok((await pick(list, ["cus_b"], { entityId: "firma-a" })).customerId === "cus_a", "entityId firma-a: Customer von A, auch wenn B ein Abo hat");
-    ok((await pick(list, ["cus_a"], { entityId: "firma-b" })).customerId === "cus_b", "entityId firma-b: Customer von B");
-    ok((await pick(list, ["cus_a"], { entityId: "firma-b", sheetIds: ["cus_b"] })).customerId === "cus_b", "Sheet-ID passt zu Schritt 1: erlaubt");
-    ok((await pick(list, [], { entityId: "firma-c" })).customerId === "cus_b", "entityId ohne Treffer: weiter zu Schritt 2/3");
-    const dup = [c("cus_a1", 1, "firma-a"), c("cus_a2", 3, "firma-a"), c("cus_x", 9)];
-    ok((await pick(dup, [], { entityId: "firma-a" })).customerId === "cus_a2", "mehrere Customer der Firma: neuester davon");
-    const noSubs = await pick(list, ["cus_b"], { entityId: "firma-a" });
-    ok(noSubs.calls.length === 0, "Treffer in Schritt 1: keine Abo-Abfrage");
+    const list = [c("cus_alt_abo", 1), c("cus_b", 5, "firma-b")];
+    const r = await pick(list, ["cus_alt_abo"], { count: 2 });
+    ok(r.customerId === null && !r.lookupFailed, "mehrere Firmen ohne angefragte Firma: kein Fallback per E-Mail, kein Customer");
+    const r2 = await pick([c("cus_alt_abo", 1), c("cus_neu", 9)], ["cus_alt_abo"], { entityId: "firma-a", count: 2 });
+    ok(r2.customerId === null, "mehrere Firmen, Firma ohne eigenen Customer: kein Alt-Customer, kein neuester");
   }
-  // Fallback neuester
+  // Eine Firma mit Alt-Customer mit Abo
   {
-    const list = [c("cus_1", 1), c("cus_2", 7)];
-    ok((await pick(list, [], {})).customerId === "cus_2", "kein Firmen-Treffer, kein Abo: neuester Customer zur E-Mail");
-    ok((await pick(list, [], { sheetIds: ["cus_1"] })).customerId === "cus_1", "kein Firmen-Treffer, kein Abo: gültige Sheet-ID wie bisher zuerst");
-    ok((await pick(list, [], {}, { failSubs: true })).customerId === "cus_2", "Abo nicht lesbar: bisherige Wahl");
+    const list = [c("cus_alt_abo", 1), c("cus_neu_ohne_abo", 9)];
+    ok((await pick(list, ["cus_alt_abo"], { entityId: "firma-1", count: 1 })).customerId === "cus_alt_abo", "eine Firma: Alt-Customer ohne entityId mit laufendem Abo");
+    ok((await pick([c("cus_alt_ohne_abo", 1)], [], { entityId: "firma-1", count: 1 })).customerId === null, "eine Firma: Alt-Customer ohne Abo dient nicht als Fallback");
+    ok((await pick([c("cus_fremd", 3, "firma-x")], ["cus_fremd"], { entityId: "firma-1", count: 1 })).customerId === null, "eine Firma: Customer einer anderen Firma wird nicht genommen");
   }
-  // Schritt 2: Sheet-ID mit Abo bevorzugt
+  // Abgebrochener Checkout (neuerer Customer ohne Abo) + älterer Customer mit Abo
   {
-    const list = [c("cus_s1", 1), c("cus_s2", 4), c("cus_neu", 8)];
-    ok((await pick(list, ["cus_s1", "cus_s2"], { sheetIds: ["cus_s1"] })).customerId === "cus_s1", "Sheet-ID mit laufendem Abo bleibt vor neuerem Customer mit Abo");
-    ok((await pick(list, ["cus_s2"], { sheetIds: [] })).customerId === "cus_s2", "laufendes Abo: past_due/active/trialing zählt, neuester mit Abo");
+    const list = [c("cus_alt_abo", 1), c("cus_abbruch", 9, "firma-1")];
+    ok((await pick(list, ["cus_alt_abo"], { entityId: "firma-1", count: 1, sheetIds: ["cus_alt_abo"] })).customerId === "cus_abbruch", "Abbruch-Customer mit entityId der Firma: Schritt 1 nimmt ihn (siehe Bericht)");
+    const legacyAbort = [c("cus_alt_abo", 1), c("cus_abbruch", 9)];
+    ok((await pick(legacyAbort, ["cus_alt_abo"], { entityId: "firma-1", count: 1 })).customerId === "cus_alt_abo", "abgebrochener Checkout ohne entityId: älterer Alt-Customer mit Abo");
+    ok((await pick(legacyAbort, ["cus_alt_abo"], { entityId: "firma-1", count: 1, sheetIds: ["cus_abbruch"] })).customerId === "cus_alt_abo", "Sheet-ID des Abbruch-Customers ohne Abo verdrängt den mit Abo nicht");
   }
-  // Ein Customer: unverändert
+  // Kein neuester per E-Mail
   {
-    const one = await pick([c("cus_only", 1, "andere")], [], { entityId: "firma-1", sheetIds: [] });
-    ok(one.customerId === "cus_only" && one.calls.length === 0, "ein Customer: bleibt gewählt, keine Abo-Abfrage");
-    ok((await pick([c("cus_sheet", 1)], [], { sheetIds: ["cus_sheet"], newestByEmail: "" })).customerId === "cus_sheet", "ein Customer, Sheet-ID: Sheet-ID wie bisher");
-    ok((await pick([], [], { sheetIds: [] })).customerId === null, "kein Customer: null wie bisher");
+    ok((await pick([c("cus_1", 1), c("cus_2", 7)], [], { entityId: "firma-1", count: 1 })).customerId === null, "eine Firma, kein Abo, kein entityId-Treffer: kein Customer statt neuester");
+    ok((await pick([], [], { entityId: "firma-1", count: 1 })).customerId === null, "kein Customer: null");
+    ok((await pick([c("cus_only", 1)], [], { count: 0 })).customerId === null, "Konto ohne Firma: kein Fallback per E-Mail");
   }
 
   if (failures > 0) {
