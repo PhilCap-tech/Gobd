@@ -891,6 +891,7 @@ export type ResolvedStripeCustomer = {
  */
 export async function resolveStripeCustomerForEmail(
   email: string,
+  options: { entityId?: string } = {},
 ): Promise<ResolvedStripeCustomer> {
   if (!email.trim()) return { customerId: null, lookupFailed: false };
 
@@ -901,24 +902,46 @@ export async function resolveStripeCustomerForEmail(
     return { customerId: candidates[0] ?? null, lookupFailed: false };
   }
 
+  const valid: string[] = [];
   for (const id of candidates) {
     const verified = await verifyStripeCustomerId(id);
-    if (verified === "valid") {
-      return { customerId: id, lookupFailed: false };
-    }
+    if (verified === "valid") valid.push(id);
   }
 
   const listed = await lookupStripeCustomerIdByEmail(email);
-  if (listed.lookupFailed) {
+  if (listed.lookupFailed && valid.length === 0) {
     return { customerId: null, lookupFailed: true };
   }
-  if (listed.id) {
-    if (!candidates.includes(listed.id)) {
-      await persistLinkedStripeCustomerId(email, listed.id);
-    }
-    return { customerId: listed.id, lookupFailed: false };
+  if (listed.id && !candidates.includes(listed.id)) {
+    await persistLinkedStripeCustomerId(email, listed.id);
   }
-  return { customerId: null, lookupFailed: false };
+
+  // Mehrere Customer zur E-Mail (ein Customer pro Firma, #455): Firma, dann
+  // laufendes Abo, dann wie bisher. Fehler dabei: bisheriges Ergebnis.
+  try {
+    const { chooseStripeCustomerForEmail, stripeCustomerChoiceIo } = await import(
+      "@/lib/stripe-customer-choice"
+    );
+    const { getStripe } = await import("@/lib/stripe");
+    const entityId = (options.entityId ?? "").trim() || (await soleFirmEntityId(email));
+    return await chooseStripeCustomerForEmail(
+      { email, sheetIds: valid, entityId, newestByEmail: listed.id ?? "" },
+      stripeCustomerChoiceIo(getStripe()),
+    );
+  } catch (error) {
+    logError("[store] Customer-Auswahl fehlgeschlagen, bisherige Wahl", error, { level: "warn" });
+    return { customerId: valid[0] ?? listed.id ?? null, lookupFailed: false };
+  }
+}
+
+/** entityId, wenn das Konto genau eine Firma hat, sonst leer. */
+async function soleFirmEntityId(email: string): Promise<string> {
+  try {
+    const firms = await listEntitiesByEmail(email);
+    return firms.length === 1 ? (firms[0]?.entityId ?? "").trim() : "";
+  } catch {
+    return "";
+  }
 }
 
 /**
