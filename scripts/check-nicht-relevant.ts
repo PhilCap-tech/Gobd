@@ -82,7 +82,7 @@ ok(JSON.stringify(GRUNDMODULE) === JSON.stringify(kern), "Grundmodule = alle Ker
 ok(!GRUNDMODULE.includes("m03") && !GRUNDMODULE.includes("m08"), "Regel- und Betriebsmodule sind abwählbar (z. B. m03, m08)");
 
 // ---- 2) Grund bereinigt und begrenzt ---------------------------------------------------------
-ok(bereinigeGrund("  Kein   Einkauf\n<script>alert(1)<\/script> **fett** | x ") === "Kein Einkauf scriptalert(1)/script fett x", "Grund: Steuerzeichen, HTML- und Markdown-Zeichen entfernt, Leerraum zusammengefasst");
+ok(bereinigeGrund("  Kein   Einkauf\n<script>alert(1)<\/script> **fett** | x ") === "Kein Einkauf <script>alert(1)</script> fett x", "Grund: Steuerzeichen und Markdown-Zeichen entfernt, Leerraum zusammengefasst („<“ bleibt, Ausgabe escaped)");
 ok(bereinigeGrund("x".repeat(500)).length === NICHT_RELEVANT_GRUND_MAX, "Grund auf " + NICHT_RELEVANT_GRUND_MAX + " Zeichen begrenzt");
 ok(bereinigeGrund(42) === "" && bereinigeGrund(undefined) === "", "Grund ohne Text: leer");
 
@@ -244,7 +244,7 @@ async function main(): Promise<void> {
   seed();
   const r1 = await postModulRelevanz(post(OWNER, { modulId: "m03", aktion: "setzen", grund: "  Kein <b>Einkauf</b>\n" + "y".repeat(400) }), io);
   ok(r1.status === 200 && stored("m03")?.status === "nicht_relevant", "Inhaber: setzen 200, gespeichert im Modulstatus des Entwurfs");
-  ok((stored("m03")?.reason ?? "").startsWith("Kein bEinkauf/b y") && (stored("m03")?.reason ?? "").length === NICHT_RELEVANT_GRUND_MAX, "Server: Grund bereinigt und auf 200 begrenzt");
+  ok((stored("m03")?.reason ?? "").startsWith("Kein <b>Einkauf</b> y") && (stored("m03")?.reason ?? "").length === NICHT_RELEVANT_GRUND_MAX, "Server: Grund bereinigt und auf 200 begrenzt");
   ok((drafts.get(KEY)?.revision ?? 0) === 5 && drafts.get(KEY)?.step === 3, "Revision +1, Schritt unverändert");
   const r2 = await postModulRelevanz(post(OWNER, { modulId: "m03", aktion: "zuruecknehmen" }), io);
   ok(r2.status === 200 && !stored("m03"), "Inhaber: zurücknehmen 200, Eintrag entfernt");
@@ -277,10 +277,10 @@ async function main(): Promise<void> {
   const m2 = await postModulRelevanz(post(MEMBER, { modulId: "m03", aktion: "zuruecknehmen" }), io);
   ok(m2.status === 200 && !stored("m03"), "Mitwirkende mit Freigabe m03: zurücknehmen 200");
   clearMembershipReadCache();
-  const m3 = await postModulRelevanz(post(MEMBER, { modulId: "m05", aktion: "setzen" }), io);
+  const m3 = await postModulRelevanz(post(MEMBER, { modulId: "m05", aktion: "setzen", grund: "Kein E-Rechnungs-Eingang" }), io);
   ok(m3.status === 403 && !stored("m05"), "Mitwirkende ohne Freigabe für m05: 403");
   clearMembershipReadCache();
-  const s1 = await postModulRelevanz(post(STRANGER, { modulId: "m03", aktion: "setzen" }), io);
+  const s1 = await postModulRelevanz(post(STRANGER, { modulId: "m03", aktion: "setzen", grund: "Kein Einkauf" }), io);
   ok((s1.status === 403 || s1.status === 401) && !stored("m03"), "Fremde Person: " + s1.status + ", nichts gespeichert");
   const anon = await postModulRelevanz(new Request("http://localhost/api/intake/modul-relevanz", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ draftKey: KEY, entityId: ENT, modulId: "m03", aktion: "setzen" }) }), io);
   ok((anon.status === 401 || anon.status === 403) && !stored("m03"), "Ohne Anmeldung: " + anon.status);

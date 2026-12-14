@@ -122,6 +122,8 @@ export function AccountModulListe({
                           gesetzt={item.nichtRelevant}
                           grund={item.nichtRelevantGrund}
                           abwaehlbar={item.abwaehlbar}
+                          sperre={item.nichtRelevantSperre}
+                          hatAngaben={item.hatAngaben}
                           previewReadOnly={previewReadOnly}
                         />
                       ) : null}

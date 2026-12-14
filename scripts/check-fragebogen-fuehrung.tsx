@@ -1,7 +1,7 @@
 /**
  * Fragebogen-Führung (Kundenreise 13.12.2026): S8 Menü am Handy, S10 Branchenvorlage
  * Bäckerei ohne fremde Vorschläge, S13 offene Punkte mit direktem Einstieg bei
- * „Prüfen & absenden“. Synthetische Daten, kein Netz.
+ * „Angaben prüfen und absenden“. Synthetische Daten, kein Netz.
  *
  *   npx tsx scripts/check-fragebogen-fuehrung.tsx
  */

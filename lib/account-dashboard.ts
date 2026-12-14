@@ -8,7 +8,7 @@ import type { AuditEvent } from "@/lib/audit-log";
 import { formatAuditWhen } from "@/lib/audit-log";
 import { MODULE, TEIL_KURZ, TEIL_TITEL } from "@/lib/module/katalog";
 import { effectiveModulStatus, modulFortschritt } from "@/lib/module/status";
-import { bereinigeGrund, nichtRelevantAbwaehlbar } from "@/lib/module/nicht-relevant";
+import { bereinigeGrund, nichtRelevantAbwaehlbar, nichtRelevantSperreText } from "@/lib/module/nicht-relevant";
 import type { ModulTeil } from "@/lib/module/typen";
 import { moduleIdList } from "@/lib/memberships";
 import type { IntakeAnswers } from "@/lib/types";
@@ -36,6 +36,10 @@ export type DashModul = {
   nichtRelevantGrund: string;
   /** Aktion „Nicht relevant“ möglich (kein Grundmodul). */
   abwaehlbar: boolean;
+  /** Hinweis, warum „Nicht relevant“ gesperrt ist (Betriebs-Check oder Stammdaten bejahen den Bereich), sonst leer. */
+  nichtRelevantSperre: string;
+  /** Das Modul hat schon Angaben: „Nicht relevant“ verlangt eine Bestätigung. */
+  hatAngaben: boolean;
   /** Titel/Ablageort oder Dateiname der verknüpften Unterlage (nur extern). */
   externRef: string;
   /** „x von y Fragen beantwortet“, „Bestehende Dokumentation verknüpft …“ oder „Noch keine Angaben“. */
@@ -215,6 +219,8 @@ export function buildDashboard(
       nichtRelevant,
       nichtRelevantGrund: nichtRelevant ? bereinigeGrund(eintrag.reason) : "",
       abwaehlbar: nichtRelevantAbwaehlbar(modul.id),
+      nichtRelevantSperre: nichtRelevantAbwaehlbar(modul.id) ? nichtRelevantSperreText(answers, modul.id) : "",
+      hatAngaben: beantwortet > 0,
       externRef,
       fortschritt,
       // Nur Module mit Angaben (oder extern verknüpft) können „zuletzt bearbeitet“ zeigen.

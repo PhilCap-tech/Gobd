@@ -235,9 +235,44 @@ export function derivedModulStatus(zustand: ModulZustand, modulId: string): Modu
   return { status: "offen" };
 }
 
+/**
+ * „Nicht relevant“ ist gesperrt, solange die Angaben der Firma den Bereich bejahen
+ * (F-F2, sonst widerspricht das Kapitel dem Rest des Dokuments):
+ * - `check`: mindestens ein Betriebs-Check-Schlüssel des Moduls steht auf „ja“
+ *   (m05 erechnung, m06 papier, m08 bargeld, m10 lager, m11 anlagen,
+ *   m12 personal oder zeiterfassung, m13 online oder retouren, m14 branche);
+ * - `stammdaten`: das Stammdatenfeld des Moduls nennt ein System
+ *   (m08 Kasse, m10 Warenwirtschaft, m12 Lohn, m13 Shop).
+ * Grundmodule und Regelmodule haben keinen Betriebs-Check-Schlüssel und bleiben unberührt.
+ */
+const SPERRE_STAMMDATEN: Record<string, keyof Stammdaten> = {
+  m08: "kasse",
+  m10: "warenwirtschaft",
+  m12: "lohn",
+  m13: "shop",
+};
+const STAMMDATEN_VERNEINT = /^(kein|keine|keiner|keines|nein|nicht|n\/a|-|–|—)(\s|$|[.,;:!])/i;
+
+export type NichtRelevantSperre = "check" | "stammdaten" | null;
+
+export function nichtRelevantSperre(zustand: ModulZustand, modulId: string): NichtRelevantSperre {
+  const modul = modulById(modulId);
+  if (!modul || modul.typ === "kern") return null;
+  if (triggerKeys(modul.id, modul.trigger).some((key) => zustand.check[key] === "ja")) return "check";
+  const stammKey = SPERRE_STAMMDATEN[modul.id];
+  const value = stammKey ? zustand.stammdaten?.[stammKey]?.trim() : "";
+  if (value && !STAMMDATEN_VERNEINT.test(value)) return "stammdaten";
+  return null;
+}
+
 export function effectiveModulStatus(answers: IntakeAnswers, modulId: string): ModulEintrag {
   const zustand = modulZustand(answers);
-  return zustand.status[modulId] ?? derivedModulStatus(zustand, modulId);
+  const stored = zustand.status[modulId];
+  // Ein „Nicht relevant“-Eintrag gilt nicht, wenn das Modul Grundmodul ist oder die Angaben den Bereich bejahen.
+  if (stored?.status === "nicht_relevant" && (modulById(modulId)?.typ === "kern" || nichtRelevantSperre(zustand, modulId))) {
+    return (stored.vorher as ModulEintrag | undefined) ?? derivedModulStatus(zustand, modulId);
+  }
+  return stored ?? derivedModulStatus(zustand, modulId);
 }
 
 /** Module, die im Gesamtdokument beschrieben werden müssen (nicht „nicht vorhanden“). */
