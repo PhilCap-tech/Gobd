@@ -60,7 +60,26 @@ async function main() {
   const kontoSeite = readFileSync("app/account/page.tsx", "utf8");
   ok(kontoSeite.includes("hatVersion={hatPdfVersionFuerZip(email, docs)}"), "N2: /account nutzt die gemeinsame Funktion");
   const route = readFileSync("app/api/account/export/route.ts", "utf8");
-  ok(route.includes("isTestEntity(row.entityId)") && route.includes("if (row.pdfUrl)"), "N2: Export-Route lässt Testfirmen aus und nimmt nur Zeilen mit PDF");
+  ok(route.includes("isTestEntity(row.entityId)") && route.includes("if (row.pdfUrl?.trim())"), "N2: Export-Route lässt Testfirmen aus und nimmt nur Zeilen mit PDF");
+  // N-463-3: pdfUrl nur aus Leerzeichen zählt nicht als Version.
+  ok(!hatPdfVersionFuerZip(ICH, [zeile({ pdfUrl: "   " })] as never), "N-463-3: pdfUrl nur aus Leerzeichen zählt nicht als Version");
+
+  // E1-Rest: direkter Aufruf (neuer Tab) mit gültigem Sitzungs-Cookie, dazu Header wie bei einer Dokument-Navigation ohne Referer.
+  const direkt = (cookie: string, extra: Record<string, string> = {}) =>
+    GET(new Request("https://www.example.com/api/account/export", { headers: { cookie, "sec-fetch-site": "none", "sec-fetch-mode": "navigate", "sec-fetch-dest": "document", accept: "text/html", ...extra } }));
+  const d1 = await direkt(SESSION_COOKIE + "=" + token);
+  ok(d1.status !== 401, "E1-Rest: direkter Aufruf ohne Referer mit gültigem Cookie kein 401 (war " + d1.status + ")");
+  ok(d1.headers.get("cache-control") === "private, no-store", "E1-Rest: Antwort nicht zwischenspeicherbar (" + d1.headers.get("cache-control") + ")");
+  const d401 = await direkt("");
+  ok(d401.status === 401 && d401.headers.get("cache-control") === "private, no-store", "E1-Rest: 401 ohne Sitzung ebenfalls private, no-store");
+  // Härtung: ein leeres oder ungültiges gobd_session vor dem gültigen verdeckt die Anmeldung nicht.
+  const verdeckt = await direkt(SESSION_COOKIE + "=; " + SESSION_COOKIE + "=" + token);
+  ok(verdeckt.status !== 401, "E1-Rest: leeres gobd_session vor dem gültigen kein 401 (war " + verdeckt.status + ")");
+  const kaputtVor = await direkt(SESSION_COOKIE + "=kaputt; other=1; " + SESSION_COOKIE + "=" + token);
+  ok(kaputtVor.status !== 401, "E1-Rest: ungültiges gobd_session vor dem gültigen kein 401 (war " + kaputtVor.status + ")");
+  const nurKaputt = await direkt(SESSION_COOKIE + "=; " + SESSION_COOKIE + "=kaputt");
+  ok(nurKaputt.status === 401, "E1-Rest: nur leere oder ungültige Cookies weiter 401 (war " + nurKaputt.status + ")");
+  ok(!route.includes("referer") && !route.includes("sec-fetch") && !route.includes("origin"), "E1-Rest: Export-Route prüft keine Herkunfts-Header");
   console.log("check-e1-zip-export: alles ok");
 }
 

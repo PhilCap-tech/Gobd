@@ -1,4 +1,4 @@
-import { getSessionEmail, sessionEmailFromRequest } from "@/lib/auth";
+import { getSessionEmail, sessionEmailFromAnyCookieHeader } from "@/lib/auth";
 import {
   loadDocumentPdf,
   pdfDownloadName,
@@ -45,7 +45,9 @@ function jsonError(error: string, status: number): Response {
 
 export async function GET(request: Request) {
   // E1: dieselbe Sitzungsprüfung wie die Download-Routen, zusätzlich aus dem Cookie-Header der Anfrage.
-  const email = (await getSessionEmail()) ?? (await sessionEmailFromRequest(request));
+  // E1-Rest: jedes gobd_session im Cookie-Header prüfen, nicht nur das erste.
+  const email =
+    (await getSessionEmail()) ?? (await sessionEmailFromAnyCookieHeader(request.headers.get("cookie")));
   if (!email) {
     return jsonError("Bitte melden Sie sich an.", 401);
   }
@@ -86,7 +88,8 @@ export async function GET(request: Request) {
             lines.push(inhaltLine(row));
             continue;
           }
-          if (row.pdfUrl) {
+          // N-463-3: eine pdfUrl nur aus Leerzeichen zählt nicht als Version.
+          if (row.pdfUrl?.trim()) {
             try {
               const pdf = await loadDocumentPdf(row);
               if (total + pdf.length > MAX_BYTES) {

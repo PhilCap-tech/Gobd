@@ -28,7 +28,7 @@ import { mitEinzelaufzeichnung, mitFreiberuf, mitKassenNotverfahren } from "@/li
 import { SV_FOOTER } from "@/lib/schnellversion-copy";
 import { neutralizeStandardText, offeneKasseText } from "@/lib/schnellversion-neutral";
 import type { CheckoutIdentity, IntakeAnswers } from "@/lib/types";
-import { mitFirmenStammdaten } from "@/lib/intake-catalog";
+import { firmenStammdatenMitRechnung, mitFirmenStammdaten } from "@/lib/intake-catalog";
 import { getOwnedEntity } from "@/lib/store";
 
 async function mitFirmenStammdatenFuerPdf<T extends { answers: IntakeAnswers; identity: CheckoutIdentity; standard?: unknown }>(
@@ -36,18 +36,24 @@ async function mitFirmenStammdatenFuerPdf<T extends { answers: IntakeAnswers; id
   variant: PdfVariant,
 ): Promise<T> {
   const entityId = input.identity.entityId?.trim() ?? "";
-  if (variant !== "kunde" || input.standard || !entityId || !input.identity.email) return input;
+  if (variant !== "kunde" || input.standard) return input;
+  // N-463-1: Rechnungsadresse aus der Checkout-Sitzung, wie in „Angaben prüfen“.
+  const billing = input.identity.billingAddress ?? null;
+  if (!entityId || !input.identity.email) {
+    if (!billing) return input;
+    return { ...input, answers: mitFirmenStammdaten(input.answers, firmenStammdatenMitRechnung(null, billing)) };
+  }
   let entity = null;
   try {
     entity = await getOwnedEntity(entityId, input.identity.email);
   } catch {
     return input;
   }
-  if (!entity) return input;
-  const name = entity.name?.trim() ?? "";
+  if (!entity && !billing) return input;
+  const name = entity?.name?.trim() ?? "";
   return {
     ...input,
-    answers: mitFirmenStammdaten(input.answers, { name: entity.name, street: entity.street, zip: entity.zip, city: entity.city }),
+    answers: mitFirmenStammdaten(input.answers, firmenStammdatenMitRechnung(entity, billing)),
     identity: name ? { ...input.identity, company: name } : input.identity,
   };
 }
