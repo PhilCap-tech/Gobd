@@ -3,9 +3,17 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { PROFILE_NAME_MAX } from "@/lib/profile";
+import { PREVIEW_GESPERRT_HINWEIS } from "@/lib/preview-copy";
 
 /** Administrator auf der Firmenseite: Name des Kontoinhabers, gleiche Speicherlogik wie das frühere Profil (PATCH /api/profile). */
-export function AccountAdminName({ initialName }: { initialName: string }) {
+export function AccountAdminName({
+  initialName,
+  previewReadOnly = false,
+}: {
+  initialName: string;
+  /** Nur-Lese-Vorschau: Speichern gesperrt. */
+  previewReadOnly?: boolean;
+}) {
   const router = useRouter();
   const [editedName, setEditedName] = useState<string | null>(null);
   const name = editedName ?? initialName;
@@ -15,6 +23,7 @@ export function AccountAdminName({ initialName }: { initialName: string }) {
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
+    if (previewReadOnly) return;
     setError("");
     setSaved(false);
     setPending(true);
@@ -61,9 +70,14 @@ export function AccountAdminName({ initialName }: { initialName: string }) {
           Name gespeichert.
         </p>
       )}
-      <button className="btn" type="submit" disabled={pending}>
+      <button className="btn" type="submit" disabled={pending || previewReadOnly}>
         {pending ? "Bitte warten…" : "Name speichern"}
       </button>
+      {previewReadOnly ? (
+        <p className="hint" data-vorschau-gesperrt>
+          {PREVIEW_GESPERRT_HINWEIS}
+        </p>
+      ) : null}
     </form>
   );
 }

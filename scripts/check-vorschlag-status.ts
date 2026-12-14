@@ -14,6 +14,7 @@ import { AccountDashboard } from "../components/account-dashboard";
 import { AccountModulListe } from "../components/account-modul-liste";
 import { submitIntake, type IntakeIo } from "../app/api/intake/route";
 import { buildDashboard } from "../lib/account-dashboard";
+import { computeAngabenVorschlag, listAngabenVorschlaege } from "../lib/angaben-vorschlaege";
 import { SESSION_COOKIE, createSessionToken } from "../lib/auth";
 import { forgetCheckoutSessionGrant } from "../lib/checkout-session-grant";
 import { applyAnswerFieldChange } from "../lib/intake-field-change";
@@ -241,6 +242,62 @@ async function checkServerLock() {
   ok(route.indexOf("vorschlagSperre(answers)") > 0 && route.indexOf("vorschlagSperre(answers)") < route.indexOf("io.prepareDurableIntakeRow("), "Sperre liegt vor dem Speichern und vor dem PDF");
 }
 
+
+/**
+ * Beide Marker-Arten in einem Stub (wie M03/M24 im gemeldeten Fall):
+ * importierte Vorschläge („Vorschlag – bitte bestätigen“, vorschlagQuelle=import) und
+ * Karten „Vorschlag aus Ihren Angaben – bitte prüfen“ (berechnet, nicht gespeichert).
+ * Gezählt werden überall nur die importierten Vorschläge.
+ */
+function checkBeideMarker() {
+  const base = ensureGesamt(emptyAnswers());
+  const status: Record<string, unknown> = {};
+  for (let i = 1; i <= 24; i++) {
+    const id = "m" + String(i).padStart(2, "0");
+    status[id] = id === "m08" ? { status: "extern", ref: "Bestehende Dokumentation (synthetisch)" } : { status: "tool" };
+  }
+  const start: IntakeAnswers = {
+    ...base,
+    module: { ...base.module!, status: status as never, stammdaten: { gf: "Geschäftsführung", buchhaltung: "Buchhaltung", archiv: "Server" } as never },
+  };
+  const a = planPrefillImport(start, [
+    { feldId: "C01.kanaele", wert: ["Post/Papier", "E-Mail-PDF"], status: "vorschlag" },
+    { feldId: "C02.wer", wert: "Buchhaltung", status: "vorschlag" },
+    { feldId: "E03.pruefer", wert: "Buchhaltung", status: "vorschlag" },
+    { feldId: "I01.pfleger", wert: "Buchhaltung", status: "vorschlag" },
+    { feldId: "I01.ausloeser", wert: "Eine neue Fassung wird bei Änderungen angelegt.", status: "vorschlag" },
+    { feldId: "PF01.turnus", wert: "jährlich", status: "vorschlag" },
+    { feldId: "PF01.wer", wert: "Geschäftsführung", status: "vorschlag" },
+    { feldId: "PF03.ablauf", wert: "Jährlicher Abgleich.", status: "vorschlag" },
+  ]).next;
+  const angaben = listAngabenVorschlaege(a);
+  ok(angaben.some((v) => v.questionId === "I05" && v.fieldKey === "speicherortHistorie"), "Stub: Karte „aus Ihren Angaben“ in Modul 24 (I05) vorhanden");
+  ok(angaben.some((v) => v.questionId === "C02" && v.fieldKey === "wer") === false, "Stub: C02.wer ist gefüllt, die Karte erscheint dort nur, wenn die sichtbare Eingabe leer ist");
+  ok(computeAngabenVorschlag(a, "C02", "wer", "") !== null, "Stub: Karte „aus Ihren Angaben“ an C02.wer (Modul 3) bei leerer sichtbarer Eingabe");
+  const imports = offeneVorschlaege(a);
+  const importKeys = imports.flatMap((item) => item.keys.map((k) => item.questionId + "." + k)).sort();
+  ok(importKeys.length === 8, "Stub: 8 importierte Vorschläge (" + importKeys.join(", ") + ")");
+  ok(offeneVorschlaegeAnzahl(a) === 8, "Gesamtzähler zählt nur die 8 importierten Vorschläge, keine Karte „aus Ihren Angaben“");
+  ok(offeneVorschlaegeAnzahl(a, "m03") === 3 && offeneVorschlaegeAnzahl(a, "m24") === 5, "Modulzähler: m03 = 3, m24 = 5 (nur Import)");
+  const board = buildDashboard(a, { hrefFor: (id) => id });
+  const perModul = Object.fromEntries(board.module.map((m) => [m.modul, m.vorschlaege]));
+  ok(perModul.m03 === 3 && perModul.m24 === 5, "Dashboard-Daten: m03 = 3, m24 = 5");
+  const summe = board.module.reduce((sum, m) => sum + m.vorschlaege, 0);
+  ok(summe === 8, "Summe der Modulzeilen = 8");
+  const liste = renderToStaticMarkup(createElement(AccountModulListe, { teile: board.teile, filterCounts: board.filterCounts, writesOpen: true }));
+  const kopf = renderToStaticMarkup(createElement(AccountDashboard, { entityId: "e", firmName: "T", board, next: null, writesOpen: true, bookingHref: "", mitwirkende: null }));
+  ok(kopf.includes('data-vorschlaege-offen="8"') || liste.includes('data-vorschlaege-offen="8"'), "Firmenkarte/Dashboard zeigt 8 Vorschläge offen");
+  ok(liste.includes('data-vorschlaege-offen="5"') && liste.includes('data-vorschlaege-offen="3"'), "Modulzeilen zeigen 3 und 5");
+  const ohneImport = board.module.filter((m) => !["m03", "m24"].includes(m.modul));
+  ok(ohneImport.every((m) => m.vorschlaege === 0), "Module nur mit Karten „aus Ihren Angaben“ (z. B. m01, m04, m09) haben Zähler 0");
+  // Nur Karten „aus Ihren Angaben“, kein Import: überall 0.
+  const nurAngaben = { ...start };
+  ok(listAngabenVorschlaege(nurAngaben).length > 0 && offeneVorschlaegeAnzahl(nurAngaben) === 0, "ohne Import, nur Karten „aus Ihren Angaben“: Zähler 0");
+  const boardNur = buildDashboard(nurAngaben, { hrefFor: (id) => id });
+  const listeNur = renderToStaticMarkup(createElement(AccountModulListe, { teile: boardNur.teile, filterCounts: boardNur.filterCounts, writesOpen: true }));
+  ok(!listeNur.includes("Vorschlag offen") && boardNur.module.every((m) => m.vorschlaege === 0), "ohne Import: keine Modulzeile zeigt einen Zähler");
+}
+
 async function main() {
   const savedBlob = process.env.BLOB_READ_WRITE_TOKEN;
   const savedSecret = process.env.MAGIC_LINK_SECRET;
@@ -251,6 +308,7 @@ async function main() {
   if (!process.env.MAGIC_LINK_SECRET?.trim()) process.env.MAGIC_LINK_SECRET = "check-vorschlag-status-offline-secret";
   try {
     checkVorlage();
+    checkBeideMarker();
     checkStatus();
     checkTexts();
     checkAccount();

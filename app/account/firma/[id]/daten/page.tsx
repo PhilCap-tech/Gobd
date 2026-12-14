@@ -123,6 +123,7 @@ export default async function FirmaDatenPage({ params }: { params: Promise<{ id:
             <section aria-labelledby="firmendaten-heading" data-firmendaten>
               <h2 id="firmendaten-heading">Firmendaten bearbeiten</h2>
               <FirmaForm
+                previewReadOnly={await isPreviewSession()}
                 mode="edit"
                 entityId={entity.entityId}
                 showCheckoutNote={entity.checkoutPrefill === "review"}
@@ -148,7 +149,7 @@ export default async function FirmaDatenPage({ params }: { params: Promise<{ id:
                   {lastLoginText(lastLogin.get(email.trim().toLowerCase()))}
                 </p>
               ) : null}
-              <AccountAdminName initialName={adminName} />
+              <AccountAdminName initialName={adminName} previewReadOnly={await isPreviewSession()} />
             </section>
 
             <section className="card" style={{ marginTop: 24 }} aria-labelledby="firma-mitwirkende-heading" data-firma-mitwirkende>
@@ -179,6 +180,7 @@ export default async function FirmaDatenPage({ params }: { params: Promise<{ id:
 
             <div data-firma-mitwirkende-verwalten>
               <MitwirkendePanel
+                previewReadOnly={await isPreviewSession()}
                 entityId={entity.entityId}
                 firmName={entity.name}
                 members={panelMembers}
