@@ -131,7 +131,12 @@ export function AccountModulListe({
                         />
                       ) : null}
                       {writesOpen && item.href ? (
-                        <a className="btn ghost btn-sm" href={item.href} data-modul-oeffnen={item.nichtRelevant ? "nicht-relevant" : undefined}>
+                        <a
+                          className={item.spaeter ? "btn ghost btn-sm btn-spaeter" : "btn ghost btn-sm"}
+                          href={item.href}
+                          data-modul-oeffnen={item.nichtRelevant ? "nicht-relevant" : undefined}
+                          data-spaeter={item.spaeter ? "true" : undefined}
+                        >
                           {item.nichtRelevant
                             ? "Ansehen"
                             : item.kategorie === "offen"

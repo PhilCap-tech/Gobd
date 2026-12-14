@@ -39,6 +39,8 @@ export type DashModul = {
   nichtVorhanden: boolean;
   /** Status „Nicht relevant“ (Dashboard-Aktion): zählt als abgeschlossen, eigener Badge. */
   nichtRelevant: boolean;
+  /** Ausdrücklich „Später ausfüllen“ gesetzt (Status offen). Sieht im Dashboard anders aus als „Im Tool beschreiben“. */
+  spaeter: boolean;
   /** Bereinigter Kurzgrund bei „Nicht relevant“, sonst leer. */
   nichtRelevantGrund: string;
   /** Aktion „Nicht relevant“ möglich (kein Grundmodul). */
@@ -250,6 +252,7 @@ export function buildDashboard(
       kategorie,
       nichtVorhanden: kategorie === "offen" && eintrag.status === "nicht_vorhanden",
       nichtRelevant,
+      spaeter: stored?.status === "offen",
       nichtRelevantGrund: nichtRelevant ? bereinigeGrund(eintrag.reason) : "",
       abwaehlbar,
       nichtRelevantSperre: abwaehlbar ? nichtRelevantSperreText(answers, modul.id) : "",

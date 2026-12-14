@@ -299,7 +299,7 @@ export default async function AccountPage({
     if (draft) {
       const raw = draft.answers && typeof draft.answers === "object" ? draft.answers : null;
       if (!raw) return [];
-      const progress = accountDraftProgressFromDraft(draft);
+      const progress = accountDraftProgressFromDraft(draft, entity);
       return [
         {
           entity,

@@ -112,7 +112,7 @@ function pack(
  * nicht erledigt. „Bestehende Dokumentation“ ist erledigt.
  * „Muss ich klären“ (unbekannt) ist beantwortet und ein offener Punkt.
  */
-function gesamtProgress(answers: IntakeAnswers): AccountDraftProgress {
+function gesamtProgress(answers: IntakeAnswers, firm?: DashFirm | null): AccountDraftProgress {
   const state = catalogState(answers);
   let done = 0;
   let total = 0;
@@ -173,7 +173,8 @@ function gesamtProgress(answers: IntakeAnswers): AccountDraftProgress {
 
   const stepId = checkOpen ? BETRIEBS_CHECK_STEP_ID : questionGap || (laterModul ? MODUL_UEBERSICHT_STEP_ID : "");
   const modulId = !checkOpen && !questionGap ? laterModul : "";
-  const board = buildDashboard(answers, { hrefFor: () => "" });
+  // Gleiche Zählquelle wie die Übersicht oben auf /account: buildDashboard mit denselben Firmenangaben.
+  const board = buildDashboard(answers, { hrefFor: () => "", firm });
   return pack(done, total, openPoints, stepId, modulId, dashSummary(board.metrics));
 }
 
@@ -216,16 +217,21 @@ function bereichProgress(answers: IntakeAnswers): AccountDraftProgress {
   return pack(done, total, openPoints, questionGap, "");
 }
 
-export function accountDraftProgress(answers: IntakeAnswers, scope: "gesamt" | "bereich"): AccountDraftProgress {
-  return scope === "bereich" ? bereichProgress(answers) : gesamtProgress(answers);
+export function accountDraftProgress(
+  answers: IntakeAnswers,
+  scope: "gesamt" | "bereich",
+  firm?: DashFirm | null,
+): AccountDraftProgress {
+  return scope === "bereich" ? bereichProgress(answers) : gesamtProgress(answers, firm);
 }
 
 export function accountDraftProgressFromDraft(
   draft: Pick<IntakeDraft, "draftKey" | "answers">,
+  firm?: DashFirm | null,
 ): AccountDraftProgress {
   const raw = draft.answers && typeof draft.answers === "object" ? draft.answers : emptyAnswers();
   if (openDraftIsBereich(draft)) return bereichProgress(raw);
-  return gesamtProgress(isGesamt(raw) ? raw : ensureGesamt(raw));
+  return gesamtProgress(isGesamt(raw) ? raw : ensureGesamt(raw), firm);
 }
 
 /**

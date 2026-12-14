@@ -4601,3 +4601,11 @@ body.consent-open .sticky-cta {
     margin-bottom: 0;
   }
 }
+
+/* P2: „Später ausfüllen“ sieht im Dashboard anders aus als „Im Tool beschreiben“ (gestrichelt, gedämpft). */
+.btn.btn-spaeter {
+  background: transparent;
+  border-style: dashed;
+  color: var(--muted);
+  font-weight: 550;
+}

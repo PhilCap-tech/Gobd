@@ -44,7 +44,15 @@ ok(grep.status === 1, "kein Eintrag „Kostenpflichtig abonnieren“ im Repo, ni
 const intake = readFileSync("app/intake/intake-form.tsx", "utf8");
 ok((intake.match(/className="btn( ghost)?"/g) ?? []).length >= 4, "Prüfseite: Zurück, Weiter, Absenden sind .btn");
 const dash = readFileSync("components/account-modul-liste.tsx", "utf8");
-ok(dash.includes('className="btn ghost btn-sm"'), "Dashboard-Aktionen sind .btn");
+ok(dash.includes('"btn ghost btn-sm btn-spaeter" : "btn ghost btn-sm"'), "Dashboard-Aktionen sind .btn");
 const hinweis = readFileSync("components/modul-ruht-hinweis.tsx", "utf8");
 ok(hinweis.includes('className="btn"'), "„Im Tool beschreiben“ ist .btn");
+// P2-Zusatz: „Jetzt bestellen“ (39 px) sowie Bestätigen und „Rückgängig“ bei „Nicht relevant“ (30 px).
+const checkout = readFileSync("app/checkout/checkout-form.tsx", "utf8");
+ok(/<button className="btn" type="submit"[^>]*>\s*\{pending/.test(checkout) && checkout.includes('? "Jetzt bestellen"'), "„Jetzt bestellen“ ist ein .btn (44 px)");
+const nr = readFileSync("components/nicht-relevant-aktion.tsx", "utf8");
+const nrButtons = nr.split("<button").slice(1).map((part) => part.slice(0, part.indexOf("</button>")));
+ok(nrButtons.length >= 4 && nrButtons.every((part) => /className="btn( ghost)? btn-sm"/.test(part)), "Nicht relevant: alle Knöpfe (Öffnen, Bestätigen, Rückgängig, Abbrechen) sind .btn und damit 44 px");
+const cssAll = readFileSync("app/globals.css", "utf8");
+ok(!/\.btn\.btn-sm\s*\{[^}]*min-height/.test(cssAll) && !/\.dash-nr-act[^{]*\.btn[^{]*\{[^}]*(min-)?height:\s*[0-9]{1,2}px/.test(cssAll), "keine spätere Regel setzt .btn-sm wieder niedriger");
 console.log("check-p2-tippflaechen: ok");
