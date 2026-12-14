@@ -155,7 +155,7 @@ const draft: IntakeDraft = {
   draftKey: `email:${OWNER}:ent_test:gesamt`, email: OWNER, stripeSessionId: "", documentId: "", entityId: "ent_test",
   step: 3, answers, updatedAt: "2026-12-12T12:00:00.000Z",
 };
-const bookingHref = dauerhaftCheckoutHref("ent_test", [draft], { vorauswahl: "keine" });
+const bookingHref = dauerhaftCheckoutHref("ent_test", [draft]);
 const html = renderToStaticMarkup(
   createElement(AccountDashboard, {
     entityId: "ent_test",
