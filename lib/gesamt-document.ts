@@ -39,6 +39,7 @@ import {
   activeModules,
   effectiveModulStatus,
   isGesamt,
+  nichtRelevantGrundFehlt,
   vollstaendigkeitsZeilen,
 } from "@/lib/module/status";
 import type { ModulStatus } from "@/lib/module/typen";
@@ -285,7 +286,9 @@ function renderModulChapter(modul: ModulDef, answers: IntakeAnswers): RenderedCh
           .join(" ")
       : eintrag.status === "nicht_vorhanden"
         ? `Begründung: ${eintrag.reason ?? "—"}`
-        : "";
+        : nichtRelevantGrundFehlt(answers, modul.id)
+          ? "Das Modul war als „Nicht relevant“ markiert, aber ohne Grund. Bitte Begründung ergänzen."
+          : "";
   lines.push(...statusBlock(eintrag.status, detail), "");
 
   if (eintrag.status !== "tool") {

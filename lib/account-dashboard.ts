@@ -7,8 +7,15 @@
 import type { AuditEvent } from "@/lib/audit-log";
 import { formatAuditWhen } from "@/lib/audit-log";
 import { MODULE, TEIL_KURZ, TEIL_TITEL } from "@/lib/module/katalog";
-import { effectiveModulStatus, modulFortschritt } from "@/lib/module/status";
-import { bereinigeGrund, nichtRelevantAbwaehlbar, nichtRelevantSperreText } from "@/lib/module/nicht-relevant";
+import { effectiveModulStatus, modulFortschritt, nichtRelevantGrundFehlt } from "@/lib/module/status";
+import {
+  NICHT_RELEVANT_GRUND_ERGAENZEN,
+  bereinigeGrund,
+  nichtRelevantAbwaehlbar,
+  nichtRelevantAufgehobenText,
+  nichtRelevantSperreText,
+  nichtRelevantSperreZiel,
+} from "@/lib/module/nicht-relevant";
 import type { ModulTeil } from "@/lib/module/typen";
 import { moduleIdList } from "@/lib/memberships";
 import type { IntakeAnswers } from "@/lib/types";
@@ -38,6 +45,12 @@ export type DashModul = {
   abwaehlbar: boolean;
   /** Hinweis, warum „Nicht relevant“ gesperrt ist (Betriebs-Check oder Stammdaten bejahen den Bereich), sonst leer. */
   nichtRelevantSperre: string;
+  /** Link zur auslösenden Angabe (Betriebs-Check, Stammdaten, Fragebogenfeld, Systemliste); null ohne Sperre. */
+  nichtRelevantSperreLink: { href: string; text: string } | null;
+  /** „Nicht relevant“ ist gespeichert, gilt aber nicht mehr, weil die Angaben den Bereich bejahen (Hinweis), sonst leer. */
+  nichtRelevantAufgehoben: string;
+  /** Alteintrag „Nicht relevant“ ohne Grund: offener Punkt „Bitte Begründung ergänzen“. */
+  grundFehlt: boolean;
   /** Das Modul hat schon Angaben: „Nicht relevant“ verlangt eine Bestätigung. */
   hatAngaben: boolean;
   /** Titel/Ablageort oder Dateiname der verknüpften Unterlage (nur extern). */
@@ -181,6 +194,15 @@ function modulFortschrittOhneVorbelegung(
   return { beantwortet: Math.max(0, basis.beantwortet - abzug), gesamt: basis.gesamt };
 }
 
+/** Gleicher Link, aber auf einen Schritt des Fragebogens (leer: unverändert). */
+function hrefMitSchritt(href: string, stepId: string): string {
+  if (!href || !stepId) return href;
+  const url = new URL(href, "http://local.invalid");
+  url.searchParams.set("schritt", stepId);
+  url.searchParams.delete("modul");
+  return `${url.pathname}?${url.searchParams.toString()}`;
+}
+
 export function buildDashboard(
   answers: IntakeAnswers,
   options: {
@@ -197,8 +219,19 @@ export function buildDashboard(
     const stored = answers.module?.status?.[modul.id];
     const externRef = extern ? (stored?.ref || stored?.uploadName || "").trim() : "";
     const nichtRelevant = eintrag.status === "nicht_relevant";
-    const kategorie: DashKategorie = nichtRelevant ? "abgeschlossen" : dashKategorie({ beantwortet, gesamt, extern });
-    const fortschritt = nichtRelevant
+    const grundFehlt = nichtRelevantGrundFehlt(answers, modul.id);
+    const abwaehlbar = nichtRelevantAbwaehlbar(modul.id);
+    const sperreZiel = abwaehlbar ? nichtRelevantSperreZiel(answers, modul.id) : null;
+    const ausAngaben = dashKategorie({ beantwortet, gesamt, extern });
+    // Alteintrag „Nicht relevant“ ohne Grund: auch bei vollständigen Angaben nicht erledigt (N-2).
+    const kategorie: DashKategorie = nichtRelevant
+      ? "abgeschlossen"
+      : grundFehlt && ausAngaben === "abgeschlossen"
+        ? "angaben"
+        : ausAngaben;
+    const fortschritt = grundFehlt
+      ? NICHT_RELEVANT_GRUND_ERGAENZEN
+      : nichtRelevant
       ? "Als nicht relevant markiert"
       : extern
       ? externRef
@@ -218,8 +251,13 @@ export function buildDashboard(
       nichtVorhanden: kategorie === "offen" && eintrag.status === "nicht_vorhanden",
       nichtRelevant,
       nichtRelevantGrund: nichtRelevant ? bereinigeGrund(eintrag.reason) : "",
-      abwaehlbar: nichtRelevantAbwaehlbar(modul.id),
-      nichtRelevantSperre: nichtRelevantAbwaehlbar(modul.id) ? nichtRelevantSperreText(answers, modul.id) : "",
+      abwaehlbar,
+      nichtRelevantSperre: abwaehlbar ? nichtRelevantSperreText(answers, modul.id) : "",
+      nichtRelevantSperreLink: sperreZiel
+        ? { href: hrefMitSchritt(options.hrefFor(modul.id), sperreZiel.stepId), text: sperreZiel.linkText }
+        : null,
+      nichtRelevantAufgehoben: abwaehlbar ? nichtRelevantAufgehobenText(answers, modul.id) : "",
+      grundFehlt,
       hatAngaben: beantwortet > 0,
       externRef,
       fortschritt,

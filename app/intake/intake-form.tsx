@@ -75,7 +75,7 @@ import {
   type FirmFacts,
 } from "@/lib/intake-catalog";
 import { resumeIntakeStep } from "@/lib/intake-draft-step";
-import { modulSprungHinweis, requestedStep } from "@/lib/modul-sprung";
+import { requestedStep } from "@/lib/modul-sprung";
 import { ensureGesamt, isGesamt, setModulEintrag } from "@/lib/module/status";
 import { MODUL_FOOTER_GESPEICHERT, MODUL_FOOTER_SPEICHERN, MODUL_FOOTER_UEBERSICHT, MODUL_FOOTER_VORSCHAU } from "@/lib/modul-footer";
 import {
@@ -241,15 +241,14 @@ function resolveInitialStart(
   answers: IntakeAnswers,
   stepId?: string,
   modulId?: string,
-): { answers: IntakeAnswers; step: number; hinweis: string } {
+): { answers: IntakeAnswers; step: number } {
   const req = requestedStep(answers, stepId, modulId);
   if (stepId === ABSCHLUSS_SCHRITT && isGesamt(req.answers)) {
-    return { answers: req.answers, step: INTAKE_STEPS.length, hinweis: "" };
+    return { answers: req.answers, step: INTAKE_STEPS.length };
   }
   return {
     answers: req.answers,
     step: req.step ?? nextApplicableStep(-1, req.answers),
-    hinweis: modulSprungHinweis(req.geoeffnet),
   };
 }
 
@@ -309,7 +308,6 @@ export function IntakeForm({
     ),
   );
   const [step, setStep] = useState(start.step);
-  const [modulHinweis, setModulHinweis] = useState(start.hinweis);
   useIntakeStepFocus(step);
   const [entityId, setEntityId] = useState(initialEntityId);
   const [answers, setAnswers] = useState<IntakeAnswers>(start.answers);
@@ -479,7 +477,6 @@ export function IntakeForm({
       if (req.geoeffnet) {
         answersRef.current = req.answers;
         setAnswers(req.answers);
-        setModulHinweis(modulSprungHinweis(req.geoeffnet));
       }
       setStep(req.step ?? nextApplicableStep(-1, answersRef.current));
     }
@@ -764,7 +761,6 @@ export function IntakeForm({
         const req = requestedStep(prefilled, initialStepId, focusModulId);
         const abschlussAngefragt = initialStepId === ABSCHLUSS_SCHRITT && isGesamt(prefilled);
         const restoredAnswers = req.answers;
-        if (req.geoeffnet) setModulHinweis(modulSprungHinweis(req.geoeffnet));
         const restoredStep = abschlussAngefragt
           ? INTAKE_STEPS.length
           : req.step ??
@@ -1337,11 +1333,6 @@ export function IntakeForm({
         </div>
       ) : null}
 
-      {modulHinweis ? (
-        <p className="banner" role="status">
-          {modulHinweis}
-        </p>
-      ) : null}
       {notice ? <p className="banner ok">{notice}</p> : null}
       {savingLabelVisible({ saving, pending, failures: saveFailures }) ? (
         <p className="hint" role="status">

@@ -123,6 +123,9 @@ export function AccountModulListe({
                           grund={item.nichtRelevantGrund}
                           abwaehlbar={item.abwaehlbar}
                           sperre={item.nichtRelevantSperre}
+                          sperreLink={item.nichtRelevantSperreLink}
+                          aufgehoben={item.nichtRelevantAufgehoben}
+                          grundFehlt={item.grundFehlt}
                           hatAngaben={item.hatAngaben}
                           previewReadOnly={previewReadOnly}
                         />

@@ -1,16 +1,18 @@
 /**
  * Sprung in ein Modul (aus dem Konto oder über ?schritt= / ?modul=).
- * Die Fragen eines Moduls gibt es nur bei Status „Im Tool beschreiben“. Wer ein
- * Modul gezielt öffnet, das auf „Später ausfüllen“, „nicht vorhanden“ oder
- * „bestehende Dokumentation“ steht, bekommt trotzdem seine Fragen: das Öffnen
- * stellt den Status auf „Im Tool beschreiben“. Begründung, Verweis, Link und
- * hochgeladene Datei bleiben im Eintrag erhalten, es geht nichts verloren.
+ * Die Fragen eines Moduls gibt es nur bei Status „Im Tool beschreiben“. Das Öffnen
+ * eines Moduls ändert nie still eine Antwort: Steht das Modul auf „nicht vorhanden“,
+ * „bestehende Dokumentation“ oder „Nicht relevant“, bleibt der Status stehen, das Modul
+ * zeigt einen Hinweis, und erst ein Klick auf „Im Tool beschreiben“ stellt um
+ * (components/modul-ruht-hinweis.tsx). Nur ein Modul auf „Später ausfüllen“ wird beim
+ * Öffnen zum Ausfüllen auf „Im Tool beschreiben“ gestellt: das ist der Beginn der Arbeit
+ * und es ist keine Antwort, die verloren geht.
  * Reine Logik, kein Store, kein Netz.
  */
 import { CATALOG_STEPS, catalogStepApplies, MODUL_UEBERSICHT_STEP_ID } from "@/lib/intake-catalog";
 import { MODULE } from "@/lib/module/katalog";
 import { betriebsCheckNeinKeys } from "@/lib/betriebs-check-nein";
-import { effectiveModulStatus, isGesamt, setModulEintrag } from "@/lib/module/status";
+import { effectiveModulStatus, isGesamt, modulZustand, nichtRelevantGrundFehlt, setModulEintrag } from "@/lib/module/status";
 import type { ModulStatus } from "@/lib/module/typen";
 import type { IntakeAnswers } from "@/lib/types";
 
@@ -18,9 +20,25 @@ export type ModulSprung = {
   answers: IntakeAnswers;
   /** Index in CATALOG_STEPS oder null, wenn die Anfrage kein Modul betrifft oder nichts sichtbar wird. */
   step: number | null;
-  /** Modul, dessen Status beim Öffnen geändert wurde. */
+  /** Modul, dessen Status beim Öffnen von „Später ausfüllen“ auf „Im Tool beschreiben“ gestellt wurde. */
   geoeffnet: { modul: string; von: ModulStatus } | null;
 };
+
+export type RuhenderModulStatus = "nicht_vorhanden" | "extern" | "nicht_relevant";
+
+/**
+ * Ausdrücklicher Status, den das Öffnen eines Moduls nicht ändert. „Nicht relevant“ zählt auch ohne Grund
+ * (Alteintrag, gilt dann als offen), die Markierung bleibt gespeichert.
+ */
+export function ruhenderModulStatus(answers: IntakeAnswers, modulId: string): RuhenderModulStatus | null {
+  if (!isGesamt(answers) || !modulId) return null;
+  // Nur ausdrücklich gesetzte Status. Ein aus dem Betriebs-Check abgeleiteter Status ist keine Modulantwort:
+  // „Beginnen“ öffnet das Modul (Prod-Check #438), der Hinweis „Sie haben … Nein angegeben“ bleibt.
+  if (!modulZustand(answers).status[modulId]) return null;
+  const status = effectiveModulStatus(answers, modulId).status;
+  if (status === "nicht_vorhanden" || status === "extern" || status === "nicht_relevant") return status;
+  return nichtRelevantGrundFehlt(answers, modulId) ? "nicht_relevant" : null;
+}
 
 /** Module, die ein Schritt abfragt (steps mit `when.modul`). */
 export function modulIdsOfStep(stepId: string): string[] {
@@ -68,6 +86,13 @@ export function openModulSprung(answers: IntakeAnswers, stepId?: string, modulId
   if (stepId === MODUL_UEBERSICHT_STEP_ID) return none;
   const id = requestedModulId(stepId, modulId);
   if (!id) return none;
+  const ruht = ruhenderModulStatus(answers, id);
+  if (ruht) {
+    // Nichts ändern: das Modul öffnet mit Hinweis, Umstellen ist eine eigene Aktion.
+    const wanted = stepId ? CATALOG_STEPS.findIndex((item) => item.id === stepId) : -1;
+    const own = wanted >= 0 && modulIdsOfStep(stepId ?? "").includes(id) ? wanted : CATALOG_STEPS.findIndex((item) => item.id === modulStepId(id));
+    return { answers, step: own >= 0 ? own : null, geoeffnet: null };
+  }
   const eintrag = effectiveModulStatus(answers, id);
   let next = answers;
   let geaendert = false;
@@ -83,23 +108,6 @@ export function openModulSprung(answers: IntakeAnswers, stepId?: string, modulId
   if (step === null) return { ...none, step: null };
   const geoeffnet = geaendert ? { modul: id, von: eintrag.status } : null;
   return { answers: next, step, geoeffnet };
-}
-
-/** Hinweis nach dem Öffnen eines Moduls mit anderem Status. Sie-Form, ohne Rechtsaussage. */
-export function modulSprungHinweis(geoeffnet: ModulSprung["geoeffnet"]): string {
-  if (!geoeffnet) return "";
-  const parts: string[] = [];
-  if (geoeffnet.von === "extern") {
-    parts.push(
-      "Dieses Modul war auf „bestehende Dokumentation“ gestellt. Zum Ausfüllen steht es jetzt auf „Im Tool beschreiben“. Verweis, Link und hochgeladene Datei bleiben gespeichert.",
-    );
-  } else if (geoeffnet.von === "nicht_vorhanden") {
-    parts.push(
-      "Dieses Modul war auf „nicht vorhanden“ gestellt. Zum Ausfüllen steht es jetzt auf „Im Tool beschreiben“. Ihre Begründung bleibt gespeichert.",
-    );
-  }
-  if (!parts.length) return "";
-  return `${parts.join(" ")} In der Modulübersicht können Sie den Status wieder ändern.`;
 }
 
 /**

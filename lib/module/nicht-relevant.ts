@@ -22,8 +22,16 @@
  * (Buchführung/Kanzlei) und m24 (Anlagenliste in Anhang B); m15–m23 beschreiben die
  * Rahmenkapitel (Teil 3/4), die jede Verfahrensdokumentation enthält.
  */
+import { BETRIEBS_CHECK_STEP_ID, CATALOG_STEPS } from "@/lib/intake-catalog";
+import { NICHT_RELEVANT_GRUND_MAX, bereinigeGrund, grundGueltig } from "@/lib/module/grund";
 import { MODULE, modulById } from "@/lib/module/katalog";
-import { effectiveModulStatus, modulZustand, nichtRelevantSperre, setModulEintrag } from "@/lib/module/status";
+import {
+  effectiveModulStatus,
+  modulZustand,
+  nichtRelevantSperre,
+  setModulEintrag,
+  type NichtRelevantSperre,
+} from "@/lib/module/status";
 import type { ModulEintrag } from "@/lib/module/typen";
 import type { IntakeAnswers } from "@/lib/types";
 
@@ -32,16 +40,13 @@ export const NICHT_RELEVANT_LABEL = "Nicht relevant";
 export const NICHT_RELEVANT_RUECKGAENGIG = "Rückgängig";
 export const NICHT_RELEVANT_GRUND_LABEL = "Grund (erforderlich, höchstens 200 Zeichen)";
 export const NICHT_RELEVANT_GRUND_FEHLT = "Bitte nennen Sie einen kurzen Grund (1 bis 200 Zeichen).";
-export const NICHT_RELEVANT_SPERRE_CHECK =
-  "Im Betriebs-Check ist dieser Bereich als zutreffend angegeben. Bitte passen Sie die Angabe dort an.";
-export const NICHT_RELEVANT_SPERRE_STAMMDATEN =
-  "In den Stammdaten ist für diesen Bereich ein System eingetragen. Bitte passen Sie die Angabe dort an.";
 export const NICHT_RELEVANT_WARNUNG_ANGABEN =
   "In diesem Modul sind bereits Angaben vorhanden. Wenn Sie es als nicht relevant markieren, erscheinen diese Angaben nicht in der Dokumentation. Die Angaben bleiben gespeichert und sind über Rückgängig wieder verfügbar.";
 export const NICHT_RELEVANT_BESTAETIGEN = "Trotzdem als nicht relevant markieren";
 export const NICHT_RELEVANT_VORSCHAU = "In der Vorschau nicht verfügbar.";
 export const NICHT_RELEVANT_GRUNDMODUL = "Dieses Modul gehört zur Grundlage jeder Verfahrensdokumentation und kann nicht als nicht relevant markiert werden.";
-export const NICHT_RELEVANT_GRUND_MAX = 200;
+export { NICHT_RELEVANT_GRUND_MAX, bereinigeGrund, grundGueltig };
+export const NICHT_RELEVANT_GRUND_ERGAENZEN = "Bitte Begründung ergänzen";
 
 export const GRUNDMODULE: readonly string[] = MODULE.filter((modul) => modul.typ === "kern").map((modul) => modul.id);
 
@@ -51,21 +56,6 @@ export function istGrundmodul(modulId: string): boolean {
 
 export function nichtRelevantAbwaehlbar(modulId: string): boolean {
   return Boolean(modulById(modulId)) && !istGrundmodul(modulId);
-}
-
-/**
- * Kurzgrund bereinigen: Steuerzeichen und Markdown-/HTML-Sonderzeichen raus,
- * Leerraum zusammenfassen, höchstens 200 Zeichen.
- */
-export function bereinigeGrund(raw: unknown): string {
-  if (typeof raw !== "string") return "";
-  const text = raw
-    .normalize("NFC")
-    .replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, " ")
-    .replace(/[{}\[\]|*#`\\~^]/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-  return Array.from(text).slice(0, NICHT_RELEVANT_GRUND_MAX).join("").trim();
 }
 
 export function istNichtRelevant(answers: IntakeAnswers, modulId: string): boolean {
@@ -104,6 +94,24 @@ export function grundmoduleNichtRelevant(answers: IntakeAnswers | null | undefin
   if (!status || typeof status !== "object") return [];
   return Object.entries(status)
     .filter(([id, entry]) => istGrundmodul(id) && (entry as { status?: string } | undefined)?.status === "nicht_relevant")
+    .map(([id]) => id)
+    .sort();
+}
+
+/**
+ * „Nicht relevant“-Einträge abwählbarer Module ohne Grund (Server: POST /api/intake lehnt mit 400 ab).
+ * Grundmodule meldet grundmoduleNichtRelevant.
+ */
+export function nichtRelevantOhneGrund(answers: IntakeAnswers | null | undefined): string[] {
+  const status = answers?.module?.status;
+  if (!status || typeof status !== "object") return [];
+  return Object.entries(status)
+    .filter(
+      ([id, entry]) =>
+        nichtRelevantAbwaehlbar(id) &&
+        (entry as { status?: string } | undefined)?.status === "nicht_relevant" &&
+        !bereinigeGrund((entry as { reason?: unknown }).reason),
+    )
     .map(([id]) => id)
     .sort();
 }
@@ -147,10 +155,47 @@ export function statusOhneNichtRelevant(
   return out;
 }
 
-/** Hinweistext, wenn „Nicht relevant“ für das Modul gesperrt ist, sonst leer. */
+function sperreVon(answers: IntakeAnswers, modulId: string): NichtRelevantSperre {
+  return nichtRelevantSperre(modulZustand(answers), modulId, answers.katalog);
+}
+
+/** Satzteil „wo steht die Angabe“ für den Sperr- und den Aufhebungshinweis. */
+function sperreOrt(sperre: NonNullable<NichtRelevantSperre>): string {
+  if (sperre.art === "check") return `im Betriebs-Check bei „${sperre.angabe}“ mit Ja geantwortet`;
+  if (sperre.art === "stammdaten") return `in den Stammdaten bei „${sperre.angabe}“ ein System eingetragen`;
+  if (sperre.art === "systemliste") return `in der Systemliste (Modul 17) „${sperre.angabe}“ eingetragen`;
+  return `im Fragebogen bei „${sperre.angabe}“ ein System eingetragen`;
+}
+
+/** Hinweistext, wenn „Nicht relevant“ für das Modul gesperrt ist, sonst leer. Nennt die auslösende Angabe. */
 export function nichtRelevantSperreText(answers: IntakeAnswers, modulId: string): string {
-  const sperre = nichtRelevantSperre(modulZustand(answers), modulId);
-  return sperre === "check" ? NICHT_RELEVANT_SPERRE_CHECK : sperre === "stammdaten" ? NICHT_RELEVANT_SPERRE_STAMMDATEN : "";
+  const sperre = sperreVon(answers, modulId);
+  return sperre ? `Sie haben ${sperreOrt(sperre)}. Bitte passen Sie die Angabe dort an.` : "";
+}
+
+/** Ziel des Links im Sperrhinweis: Schritt des Fragebogens und Linktext. */
+export function nichtRelevantSperreZiel(
+  answers: IntakeAnswers,
+  modulId: string,
+): { stepId: string; linkText: string } | null {
+  const sperre = sperreVon(answers, modulId);
+  if (!sperre) return null;
+  if (sperre.art === "check") return { stepId: BETRIEBS_CHECK_STEP_ID, linkText: "Zum Betriebs-Check" };
+  if (sperre.art === "stammdaten") return { stepId: BETRIEBS_CHECK_STEP_ID, linkText: "Zu den Stammdaten" };
+  const stepId = CATALOG_STEPS.find((step) => step.questions.some((question) => question.id === sperre.frageId))?.id ?? "";
+  if (!stepId) return null;
+  return { stepId, linkText: sperre.art === "systemliste" ? "Zur Systemliste" : "Zur Angabe im Fragebogen" };
+}
+
+/**
+ * N-3: „Nicht relevant“ ist gespeichert, gilt aber nicht mehr, weil die Angaben den Bereich
+ * jetzt bejahen. Kurzer Hinweis für die Modulzeile, sonst leer.
+ */
+export function nichtRelevantAufgehobenText(answers: IntakeAnswers, modulId: string): string {
+  if (modulZustand(answers).status[modulId]?.status !== "nicht_relevant" || !nichtRelevantAbwaehlbar(modulId)) return "";
+  const sperre = sperreVon(answers, modulId);
+  if (!sperre) return "";
+  return `Ihre Markierung „Nicht relevant“ gilt derzeit nicht: Sie haben ${sperreOrt(sperre)}. Sie gilt wieder, sobald diese Angabe nicht mehr zutrifft.`;
 }
 
 /**
@@ -166,7 +211,7 @@ export function nichtRelevantFehler(before: IntakeAnswers | null | undefined, af
     if (!entry || entry.status !== "nicht_relevant") continue;
     if (alt[id] && JSON.stringify(alt[id]) === JSON.stringify(entry)) continue;
     if (!nichtRelevantAbwaehlbar(id)) return NICHT_RELEVANT_GRUNDMODUL;
-    if (!bereinigeGrund(entry.reason)) return NICHT_RELEVANT_GRUND_FEHLT;
+    if (!grundGueltig(entry.reason)) return NICHT_RELEVANT_GRUND_FEHLT;
     const sperre = nichtRelevantSperreText(after, id);
     if (sperre) return sperre;
   }
