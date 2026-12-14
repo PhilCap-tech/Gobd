@@ -19,6 +19,7 @@ import { hadValidSession, recordConfirmedLogin } from "@/lib/login-complete";
 import { recordLogin } from "@/lib/login-verlauf";
 import { readMailLinkResendId } from "@/lib/mail-link-token-store";
 import { recordAuthDailyCount, scheduleMeasureWrite } from "@/lib/measure-record";
+import { queueLoginFailedAlert, queueLoginOkAlert, type LoginFailReason } from "@/lib/activity-alert";
 
 export const runtime = "nodejs";
 
@@ -102,6 +103,10 @@ async function handleAuthVerify(request: Request, method: VerifyMethod): Promise
   const referrerHeader = request.headers.get("referer");
   const gobdTest = url.searchParams.get("gobd_test");
   let result: VerifyResult = "invalid";
+  /** Nur für den internen Alarm; die Antwort ändert sich dadurch nie. */
+  let alertEmail: string | null = null;
+  let alertFail: LoginFailReason | null = null;
+  let alertOk = false;
   let target = "/login";
   let response = NextResponse.redirect(new URL("/login", request.url));
   try {
@@ -139,6 +144,10 @@ async function handleAuthVerify(request: Request, method: VerifyMethod): Promise
         return response;
       }
       result = state.state;
+      if (!scanner) {
+        alertFail = state.state === "expired" ? "abgelaufen" : state.state === "used" ? "benutzt" : "ungültig";
+        alertEmail = state.state === "invalid" ? null : state.email;
+      }
       target = "/auth/abgelaufen";
       response = NextResponse.redirect(renewUrl(request, state.state === "invalid" ? "" : token, next));
       return response;
@@ -164,9 +173,13 @@ async function handleAuthVerify(request: Request, method: VerifyMethod): Promise
         gobdTest: url.searchParams.get("gobd_test"),
         resendId: () => readMailLinkResendId(token),
       });
+      alertOk = true;
+      alertEmail = email;
       return response;
     }
     result = consumed.state === "valid" ? "invalid" : consumed.state;
+    alertFail = consumed.state === "expired" ? "abgelaufen" : consumed.state === "used" ? "benutzt" : "ungültig";
+    alertEmail = consumed.state === "expired" || consumed.state === "used" ? consumed.email : null;
     target = "/auth/abgelaufen";
     response = NextResponse.redirect(
       renewUrl(request, consumed.state === "expired" || consumed.state === "used" ? token : "", next),
@@ -175,5 +188,7 @@ async function handleAuthVerify(request: Request, method: VerifyMethod): Promise
     return response;
   } finally {
     logVerify({ result, method, uaClass, hadSession, browser, target, region: region() });
+    if (alertOk && alertEmail) queueLoginOkAlert({ email: alertEmail, via: "Link" });
+    else if (alertFail) queueLoginFailedAlert({ email: alertEmail, via: "Link", reason: alertFail });
   }
 }
