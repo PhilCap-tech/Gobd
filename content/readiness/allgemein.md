@@ -1,7 +1,7 @@
 ---
 id: readiness-allgemein
 branche: allgemein
-title: "GoBD-Readiness allgemein — branchenneutral für KMU"
+title: "GoBD-Leitfaden allgemein — branchenneutral für KMU"
 placeholders:
   - Branche
   - Firma
@@ -10,11 +10,11 @@ status: ready
 date: 2026-09-19
 ---
 
-# GoBD-Readiness für KMU (branchenneutral)
+# GoBD-Leitfaden für KMU (branchenneutral)
 
 **{{Firma}}** · {{Branche}} · Stand {{Datum}}
 
-Dieses Modul ist der **Fallback**, wenn keine spezialisierte Branchenvorlage passt: für gemischte Tätigkeiten, unklare Zuordnung oder als Einstieg, bevor Sie ein spezifischeres Modul nutzen. Es ist eine **Readiness-Arbeitshilfe** — keine fertige Verfahrensdokumentation und kein Ersatz für Steuerberatung.
+Dieses Modul ist der **Fallback**, wenn keine spezialisierte Branchenvorlage passt: für gemischte Tätigkeiten, unklare Zuordnung oder als Einstieg, bevor Sie ein spezifischeres Modul nutzen. Es ist eine **Leitfaden-Arbeitshilfe** — keine fertige Verfahrensdokumentation und kein Ersatz für Steuerberatung.
 
 **Kurz:** Die GoBD verlangen nachvollziehbare Belegwege und Systeme. Unabhängig von der Branche brauchen Sie Klarheit über Belegarten, Eingangskanäle, Software, Rollen, Ablage und Übergabe an die Buchhaltung. Dieses Modul hilft Ihnen, den Ist-Stand zu erfassen — ohne übertriebene Versprechen und ohne Konformitätsversprechen.
 
@@ -31,7 +31,7 @@ Die GoBD (Grundsätze zur ordnungsmäßigen Führung und Aufbewahrung von Büche
 - dass relevante Unterlagen **aufbewahrt** und für den Datenzugriff verfügbar gehalten werden
 - dass ein sachverständiger Dritter Ihre Abläufe verstehen kann — typischerweise über eine **Verfahrensdokumentation**
 
-Die Readiness hier bereitet Sie darauf vor. Sie ersetzt die Dokumentation nicht.
+Der Leitfaden hier bereitet Sie darauf vor. Er ersetzt die Dokumentation nicht.
 
 ### Für wen dieses Fallback-Modul gedacht ist
 
@@ -51,7 +51,7 @@ Unabhängig von der Branche lohnt ein Blick auf vier Blöcke — sie spiegeln gr
 3. **Technische Systemdokumentation:** eingesetzte IT, Schnittstellen, Speicherorte, Zugriffe
 4. **Betriebsdokumentation:** Betrieb, Sicherung, Störungen, organisatorische Regeln
 
-Für die Readiness reicht oft eine ehrliche Inventarliste plus offene Punkte — noch kein ausformulierter Text aller vier Teile.
+Für den Leitfaden genügt zunächst eine ehrliche Inventarliste mit offenen Punkten. Einen ausformulierten Text aller vier Teile brauchen Sie dafür noch nicht.
 
 ### Belegarten: inventarisieren statt raten
 
@@ -122,13 +122,13 @@ Nicht jedes KMU hat eine Kasse. Falls doch: System, Abschluss, Storno, Export un
 
 ### Was „fertig“ hier bedeutet — und was nicht
 
-Readiness „durch“ heißt:
+Leitfaden „durch“ heißt:
 
 - Ist-Stand grob erfasst
 - Lücken sichtbar
 - offene Punkte mit Owner und Zieltermin
 
-Readiness „durch“ heißt **nicht**:
+Leitfaden „durch“ heißt **nicht**:
 
 - GoBD-konform
 - prüfungssicher
@@ -136,7 +136,7 @@ Readiness „durch“ heißt **nicht**:
 
 ---
 
-## 2. Checkliste GoBD-Readiness (allgemein)
+## 2. Checkliste GoBD-Leitfaden (allgemein)
 
 Haken Sie nur ab, was **bei Ihnen wirklich** so ist.
 
@@ -186,7 +186,7 @@ Haken Sie nur ab, was **bei Ihnen wirklich** so ist.
 
 - [ ] Offene-Punkte-Liste existiert (Thema, wer, bis wann)
 - [ ] Keine abgehakten Fantasie-Items
-- [ ] Klarheit: dies ist Readiness, keine vollständige Verfahrensdokumentation
+- [ ] Klarheit: dies ist ein Leitfaden, keine vollständige Verfahrensdokumentation
 - [ ] Spätere Freigabe durch die Geschäftsleitung vorgesehen
 
 ### Optional: Wechsel in Branchenmodul
@@ -202,11 +202,11 @@ Haken Sie nur ab, was **bei Ihnen wirklich** so ist.
 1. **Füllen Sie die Inventarliste ehrlich aus** — Systeme, Belege, Rollen, offene Punkte.
 2. **Prüfen Sie, ob ein Branchenmodul besser passt** (gastronomie, dienstleistung, später handwerk, handel, praxis) und ergänzen Sie Spezifika dort.
 3. **Stimmen Sie Unklarheiten mit dem Steuerberater ab** (Aufbewahrung, Scan/Vernichtung, Kasse, Sonderfälle).
-4. **Nutzen Sie die Readiness auf gobd-doku-erstellen.de**, um den Stand zu strukturieren: [Readiness](https://gobd-doku-erstellen.de/readiness).
+4. **Nutzen Sie den Ampel-Check auf gobd-doku-erstellen.de**, um den Stand zu strukturieren: [Ampel-Check](https://gobd-doku-erstellen.de/readiness).
 5. Wenn die Basis steht, können Sie eine **geführte Verfahrensdokumentation** anstoßen — ohne Konformitätsversprechen, mit Ihren echten Abläufen. Einstieg über Landing/Checkout auf gobd-doku-erstellen.de.
 6. Halten Sie Stand und Version aktuell, wenn sich Organisation oder IT ändern ({{Datum}}).
 
-Soft-Hinweis: Branchenneutrale Readiness ist der sichere Start. Die Tiefe kommt später in der freigegebenen Verfahrensdokumentation — nicht durch längere Checklisten allein.
+Hinweis: Der branchenneutrale Leitfaden ist ein guter Einstieg. Die Tiefe kommt später in Ihrer Verfahrensdokumentation, nicht allein durch längere Checklisten.
 
 ---
 

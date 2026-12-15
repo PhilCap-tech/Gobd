@@ -1,7 +1,7 @@
 ---
 id: readiness-dienstleistung
 branche: dienstleistung
-title: "GoBD-Readiness Dienstleistungen & Freiberufler"
+title: "GoBD-Leitfaden Dienstleistungen & Freiberufler"
 placeholders:
   - Branche
   - Firma
@@ -10,11 +10,11 @@ status: ready
 date: 2026-09-19
 ---
 
-# GoBD-Readiness für Dienstleistungen und Freiberufler
+# GoBD-Leitfaden für Dienstleistungen und Freiberufler
 
 **{{Firma}}** · {{Branche}} · Stand {{Datum}}
 
-Dieses Modul richtet sich an Dienstleister, Agenturen, Beratungen und Freiberufler: Angebote, Zeiterfassung, Rechnungen, Reisekosten und digitale Ablage. Es ist eine **Readiness-Arbeitshilfe** — keine fertige Verfahrensdokumentation und kein Ersatz für Steuerberatung.
+Dieses Modul richtet sich an Dienstleister, Agenturen, Beratungen und Freiberufler: Angebote, Zeiterfassung, Rechnungen, Reisekosten und digitale Ablage. Es ist eine **Leitfaden-Arbeitshilfe** — keine fertige Verfahrensdokumentation und kein Ersatz für Steuerberatung.
 
 **Kurz:** Bei Dienstleistungen entstehen Belege oft nicht an der Kasse, sondern über Angebot → Auftrag → Zeit/Leistung → Rechnung → Zahlung. Die GoBD erwarten Nachvollziehbarkeit dieser Kette und der eingesetzten Systeme. Sie brauchen klare Wege und Verantwortliche — nicht maximalen Textumfang.
 
@@ -35,7 +35,7 @@ Für Freiberufler und Dienstleistungs-KMU heißt das: Auch ohne Ladenkasse brauc
 
 ### Typische Belegkette im Dienstleistungsalltag
 
-| Schritt | Typische Unterlagen | Readiness-Frage |
+| Schritt | Typische Unterlagen | Leitfaden-Frage |
 |---------|---------------------|-----------------|
 | Anfrage / Angebot | Angebot, Kalkulation, E-Mail | Wo liegen Angebotsversionen? Wer gibt frei? |
 | Auftrag | Auftrag, Vertrag, PO des Kunden | Wie wird aus Angebot ein Auftrag? |
@@ -61,7 +61,7 @@ Sie müssen keine Verkaufsstrategie in die GoBD-Verfahrensdokumentation schreibe
 
 ### Zeiten und Leistungsnachweise
 
-Viele Dienstleister rechnen nach Zeit, Tagessätzen oder Pauschalen mit Nachweis. Für die Readiness:
+Viele Dienstleister rechnen nach Zeit, Tagessätzen oder Pauschalen mit Nachweis. Für den Leitfaden:
 
 1. **Welches Tool** nutzen Sie für Zeiten (Excel, Projekttool, Zeiterfassung, gar keines)?
 2. **Wer erfasst** (Mitarbeiter, Freelancer, Sie selbst)?
@@ -81,7 +81,7 @@ Ausgangsrechnungen sind bei Dienstleistungen oft der wichtigste Ausgangsbeleg:
 - Gutschriften und Stornos: wer darf, wie wird nachvollzogen?
 - Schnittstelle zur Buchhaltung / zum Steuerberater (Export, Upload, DATEV o. Ä. — nur als Beispiel nennen, was Sie nutzen)
 
-Pflichtangaben auf Rechnungen sind steuerlich relevant; klären Sie Unsicherheiten mit dem Steuerberater. Diese Readiness listet nur den organisatorischen Rahmen.
+Pflichtangaben auf Rechnungen sind steuerlich relevant; klären Sie Unsicherheiten mit dem Steuerberater. Dieser Leitfaden listet nur den organisatorischen Rahmen.
 
 ### Eingangsbelege und Subunternehmer
 
@@ -110,7 +110,7 @@ Offene Punkte zu Pauschalen, Vorsteuer oder gemischten privaten Anteilen gehöre
 
 Nur Beispiele, keine Empfehlung:
 
-| Setup | Typisch für | In der Readiness festhalten |
+| Setup | Typisch für | Im Leitfaden festhalten |
 |-------|-------------|-----------------------------|
 | Cloud-Buchhaltung im Betrieb | Einzelkämpfer, kleine Teams | Tool, Rechte, Belegfoto, Export |
 | Buchhaltung beim Steuerberater | Viele Freiberufler | Belegweg bis Übergabe, was die Kanzlei übernimmt |
@@ -140,7 +140,7 @@ Vertretung: Auch als Solo sollten Sie kurz notieren, was bei Krankheit mit Frist
 
 ---
 
-## 2. Checkliste GoBD-Readiness Dienstleistungen / Freiberufler
+## 2. Checkliste GoBD-Leitfaden Dienstleistungen / Freiberufler
 
 Haken Sie nur ab, was **bei Ihnen wirklich** so läuft.
 
@@ -149,7 +149,7 @@ Haken Sie nur ab, was **bei Ihnen wirklich** so läuft.
 - [ ] Name, Rechtsform und Tätigkeit kurz beschrieben
 - [ ] Standorte / Homeoffice / Coworking grob eingeordnet (soweit belegrelevant)
 - [ ] Steuerberater / Buchhaltung als Ansprechpartner klar
-- [ ] Verantwortliche für diese Readiness benannt
+- [ ] Verantwortliche für diesen Leitfaden benannt
 - [ ] Stand-Datum {{Datum}} und Version notiert
 
 ### Angebote und Aufträge
@@ -201,7 +201,7 @@ Haken Sie nur ab, was **bei Ihnen wirklich** so läuft.
 ### Vorbereitung Verfahrensdokumentation
 
 - [ ] Offene-Punkte-Liste geführt
-- [ ] Klarheit: Readiness ist Vorbereitung, keine fertige VD
+- [ ] Klarheit: Leitfaden ist Vorbereitung, keine fertige VD
 - [ ] Freigabe durch Sie / die Geschäftsleitung für spätere VD vorgesehen
 
 ---
@@ -210,11 +210,11 @@ Haken Sie nur ab, was **bei Ihnen wirklich** so läuft.
 
 1. **Gehen Sie die Checkliste ehrlich durch** — besonders Zeiten, Rechnungsablage und Reisekosten.
 2. **Klären Sie offene steuerliche Punkte** (Reise, Bewirtung, gemischte Nutzung) mit Ihrem Steuerberater.
-3. **Nutzen Sie die Readiness auf gobd-doku-erstellen.de**, um Ihren Stand zu strukturieren: [Readiness](https://gobd-doku-erstellen.de/readiness).
+3. **Nutzen Sie den Ampel-Check auf gobd-doku-erstellen.de**, um Ihren Stand zu strukturieren: [Ampel-Check](https://gobd-doku-erstellen.de/readiness).
 4. Wenn die Lücken sichtbar sind, können Sie eine **geführte Verfahrensdokumentation** starten — mit Ihren echten Tools und Abläufen, ohne leere Versprechen. Einstieg über Landing/Checkout auf gobd-doku-erstellen.de.
 5. Aktualisieren Sie diese Notizen, wenn sich Systeme, Nummernkreise oder Zuständigkeiten ändern (Stand {{Datum}}).
 
-Soft-Hinweis: Readiness-Module helfen beim Sortieren. Die eigentliche Verfahrensdokumentation braucht freigegebene Prozesse, Systeme und Verantwortlichkeiten.
+Soft-Hinweis: Leitfaden-Module helfen beim Sortieren. Die eigentliche Verfahrensdokumentation braucht freigegebene Prozesse, Systeme und Verantwortlichkeiten.
 
 ---
 

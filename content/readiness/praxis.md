@@ -100,7 +100,7 @@ Sie brauchen keine medizinische Neuorganisation. Sie brauchen Klarheit auf der B
 
 ## Checkliste Praxis (Belege & Systeme)
 
-Haken Sie ab, was bei {{Firma}} bereits klar ist. Offenpunkte gehören in den Readiness-Check und die spätere Verfahrensdokumentation. Medizinische Dokumentationspflichten sind hier bewusst nicht als Checkliste abgebildet.
+Haken Sie ab, was bei {{Firma}} bereits klar ist. Offenpunkte gehören in den Ampel-Check und die spätere Verfahrensdokumentation. Medizinische Dokumentationspflichten sind hier bewusst nicht als Checkliste abgebildet.
 
 ### Trennung Akte / Buchhaltung
 
@@ -155,8 +155,8 @@ Haken Sie ab, was bei {{Firma}} bereits klar ist. Offenpunkte gehören in den Re
 3. **Systeme und Zugriffe listen**  
    PVS-Name, Buchhaltungswege, Terminal, wer darf liquidieren/stornieren. Das brauchen Sie später für die Verfahrensdokumentation.
 
-4. **Readiness-Check auf gobd-doku-erstellen.de**  
-   Nutzen Sie den Readiness-Check, um zu sehen, welche betrieblichen Themen noch offen sind — als Vorbereitung, nicht als Zertifikat.
+4. **Ampel-Check auf gobd-doku-erstellen.de**  
+   Nutzen Sie den Ampel-Check, um zu sehen, welche betrieblichen Themen noch offen sind — als Vorbereitung, nicht als Zertifikat.
 
 5. **Verfahrensdokumentation vorbereiten / erstellen**  
    Auf gobd-doku-erstellen.de können Sie eine Verfahrensdokumentation strukturiert aufbauen, sobald die Basics sitzen. Diese Kurzrichtlinie ist die Einstiegshilfe; die Verfahrensdokumentation beschreibt Prozesse und Systeme ausführlicher — weiterhin ohne Anspruch auf „GoBD-konform“-Garantie.
