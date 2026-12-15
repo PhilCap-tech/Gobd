@@ -172,7 +172,7 @@ Der [Ampel-Check](/ampel-check) gibt eine erste, kostenlose Orientierung in Grü
 
 Auf [gobd-doku-erstellen.de](/) werden die Bereiche Ihres Betriebs abgefragt, einschließlich eines Moduls zu Zugriffsrechten und Datensicherheit. Aus Ihren Angaben entsteht eine individuelle Verfahrensdokumentation als PDF und eine Liste offener Punkte. Der Einstieg ist der kurze Betriebs-Check; die Module füllen Sie danach in Etappen aus. Der Zwischenstand wird gespeichert, offene Module erscheinen als To-dos in Ihrem Konto, und „Später ausfüllen“ ist möglich.
 
-Wo Sie heute stehen, zeigt der kostenlose [Readiness-Check](/ampel-check).
+Wo Sie heute stehen, zeigt der kostenlose [Ampel-Check](/ampel-check).
 
 ## Häufige Fragen
 

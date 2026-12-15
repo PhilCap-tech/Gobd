@@ -19,7 +19,8 @@ const HOME_VIEW_ID = "home_view" as const;
 
 const HOME_CTA_BUTTON_IDS = [
   "hero_ampel",
-  "hero_checkout",
+  "hero_checkout", // bis 15.12.2026 der Fragebogen-Button im Hero; alte Zeilen bleiben lesbar
+  "hero_fragebogen",
   "hero_muster",
   "price_checkout",
   "unsure_ampel",
@@ -42,7 +43,8 @@ export type HomeCtaButtonId = (typeof HOME_CTA_BUTTON_IDS)[number];
 export const HOME_CTA_LABELS: Record<HomeCtaId, string> = {
   home_view: "Seitenaufruf",
   hero_ampel: "Hero: Ampel-Check",
-  hero_checkout: "Hero: Dokumentation erstellen",
+  hero_checkout: "Hero: Dokumentation erstellen (alter Name)",
+  hero_fragebogen: "Hero: Fragebogen starten",
   hero_muster: "Hero: Muster",
   price_checkout: "Preise: Dokumentation erstellen",
   unsure_ampel: "Unsicher: Ampel-Check",

@@ -97,7 +97,7 @@ Vertiefung: [Verfahrensdokumentation Vorlage](/blog/verfahrensdokumentation-vorl
 
 DIY und Berater nebeneinander: [GoBD Verfahrensdokumentation erstellen](/blog/gobd-verfahrensdokumentation-erstellen).
 
-Noch unklar, welcher Weg zu Ihnen passt? Der kostenlose [Readiness-Check](/ampel-check) klärt grob Branche, Software, Belegwege und IT — ohne Kreditkarte und ohne Produktzwang.
+Noch unklar, welcher Weg zu Ihnen passt? Der kostenlose [Ampel-Check](/ampel-check) klärt grob Branche, Software, Belegwege und IT — ohne Kreditkarte und ohne Produktzwang.
 
 ## Worauf Sie bei „Verfahrensdokumentation Software“ achten sollten
 

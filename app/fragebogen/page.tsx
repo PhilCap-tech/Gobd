@@ -59,7 +59,7 @@ export default async function FragebogenPage({
             { name: "Fragebogen" },
           ]}
         />
-        <main className="wrap page">
+        <main className="wrap page fragebogen-gast">
           <h1>Fragebogen kostenlos starten</h1>
           <p className="lead">{GUEST_LEAD}</p>
           <IntakeForm

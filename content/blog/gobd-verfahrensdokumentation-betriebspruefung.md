@@ -87,7 +87,7 @@ Ziel ist nicht Perfektion um jeden Preis, sondern ein **aktueller, ehrlicher Sta
 
 Den Gang von der Anordnung bis zum Bericht beschreibt [Betriebsprüfung: Ablauf und Unterlagen](/blog/betriebspruefung-ablauf-unterlagen). Was in den ersten Tagen nach einer Ankündigung zu prüfen ist, steht in [Betriebsprüfung angekündigt](/blog/betriebspruefung-angekuendigt-pruefungsanordnung). Wer Auskunft gibt und wo die aktuelle Fassung liegt, steht in [Mitwirkung und Vorbereitung bei der Betriebsprüfung](/blog/betriebspruefung-mitwirkung-vorbereitung).
 
-Unsicher, ob die Basics schon beisammen sind? Machen Sie den kostenlosen [Readiness-Check](/ampel-check): kurze Fragen zu Branche, Software, Belegwegen, IT und Verantwortlichen — ohne Kreditkarte.
+Unsicher, ob die Basics schon beisammen sind? Machen Sie den kostenlosen [Ampel-Check](/ampel-check): kurze Fragen zu Branche, Software, Belegwegen, IT und Verantwortlichen — ohne Kreditkarte.
 
 Zum Abhaken auf einer Seite: [10 Offene Punkte vor der Prüfung](/resources/10-offene-punkte) (PDF).
 

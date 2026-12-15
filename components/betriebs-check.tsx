@@ -79,8 +79,11 @@ export function BetriebsCheckStep({
         Änderungen, Pflege) sind immer aktiv.
       </p>
       <IntakeQuestionHint />
-      <div className="card">
-        <h2>Branchenvorlage (optional)</h2>
+      {/* A1: mobil eingeklappt, per Klick aufklappbar; ab 640 px immer offen (CSS). Logik unverändert. */}
+      <details className="card branchenvorlage-klapp" open={vorlage ? true : undefined}>
+        <summary>
+          <h2>Branchenvorlage (optional)</h2>
+        </summary>
         <p className="hint">
           Vorbelegung der Antworten — bitte prüfen und anpassen. Passt keine Vorlage zu Ihrem Betrieb, lassen
           Sie die Auswahl leer; dann wird nichts vorbelegt.
@@ -97,7 +100,7 @@ export function BetriebsCheckStep({
             </button>
           ))}
         </div>
-      </div>
+      </details>
       <div className="card">
         <h2>Betriebs-Check</h2>
         {Object.values(answers.module?.status ?? {}).some((eintrag) => eintrag?.status === "nicht_relevant") ? (
