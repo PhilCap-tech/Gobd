@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CampaignLink } from "@/components/campaign-link";
+import { KontoNavLink } from "@/components/konto-nav-link";
 import { Logo } from "@/components/logo";
 import { SiteBreadcrumb, type BreadcrumbItem } from "@/components/site-breadcrumb";
 import { SiteMenu } from "@/components/site-menu";
@@ -31,6 +32,8 @@ type SiteHeaderProps = {
    * /steuerberater/muster, /blog. Enthält dann Blog und Fragen, die am Handy sonst fehlen.
    */
   menu?: boolean;
+  /** Startseite: „Anmelden“ oder „Mein Konto“ (Client-Check, Seite bleibt statisch). Sonst bleibt es bei „Konto“. */
+  kontoNav?: boolean;
 };
 
 export function SiteHeader({
@@ -42,6 +45,7 @@ export function SiteHeader({
   crumbs,
   links = DEFAULT_LINKS,
   menu = false,
+  kontoNav = false,
 }: SiteHeaderProps) {
   const showCrumbs = Boolean(crumbs && crumbs.length > 0);
   // Am Handy blendet die Kopfzeile diese Links aus (hide-sm); das Menü zeigt sie als Liste.
@@ -86,7 +90,7 @@ export function SiteHeader({
             <Link className="hide-sm" href="/blog">Blog</Link>
             <Link className="hide-sm" href="/fragen">Fragen</Link>
             {defaultNav || menu ? <SiteMenu items={menuItems} cta={defaultNav ? { href: ctaHref, label: ctaLabel } : null} /> : null}
-            <Link href="/account">Konto</Link>
+            {kontoNav ? <KontoNavLink /> : <Link href="/account">Konto</Link>}
           </nav>
         </div>
       </header>
