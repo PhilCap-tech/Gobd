@@ -51,7 +51,7 @@ Unabhängig von der Branche lohnt ein Blick auf vier Blöcke — sie spiegeln gr
 3. **Technische Systemdokumentation:** eingesetzte IT, Schnittstellen, Speicherorte, Zugriffe
 4. **Betriebsdokumentation:** Betrieb, Sicherung, Störungen, organisatorische Regeln
 
-Für den Leitfaden reicht oft eine ehrliche Inventarliste plus offene Punkte — noch kein ausformulierter Text aller vier Teile.
+Für den Leitfaden genügt zunächst eine ehrliche Inventarliste mit offenen Punkten. Einen ausformulierten Text aller vier Teile brauchen Sie dafür noch nicht.
 
 ### Belegarten: inventarisieren statt raten
 
@@ -206,7 +206,7 @@ Haken Sie nur ab, was **bei Ihnen wirklich** so ist.
 5. Wenn die Basis steht, können Sie eine **geführte Verfahrensdokumentation** anstoßen — ohne Konformitätsversprechen, mit Ihren echten Abläufen. Einstieg über Landing/Checkout auf gobd-doku-erstellen.de.
 6. Halten Sie Stand und Version aktuell, wenn sich Organisation oder IT ändern ({{Datum}}).
 
-Soft-Hinweis: Branchenneutraler Leitfaden ist der sichere Start. Die Tiefe kommt später in der freigegebenen Verfahrensdokumentation — nicht durch längere Checklisten allein.
+Hinweis: Der branchenneutrale Leitfaden ist ein guter Einstieg. Die Tiefe kommt später in Ihrer Verfahrensdokumentation, nicht allein durch längere Checklisten.
 
 ---
 

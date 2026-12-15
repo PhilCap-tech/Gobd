@@ -46,6 +46,18 @@ for (const m of pdf.matchAll(/^\s*(Title|Subject|Author|Keywords|Creator):.*$/gm
   if (/readiness/i.test(m[0])) hits.push("lib/readiness.ts PDF-Metadaten: " + m[0].trim());
 }
 
+
+// CoS-Nachtrag zu #471: zwei Sätze in content/readiness/allgemein.md.
+{
+  const text = readFileSync(path.join(root, "content", "readiness", "allgemein.md"), "utf8");
+  const wanted = [
+    "Für den Leitfaden genügt zunächst eine ehrliche Inventarliste mit offenen Punkten. Einen ausformulierten Text aller vier Teile brauchen Sie dafür noch nicht.",
+    "Hinweis: Der branchenneutrale Leitfaden ist ein guter Einstieg. Die Tiefe kommt später in Ihrer Verfahrensdokumentation, nicht allein durch längere Checklisten.",
+  ];
+  for (const s of wanted) if (!text.includes(s)) hits.push("content/readiness/allgemein.md: fehlt: " + s);
+  if (text.includes("reicht oft")) hits.push("content/readiness/allgemein.md: alter Satz mit „reicht oft“ noch vorhanden");
+}
+
 if (hits.length) {
   console.error("Readiness noch sichtbar:\n" + hits.join("\n"));
   process.exit(1);
