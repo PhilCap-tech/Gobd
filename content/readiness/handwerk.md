@@ -11,7 +11,7 @@ date: 2026-09-19
 
 **Richtlinie für {{Firma}} · {{Branche}} · Stand {{Datum}}**
 
-Diese Kurzrichtlinie hilft Ihnen, die GoBD-relevanten Punkte im Handwerksalltag zu sortieren: Was müssen Sie aufbewahren, welche Systeme spielen mit, wo entstehen typische Lücken? Sie ist eine Arbeitshilfe für {{Firma}} in der {{Branche}} — keine fertige Verfahrensdokumentation und kein Ersatz für die Abstimmung mit Ihrem Steuerberater.
+Diese Kurzrichtlinie hilft Ihnen, die GoBD-relevanten Punkte im Handwerksalltag zu sortieren: Was müssen Sie aufbewahren, welche Systeme spielen mit, wo entstehen typische Lücken? Sie ist eine Arbeitshilfe für {{Firma}} in der Branche {{Branche}} — keine vollständige Verfahrensdokumentation und kein Ersatz für die Abstimmung mit Ihrem Steuerberater.
 
 Im Handwerk entstehen Belege oft nicht am Schreibtisch, sondern auf der Baustelle, im Lager oder im Kundengespräch. Genau dort entstehen die häufigsten Stolpersteine: fehlende Lieferscheine, unklare Materialzuordnung, Rechnungen aus dem Smartphone ohne klare Ablage, und Systeme, die parallel laufen, ohne dass klar ist, welches „führend“ ist.
 
@@ -155,6 +155,6 @@ Diese Kurzrichtlinie ist eine **allgemeine Arbeitshilfe** von IKAT GmbH / gobd-d
 
 Ob und wie einzelne Punkte für {{Firma}} greifen, hängt von Rechtsform, Umsatz, eingesetzter Software und Abstimmung mit dem zuständigen Steuerberater ab. Stimmen Sie alle steuerlich und prüfungsrelevanten Fragen mit Ihrem Steuerberater ab.
 
-Diese Inhalte erheben **keinen Anspruch**, „rechtssicher“ oder „GoBD-konform“ im Sinne einer Garantie oder Zertifizierung zu sein. Sie dienen der Orientierung und Vorbereitung — nicht als fertige Verfahrensdokumentation und nicht als Freigabe für den Ernstfall Betriebsprüfung.
+Diese Inhalte erheben **keinen Anspruch**, „rechtssicher“ oder „GoBD-konform“ im Sinne einer Garantie oder Zertifizierung zu sein. Sie dienen der Orientierung und Vorbereitung — nicht als vollständige Verfahrensdokumentation und nicht als Freigabe für den Ernstfall Betriebsprüfung.
 
 Stand: {{Datum}} · Branche: {{Branche}} · Betrieb: {{Firma}}

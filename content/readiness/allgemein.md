@@ -14,7 +14,7 @@ date: 2026-09-19
 
 **{{Firma}}** · {{Branche}} · Stand {{Datum}}
 
-Dieses Modul ist der **Fallback**, wenn keine spezialisierte Branchenvorlage passt: für gemischte Tätigkeiten, unklare Zuordnung oder als Einstieg, bevor Sie ein spezifischeres Modul nutzen. Es ist eine **Leitfaden-Arbeitshilfe** — keine fertige Verfahrensdokumentation und kein Ersatz für Steuerberatung.
+Dieses Modul ist der **Fallback**, wenn keine spezialisierte Branchenvorlage passt: für gemischte Tätigkeiten, unklare Zuordnung oder als Einstieg, bevor Sie ein spezifischeres Modul nutzen. Es ist eine **Leitfaden-Arbeitshilfe** — keine vollständige Verfahrensdokumentation und kein Ersatz für Steuerberatung.
 
 **Kurz:** Die GoBD verlangen nachvollziehbare Belegwege und Systeme. Unabhängig von der Branche brauchen Sie Klarheit über Belegarten, Eingangskanäle, Software, Rollen, Ablage und Übergabe an die Buchhaltung. Dieses Modul hilft Ihnen, den Ist-Stand zu erfassen — ohne übertriebene Versprechen und ohne Konformitätsversprechen.
 
@@ -120,7 +120,7 @@ Wenn Sie nur ergänzend scannen und Papier behalten: halten Sie Ablage und Zuord
 
 Nicht jedes KMU hat eine Kasse. Falls doch: System, Abschluss, Storno, Export und Weg zur Buchhaltung kurz inventarisieren. Details gehören in ein passenderes Branchenmodul oder in die spätere VD.
 
-### Was „fertig“ hier bedeutet — und was nicht
+### Was „vollständig“ hier bedeutet und was nicht
 
 Leitfaden „durch“ heißt:
 
