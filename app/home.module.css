@@ -1995,3 +1995,42 @@
   .l3BookCover { width: min(160px, 42vw); }
   .l3BookSeal { top: -16px; right: -16px; }
 }
+
+/* Muster im Browser (Mockup v1): Viewer mit Wasserzeichen als CSS-Overlay. Kein Download. */
+.mvGrid { display: grid; grid-template-columns: 0.8fr 1.2fr; gap: 44px; align-items: center; }
+.mvViewer { max-width: 100%; overflow: hidden; background: #fff; border: 1px solid #cfc7b6; border-radius: 12px; box-shadow: 0 14px 40px rgba(29, 58, 52, 0.14); color: var(--ink); }
+.mvBar { display: flex; align-items: center; gap: 8px; padding: 9px 14px; background: #ece6d8; font-size: 12.5px; color: var(--muted); }
+.mvDot { display: block; width: 10px; height: 10px; border-radius: 50%; background: #c9bfa8; }
+.mvUrl { flex: 1; min-width: 0; margin-left: 8px; padding: 3px 12px; border-radius: 5px; background: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mvBody { display: grid; grid-template-columns: 190px minmax(0, 1fr); min-height: 360px; }
+.mvSide { padding: 16px 14px; border-right: 1px solid var(--line); background: var(--paper); font-size: 13px; max-height: 560px; overflow: auto; }
+.mvSide b { display: block; margin-bottom: 8px; font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--brass); }
+.mvSideItem { display: block; width: 100%; padding: 5px 8px; border: 0; border-radius: 5px; background: transparent; color: var(--muted); font: inherit; text-align: left; cursor: default; }
+button.mvSideItem { cursor: pointer; }
+.mvSideOn { background: var(--forest); color: #fff; }
+.mvPageWrap { position: relative; min-width: 0; padding: 20px; background: #e9e4d8; }
+.mvScroll { max-height: 520px; overflow: auto; border: 1px solid #ddd5c4; background: #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06); }
+.mvPage { min-height: 320px; padding: 26px 30px; font-size: 13.5px; line-height: 1.55; color: #2b3236; overflow-wrap: anywhere; }
+.mvPage[hidden] { display: none; }
+.mvPage :global(h2), .mvPage h4 { margin: 0 0 6px; font-size: 1.3rem; }
+.mvPage :global(h3) { font-size: 1.05rem; }
+.mvPage p { margin: 0 0 10px; }
+.mvMeta { font-size: 12px; color: var(--muted); margin-bottom: 14px !important; }
+.mvSkeleton { height: 8px; margin: 7px 0; border-radius: 4px; background: #e8e3d6; }
+.mvMark { position: absolute; top: 21px; right: 21px; bottom: 21px; left: 21px; pointer-events: none; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='310' height='150'><text transform='translate(24,138) rotate(-28)' font-family='Inter,Arial,Helvetica,sans-serif' font-size='14' font-weight='700' fill='%231d3a34' fill-opacity='0.24'>MUSTER · gobd-doku-erstellen.de</text></svg>"); background-size: 310px 150px; }
+.mvNav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 16px; border-top: 1px solid var(--line); background: var(--paper); font-size: 13px; color: var(--muted); }
+.mvNav button { padding: 4px 8px; border: 0; background: transparent; color: var(--forest); font: inherit; font-weight: 650; cursor: pointer; }
+.mvNav button:disabled { color: var(--muted); opacity: 0.5; cursor: default; }
+.mvPg { font-weight: 650; color: var(--forest); }
+.mvLock { font-weight: 650; color: var(--brass); }
+
+@media (max-width: 760px) {
+  .mvGrid { grid-template-columns: 1fr; gap: 28px; }
+  .mvBody { grid-template-columns: 1fr; }
+  .mvSide { display: none; }
+  .mvPageWrap { padding: 12px; }
+  .mvMark { top: 13px; right: 13px; bottom: 13px; left: 13px; }
+  .mvPage { padding: 18px 16px; }
+  .mvUrl { font-size: 11px; }
+  .mvNav { justify-content: center; }
+}
