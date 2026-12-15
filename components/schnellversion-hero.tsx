@@ -3,20 +3,20 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import home from "@/app/home.module.css";
-import { HeroStartCtas } from "@/components/hero-start-ctas";
 import { onConsentChange, postSvEvent, postSvVisit, syncSvArm } from "@/components/schnellversion-browser";
-import { CTA_START, CTA_START_MICRO } from "@/lib/offer-copy";
-import { SV_BUY_LABEL, SV_HERO_NOTE } from "@/lib/schnellversion-copy";
 import type { SvArm } from "@/lib/schnellversion-assign";
 
-const HERO_MICRO = "zzgl. 19 % USt · nur für Unternehmen · Keine Steuer- oder Rechtsberatung.";
-
 /**
- * Gleicher Hero-Block wie die Startseite, plus Button nur im Testarm
- * und nur nach Einwilligung. Vor der Einwilligung bleibt der Block leer
- * von der Schnellversion: kein Cookie, kein zusätzlicher Button.
+ * Button der Schnellversion-Kachel. Unverändert zur bisherigen Logik: Zuteilung und
+ * Ereignisse nur nach Einwilligung (kein Cookie, kein Ereignis vorher). Den Button zeigt nur
+ * der Testarm; die Seite /schnellversion leitet alle anderen zurück auf die Startseite.
+ * Die Buttons der Kacheln „Einmalig“ und „Dauerhaft“ liegen in einem Element mit data-sv-start (bisher: der Fragebogen-Button im Hero).
  */
-export function SchnellversionHeroCtas() {
+export function SchnellversionKachelCta({ label, enabled }: { label: string; enabled: boolean }) {
+  return enabled ? <KachelCta label={label} /> : null;
+}
+
+function KachelCta({ label }: { label: string }) {
   const [arm, setArm] = useState<SvArm | null>(null);
   const sent = useRef(false);
 
@@ -36,11 +36,8 @@ export function SchnellversionHeroCtas() {
 
   useEffect(() => {
     function onClick(event: MouseEvent) {
-      const link = (event.target as Element | null)?.closest("a");
-      if (!link) return;
-      const href = link.getAttribute("href") ?? "";
-      if (!href.startsWith("/fragebogen") && !href.startsWith("/checkout")) return;
-      if (!link.textContent?.includes(CTA_START)) return;
+      const target = event.target as Element | null;
+      if (!target?.closest("a") || !target.closest("[data-sv-start]")) return;
       const current = syncSvArm();
       if (!current) return;
       void postSvEvent({ name: "fragebogen_start", arm: current });
@@ -49,26 +46,16 @@ export function SchnellversionHeroCtas() {
     return () => document.removeEventListener("click", onClick);
   }, []);
 
+  if (arm !== "test") return null;
   return (
-    <>
-      <HeroStartCtas
-        extra={
-          arm === "test" ? (
-            <Link
-              className={`btn ${home.btnSec}`}
-              href="/schnellversion"
-              onClick={() => {
-                void postSvEvent({ name: "sv_click", arm: "test" });
-              }}
-            >
-              {SV_BUY_LABEL}
-            </Link>
-          ) : null
-        }
-      />
-      <p className={home.startMicro}>{CTA_START_MICRO}</p>
-      <p className={home.micro}>{HERO_MICRO}</p>
-      {arm === "test" ? <p className={home.svNote}>{SV_HERO_NOTE}</p> : null}
-    </>
+    <Link
+      className={`btn ${home.btnOnDark} ${home.l3TierBtn}`}
+      href="/schnellversion"
+      onClick={() => {
+        void postSvEvent({ name: "sv_click", arm: "test" });
+      }}
+    >
+      {label}
+    </Link>
   );
 }

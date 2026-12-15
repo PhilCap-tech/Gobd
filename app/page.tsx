@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CampaignLink } from "@/components/campaign-link";
 import { HomeCtaLink, HomeViewBeacon } from "@/components/home-cta-link";
-import { HeroStartCtas } from "@/components/hero-start-ctas";
-import { SchnellversionHeroCtas } from "@/components/schnellversion-hero";
+import { ExpertenSiegel } from "@/components/experten-siegel";
+import { Landing3Hero, Landing3Schritte, Landing3Trust } from "@/components/landing-3stufen";
+import { Landing3Pakete } from "@/components/landing-3stufen-pakete";
 import { CrumbJsonLd, JsonLd } from "@/components/json-ld";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -43,45 +44,18 @@ import {
   TODAY_GROSS_LABEL,
   V2_ENTRY_LABEL,
   V2_MEMBER_YEAR_LABEL,
-  V3_ENTRY_GROSS_LABEL,
-  V3_ENTRY_LABEL,
-  V3_ENTRY_WITH_YEAR_GROSS_LABEL,
-  V3_ENTRY_WITH_YEAR_LABEL,
-  V3_YEAR_LABEL,
 } from "@/lib/pricing";
 import {
   PLAN_B2B_NOTICE,
-  PLAN_PACKAGE_ENTRY_TITLE,
-  PLAN_PACKAGE_MEMBER_TITLE,
 } from "@/lib/plan-copy";
-import { intakeGuestStartEnabled, isPricingV2 } from "@/lib/pricing-model";
+import { isPricingV2 } from "@/lib/pricing-model";
 import { schnellversion49Enabled } from "@/lib/schnellversion-flag";
-import {
-  A1_HERO_EYEBROW,
-  A1_HERO_HEADLINE,
-  A1_HERO_MICRO_GUEST,
-  A1_HERO_TAGLINE,
-  A1_STEP_AMPEL,
-  A1_STEP_DOKUMENTATION,
-  A1_STEP_FRAGEBOGEN_GUEST,
-  A1_STEP_FRAGEBOGEN_LOGIN,
-} from "@/lib/a1-copy";
 import { BUCH_TRUST } from "@/lib/buch-trust-copy";
 
 /** Preismodell v2 (PRICING_MODEL=v2). Ohne Variable bleibt die Seite wie bisher. */
 const V2 = isPricingV2();
-/** Schnellversion 49 €. Ohne Variable kein zusätzlicher Button. */
+/** Schnellversion 49 €. Ohne Variable kein Zuteilungs-Cookie, keine Ereignisse, kein Button in der Kachel. */
 const SCHNELLVERSION = schnellversion49Enabled();
-/** Variante D2 (Philip 29.10.): Wortlaut Hero und #preise. */
-/** Phase 3 (Philip 02.11.): H1 und Unterzeile wörtlich. */
-/** A1 (15.12.2026): Hero-Texte aus lib/a1-copy.ts. Schritt 2 nennt „ohne Anmeldung“ nur bei Gaststart. */
-const GUEST_START = intakeGuestStartEnabled();
-const D2_HERO_STEPS = [
-  A1_STEP_AMPEL,
-  GUEST_START ? A1_STEP_FRAGEBOGEN_GUEST : A1_STEP_FRAGEBOGEN_LOGIN,
-  A1_STEP_DOKUMENTATION,
-];
-const D2_HERO_MICRO = "zzgl. 19 % USt · nur für Unternehmen · Keine Steuer- oder Rechtsberatung.";
 const D2_FOOT =
   "Alle Preise netto zzgl. 19 % USt, nur für Unternehmen. Jede weitere Firma buchen Sie gesondert zum vollen Preis. Keine Steuer- oder Rechtsberatung.";
 /** Startseite: v3-Widerspruch „weitere Firmen dazubuchen“ durch D2-Wortlaut ersetzt. */
@@ -93,44 +67,6 @@ const HOME_AREAS_DETAIL = V2
   : ALL_AREAS_DETAIL;
 /** Phase 3: Kurzfassung unter den Modulgruppen, nur der erste Satz von HOME_AREAS_DETAIL (v3). */
 const HOME_AREAS_SHORT = HOME_AREAS_DETAIL.slice(0, HOME_AREAS_DETAIL.indexOf(". ") + 1);
-const COMPARE_POINTS = ["PDF", "Zugangsdauer", "Änderungen", "Versionen", "Einladungen"] as const;
-type ComparePoint = (typeof COMPARE_POINTS)[number];
-/** Inhalte aus dem bisherigen Kartentext und „Was ist der Unterschied?“ (Stand 02.11.2026). */
-const PRICE_CARDS: {
-  tag: string;
-  price: string;
-  small: string;
-  points: Record<ComparePoint, string>;
-  terms: string;
-}[] = [
-  {
-    tag: PLAN_PACKAGE_ENTRY_TITLE,
-    price: `${V3_ENTRY_LABEL} €`,
-    small: `einmalig je Firma · netto zzgl. USt (${V3_ENTRY_GROSS_LABEL} € brutto)`,
-    points: {
-      PDF: "Ihre Verfahrensdokumentation als PDF mit Liste offener Punkte",
-      Zugangsdauer: "30 Tage Dashboard. Danach ist der Zugang gesperrt, auch der PDF-Download.",
-      Änderungen: "Angaben anpassen, in den 30 Tagen",
-      Versionen: "PDF neu erstellen, in den 30 Tagen",
-      Einladungen: "Personen einladen, in den 30 Tagen",
-    },
-    terms: "Keine Abo-Pflicht",
-  },
-  {
-    tag: PLAN_PACKAGE_MEMBER_TITLE,
-    price: `${V3_ENTRY_LABEL} € + ${V3_YEAR_LABEL} €/Jahr`,
-    small: `je Firma · netto zzgl. USt (beim Kauf ${V3_ENTRY_WITH_YEAR_LABEL} € netto, ${V3_ENTRY_WITH_YEAR_GROSS_LABEL} € brutto)`,
-    points: {
-      PDF: "Dieselbe Verfahrensdokumentation als PDF mit Liste offener Punkte",
-      Zugangsdauer: "Zugang zu Dashboard und PDFs, solange das Jahrespaket läuft",
-      Änderungen: "Änderungen jederzeit einpflegen und neue Version erstellen",
-      Versionen:
-        "Lückenlose Dokumentation aller Änderungen und Anpassungen Ihrer Verfahrensdokumentation, jede Version mit Datum",
-      Einladungen: "Personen jederzeit einladen",
-    },
-    terms: "Verlängert sich jährlich, kündbar laut AGB",
-  },
-];
 const V2_HEADLINE = `${V2_ENTRY_LABEL} € einmalig · Jahrespaket optional ${V2_MEMBER_YEAR_LABEL} €/Jahr`;
 import { HOME_CRUMBS, HOME_FAQ } from "@/lib/home-faq";
 import { faqPageJsonLd, productOfferJsonLd } from "@/lib/jsonld";
@@ -327,39 +263,7 @@ export default function HomePage() {
       />
       <main>
         {V2 ? (
-        <section className={styles.hero}>
-          <div className={`shell ${styles.heroInner}`}>
-            <p className={styles.eyebrow}>{A1_HERO_EYEBROW}</p>
-            <h1>{A1_HERO_HEADLINE}</h1>
-            <p className={styles.tagline}>{A1_HERO_TAGLINE}</p>
-          </div>
-          <div className={`shell ${styles.d2Steps}`}>
-            {D2_HERO_STEPS.map((step, index) => (
-              <div className={styles.d2Step} key={step.title}>
-                <span className={styles.d2Num}>{index + 1}</span>
-                <strong>{step.title}</strong>
-                <span>{step.text}</span>
-              </div>
-            ))}
-          </div>
-          <div className={`shell ${styles.heroInner}`}>
-            {SCHNELLVERSION ? (
-              <SchnellversionHeroCtas />
-            ) : (
-              <>
-                <HeroStartCtas />
-                <p className={styles.startMicro}>{GUEST_START ? A1_HERO_MICRO_GUEST : CTA_START_MICRO}</p>
-                <p className={styles.micro}>{D2_HERO_MICRO}</p>
-              </>
-            )}
-            <p className={styles.advisor}>
-              Steuerberater oder Kanzlei?{" "}
-              <Link className={styles.inlineLink} href="/steuerberater">
-                Seite für Berater
-              </Link>
-            </p>
-          </div>
-        </section>
+        <Landing3Hero />
         ) : (
         <section className={styles.hero}>
           <div className={`shell ${styles.heroInner}`}>
@@ -414,6 +318,39 @@ export default function HomePage() {
           </div>
         </section>
         )}
+
+        {V2 ? (
+        <Landing3Pakete svEnabled={SCHNELLVERSION}>
+            <details className={styles.d2Diff}>
+              <summary>
+                <h3>Was ist der Unterschied?</h3>
+              </summary>
+              <p>
+                Beide Pakete liefern dieselbe Verfahrensdokumentation als PDF mit allen für Sie relevanten
+                Modulen. Der Unterschied ist, wie lange Sie danach Zugriff haben.
+              </p>
+              <ul>
+                <li>
+                  <strong>Einmalig:</strong> 30 Tage Zugang zum Dashboard. In dieser Zeit können Sie Angaben
+                  anpassen, das PDF neu erstellen und Personen einladen. Danach ist der Zugang gesperrt, auch
+                  der PDF-Download.
+                </li>
+                <li>
+                  <strong>Dauerhaft:</strong> Ihr Zugang bleibt bestehen, solange das Jahrespaket läuft. Sie
+                  können Angaben jederzeit ändern, neue Versionen erstellen und Personen einladen. Jede
+                  Version wird mit Datum gespeichert, so sind alle Änderungen lückenlos dokumentiert. Die
+                  Änderungen pflegen Sie selbst ein.
+                </li>
+              </ul>
+              <p>
+                <strong>Wann lohnt sich was?</strong> „Einmalig“ passt, wenn sich Ihre Abläufe selten ändern
+                und Sie das PDF selbst ablegen. „Dauerhaft“ lohnt sich, wenn sich Software, Belegwege oder
+                Zuständigkeiten in Ihrem Betrieb öfter ändern.
+              </p>
+            </details>
+            <p className={styles.d2Foot}>{D2_FOOT}</p>
+        </Landing3Pakete>
+        ) : null}
 
         <section className={`${styles.section} ${styles.alt}`} id="muster">
           <div className="shell">
@@ -534,6 +471,9 @@ export default function HomePage() {
           </div>
         </section>
 
+        {V2 ? (
+          <Landing3Schritte />
+        ) : (
         <section className={`${styles.section} ${styles.alt}`} id="ablauf">
           <div className={`shell ${styles.split}`}>
             <div>
@@ -584,10 +524,12 @@ export default function HomePage() {
             ) : null}
           </div>
         </section>
+        )}
 
         <section className={`${styles.section} ${styles.bookTrust}`} id="buch" aria-labelledby="buch-trust-heading">
           <div className="shell">
             <div className={styles.bookTrustInner}>
+              <div className={styles.l3BookCover}>
               {/* eslint-disable-next-line @next/next/no-img-element -- lokal optimiertes Cover; Repo nutzt next/image nicht für Content */}
               <img
                 className={styles.bookTrustCover}
@@ -598,6 +540,12 @@ export default function HomePage() {
                 loading="lazy"
                 decoding="async"
               />
+              {V2 ? (
+                <span className={styles.l3BookSeal}>
+                  <ExpertenSiegel size={90} pathId="siegel-buch" />
+                </span>
+              ) : null}
+              </div>
               <div className={styles.bookTrustCopy}>
                 <span className={styles.bookTrustBadge}>{BUCH_TRUST.badge}</span>
                 <h2 id="buch-trust-heading">{BUCH_TRUST.heading}</h2>
@@ -648,75 +596,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        {V2 ? (
-        <section className={`${styles.section} ${styles.d2Prices}`} id="preise">
-          <div className="shell">
-            <p className={styles.d2Kick}>Was Sie zahlen</p>
-            <h2>
-              {PLAN_PACKAGE_ENTRY_TITLE} <span className={styles.d2Amount}>{V3_ENTRY_LABEL} €</span>. Mehr nur, wenn Sie es wollen.
-            </h2>
-            <p className={styles.d2Intro}>
-              Jedes Paket gilt für eine Firma und enthält alle 24 Module. Der Fragebogen ist kostenlos,
-              Sie zahlen erst nach der letzten Frage.
-            </p>
-            <p className={styles.d2Decide}>
-              <strong>Sie müssen sich jetzt nicht entscheiden:</strong> Die Wahl treffen Sie erst nach der
-              letzten Frage, direkt vor der Erstellung. Keine Abo-Pflicht.
-            </p>
-            {/* Gleiche Vergleichspunkte in derselben Reihenfolge (Philip 02.11.); nur Fakten, die schon auf der Seite stehen. */}
-            <div className={styles.d2Grid}>
-              {PRICE_CARDS.map((card) => (
-                <article className={styles.d2Card} key={card.tag}>
-                  <p className={styles.d2Tag}>{card.tag}</p>
-                  <p className={styles.d2Price}>{card.price}</p>
-                  <p className={styles.d2Small}>{card.small}</p>
-                  <dl className={styles.d2Compare}>
-                    {COMPARE_POINTS.map((point) => (
-                      <div key={point}>
-                        <dt>{point}</dt>
-                        <dd>{card.points[point]}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                  <p className={styles.d2Terms}>{card.terms}</p>
-                  <CampaignLink className="btn" cta="price_checkout" href="/fragebogen">
-                    {CTA_START}
-                  </CampaignLink>
-                  <p className={styles.startMicro}>{CTA_START_MICRO}</p>
-                </article>
-              ))}
-            </div>
-            <details className={styles.d2Diff}>
-              <summary>
-                <h3>Was ist der Unterschied?</h3>
-              </summary>
-              <p>
-                Beide Pakete liefern dieselbe Verfahrensdokumentation als PDF mit allen für Sie relevanten
-                Modulen. Der Unterschied ist, wie lange Sie danach Zugriff haben.
-              </p>
-              <ul>
-                <li>
-                  <strong>Einmalig:</strong> 30 Tage Zugang zum Dashboard. In dieser Zeit können Sie Angaben
-                  anpassen, das PDF neu erstellen und Personen einladen. Danach ist der Zugang gesperrt, auch
-                  der PDF-Download.
-                </li>
-                <li>
-                  <strong>Dauerhaft:</strong> Ihr Zugang bleibt bestehen, solange das Jahrespaket läuft. Sie
-                  können Angaben jederzeit ändern, neue Versionen erstellen und Personen einladen. Jede
-                  Version wird mit Datum gespeichert, so sind alle Änderungen lückenlos dokumentiert. Die
-                  Änderungen pflegen Sie selbst ein.
-                </li>
-              </ul>
-              <p>
-                <strong>Wann lohnt sich was?</strong> „Einmalig“ passt, wenn sich Ihre Abläufe selten ändern
-                und Sie das PDF selbst ablegen. „Dauerhaft“ lohnt sich, wenn sich Software, Belegwege oder
-                Zuständigkeiten in Ihrem Betrieb öfter ändern.
-              </p>
-            </details>
-            <p className={styles.d2Foot}>{D2_FOOT}</p>
-          </div>
-        </section>
-        ) : (
+        {V2 ? null : (
         <section className={styles.section} id="preise">
           <div className={`shell ${styles.priceLayout}`}>
             <div className={styles.priceBox}>
@@ -881,6 +761,7 @@ export default function HomePage() {
           {V2 ? CTA_START : CTA_CREATE}
         </CampaignLink>
       </div>
+      {V2 ? <Landing3Trust /> : null}
       <SiteFooter />
     </div>
   );

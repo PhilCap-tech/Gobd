@@ -41,8 +41,9 @@ for (const file of ["app/account/firma/[id]/page.tsx", "app/account/firma/[id]/d
 }
 
 // Statischer Scan: „paket=mitglied“ bzw. paket: "mitglied" nur in der Paketwahl selbst.
-// Erlaubt: app/fragebogen/paket/** und app/checkout/** (dort wählt der Kunde „Dauerhaft“ selbst bzw. die Wahl wird übergeben).
-const ALLOWED = [/^app\/fragebogen\/paket\//, /^app\/checkout\//];
+// Erlaubt: app/fragebogen/paket/** und app/checkout/** (dort wählt der Kunde „Dauerhaft“ selbst bzw. die Wahl wird übergeben)
+// und genau eine Stelle auf der Startseite: die Kachel „Dauerhaft“ (bewusste Wahl, CoS 15.12. Punkt 4).
+const ALLOWED = [/^app\/fragebogen\/paket\//, /^app\/checkout\//, /^components\/landing-3stufen-pakete\.tsx$/];
 const PATTERN = /paket=mitglied|paket\s*[:=]\s*["'\`]mitglied["'\`]|set\(\s*["'\`]paket["'\`]\s*,\s*["'\`]mitglied["'\`]|paket=\$\{\s*["'\`]?mitglied/;
 function walk(dir: string): string[] {
   if (!existsSync(dir)) return [];
@@ -81,4 +82,13 @@ ok(account.includes("aboBlockSichtbar({ showAbo, planView: Boolean(planView), co
 ok(!/isPricingV2\(\)\s*\|\|\s*compAccess/.test(account), "keine Ausnahme mehr, die den Abo-Block vor der Buchung zeigt");
 const abo = readFileSync("components/account-abo.tsx", "utf8");
 ok(abo.includes("export function AccountAboCard") && abo.includes("Abo verwalten"), "Block selbst unverändert");
+// Startseite (CoS 15.12., Punkt 4): nur die Kachel „Dauerhaft“ übergibt paket=mitglied; Einmalig bleibt die Vorauswahl.
+const tiles = readFileSync("components/landing-3stufen-pakete.tsx", "utf8");
+const tileHits = tiles.split("\n").filter((line) => PATTERN.test(line) && !/^\s*(\/\/|\*|\/\*)/.test(line));
+ok(tileHits.length === 1 && /dauerhaft:\s*"\/fragebogen\?paket=mitglied"/.test(tileHits[0]), "Startseite: paket=mitglied nur an der Kachel „Dauerhaft“");
+ok(/einmalig:\s*"\/fragebogen",/.test(tiles), "Startseite: Kachel „Einmalig“ ohne paket=…");
+ok(tiles.includes('const selected = tier.id === "einmalig";'), "Startseite: vorausgewählt ist nur „Einmalig“");
+ok(memberFromPackage(undefined, memberPreselected()) === false, "Ohne paket=…: Paketwahl bleibt bei „Einmalig“");
+const homeSrc = readFileSync("app/page.tsx", "utf8");
+ok(!PATTERN.test(homeSrc), "app/page.tsx setzt selbst kein paket=mitglied");
 console.log("check-p2-paket-abo: ok");
