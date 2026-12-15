@@ -14,7 +14,7 @@ date: 2026-09-19
 
 **{{Firma}}** · {{Branche}} · Stand {{Datum}}
 
-Dieses Modul richtet sich an Dienstleister, Agenturen, Beratungen und Freiberufler: Angebote, Zeiterfassung, Rechnungen, Reisekosten und digitale Ablage. Es ist eine **Leitfaden-Arbeitshilfe** — keine fertige Verfahrensdokumentation und kein Ersatz für Steuerberatung.
+Dieses Modul richtet sich an Dienstleister, Agenturen, Beratungen und Freiberufler: Angebote, Zeiterfassung, Rechnungen, Reisekosten und digitale Ablage. Es ist eine **Leitfaden-Arbeitshilfe** — keine vollständige Verfahrensdokumentation und kein Ersatz für Steuerberatung.
 
 **Kurz:** Bei Dienstleistungen entstehen Belege oft nicht an der Kasse, sondern über Angebot → Auftrag → Zeit/Leistung → Rechnung → Zahlung. Die GoBD erwarten Nachvollziehbarkeit dieser Kette und der eingesetzten Systeme. Sie brauchen klare Wege und Verantwortliche — nicht maximalen Textumfang.
 
@@ -201,7 +201,7 @@ Haken Sie nur ab, was **bei Ihnen wirklich** so läuft.
 ### Vorbereitung Verfahrensdokumentation
 
 - [ ] Offene-Punkte-Liste geführt
-- [ ] Klarheit: Leitfaden ist Vorbereitung, keine fertige VD
+- [ ] Klarheit: Leitfaden ist Vorbereitung, keine vollständige Verfahrensdokumentation
 - [ ] Freigabe durch Sie / die Geschäftsleitung für spätere VD vorgesehen
 
 ---

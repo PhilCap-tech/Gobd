@@ -5,6 +5,7 @@
  * - kein „in der {{Branche}}“ in der Quelle und kein „in der Handel“ / „in der Handwerk“ im gerenderten Text
  * Rendert die Leitfaden-PDFs aller Branchen mit generateReadinessPdf und liest den Text
  * aus den pdfkit-Content-Streams (scripts/pdf-text.ts), nicht mit pdftotext.
+ * - kein „fertig“ in irgendeiner Wortform (README.md ausgenommen, interne Datei)
  * Isoliert: kein Netz, kein Blob.
  */
 import assert from "node:assert/strict";
@@ -27,19 +28,42 @@ for (const name of readdirSync(dir)) {
     if (line.includes("≠")) hits.push(where + ": „≠“");
     if (nichtVerneintesReicht(line)) hits.push(where + ": nicht verneintes „reicht“");
     if (/in der \{\{\s*Branche\s*\}\}/.test(line)) hits.push(where + ": „in der {{Branche}}“");
+    if (/fertig/i.test(line)) hits.push(where + ": „fertig“");
   });
 }
 
+const quelle: Record<string, string[]> = {
+  "allgemein.md": ["### Was „vollständig“ hier bedeutet und was nicht", "keine vollständige Verfahrensdokumentation"],
+  "dienstleistung.md": [
+    "- [ ] Klarheit: Leitfaden ist Vorbereitung, keine vollständige Verfahrensdokumentation",
+    "keine vollständige Verfahrensdokumentation",
+  ],
+  "gastronomie.md": [
+    "- [ ] Klar: Der Leitfaden ist nicht dasselbe wie eine vollständige Verfahrensdokumentation",
+    "keine vollständige Verfahrensdokumentation",
+  ],
+  "handel.md": ["keine vollständige Verfahrensdokumentation"],
+  "handwerk.md": ["keine vollständige Verfahrensdokumentation", "nicht als vollständige Verfahrensdokumentation"],
+  "praxis.md": ["keine** vollständige Verfahrensdokumentation"],
+};
+for (const [name, saetze] of Object.entries(quelle)) {
+  const text = readFileSync(path.join(dir, name), "utf8");
+  for (const satz of saetze) {
+    if (!text.includes(satz)) hits.push("content/readiness/" + name + ": fehlt „" + satz + "“");
+  }
+}
+
 const erwartet: Record<string, string[]> = {
-  dienstleistung: ["Es genügt der Beleg- und Systembezug."],
+  dienstleistung: ["Es genügt der Beleg- und Systembezug.", "keine vollständige Verfahrensdokumentation"],
   gastronomie: [
     "Ein kurzes Übergabeprotokoll (digital oder Papier) genügt oft.",
-    "Der Leitfaden ist nicht dasselbe wie eine fertige Verfahrensdokumentation",
+    "Der Leitfaden ist nicht dasselbe wie eine vollständige Verfahrensdokumentation",
+    "keine vollständige Verfahrensdokumentation",
   ],
-  handel: ["Für diese Kurzrichtlinie genügt die Praxis-Perspektive", "in der Branche Handel"],
-  handwerk: ["in der Branche Handwerk"],
-  praxis: ["genügt die klare Haltung", "Die medizinische Akte ist nicht dasselbe wie das Buchhaltungsarchiv", "in der Branche Praxis"],
-  allgemein: [],
+  handel: ["Für diese Kurzrichtlinie genügt die Praxis-Perspektive", "in der Branche Handel", "keine vollständige Verfahrensdokumentation"],
+  handwerk: ["in der Branche Handwerk", "keine vollständige Verfahrensdokumentation", "nicht als vollständige Verfahrensdokumentation"],
+  praxis: ["genügt die klare Haltung", "Die medizinische Akte ist nicht dasselbe wie das Buchhaltungsarchiv", "in der Branche Praxis", "keine vollständige Verfahrensdokumentation"],
+  allgemein: ["vollständig“ hier bedeutet und was nicht", "keine vollständige Verfahrensdokumentation"],
 };
 
 async function main(): Promise<void> {
@@ -49,6 +73,7 @@ async function main(): Promise<void> {
     if (text.includes("≠")) hits.push("PDF " + branche + ": „≠“");
     if (nichtVerneintesReicht(text)) hits.push("PDF " + branche + ": nicht verneintes „reicht“");
     if (/in der (Handel|Handwerk)\b/.test(text)) hits.push("PDF " + branche + ": „in der Handel/Handwerk“");
+    if (/fertig/i.test(text)) hits.push("PDF " + branche + ": „fertig“");
     for (const satz of saetze) {
       if (!text.includes(satz)) hits.push("PDF " + branche + ": fehlt „" + satz + "“");
     }

@@ -174,6 +174,6 @@ Sie behandelt **nicht** die Führung von Patientenakten und gibt **keine** Hinwe
 
 Ob und wie einzelne Punkte für {{Firma}} gelten, hängt von Praxisform, Fachrichtung, eingesetzter Software und der Abstimmung mit Steuerberater sowie ggf. weiteren Stellen ab. Stimmen Sie steuerlich und prüfungsrelevante Fragen mit Ihrem Steuerberater ab; medizinische und berufsrechtliche Dokumentationsfragen mit den dafür zuständigen Beratern/Kammern/Stellen.
 
-Diese Inhalte erheben **keinen Anspruch**, „rechtssicher“ oder „GoBD-konform“ im Sinne einer Garantie oder Zertifizierung zu sein. Sie dienen der Orientierung und Vorbereitung. Sie sind **keine** fertige Verfahrensdokumentation und keine Freigabe für den Fall einer Betriebsprüfung.
+Diese Inhalte erheben **keinen Anspruch**, „rechtssicher“ oder „GoBD-konform“ im Sinne einer Garantie oder Zertifizierung zu sein. Sie dienen der Orientierung und Vorbereitung. Sie sind **keine** vollständige Verfahrensdokumentation und keine Freigabe für den Fall einer Betriebsprüfung.
 
 Stand: {{Datum}} · Branche: {{Branche}} · Betrieb: {{Firma}}

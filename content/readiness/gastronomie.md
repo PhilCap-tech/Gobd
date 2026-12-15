@@ -14,7 +14,7 @@ date: 2026-09-19
 
 **{{Firma}}** · {{Branche}} · Stand {{Datum}}
 
-Dieses Modul hilft Ihnen, die wichtigsten GoBD-Themen in der Gastronomie zu sortieren: Kasse, Belege, Lieferscheine, Schichtübergabe und heikle Punkte wie Trinkgeld und Bewirtung. Es ist eine **Leitfaden-Arbeitshilfe** — keine fertige Verfahrensdokumentation und kein Ersatz für Steuerberatung.
+Dieses Modul hilft Ihnen, die wichtigsten GoBD-Themen in der Gastronomie zu sortieren: Kasse, Belege, Lieferscheine, Schichtübergabe und heikle Punkte wie Trinkgeld und Bewirtung. Es ist eine **Leitfaden-Arbeitshilfe** — keine vollständige Verfahrensdokumentation und kein Ersatz für Steuerberatung.
 
 **Kurz:** In der Gastro entstehen Belege oft schnell, unter Zeitdruck und über mehrere Kanäle (Kasse, Lieferanten, Lieferschein, E-Mail). Die GoBD erwarten, dass ein sachverständiger Dritter Ihre Abläufe nachvollziehen kann. Sie brauchen Klarheit über Systeme, Rollen und Belegwege — nicht ein Konzernhandbuch.
 
@@ -171,7 +171,7 @@ Haken Sie nur ab, was **bei Ihnen wirklich** so läuft. Unklares als offenen Pun
 - [ ] Offene Punkte-Liste geführt (statt Scheingenauigkeit)
 - [ ] Systeme und Versionen aktuell gehalten
 - [ ] Freigabe durch die Geschäftsleitung für spätere VD vorgesehen
-- [ ] Klar: Der Leitfaden ist nicht dasselbe wie eine fertige Verfahrensdokumentation
+- [ ] Klar: Der Leitfaden ist nicht dasselbe wie eine vollständige Verfahrensdokumentation
 
 ---
 
