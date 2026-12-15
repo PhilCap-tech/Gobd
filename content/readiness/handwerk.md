@@ -11,7 +11,7 @@ date: 2026-09-19
 
 **Richtlinie für {{Firma}} · {{Branche}} · Stand {{Datum}}**
 
-Diese Kurzrichtlinie hilft Ihnen, die GoBD-relevanten Punkte im Handwerksalltag zu sortieren: Was müssen Sie aufbewahren, welche Systeme spielen mit, wo entstehen typische Lücken? Sie ist eine Arbeitshilfe für {{Firma}} in der {{Branche}} — keine fertige Verfahrensdokumentation und kein Ersatz für die Abstimmung mit Ihrem Steuerberater.
+Diese Kurzrichtlinie hilft Ihnen, die GoBD-relevanten Punkte im Handwerksalltag zu sortieren: Was müssen Sie aufbewahren, welche Systeme spielen mit, wo entstehen typische Lücken? Sie ist eine Arbeitshilfe für {{Firma}} in der Branche {{Branche}} — keine fertige Verfahrensdokumentation und kein Ersatz für die Abstimmung mit Ihrem Steuerberater.
 
 Im Handwerk entstehen Belege oft nicht am Schreibtisch, sondern auf der Baustelle, im Lager oder im Kundengespräch. Genau dort entstehen die häufigsten Stolpersteine: fehlende Lieferscheine, unklare Materialzuordnung, Rechnungen aus dem Smartphone ohne klare Ablage, und Systeme, die parallel laufen, ohne dass klar ist, welches „führend“ ist.
 

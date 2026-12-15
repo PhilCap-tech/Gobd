@@ -79,7 +79,7 @@ Schichtübergaben sind kein GoBD-Selbstzweck, aber sie verhindern typische Lück
 - Liegen offene Lieferscheine oder unklare Barbelege bereit?
 - Wer übergibt Kassenlade / Wechselgeld-Kontrolle (falls relevant)?
 
-Ein kurzes Übergabeprotokoll (digital oder Papier) reicht oft. Wichtig ist, dass die Regel **gelebt** und in der späteren Verfahrensdokumentation erwähnt wird.
+Ein kurzes Übergabeprotokoll (digital oder Papier) genügt oft. Wichtig ist, dass die Regel **gelebt** und in der späteren Verfahrensdokumentation erwähnt wird.
 
 ### Trinkgeld und Bewirtung — vorsichtig behandeln
 
@@ -171,7 +171,7 @@ Haken Sie nur ab, was **bei Ihnen wirklich** so läuft. Unklares als offenen Pun
 - [ ] Offene Punkte-Liste geführt (statt Scheingenauigkeit)
 - [ ] Systeme und Versionen aktuell gehalten
 - [ ] Freigabe durch die Geschäftsleitung für spätere VD vorgesehen
-- [ ] Klar: Leitfaden ≠ fertige Verfahrensdokumentation
+- [ ] Klar: Der Leitfaden ist nicht dasselbe wie eine fertige Verfahrensdokumentation
 
 ---
 

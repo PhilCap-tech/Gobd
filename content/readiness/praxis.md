@@ -11,7 +11,7 @@ date: 2026-09-19
 
 **Richtlinie für {{Firma}} · {{Branche}} · Stand {{Datum}}**
 
-Diese Kurzrichtlinie richtet sich an Praxen — z. B. Arzt-, Zahnarzt-, Physiotherapie-, Heilpraktiker- oder ähnliche Praxen. Fokus ist die **ordnungsgemäße Beleg- und Buchhaltungsseite** unter GoBD-Gesichtspunkten: Abrechnung, Einnahmen, Systeme, Ablage. Sie ist eine Arbeitshilfe für {{Firma}} in der {{Branche}}.
+Diese Kurzrichtlinie richtet sich an Praxen — z. B. Arzt-, Zahnarzt-, Physiotherapie-, Heilpraktiker- oder ähnliche Praxen. Fokus ist die **ordnungsgemäße Beleg- und Buchhaltungsseite** unter GoBD-Gesichtspunkten: Abrechnung, Einnahmen, Systeme, Ablage. Sie ist eine Arbeitshilfe für {{Firma}} in der Branche {{Branche}}.
 
 **Wichtig vorab:** Hier geht es **nicht** um medizinische Dokumentation, Behandlungsstandards oder Patientenrechte im fachlichen Sinn. Patientenakten und medizinische Dokumentation folgen eigenen Regeln (u. a. berufs- und datenschutzrechtlich). Diese Kurzrichtlinie trennt bewusst:
 
@@ -34,7 +34,7 @@ Die GoBD betreffen Bücher, Aufzeichnungen und Unterlagen in elektronischer Form
 - **Abrechnungs- und Praxisverwaltungssysteme (PVS):** soweit sie Rechnungen, Zahlungen und betriebliche Auswertungen erzeugen
 - **Buchhaltung:** oft über Steuerberater (DATEV o. Ä.), teils mit angebundener Belegsoftware
 
-Nicht Gegenstand dieser Arbeitshilfe: Inhalt und Führung der medizinischen Patientenakte. Für die GoBD-Vorbereitung reicht die klare Haltung: **Medizinische Akte ≠ Buchhaltungsarchiv.** Beide können digital sein, brauchen aber unterschiedliche Verantwortung, Zugriffsrechte und oft unterschiedliche Systeme oder Bereiche.
+Nicht Gegenstand dieser Arbeitshilfe: Inhalt und Führung der medizinischen Patientenakte. Für die GoBD-Vorbereitung genügt die klare Haltung: **Die medizinische Akte ist nicht dasselbe wie das Buchhaltungsarchiv.** Beide können digital sein, brauchen aber unterschiedliche Verantwortung, Zugriffsrechte und oft unterschiedliche Systeme oder Bereiche.
 
 ### Typische betriebsrelevante Belege in der Praxis
 

@@ -11,7 +11,7 @@ date: 2026-09-19
 
 **Richtlinie für {{Firma}} · {{Branche}} · Stand {{Datum}}**
 
-Diese Kurzrichtlinie richtet sich an Handelsbetriebe — stationär, online oder beides. Sie hilft Ihnen zu klären, welche Belege und Systeme für die GoBD besonders zählen: Wareneingang, Kasse/POS, Retouren und Inventur. Es ist eine Arbeitshilfe für {{Firma}} in der {{Branche}}, keine fertige Verfahrensdokumentation und kein Ersatz für die Abstimmung mit Ihrem Steuerberater.
+Diese Kurzrichtlinie richtet sich an Handelsbetriebe — stationär, online oder beides. Sie hilft Ihnen zu klären, welche Belege und Systeme für die GoBD besonders zählen: Wareneingang, Kasse/POS, Retouren und Inventur. Es ist eine Arbeitshilfe für {{Firma}} in der Branche {{Branche}}, keine fertige Verfahrensdokumentation und kein Ersatz für die Abstimmung mit Ihrem Steuerberater.
 
 Im Handel entstehen prüfungsrelevante Spuren an vielen Stellen gleichzeitig: Lieferantenbestellung, Wareneingangskontrolle, Verkauf an der Kasse oder im Shop, Retoure, Gutschrift, Inventurdifferenz. Wenn diese Ketten nicht zusammenpassen, wird es bei einer Prüfung unangenehm — auch wenn Sie „eigentlich alles digital“ machen.
 
@@ -72,7 +72,7 @@ GoBD-Risiko Nr. 1 im Handel: **mehrere Systeme, keine klare führende Quelle**. 
 
 Elektronische Kassensysteme unterliegen in Deutschland besonderen Anforderungen (u. a. technische Sicherheitseinrichtung/TSE, Aufbewahrung von Aufzeichnungen). Was genau für Ihr Gerät gilt, hängt vom System und vom Einsatz ab — das klären Sie mit Steuerberater und Kassenhersteller.
 
-Für diese Kurzrichtlinie reicht die Praxis-Perspektive:
+Für diese Kurzrichtlinie genügt die Praxis-Perspektive:
 
 - Tagesabschlüsse und relevante Kassenaufzeichnungen werden **aufbewahrt** und sind auffindbar.
 - Stornos und Retouren sind **erkennbar und begründbar**.
