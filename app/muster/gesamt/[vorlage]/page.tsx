@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CrumbJsonLd } from "@/components/json-ld";
-import { MusterAnsicht } from "@/components/muster-ansicht";
+import { MusterAnsicht } from "@/app/muster/muster-ansicht";
 import { MusterUpsell } from "@/components/muster-upsell";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";

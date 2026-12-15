@@ -43,7 +43,7 @@ ok(read("components/muster-vorschau-home.tsx").includes("home.mvMark"), "Vorscha
 // 3) Kein Download-Element, keine PDF-Erzeugung, kein PDF-Link in den Muster-Ansichten.
 const files = [
   "components/muster-viewer.tsx",
-  "components/muster-ansicht.tsx",
+  "app/muster/muster-ansicht.tsx",
   "components/muster-vorschau-home.tsx",
   "app/muster/page.tsx",
   "app/muster/gesamt/[vorlage]/page.tsx",
