@@ -94,7 +94,7 @@ Auch wenn Sie keine „große“ Inventur feiern: Bestände und Differenzen geh�
 
 ## Checkliste Handel
 
-Haken Sie ab, was bei {{Firma}} bereits geregelt ist. Offene Punkte nehmen Sie in den Readiness-Check bzw. in die Vorbereitung der Verfahrensdokumentation mit.
+Haken Sie ab, was bei {{Firma}} bereits geregelt ist. Offene Punkte nehmen Sie in den Ampel-Check bzw. in die Vorbereitung der Verfahrensdokumentation mit.
 
 ### Wareneingang und Einkauf
 
@@ -157,8 +157,8 @@ Haken Sie ab, was bei {{Firma}} bereits geregelt ist. Offene Punkte nehmen Sie i
 3. **Einen „Problemfall“ durchspielen**  
    Beispiel: Kunde retourniert online gekaufte Ware in der Filiale. Welche Belege entstehen? Wer bucht was? Wenn Sie das nicht in zwei Minuten erklären können, ist das ein klarer Handlungsbedarf.
 
-4. **Readiness-Check auf gobd-doku-erstellen.de**  
-   Der Readiness-Check hilft Ihnen, Lücken branchenspezifisch zu sehen — als Orientierung vor der ausführlicheren Dokumentation.
+4. **Ampel-Check auf gobd-doku-erstellen.de**  
+   Der Ampel-Check hilft Ihnen, Lücken branchenspezifisch zu sehen — als Orientierung vor der ausführlicheren Dokumentation.
 
 5. **Verfahrensdokumentation vorbereiten / erstellen**  
    Wenn die Basics sitzen, können Sie auf gobd-doku-erstellen.de eine Verfahrensdokumentation strukturiert aufbauen. Diese Kurzrichtlinie ersetzt sie nicht; sie bereitet die Inhalte vor (Prozesse, Systeme, Verantwortlichkeiten).

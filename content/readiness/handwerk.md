@@ -82,7 +82,7 @@ Genau diese Fragen greift eine Verfahrensdokumentation später auf. Diese Kurzri
 
 ## Checkliste Handwerk
 
-Arbeiten Sie die Punkte durch und haken Sie ab, was bei {{Firma}} schon klar geregelt ist. Offene Punkte sind Ihre To-dos für den Readiness-Check bzw. die spätere Verfahrensdokumentation.
+Arbeiten Sie die Punkte durch und haken Sie ab, was bei {{Firma}} schon klar geregelt ist. Offene Punkte sind Ihre To-dos für den Ampel-Check bzw. die spätere Verfahrensdokumentation.
 
 ### Belege und Ablage
 
@@ -123,7 +123,7 @@ Arbeiten Sie die Punkte durch und haken Sie ab, was bei {{Firma}} schon klar ger
 ### Vorbereitung Verfahrensdokumentation
 
 - [ ] Wir können in eigenen Worten beschreiben: Belegfluss von Auftrag bis Zahlung.
-- [ ] Offene Lücken aus dieser Checkliste sind notiert (für Readiness-Check / nächste Schritte).
+- [ ] Offene Lücken aus dieser Checkliste sind notiert (für Ampel-Check / nächste Schritte).
 
 ---
 
@@ -138,8 +138,8 @@ Arbeiten Sie die Punkte durch und haken Sie ab, was bei {{Firma}} schon klar ger
 3. **Systeme benennen**  
    Listen Sie auf: Welche Software für Rechnungen? Welche für Buchhaltung (DATEV, sevdesk, …)? Wo liegen Scans? Das brauchen Sie später für die Verfahrensdokumentation.
 
-4. **Readiness-Check auf gobd-doku-erstellen.de**  
-   Nutzen Sie den Readiness-Check, um branchenspezifisch zu sehen, wo Sie stehen und welche Themen noch offen sind — ohne dass Sie schon eine volle Dokumentation schreiben müssen.
+4. **Ampel-Check auf gobd-doku-erstellen.de**  
+   Nutzen Sie den Ampel-Check, um branchenspezifisch zu sehen, wo Sie stehen und welche Themen noch offen sind — ohne dass Sie schon eine volle Dokumentation schreiben müssen.
 
 5. **Verfahrensdokumentation vorbereiten / erstellen**  
    Wenn die Basics sitzen, können Sie auf gobd-doku-erstellen.de eine Verfahrensdokumentation erstellen lassen bzw. strukturiert aufbauen. Die Kurzrichtlinie hier ist die Vorbereitung; die Verfahrensdokumentation beschreibt dann Systeme, Prozesse und Verantwortlichkeiten ausführlicher.
