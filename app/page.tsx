@@ -252,6 +252,7 @@ export default function HomePage() {
       <JsonLd data={faqPageJsonLd(HOME_FAQ)} />
       <JsonLd data={productOfferJsonLd()} />
       <SiteHeader
+        kontoNav
         ctaHref="/fragebogen"
         ctaLabel={V2 ? CTA_START : CTA_CREATE}
         links={[

@@ -76,4 +76,21 @@ for (const file of ["components/landing-3stufen.tsx", "components/landing-3stufe
   ok(!/localStorage|sessionStorage|document\.cookie|gclid/.test(src), file + ": kein Speicher, keine Klick-Id");
 }
 
+// 6) Kopfzeile: „Anmelden“ ohne Sitzung, „Mein Konto“ mit Sitzung; Seite bleibt statisch (Client-Check).
+{
+  const konto = read("components/konto-nav-link.tsx");
+  const header = read("components/site-header.tsx");
+  ok(konto.startsWith('"use client"'), "Konto-Link ist ein kleiner Client-Check");
+  ok(/KONTO_NAV_LOGGED_OUT = "Anmelden"/.test(konto) && /KONTO_NAV_LOGGED_IN = "Mein Konto"/.test(konto), "Texte „Anmelden“ und „Mein Konto“ wie im Mockup");
+  ok(/useState\(false\)/.test(konto) && konto.includes('loggedIn ? KONTO_NAV_LOGGED_IN : KONTO_NAV_LOGGED_OUT'), "Server und erster Aufruf zeigen „Anmelden“, erst der Client-Check wechselt");
+  ok(konto.includes('"/api/auth/session"') && konto.includes('cache: "no-store"') && konto.includes("data?.ok === true"), "Client fragt /api/auth/session (no-store) und liest nur ja/nein");
+  ok(!/localStorage|sessionStorage|document\.cookie/.test(konto), "Konto-Link liest kein Cookie und speichert nichts");
+  ok(header.includes("kontoNav ? <KontoNavLink />"), "Kopfzeile nutzt den Link nur mit kontoNav");
+  const s = read("app/api/auth/session/route.ts");
+  ok(s.includes('dynamic = "force-dynamic"') && s.includes("private, no-store") && !s.includes("email }"), "Session-Route: dynamisch, no-store, ohne Adresse in der Antwort");
+  const pageSrc = read("app/page.tsx");
+  ok(/<SiteHeader\s+kontoNav\b/.test(pageSrc), "Startseite schaltet kontoNav ein");
+  ok(!/\bcookies\(\)|\bheaders\(\)|force-dynamic/.test(pageSrc), "Startseite liest weder Cookies noch Header (bleibt statisch)");
+}
+
 console.log("check-landing-3stufen ok");
