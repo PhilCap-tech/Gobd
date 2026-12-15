@@ -4609,3 +4609,50 @@ body.consent-open .sticky-cta {
   color: var(--muted);
   font-weight: 550;
 }
+
+/* A1: Ampel-Baustein oben auf Blog-Seiten zu Checkliste und Muster */
+.ampel-bruecke {
+  margin: 16px 0 24px;
+  padding: 14px 16px;
+  background: #eef2ee;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.ampel-bruecke p {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.ampel-bruecke .ampel-bruecke-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.ampel-bruecke .btn.ghost {
+  border-style: solid;
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* A1: Fragebogen-Einstieg ohne Anmeldung, mobil kompakter, damit die erste Frage im ersten Bildschirm steht */
+@media (max-width: 640px) {
+  .fragebogen-gast .etappen {
+    flex-wrap: nowrap;
+    gap: 4px;
+    margin-bottom: 6px;
+  }
+
+  .fragebogen-gast .etappen li {
+    flex: 1 1 0;
+  }
+
+  .fragebogen-gast .etappe-name {
+    display: none;
+  }
+}
+

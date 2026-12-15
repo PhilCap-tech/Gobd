@@ -76,7 +76,7 @@ Hier geht es um den Alltag: Wie gehen Belege ein, wer prüft, wer legt ab, wie g
 - [ ] Kassendaten / Zahlungswege, falls vorhanden, kurz eingeordnet
 - [ ] Schulung oder Einweisung neuer Mitarbeitender erwähnt, soweit relevant
 
-Unsicher, ob Sie die Basics schon beisammen haben? Machen Sie den kostenlosen [Readiness-Check](/ampel-check): kurze Fragen zu Branche, Software, Belegwegen, IT und Verantwortlichen — ohne Kreditkarte.
+Unsicher, ob Sie die Basics schon beisammen haben? Machen Sie die kostenlose [GoBD-Ampel](/ampel-check): 10 Ja/Nein-Fragen, Ergebnis ohne E-Mail.
 
 Zum Sortieren des Inhalts auf einer Seite: [Inhalt einer Verfahrensdokumentation — Mini-Gliederung für KMU](/resources/inhalt-verfahrensdokumentation) (PDF).
 

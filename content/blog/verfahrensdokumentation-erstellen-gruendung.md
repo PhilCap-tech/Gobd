@@ -76,7 +76,7 @@ Haken Sie nur ab, was bei Ihnen so steht. Belege von vor der Anmeldung liegen am
 - [ ] Rhythmus der Übergabe an die Steuerberatung benannt
 - [ ] Erste Fassung mit Datum und Version abgelegt
 
-Unsicher, ob Programm, Belegweg und Verantwortliche schon greifbar sind? Machen Sie den kostenlosen [Readiness-Check](/ampel-check): kurze Fragen zu Branche, Software, Belegwegen und Verantwortlichen — ohne Kreditkarte.
+Unsicher, ob Programm, Belegweg und Verantwortliche schon greifbar sind? Machen Sie den kostenlosen [Ampel-Check](/ampel-check): kurze Fragen zu Branche, Software, Belegwegen und Verantwortlichen — ohne Kreditkarte.
 
 ## Verfahrensdokumentation online erstellen
 

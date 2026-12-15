@@ -87,9 +87,9 @@ In allen drei Fällen zählt die Pflege mit: Jede Änderung im Betrieb kann eine
 
 Branchenbeispiele zeigen, welche Abläufe typischerweise beschrieben werden: [Friseure](/verfahrensdokumentation-friseure), [Einzelhandel](/verfahrensdokumentation-einzelhandel), [Taxi](/verfahrensdokumentation-taxi), [Kiosk](/verfahrensdokumentation-kiosk), [Vereine](/verfahrensdokumentation-verein), [Apotheken](/verfahrensdokumentation-apotheke), [Automatenaufsteller](/verfahrensdokumentation-automaten) und [Hotels und Pensionen](/verfahrensdokumentation-hotel).
 
-## Wo stehen Sie? Kostenloser Readiness-Check
+## Wo stehen Sie? Kostenloser Ampel-Check
 
-Der [Readiness-Check](/ampel-check) zeigt in drei Schritten, welche Bereiche bei Ihnen vorkommen und welche Angaben Sie bereitlegen sollten — ohne Kreditkarte, keine Steuerberatung. Für einen breiteren Blick auf Ihre Buchführung gibt der [Ampel-Check](/ampel-check) eine erste Einschätzung in Grün, Gelb oder Rot, mit Quellen zu jeder Frage.
+Der [Ampel-Check](/ampel-check) zeigt in drei Schritten, welche Bereiche bei Ihnen vorkommen und welche Angaben Sie bereitlegen sollten — ohne Kreditkarte, keine Steuerberatung. Für einen breiteren Blick auf Ihre Buchführung gibt der [Ampel-Check](/ampel-check) eine erste Einschätzung in Grün, Gelb oder Rot, mit Quellen zu jeder Frage.
 
 ## Häufige Fragen
 

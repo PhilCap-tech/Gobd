@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CrumbJsonLd, JsonLd } from "@/components/json-ld";
+import { AmpelBruecke } from "@/components/ampel-bruecke";
 import { CalmDisclaimer } from "@/components/calm-disclaimer";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { ampelBrueckeArt } from "@/lib/a1-copy";
 import { BlogMarkdown } from "@/lib/blog-markdown";
 import {
   formatBlogDate,
@@ -46,6 +48,7 @@ export default async function BlogArticlePage({
   const post = await getPublishedPost(slug);
   if (!post) notFound();
   const { body, disclaimerMarkdown } = splitBlogIntroDisclaimer(post.body);
+  const brueckeArt = ampelBrueckeArt(post.slug);
 
   return (
     <>
@@ -79,6 +82,7 @@ export default async function BlogArticlePage({
         {post.date ? (
           <p className="doc-meta">{formatBlogDate(post.date)}</p>
         ) : null}
+        {brueckeArt ? <AmpelBruecke art={brueckeArt} /> : null}
         <BlogMarkdown source={body} />
         {disclaimerMarkdown ? <CalmDisclaimer markdown={disclaimerMarkdown} /> : null}
         <p className="hint back-links">

@@ -111,9 +111,9 @@ Die Kanzlei muss die Dokumentation nicht zwingend von Null schreiben. Ein strukt
 
 Zum Sortieren des Inhalts auf einer Seite: [Inhalt einer Verfahrensdokumentation — Mini-Gliederung für KMU](/resources/inhalt-verfahrensdokumentation) (PDF).
 
-## Wo stehen Sie? Kostenloser Readiness-Check
+## Wo stehen Sie? Kostenloser Ampel-Check
 
-Sie möchten wissen, ob die Grundlagen schon beisammen sind? Der kostenlose [Readiness-Check](/ampel-check) fragt in drei kurzen Schritten nach Branche, Software, Belegwegen, IT und Verantwortlichen — ohne Kreditkarte und ohne Steuerberatung.
+Sie möchten wissen, ob die Grundlagen schon beisammen sind? Der kostenlose [Ampel-Check](/ampel-check) fragt in drei kurzen Schritten nach Branche, Software, Belegwegen, IT und Verantwortlichen — ohne Kreditkarte und ohne Steuerberatung.
 
 ## Digitale Verfahrensdokumentation statt Blanko-Vorlage
 

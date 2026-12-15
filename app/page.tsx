@@ -54,8 +54,18 @@ import {
   PLAN_PACKAGE_ENTRY_TITLE,
   PLAN_PACKAGE_MEMBER_TITLE,
 } from "@/lib/plan-copy";
-import { isPricingV2 } from "@/lib/pricing-model";
+import { intakeGuestStartEnabled, isPricingV2 } from "@/lib/pricing-model";
 import { schnellversion49Enabled } from "@/lib/schnellversion-flag";
+import {
+  A1_HERO_EYEBROW,
+  A1_HERO_HEADLINE,
+  A1_HERO_MICRO_GUEST,
+  A1_HERO_TAGLINE,
+  A1_STEP_AMPEL,
+  A1_STEP_DOKUMENTATION,
+  A1_STEP_FRAGEBOGEN_GUEST,
+  A1_STEP_FRAGEBOGEN_LOGIN,
+} from "@/lib/a1-copy";
 import { BUCH_TRUST } from "@/lib/buch-trust-copy";
 
 /** Preismodell v2 (PRICING_MODEL=v2). Ohne Variable bleibt die Seite wie bisher. */
@@ -64,12 +74,12 @@ const V2 = isPricingV2();
 const SCHNELLVERSION = schnellversion49Enabled();
 /** Variante D2 (Philip 29.10.): Wortlaut Hero und #preise. */
 /** Phase 3 (Philip 02.11.): H1 und Unterzeile wörtlich. */
-const D2_HERO_HEADLINE = "Dokumentieren Sie Ihre steuerrelevanten Abläufe – geführt statt von Grund auf allein.";
-const D2_HERO_TAGLINE = `Fragebogen kostenlos ausfüllen. Paket „${PLAN_PACKAGE_ENTRY_TITLE}“ ${V3_ENTRY_LABEL} € netto (${V3_ENTRY_GROSS_LABEL} € brutto), erst vor der PDF-Erstellung.`;
+/** A1 (15.12.2026): Hero-Texte aus lib/a1-copy.ts. Schritt 2 nennt „ohne Anmeldung“ nur bei Gaststart. */
+const GUEST_START = intakeGuestStartEnabled();
 const D2_HERO_STEPS = [
-  { title: "Anmelden", text: "Login-Link per E-Mail" },
-  { title: "Fragebogen", text: "kostenlos, in Etappen" },
-  { title: `${PLAN_PACKAGE_ENTRY_TITLE} ${V3_ENTRY_LABEL} €`, text: "erst vor der Erstellung" },
+  A1_STEP_AMPEL,
+  GUEST_START ? A1_STEP_FRAGEBOGEN_GUEST : A1_STEP_FRAGEBOGEN_LOGIN,
+  A1_STEP_DOKUMENTATION,
 ];
 const D2_HERO_MICRO = "zzgl. 19 % USt · nur für Unternehmen · Keine Steuer- oder Rechtsberatung.";
 const D2_FOOT =
@@ -319,8 +329,9 @@ export default function HomePage() {
         {V2 ? (
         <section className={styles.hero}>
           <div className={`shell ${styles.heroInner}`}>
-            <h1>{D2_HERO_HEADLINE}</h1>
-            <p className={styles.tagline}>{D2_HERO_TAGLINE}</p>
+            <p className={styles.eyebrow}>{A1_HERO_EYEBROW}</p>
+            <h1>{A1_HERO_HEADLINE}</h1>
+            <p className={styles.tagline}>{A1_HERO_TAGLINE}</p>
           </div>
           <div className={`shell ${styles.d2Steps}`}>
             {D2_HERO_STEPS.map((step, index) => (
@@ -337,7 +348,7 @@ export default function HomePage() {
             ) : (
               <>
                 <HeroStartCtas />
-                <p className={styles.startMicro}>{CTA_START_MICRO}</p>
+                <p className={styles.startMicro}>{GUEST_START ? A1_HERO_MICRO_GUEST : CTA_START_MICRO}</p>
                 <p className={styles.micro}>{D2_HERO_MICRO}</p>
               </>
             )}
@@ -379,7 +390,7 @@ export default function HomePage() {
               <CampaignLink className="btn" cta="hero_ampel" href={AMPEL_HERO_HREF}>
                 {HERO_PRIMARY}
               </CampaignLink>
-              <CampaignLink className={`btn ${styles.btnSec}`} cta="hero_checkout" href="/fragebogen">
+              <CampaignLink className={`btn ${styles.btnSec}`} cta="hero_fragebogen" href="/fragebogen">
                 {CTA_CREATE}
               </CampaignLink>
               <HomeCtaLink className={`btn ${styles.btnSec}`} cta="hero_muster" href="#muster">
