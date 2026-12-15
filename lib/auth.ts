@@ -519,7 +519,10 @@ export function safeNextPath(
   }
 }
 
-/** Login return for /fragebogen. entity_id, schritt, modul and the guest marker gast stay; other keys are dropped. */
+/**
+ * Login return for /fragebogen. entity_id, schritt, modul and the guest marker gast stay; other keys are dropped.
+ * paket stays only as the exact value mitglied (bewusste Wahl „Dauerhaft“, Kachel der Startseite); every other paket value is dropped.
+ */
 function fragebogenNextPath(params: URLSearchParams): string {
   const kept = new URLSearchParams();
   for (const key of ["entity_id", "schritt", "modul", "gast"] as const) {
@@ -527,6 +530,7 @@ function fragebogenNextPath(params: URLSearchParams): string {
     if (!value || value.length > 200 || !/^[A-Za-z0-9_-]+$/.test(value)) continue;
     kept.set(key, value);
   }
+  if (params.get("paket") === "mitglied") kept.set("paket", "mitglied");
   const query = kept.toString();
   return query ? `/fragebogen?${query}` : "/fragebogen";
 }

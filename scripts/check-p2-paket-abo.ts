@@ -11,6 +11,7 @@ import { join } from "node:path";
 import { aboBlockSichtbar } from "../components/account-abo";
 import { dauerhaftCheckoutHref, DAUERHAFT_KARTE } from "../lib/dauerhaft-karte";
 import { memberFromPackage } from "../lib/plan-checkout";
+import { safeNextPath } from "../lib/auth";
 import { memberPreselected } from "../lib/pricing-model";
 import { V3_ENTRY_LABEL, V3_YEAR_LABEL } from "../lib/pricing";
 
@@ -41,8 +42,9 @@ for (const file of ["app/account/firma/[id]/page.tsx", "app/account/firma/[id]/d
 }
 
 // Statischer Scan: „paket=mitglied“ bzw. paket: "mitglied" nur in der Paketwahl selbst.
-// Erlaubt: app/fragebogen/paket/** und app/checkout/** (dort wählt der Kunde „Dauerhaft“ selbst bzw. die Wahl wird übergeben).
-const ALLOWED = [/^app\/fragebogen\/paket\//, /^app\/checkout\//];
+// Erlaubt: app/fragebogen/paket/** und app/checkout/** (dort wählt der Kunde „Dauerhaft“ selbst bzw. die Wahl wird übergeben)
+// und genau eine Stelle auf der Startseite: die Kachel „Dauerhaft“ (bewusste Wahl, CoS 15.12. Punkt 4).
+const ALLOWED = [/^app\/fragebogen\/paket\//, /^app\/checkout\//, /^components\/landing-3stufen-pakete\.tsx$/, /^lib\/auth\.ts$/];  // lib/auth.ts: der Anmeldelink reicht die Wahl nur durch (Tester 15.12.)
 const PATTERN = /paket=mitglied|paket\s*[:=]\s*["'\`]mitglied["'\`]|set\(\s*["'\`]paket["'\`]\s*,\s*["'\`]mitglied["'\`]|paket=\$\{\s*["'\`]?mitglied/;
 function walk(dir: string): string[] {
   if (!existsSync(dir)) return [];
@@ -81,4 +83,48 @@ ok(account.includes("aboBlockSichtbar({ showAbo, planView: Boolean(planView), co
 ok(!/isPricingV2\(\)\s*\|\|\s*compAccess/.test(account), "keine Ausnahme mehr, die den Abo-Block vor der Buchung zeigt");
 const abo = readFileSync("components/account-abo.tsx", "utf8");
 ok(abo.includes("export function AccountAboCard") && abo.includes("Abo verwalten"), "Block selbst unverändert");
+// Startseite (CoS 15.12., Punkt 4): nur die Kachel „Dauerhaft“ übergibt paket=mitglied; Einmalig bleibt die Vorauswahl.
+const tiles = readFileSync("components/landing-3stufen-pakete.tsx", "utf8");
+const tileHits = tiles.split("\n").filter((line) => PATTERN.test(line) && !/^\s*(\/\/|\*|\/\*)/.test(line));
+ok(tileHits.length === 1 && /dauerhaft:\s*"\/fragebogen\?paket=mitglied"/.test(tileHits[0]), "Startseite: paket=mitglied nur an der Kachel „Dauerhaft“");
+ok(/einmalig:\s*"\/fragebogen",/.test(tiles), "Startseite: Kachel „Einmalig“ ohne paket=…");
+ok(tiles.includes('const selected = tier.id === "einmalig";'), "Startseite: vorausgewählt ist nur „Einmalig“");
+ok(memberFromPackage(undefined, memberPreselected()) === false, "Ohne paket=…: Paketwahl bleibt bei „Einmalig“");
+const homeSrc = readFileSync("app/page.tsx", "utf8");
+ok(!PATTERN.test(homeSrc), "app/page.tsx setzt selbst kein paket=mitglied");
+// CoS 15.12. (heute): paket=mitglied der Kachel „Dauerhaft“ muss im heutigen Einstieg bis zur Paketwahl kommen.
+{
+  const fb = readFileSync("app/fragebogen/page.tsx", "utf8");
+  const form = readFileSync("app/intake/intake-form.tsx", "utf8");
+  ok(fb.includes('const memberChosen = firstQueryValue(params.paket) === "mitglied";'), "Fragebogen: nur paket=mitglied zählt als bewusste Wahl");
+  ok((fb.match(/prepayHref=\{prepayHref\}/g) ?? []).length === 2 && !fb.includes("prepayHref={FRAGEBOGEN_PAKET_PATH}"), "Fragebogen: Gast- und Konto-Weg geben die Wahl an das Formular weiter");
+  ok(fb.includes('next={withMemberChoice(fragebogenHref('), "Fragebogen: Anmeldelink behält paket=mitglied");
+  ok(!form.includes('target.set("paket", "mitglied")') && fb.includes('const prepayHref = memberChosen ?'), "Angemeldet: paket=mitglied steht nur einmal in der Paket-URL (aus prepayHref, nicht zusätzlich im Formular)");
+  ok(form.includes('serializeQuestionnaireStepParams('), "Formular: Schrittwechsel behält die übrigen Parameter der Adresse");
+  // Wirkung in der Paketwahl: nur mit paket=mitglied ist „Dauerhaft“ vorausgewählt.
+  ok(memberFromPackage("mitglied", memberPreselected()) === true, "Paketwahl mit paket=mitglied: „Dauerhaft“ vorausgewählt");
+  for (const other of [undefined, "", "einstieg", "dauerhaft", "MITGLIED"]) {
+    ok(memberFromPackage(other, memberPreselected()) === false, "Paketwahl ohne bewusste Wahl (" + String(other) + "): „Einmalig“ vorausgewählt");
+  }
+}
+
+// Mail-Link / Code-Login (Tester 15.12., FAIL c): next geht durch safeNextPath; paket=mitglied muss erhalten bleiben, jeder andere paket-Wert fällt weg.
+{
+  const next = (value: string) => safeNextPath(value);
+  ok(next("/fragebogen?paket=mitglied&gast=1") === "/fragebogen?gast=1&paket=mitglied", "Gast-Weg: Anmeldelink behält paket=mitglied neben gast=1");
+  ok(next("/fragebogen?paket=mitglied") === "/fragebogen?paket=mitglied", "Anmelde-Weg ohne Gaststart: Anmeldelink behält paket=mitglied");
+  ok(next("/fragebogen?entity_id=firm-a&schritt=step-M01b&paket=mitglied") === "/fragebogen?entity_id=firm-a&schritt=step-M01b&paket=mitglied", "Anmeldelink behält paket=mitglied neben entity_id und schritt");
+  for (const other of ["einstieg", "dauerhaft", "MITGLIED", "mitglied ", "", "mitgliedx", "<x>"]) {
+    const result = next("/fragebogen?gast=1&paket=" + encodeURIComponent(other)) ?? "";
+    ok(!result.includes("paket"), "Anderer paket-Wert (" + JSON.stringify(other) + ") wird im Anmeldelink verworfen: " + result);
+  }
+  ok(next("/fragebogen?gast=1") === "/fragebogen?gast=1", "Ohne paket bleibt der Anmeldelink wie bisher");
+  ok(next("/account?paket=mitglied") === "/account", "paket wird nur für /fragebogen übernommen");
+  ok(next("https://evil.example/fragebogen?paket=mitglied") === null && next("//evil.example/fragebogen?paket=mitglied") === null, "Fremde Herkunft bleibt abgelehnt (Open-Redirect-Schutz unverändert)");
+  // Zurück im Fragebogen: die Wahl geht weiter bis zur Paketwahl, dort ist „Dauerhaft“ vorausgewählt.
+  const landed = new URL(next("/fragebogen?paket=mitglied&gast=1")!, "http://local.invalid");
+  ok(memberFromPackage(landed.searchParams.get("paket") ?? undefined, memberPreselected()) === true, "Nach dem Login: Paketwahl mit „Dauerhaft“ vorausgewählt");
+  const paketPage = readFileSync("app/fragebogen/paket/page.tsx", "utf8");
+  ok(paketPage.includes('next={firstQueryValue(params.paket) === "mitglied" ?') && !paketPage.includes("next={FRAGEBOGEN_PATH}"), "Login-Formular auf /fragebogen/paket: next trägt paket=mitglied nur bei genau diesem Wert");
+}
 console.log("check-p2-paket-abo: ok");

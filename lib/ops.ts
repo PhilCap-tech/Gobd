@@ -193,7 +193,7 @@ export function buildReadinessMail(input: {
   const lines = [
     greeting,
     "",
-    `Ihr Readiness-Ergebnis für ${input.brancheLabel} ist da — der Leitfaden zeigt Lücken. Die volle Verfahrensdokumentation fehlt noch.`,
+    `Ihr Ampel-Ergebnis für ${input.brancheLabel} ist da — der Leitfaden zeigt Lücken. Die volle Verfahrensdokumentation fehlt noch.`,
     "",
     `Download (Arbeitshilfe, keine Verfahrensdokumentation): ${input.downloadUrl}`,
   ];
@@ -213,7 +213,7 @@ export function buildReadinessMail(input: {
   );
   const html = wrapTransactionalHtml(`
     <p>${escapeHtml(greeting)}</p>
-    <p>Ihr Readiness-Ergebnis für ${escapeHtml(input.brancheLabel)} ist da — der Leitfaden zeigt Lücken. Die volle Verfahrensdokumentation fehlt noch.</p>
+    <p>Ihr Ampel-Ergebnis für ${escapeHtml(input.brancheLabel)} ist da — der Leitfaden zeigt Lücken. Die volle Verfahrensdokumentation fehlt noch.</p>
     <p><a href="${escapeAttr(input.downloadUrl)}">PDF herunterladen</a> (Arbeitshilfe, keine Verfahrensdokumentation)</p>
     ${loginHref ? `<p><a href="${escapeAttr(loginHref)}">Anmelden (Magic Link, 24 Stunden gültig)</a></p>` : ""}
     <p><a href="${escapeAttr(MAIL_CHECKOUT_URL)}">${escapeHtml(CHECKOUT_CTA)}</a></p>
@@ -221,7 +221,7 @@ export function buildReadinessMail(input: {
     <p>${escapeHtml(CUSTOMER_MAIL_SIGNATURE)}</p>
   `);
   return {
-    subject: "Ihr Readiness-Ergebnis — nächster Schritt zur Verfahrensdokumentation",
+    subject: "Ihr Ampel-Ergebnis — nächster Schritt zur Verfahrensdokumentation",
     text: wrapTransactionalText(lines.join("\n")),
     html,
   };

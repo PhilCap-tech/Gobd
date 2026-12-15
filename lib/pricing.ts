@@ -105,3 +105,8 @@ export const V3_ENTRY_GROSS_LABEL = centsLabel(grossFromNetCents(V3_ENTRY_CENTS)
 export const V3_YEAR_GROSS_LABEL = centsLabel(grossFromNetCents(V3_YEAR_CENTS), { forceDecimals: true });
 export const V3_ENTRY_WITH_YEAR_LABEL = centsLabel(V3_ENTRY_WITH_YEAR_CENTS);
 export const V3_ENTRY_WITH_YEAR_GROSS_LABEL = centsLabel(grossFromNetCents(V3_ENTRY_WITH_YEAR_CENTS), { forceDecimals: true });
+
+/** Schnellversion (bestehender Preis 49 € netto einmalig, Preis-ID in der Umgebung). Nur Anzeige, kein Preis geändert. */
+export const SV_ENTRY_CENTS = 4900;
+export const SV_ENTRY_LABEL = centsLabel(SV_ENTRY_CENTS);
+export const SV_ENTRY_GROSS_LABEL = centsLabel(grossFromNetCents(SV_ENTRY_CENTS), { forceDecimals: true });

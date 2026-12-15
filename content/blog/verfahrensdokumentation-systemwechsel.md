@@ -133,7 +133,7 @@ Haken Sie nur ab, was nach diesem Wechsel so steht. Was noch niemand geprüft ha
 
 Rechte im neuen System: [Modul 18 Zugriffsrechte und Datensicherheit](/muster/modul/m18/fragebogen) (PDF).
 
-Unsicher, ob Systeme, Datenorte und Verantwortliche schon greifbar sind? Machen Sie den kostenlosen [Readiness-Check](/ampel-check): kurze Fragen zu Branche, Software, Belegwegen und Verantwortlichen — ohne Kreditkarte.
+Unsicher, ob Systeme, Datenorte und Verantwortliche schon greifbar sind? Machen Sie den kostenlosen [Ampel-Check](/ampel-check): kurze Fragen zu Branche, Software, Belegwegen und Verantwortlichen — ohne Kreditkarte.
 
 ## Verfahrensdokumentation online erstellen
 

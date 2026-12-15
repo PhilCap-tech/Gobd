@@ -1018,7 +1018,7 @@ export function IntakeForm({
         const target = new URLSearchParams({ draftKey });
         if (entityId.trim()) target.set("entity_id", entityId.trim());
         finalSaved = true;
-        window.location.href = new URL(`${prepayHref}?${target.toString()}`, window.location.origin).toString();
+        window.location.href = new URL(`${prepayHref}${prepayHref.includes("?") ? "&" : "?"}${target.toString()}`, window.location.origin).toString();
       } catch {
         setFinalSaveFailed(true);
         setError(FINAL_SAVE_FAILED_MESSAGE);

@@ -41,6 +41,7 @@ export default async function PaketPage({
   searchParams: Promise<{ draftKey?: string | string[]; entity_id?: string | string[]; paket?: string | string[] }>;
 }) {
   if (!intakeLoginFirstEnabled()) redirect("/checkout");
+  const params = await searchParams;
   const email = await getSessionEmail();
   if (!email && intakeGuestStartEnabled()) {
     return (
@@ -49,7 +50,7 @@ export default async function PaketPage({
         <main className="wrap page">
           <h1>Paket wählen</h1>
           <LoginForm
-            next={FRAGEBOGEN_PATH}
+            next={firstQueryValue(params.paket) === "mitglied" ? `${FRAGEBOGEN_PATH}?paket=mitglied` : FRAGEBOGEN_PATH}
             emailHint={GUEST_PACKAGE_LOGIN}
             emailNotice={PLAN_OFFER_OBJECTION_NOTICE}
           />
@@ -59,7 +60,6 @@ export default async function PaketPage({
     );
   }
   if (!email) redirect(loginPath(FRAGEBOGEN_PATH));
-  const params = await searchParams;
   const draftKey = firstQueryValue(params.draftKey) ?? "";
   // Nur der eigene Login-Entwurf.
   if (!draftKey.startsWith(`email:${email.trim().toLowerCase()}:`)) redirect(FRAGEBOGEN_PATH);

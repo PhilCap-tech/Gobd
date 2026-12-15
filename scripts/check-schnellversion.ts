@@ -938,7 +938,7 @@ async function main() {
   ok(!readFileSync("components/schnellversion-danke.tsx", "utf8").includes("gekauftAm"), "Browser legt keinen Kauf an");
 
   const page = readFileSync("app/page.tsx", "utf8");
-  ok(page.includes("SCHNELLVERSION ?"), "Startseite blendet den Button nur mit Flag ein");
+  ok(page.includes("svEnabled={SCHNELLVERSION}") && readFileSync("components/schnellversion-hero.tsx", "utf8").includes("enabled ? <KachelCta"), "Startseite blendet Zuteilung und Button nur mit Flag ein");
   ok(!readFileSync("content/legal/agb.md", "utf8").includes("Schnellversion 49"), "AGB unverändert von diesem Begriff");
   const sessionParams = schnellversionSessionParams(
     { pendingId: "p", consentAt: "t", company: "Firma", downloadToken: "tok", email: "a@b.de" },

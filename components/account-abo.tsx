@@ -19,7 +19,7 @@ export function AccountPaidActions() {
         {ACCOUNT_PAID_CTA_LABEL}
       </Link>
       <Link className="btn ghost" href="/readiness">
-        Readiness-Ergebnis erneut ansehen
+        Ampel-Ergebnis erneut ansehen
       </Link>
     </div>
   );
@@ -37,7 +37,7 @@ export function AccountUpgradeCard({
       <h2 id={headingId}>
         {compact
           ? "Volle Verfahrensdokumentation"
-          : "Ihr Readiness-Ergebnis ist da — die volle Verfahrensdokumentation fehlt noch"}
+          : "Ihr Ampel-Ergebnis ist da — die volle Verfahrensdokumentation fehlt noch"}
       </h2>
       {compact ? (
         <p className="prose">
@@ -54,7 +54,7 @@ export function AccountUpgradeCard({
           </p>
           <div className="price-grid" style={{ marginTop: 16 }}>
             <div>
-              <h3>Readiness (gratis)</h3>
+              <h3>Ampel-Check (gratis)</h3>
               <ul className="prose-list">
                 <li>PDF-Arbeitshilfe zu den GoBD-Grundlagen</li>
                 <li>Lücken und nächste Schritte sichtbar machen</li>
