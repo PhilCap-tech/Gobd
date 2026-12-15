@@ -5,6 +5,7 @@ import { HomeCtaLink, HomeViewBeacon } from "@/components/home-cta-link";
 import { ExpertenSiegel } from "@/components/experten-siegel";
 import { Landing3Hero, Landing3Schritte, Landing3Trust } from "@/components/landing-3stufen";
 import { Landing3Pakete } from "@/components/landing-3stufen-pakete";
+import { MusterVorschauHome } from "@/components/muster-vorschau-home";
 import { CrumbJsonLd, JsonLd } from "@/components/json-ld";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -353,6 +354,9 @@ export default function HomePage() {
         </Landing3Pakete>
         ) : null}
 
+        {V2 ? (
+          <MusterVorschauHome />
+        ) : (
         <section className={`${styles.section} ${styles.alt}`} id="muster">
           <div className="shell">
             <h2>So sieht das Ergebnis aus</h2>
@@ -400,6 +404,7 @@ export default function HomePage() {
             </p>
           </div>
         </section>
+        )}
 
         <section className={styles.section} id="bereiche">
           <div className="shell">
