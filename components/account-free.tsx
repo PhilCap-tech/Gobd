@@ -35,7 +35,7 @@ export function AccountFreeCard() {
           Test kostenlos machen
         </Link>
       </div>
-      <p className="hint">Readiness-Test erneut durchführen.</p>
+      <p className="hint">Ampel-Check erneut durchführen.</p>
       <ResourceLinks />
     </section>
   );

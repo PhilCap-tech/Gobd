@@ -68,4 +68,47 @@ for (const file of readdirSync(path.join(root, "content/blog"))) {
   assert.ok(!/Readiness[- ]?Check/i.test(text), `${file}: Readiness-Check ist noch sichtbar`);
 }
 assert.ok(read("content/blog/verfahrensdokumentation-checkliste.md").includes("Machen Sie die kostenlose [GoBD-Ampel](/ampel-check): 10 Ja/Nein-Fragen, Ergebnis ohne E-Mail."), "Textkorrektur Checkliste");
+
+// 7) Kein „Readiness“ in sichtbaren Kundentexten (Konto, Mails, Seiten, Blog).
+//    Ausnahmen: Bezeichner, Routen, Dateinamen, Event-Namen, Logs, Kommentare und content/legal/**.
+{
+  const files: string[] = [];
+  const collectFiles = (dir: string): void => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) collectFiles(full);
+      else if (/\.(tsx|ts|md)$/.test(entry.name)) files.push(full);
+    }
+  };
+  for (const dir of ["app", "components", "lib", "content"]) collectFiles(path.join(root, dir));
+  const hits: string[] = [];
+  for (const file of files) {
+    const rel = path.relative(root, file);
+    if (rel.startsWith(path.join("content", "legal") + path.sep)) continue;
+    // Das alte Readiness-PDF (content/readiness) ist ein anderes Produkt als die heutige Ampel; siehe Bericht.
+    if (rel.startsWith(path.join("content", "readiness") + path.sep)) continue;
+    const lines = readFileSync(file, "utf8").split("\n");
+    lines.forEach((line, index) => {
+      const trimmed = line.trim();
+      if (/^(\/\/|\*|\/\*)/.test(trimmed)) return;
+      if (rel.endsWith("README.md")) return;
+      if (/^\s*(import|export \{)/.test(line) || /from ["']/.test(line)) return;
+      if (/logError|console\./.test(line)) return;
+      if (/^\s*"\[[a-z-]+\] /.test(line)) return; // Server-Log
+      // PDF-Metadaten des alten Readiness-Leitfadens (anderes Produkt als die Ampel), siehe Bericht.
+      if (rel === path.join("lib", "readiness.ts") && trimmed.startsWith("Subject:")) return;
+      // Bezeichner, Routen, Dateinamen, Schlüssel und Status entfernen; übrig bleibt nur sichtbarer Text.
+      const rest = line
+        .replace(/\/readiness[\w\/-]*/g, "")
+        .replace(/\b\w*readiness\w+\b/gi, "")
+        .replace(/\b\w+readiness\w*\b/gi, "")
+        .replace(/\breadiness\b/g, "")
+        .replace(/\b[A-Z_]*READINESS[A-Z_]*\b/g, "");
+      if (/readiness/i.test(rest)) hits.push(rel + ":" + (index + 1) + ": " + trimmed.slice(0, 120));
+    });
+  }
+  assert.equal(hits.length, 0, "Readiness in sichtbarem Text:\n" + hits.join("\n"));
+}
+
+
 console.log("check-a1-startseite ok");

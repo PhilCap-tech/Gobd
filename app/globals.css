@@ -4656,3 +4656,37 @@ body.consent-open .sticky-cta {
   }
 }
 
+
+/* A1: Karte „Branchenvorlage“ mobil eingeklappt, ab 640 px wie bisher offen */
+.branchenvorlage-klapp > summary {
+  cursor: pointer;
+  list-style-position: inside;
+}
+
+.branchenvorlage-klapp > summary h2 {
+  display: inline;
+}
+
+@media (max-width: 639px) {
+  .branchenvorlage-klapp:not([open]) {
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+}
+
+@media (min-width: 640px) {
+  .branchenvorlage-klapp > summary {
+    cursor: default;
+    pointer-events: none;
+    list-style: none;
+  }
+
+  .branchenvorlage-klapp > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .branchenvorlage-klapp::details-content {
+    display: block;
+    content-visibility: visible;
+  }
+}
