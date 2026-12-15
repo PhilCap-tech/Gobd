@@ -52,9 +52,10 @@ const files = [
 for (const file of files) {
   const src = read(file);
   const code = src.split("\n").filter((line) => !/^\s*(\/\/|\*|\/\*)/.test(line)).join("\n");
-  ok(!/\bdownload\b|href=\{?["'`][^"'`]*\.pdf|\/pdf\b|generatePdf|generateMarkdownPdf|application\/pdf|Muster-PDF|gesamtMusterPdfPath|gesamtMusterFragebogenPath|PARTNER_MUSTER_PDF/i.test(code.replace(copy.MV_LOCK, "").replace(/keinen Download und kein PDF/g, "")), file + ": kein Download, kein PDF-Link");
+  ok(!/\bdownload\b|href=\{?["'`][^"'`]*\.pdf|\/pdf\b|generatePdf|generateMarkdownPdf|application\/pdf|Muster-PDF|gesamtMusterPdfPath|gesamtMusterFragebogenPath|PARTNER_MUSTER_PDF/i.test(code.replace(/kein(en)? Download(,| und)? (und )?kein PDF/gi, "").replace(/kein Download/gi, "")), file + ": kein Download, kein PDF-Link");
 }
 
+async function main(): Promise<void> {
 // 4) Datei-Adressen leiten auf /muster (308).
 const routes = [
   "app/muster/gesamt/[vorlage]/pdf/route",
@@ -84,3 +85,9 @@ for (const vorlage of MUSTER_VORLAGEN) {
 }
 
 console.log("check-muster-viewer ok");
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

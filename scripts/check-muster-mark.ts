@@ -145,10 +145,8 @@ expect(
 expect(MODULE.length === 24, "catalog still has 24 modules");
 
 const musterRoutes = [
-  "app/muster/gesamt/[vorlage]/pdf/route.ts",
+  // /muster/gesamt/.../pdf und .../fragebogen leiten seit 15.12. auf /muster (check:muster-viewer).
   "app/steuerberater/muster/pdf/route.ts",
-  "app/muster/gesamt/[vorlage]/fragebogen/route.ts",
-  "app/muster/modul/[modul]/fragebogen/route.ts",
 ];
 for (const file of musterRoutes) {
   expect(readFileSync(file, "utf8").includes('variant: "muster"'), `${file} sets variant muster`);
