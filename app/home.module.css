@@ -1995,3 +1995,8 @@
   .l3BookCover { width: min(160px, 42vw); }
   .l3BookSeal { top: -16px; right: -16px; }
 }
+
+/* Mobil (CoS 15.12.): Logo steht vor dem Button; die Tippflächen-Regel blendet den Kopfzeilen-Button sonst wieder ein. */
+@media (max-width: 640px) {
+  .page :global(.site-header .nav a.btn.hide-sm) { display: none; }
+}

@@ -91,4 +91,19 @@ ok(tiles.includes('const selected = tier.id === "einmalig";'), "Startseite: vora
 ok(memberFromPackage(undefined, memberPreselected()) === false, "Ohne paket=…: Paketwahl bleibt bei „Einmalig“");
 const homeSrc = readFileSync("app/page.tsx", "utf8");
 ok(!PATTERN.test(homeSrc), "app/page.tsx setzt selbst kein paket=mitglied");
+// CoS 15.12. (heute): paket=mitglied der Kachel „Dauerhaft“ muss im heutigen Einstieg bis zur Paketwahl kommen.
+{
+  const fb = readFileSync("app/fragebogen/page.tsx", "utf8");
+  const form = readFileSync("app/intake/intake-form.tsx", "utf8");
+  ok(fb.includes('const memberChosen = firstQueryValue(params.paket) === "mitglied";'), "Fragebogen: nur paket=mitglied zählt als bewusste Wahl");
+  ok((fb.match(/prepayHref=\{prepayHref\}/g) ?? []).length === 2 && !fb.includes("prepayHref={FRAGEBOGEN_PAKET_PATH}"), "Fragebogen: Gast- und Konto-Weg geben die Wahl an das Formular weiter");
+  ok(fb.includes('next={withMemberChoice(fragebogenHref('), "Fragebogen: Anmeldelink behält paket=mitglied");
+  ok(form.includes('if (new URLSearchParams(window.location.search).get("paket") === "mitglied") target.set("paket", "mitglied");'), "Formular: Übergang zur Paketwahl nimmt paket=mitglied aus der Adresse mit");
+  ok(form.includes('serializeQuestionnaireStepParams('), "Formular: Schrittwechsel behält die übrigen Parameter der Adresse");
+  // Wirkung in der Paketwahl: nur mit paket=mitglied ist „Dauerhaft“ vorausgewählt.
+  ok(memberFromPackage("mitglied", memberPreselected()) === true, "Paketwahl mit paket=mitglied: „Dauerhaft“ vorausgewählt");
+  for (const other of [undefined, "", "einstieg", "dauerhaft", "MITGLIED"]) {
+    ok(memberFromPackage(other, memberPreselected()) === false, "Paketwahl ohne bewusste Wahl (" + String(other) + "): „Einmalig“ vorausgewählt");
+  }
+}
 console.log("check-p2-paket-abo: ok");
