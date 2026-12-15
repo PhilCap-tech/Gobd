@@ -1,15 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import home from "@/app/home.module.css";
-import { onConsentChange, postSvEvent, postSvVisit, syncSvArm } from "@/components/schnellversion-browser";
 import type { SvArm } from "@/lib/schnellversion-assign";
+import { onConsentChange, postSvEvent, postSvVisit, syncSvArm } from "@/components/schnellversion-browser";
 
 /**
  * Button der Schnellversion-Kachel. Unverändert zur bisherigen Logik: Zuteilung und
- * Ereignisse nur nach Einwilligung (kein Cookie, kein Ereignis vorher). Den Button zeigt nur
- * der Testarm; die Seite /schnellversion leitet alle anderen zurück auf die Startseite.
+ * Ereignisse nur nach Einwilligung (kein Cookie, kein Ereignis vorher). Der 50/50-Test ist beendet
+ * (Philip 15.12.): der Button steht immer da, sobald das Angebot eingeschaltet ist, unabhängig vom Arm.
  * Die Buttons der Kacheln „Einmalig“ und „Dauerhaft“ liegen in einem Element mit data-sv-start (bisher: der Fragebogen-Button im Hero).
  */
 export function SchnellversionKachelCta({ label, enabled }: { label: string; enabled: boolean }) {
@@ -17,13 +17,13 @@ export function SchnellversionKachelCta({ label, enabled }: { label: string; ena
 }
 
 function KachelCta({ label }: { label: string }) {
-  const [arm, setArm] = useState<SvArm | null>(null);
+  const armRef = useRef<SvArm | null>(null);
   const sent = useRef(false);
 
   useEffect(() => {
     function sync() {
       const next = syncSvArm();
-      setArm(next);
+      armRef.current = next;
       if (!next || sent.current) return;
       sent.current = true;
       void postSvEvent({ name: "sv_home_view", arm: next });
@@ -46,13 +46,12 @@ function KachelCta({ label }: { label: string }) {
     return () => document.removeEventListener("click", onClick);
   }, []);
 
-  if (arm !== "test") return null;
   return (
     <Link
       className={`btn ${home.btnOnDark} ${home.l3TierBtn}`}
       href="/schnellversion"
       onClick={() => {
-        void postSvEvent({ name: "sv_click", arm: "test" });
+        if (armRef.current) void postSvEvent({ name: "sv_click", arm: armRef.current });
       }}
     >
       {label}

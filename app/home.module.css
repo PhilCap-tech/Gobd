@@ -2033,4 +2033,7 @@ button.mvSideItem { cursor: pointer; }
   .mvPage { padding: 18px 16px; }
   .mvUrl { font-size: 11px; }
   .mvNav { justify-content: center; }
+/* Mobil (CoS 15.12.): Logo steht vor dem Button; die Tippflächen-Regel blendet den Kopfzeilen-Button sonst wieder ein. */
+@media (max-width: 640px) {
+  .page :global(.site-header .nav a.btn.hide-sm) { display: none; }
 }

@@ -74,7 +74,7 @@ const success = readFileSync(path.join(root, "app/readiness/success/page.tsx"), 
 const leadMagnet = readFileSync(path.join(root, "lib/lead-magnet.ts"), "utf8");
 
 ok(header.includes('{ href: "/ampel-check", label: "GoBD-Ampel mit PDF-Bericht" }'), "header Ampel link goes to /ampel-check");
-ok(home.includes('{ href: "/ampel-check", label: "GoBD-Ampel mit PDF-Bericht" }'), "homepage header Ampel link goes to /ampel-check");
+ok(home.includes('{ href: "/ampel-check", label: "GoBD-Ampel" }'), "homepage header Ampel link goes to /ampel-check");
 ok(hero.includes('cta="hero_ampel" href="/ampel-check"'), "hero card goes to /ampel-check");
 ok(home.includes('cta="unsure_readiness" href="/ampel-check"'), "secondary Ampel button goes to /ampel-check");
 ok(kassen.includes('export const KASSEN_CTA_SOFT = "/ampel-check"'), "Kassen Ampel CTA goes to /ampel-check");

@@ -23,6 +23,12 @@ import { intakeGuestStartEnabled, intakeLoginFirstEnabled } from "@/lib/pricing-
 import { firstQueryValue } from "@/lib/query";
 import { listEntitiesByEmail } from "@/lib/store";
 
+/** Hängt paket=mitglied an ein Ziel, wenn die Kachel „Dauerhaft“ gewählt wurde. */
+function withMemberChoice(href: string, memberChosen: boolean): string {
+  if (!memberChosen) return href;
+  return href + (href.includes("?") ? "&" : "?") + "paket=mitglied";
+}
+
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
@@ -39,7 +45,7 @@ export const metadata: Metadata = {
 export default async function FragebogenPage({
   searchParams,
 }: {
-  searchParams: Promise<{ entity_id?: string | string[]; schritt?: string | string[]; modul?: string | string[]; gast?: string | string[] }>;
+  searchParams: Promise<{ entity_id?: string | string[]; schritt?: string | string[]; modul?: string | string[]; gast?: string | string[]; paket?: string | string[] }>;
 }) {
   if (!intakeLoginFirstEnabled()) redirect("/checkout");
   const params = await searchParams;
@@ -48,6 +54,9 @@ export default async function FragebogenPage({
   const requestedModul = firstQueryValue(params.modul) ?? "";
   const initialStepId = /^step-[A-Za-z0-9]+$/.test(requestedSchritt) || requestedSchritt === ABSCHLUSS_SCHRITT ? requestedSchritt : "";
   const focusModulId = /^m\d{2}$/.test(requestedModul) ? requestedModul : "";
+  // Kachel „Dauerhaft“ der Startseite (CoS 15.12.): nur die ausdrückliche Wahl paket=mitglied geht bis zur Paketwahl mit.
+  const memberChosen = firstQueryValue(params.paket) === "mitglied";
+  const prepayHref = memberChosen ? `${FRAGEBOGEN_PAKET_PATH}?paket=mitglied` : FRAGEBOGEN_PAKET_PATH;
   const email = await getSessionEmail();
   const guestStart = intakeGuestStartEnabled();
   if (!email && guestStart) {
@@ -67,7 +76,7 @@ export default async function FragebogenPage({
             firm={{ name: "" }}
             gesamtMode
             stripeTestMode={isStripeTestMode()}
-            prepayHref={FRAGEBOGEN_PAKET_PATH}
+            prepayHref={prepayHref}
             guestMode
             initialStepId={initialStepId}
             focusModulId={focusModulId}
@@ -93,7 +102,7 @@ export default async function FragebogenPage({
             in Ihrem Konto. Bezahlt wird erst, wenn Sie die Dokumentation erstellen lassen.
           </p>
           <LoginForm
-            next={fragebogenHref(requestedEntityId, { schritt: initialStepId, modul: focusModulId })}
+            next={withMemberChoice(fragebogenHref(requestedEntityId, { schritt: initialStepId, modul: focusModulId }), memberChosen)}
             emailHint="Wir benötigen Ihre E-Mail-Adresse, damit wir Ihren Fortschritt speichern können und keine Eingaben verloren gehen. Sie erhalten einen Anmeldelink, ein Passwort brauchen Sie nicht."
             emailNotice={PLAN_OFFER_OBJECTION_NOTICE}
           />
@@ -124,7 +133,7 @@ export default async function FragebogenPage({
       focusModulId={focusModulId}
       gesamtMode
       stripeTestMode={isStripeTestMode()}
-      prepayHref={FRAGEBOGEN_PAKET_PATH}
+      prepayHref={prepayHref}
       previewReadOnly={await isPreviewSession()}
     />
   );

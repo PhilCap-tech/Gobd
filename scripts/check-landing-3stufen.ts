@@ -53,7 +53,16 @@ ok(tiles.includes('einmalig: "/fragebogen",') && tiles.includes('dauerhaft: "/fr
 ok(tiles.split("\n").filter((line) => /paket=/.test(line) && !/^\s*(\/\/|\*|\/\*)/.test(line)).length === 1, "paket= kommt im Code nur bei Dauerhaft vor");
 ok(tiles.includes("<SchnellversionKachelCta") && tiles.includes("svEnabled={svEnabled}"), "Schnellversion-Kachel hängt am Flag");
 const svBtn = read("components/schnellversion-hero.tsx");
-ok(svBtn.includes('href="/schnellversion"') && svBtn.includes('if (arm !== "test") return null;') && svBtn.includes("enabled ? <KachelCta"), "Schnellversion-Button nur mit Flag und im Testarm, Ziel /schnellversion");
+ok(svBtn.includes('href="/schnellversion"') && !svBtn.includes('arm !== "test"') && svBtn.includes("enabled ? <KachelCta"), "Schnellversion-Button mit Flag für alle (50/50-Test beendet), Ziel /schnellversion");
+{
+  const gate = read("lib/schnellversion-gate.ts");
+  ok(!gate.includes("redirect(") && !gate.includes("SV_ARM_COOKIE"), "/schnellversion und /schnellversion/kauf leiten nicht mehr wegen des Arms auf / um");
+  const svCheckout = read("app/api/schnellversion/checkout/route.ts");
+  ok(!svCheckout.includes("SV_ARM_COOKIE"), "SV-Checkout verlangt keinen Testarm mehr");
+  const browser = read("components/schnellversion-browser.ts");
+  ok(browser.includes("const marketing = hasMarketingConsent();") && browser.includes("if (!arm) {") && browser.includes("clearArmCookie();"), "Arm-Cookie nur nach Marketing-Einwilligung, sonst gelöscht");
+  ok(!/gclid/.test(browser + svBtn + gate), "kein gclid in der Schnellversion-Zuteilung");
+}
 ok(!svBtn.includes("/start"), "Gate und Ziel der Schnellversion unverändert");
 
 // 4) Hero, Siegel, Aufbau.

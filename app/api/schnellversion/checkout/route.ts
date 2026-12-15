@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { sessionEmailFromRequest } from "@/lib/auth";
-import { parseSvArm, SV_ARM_COOKIE, svDownloadCookieHeader } from "@/lib/schnellversion-assign";
+import { svDownloadCookieHeader } from "@/lib/schnellversion-assign";
 import { schnellversionCheckoutPlan, schnellversionOffered } from "@/lib/schnellversion-flag";
 import { openSchnellversionCheckout } from "@/lib/schnellversion-payment";
 
@@ -10,9 +10,6 @@ export const dynamic = "force-dynamic";
 export async function POST(request: NextRequest): Promise<Response> {
   if (!schnellversionOffered()) return new Response(null, { status: 404 });
   if (schnellversionCheckoutPlan() === "refuse") return Response.json({ ready: false });
-  if (parseSvArm(request.cookies.get(SV_ARM_COOKIE)?.value) !== "test") {
-    return Response.json({ ready: false });
-  }
   let body: unknown;
   try {
     body = JSON.parse(await request.text());

@@ -260,7 +260,7 @@ export default function HomePage() {
           { href: "#bereiche", label: "Module" },
           { href: "#ablauf", label: "Ablauf" },
           { href: "#preise", label: "Preise" },
-          { href: "/ampel-check", label: "GoBD-Ampel mit PDF-Bericht" },
+          { href: "/ampel-check", label: "GoBD-Ampel" },
         ]}
       />
       <main>
