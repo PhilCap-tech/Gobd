@@ -1018,8 +1018,6 @@ export function IntakeForm({
         const target = new URLSearchParams({ draftKey });
         if (entityId.trim()) target.set("entity_id", entityId.trim());
         finalSaved = true;
-        // Bewusste Wahl „Dauerhaft“ (paket=mitglied in der Adresse) geht mit zur Paketwahl.
-        if (new URLSearchParams(window.location.search).get("paket") === "mitglied") target.set("paket", "mitglied");
         window.location.href = new URL(`${prepayHref}${prepayHref.includes("?") ? "&" : "?"}${target.toString()}`, window.location.origin).toString();
       } catch {
         setFinalSaveFailed(true);
