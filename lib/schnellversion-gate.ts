@@ -1,11 +1,7 @@
-import { cookies } from "next/headers";
-import { notFound, redirect } from "next/navigation";
-import { parseSvArm, SV_ARM_COOKIE } from "@/lib/schnellversion-assign";
+import { notFound } from "next/navigation";
 import { schnellversionOffered } from "@/lib/schnellversion-flag";
 
-/** Flag aus: 404. Ohne Testarm: zurück auf die Startseite. */
+/** Flag aus: 404. Der 50/50-Test ist beendet (Philip 15.12.): die Schnellversion ist für alle offen, kein Arm entscheidet mehr. */
 export async function requireSchnellversionTest(): Promise<void> {
   if (!schnellversionOffered()) notFound();
-  const jar = await cookies();
-  if (parseSvArm(jar.get(SV_ARM_COOKIE)?.value) !== "test") redirect("/");
 }

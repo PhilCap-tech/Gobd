@@ -1926,3 +1926,77 @@
     line-height: 1.25;
   }
 }
+
+/* Startseite nach Mockup v1 (3 Stufen). Alle Klassen l3*, Farben aus .page. */
+.l3Hero { padding: 40px 0 56px; }
+.l3HeroGrid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 48px; align-items: center; text-align: left; }
+.l3Hero .eyebrow { margin-bottom: 12px; }
+.l3HeroLead { max-width: 68ch; margin: 0 0 22px; font-size: 1.1rem; line-height: 1.6; color: var(--muted); }
+.l3HeroBtns { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 10px; }
+.l3HeroBtns :global(a.btn) { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; text-align: center; text-decoration: none; }
+.l3Hint { margin: 0; font-size: 13px; color: var(--muted); }
+.l3SealRow { display: flex; align-items: center; gap: 14px; margin-top: 22px; }
+.l3SealRow svg { flex: none; }
+.l3SealRow p { margin: 0; max-width: 320px; font-size: 14px; line-height: 1.45; color: #333; }
+.l3AmpelCard { display: block; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 22px; box-shadow: 0 10px 30px rgba(29, 58, 52, 0.08); color: inherit; text-decoration: none; }
+.l3Lights { display: flex; gap: 8px; margin-bottom: 14px; }
+.l3Lights i { display: block; width: 20px; height: 20px; border-radius: 50%; }
+.l3Red { background: #cf5b4c; }
+.l3Yellow { background: #e3b341; }
+.l3Green { background: #3e9a63; }
+.l3Q { display: block; font-size: 12.5px; letter-spacing: 0.04em; text-transform: uppercase; font-weight: 650; color: var(--muted); }
+.l3Qt { display: block; margin: 4px 0 14px; font-size: 1.1rem; font-weight: 650; color: var(--forest); line-height: 1.4; }
+.l3Yn { display: flex; gap: 10px; }
+.l3Yn span { flex: 1; text-align: center; border: 1px solid var(--forest); border-radius: 6px; padding: 9px; font-weight: 650; color: var(--forest); }
+.l3Yn .l3YnOn { background: var(--forest); color: #fff; }
+.l3Bar { display: block; height: 6px; margin-top: 16px; border-radius: 3px; background: var(--paper-alt); overflow: hidden; }
+.l3Bar i { display: block; height: 100%; width: 30%; background: var(--forest); }
+.l3CardNote { display: block; margin-top: 12px; font-size: 13.5px; color: var(--muted); }
+
+.l3Center { text-align: center; }
+.l3Center h2 { margin-bottom: 0.4em; }
+.l3Lead { max-width: 68ch; margin: 0 auto; font-size: 1.1rem; color: var(--muted); }
+.l3Pakete { background: #fff; padding: 64px 0; }
+.l3Tiers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 34px; }
+.l3Tier { position: relative; display: flex; flex-direction: column; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 24px; }
+.l3TierSel { border-color: var(--brass-btn); box-shadow: 0 0 0 2px var(--brass-btn); }
+.l3Pill { align-self: flex-start; margin: 0 0 8px; padding: 1px 10px; border-radius: 999px; background: var(--paper-alt); color: var(--forest); font-size: 12px; font-weight: 650; }
+.l3TierName { margin: 0; font-size: 1.2rem; font-weight: 700; color: var(--forest); }
+.l3TierSub { margin: 2px 0 12px; font-size: 14px; color: var(--muted); }
+.l3TierPrice { margin: 0; font-size: 1.9rem; font-weight: 700; line-height: 1.2; color: var(--ink); }
+.l3TierPrice small { font-size: 0.5em; font-weight: 650; }
+.l3TierBrutto { margin: 4px 0 14px; font-size: 13px; color: var(--muted); }
+.l3TierList { flex: 1; margin: 0 0 20px; padding: 0; list-style: none; font-size: 14.5px; }
+.l3TierList li { position: relative; margin: 6px 0; padding-left: 22px; }
+.l3TierList li::before { content: "✓"; position: absolute; left: 0; color: #2e7d4f; font-weight: 700; }
+.l3Tier :global(a.btn).l3TierBtn { display: flex; width: 100%; align-items: center; justify-content: center; min-height: 48px; text-align: center; text-decoration: none; }
+.l3Tier [data-sv-start] { display: block; }
+
+.l3Steps { background: var(--cream); }
+.l3StepGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin: 32px 0 0; padding: 0; list-style: none; }
+.l3Step { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 22px; }
+.l3StepNum { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; margin-bottom: 10px; border-radius: 50%; background: var(--forest); color: #fff; font-weight: 700; }
+.l3Step h3 { margin: 0 0 0.4em; font-family: var(--font-inter), "Segoe UI", system-ui, sans-serif; font-size: 1.05rem; font-weight: 700; }
+.l3Step p { margin: 0; font-size: 14.5px; color: var(--muted); }
+
+.l3Trust { background: var(--forest); color: var(--on-dark); padding: 28px 0; }
+.l3TrustRow { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 34px; margin: 0; padding: 0; list-style: none; font-size: 14.5px; }
+.l3TrustRow li::before { content: "✓ "; color: var(--brass-btn); font-weight: 700; }
+
+.l3BookCover { position: relative; width: 180px; max-width: 100%; }
+.l3BookCover .bookTrustCover { width: 100%; }
+.l3BookSeal { position: absolute; top: -20px; right: -20px; z-index: 2; line-height: 0; }
+
+@media (max-width: 760px) {
+  .l3Hero { padding: 24px 0 40px; }
+  .l3HeroGrid { grid-template-columns: 1fr; gap: 28px; }
+  .l3HeroBtns :global(a.btn) { width: 100%; }
+  .l3Tiers, .l3StepGrid { grid-template-columns: 1fr; }
+  .l3BookCover { width: min(160px, 42vw); }
+  .l3BookSeal { top: -16px; right: -16px; }
+}
+
+/* Mobil (CoS 15.12.): Logo steht vor dem Button; die Tippflächen-Regel blendet den Kopfzeilen-Button sonst wieder ein. */
+@media (max-width: 640px) {
+  .page :global(.site-header .nav a.btn.hide-sm) { display: none; }
+}

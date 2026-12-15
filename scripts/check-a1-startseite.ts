@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import * as copy from "../lib/a1-copy";
+import * as landing from "../lib/landing-3stufen-copy";
 import { HOME_CTA_IDS } from "../lib/home-cta-event";
 
 const root = process.cwd();
@@ -21,31 +22,33 @@ function collect(value: unknown): void {
   else if (value && typeof value === "object") Object.values(value).forEach(collect);
 }
 collect(copy);
-assert.ok(strings.length >= 15, "A1-Texte gefunden");
+collect(landing);
+assert.ok(strings.length >= 15, "A1- und Startseiten-Texte gefunden");
 for (const text of strings) {
   assert.ok(!FORBIDDEN.test(text), `verbotenes Wort in A1-Text: ${text.slice(0, 80)}`);
   assert.ok(!/\b(du|dein\w*|dir)\b/i.test(text), `Sie-Form: ${text.slice(0, 80)}`);
   assert.ok(!/Readiness/i.test(text), `kein Readiness in A1-Text: ${text.slice(0, 80)}`);
 }
 
-// 2) H1 mit „Verfahrensdokumentation“, Preis und Laufzeit aus den Konstanten.
-assert.ok(copy.A1_HERO_HEADLINE.includes("Verfahrensdokumentation"), "H1 nennt Verfahrensdokumentation");
-assert.ok(copy.A1_HERO_TAGLINE.includes("99 €") && copy.A1_HERO_TAGLINE.includes("117,81 €"), "Preis in der Unterzeile");
-assert.ok(copy.A1_STEP_DOKUMENTATION.text.includes("30 Tage Zugang"), "Schritt 3 nennt 30 Tage Zugang");
-assert.ok(!/Anmelden/.test(copy.A1_STEP_AMPEL.title + copy.A1_STEP_FRAGEBOGEN_GUEST.title + copy.A1_STEP_FRAGEBOGEN_LOGIN.title), "Schritt 1 heißt nicht Anmelden");
+// 2) Hero nach Mockup v1: H1 mit „Verfahrensdokumentation“, Eyebrow und Buttons aus dem Mockup.
+assert.ok(landing.L3_HERO_HEADLINE.includes("Verfahrensdokumentation"), "H1 nennt Verfahrensdokumentation");
+assert.equal(landing.L3_HERO_EYEBROW, "Ihr Experte für Ihre Verfahrensdokumentation", "Eyebrow wie Mockup v1");
+assert.ok(landing.L3_HERO_LEAD.includes("49 €"), "Unterzeile nennt den Einstiegspreis");
+assert.ok(!/Anmelden/.test(landing.L3_HERO_LEAD + landing.L3_HERO_AMPEL_BUTTON + landing.L3_HERO_MUSTER_BUTTON), "Hero verlangt keine Anmeldung");
 const home = read("app/page.tsx");
-assert.ok(home.includes("<h1>{A1_HERO_HEADLINE}</h1>"), "Startseite nutzt die neue H1");
+const heroSection = read("components/landing-3stufen.tsx");
+assert.ok(heroSection.includes("<h1>{L3_HERO_HEADLINE}</h1>") && heroSection.includes("{L3_HERO_EYEBROW}"), "Hero nutzt H1 und Eyebrow aus der Copy-Datei");
+assert.ok(home.includes("<Landing3Hero />"), "Startseite nutzt den Hero nach Mockup v1");
 assert.ok(!home.includes('title: "Anmelden"'), "keine Karte „Anmelden“ auf der Startseite");
-assert.ok(home.includes("A1_STEP_DOKUMENTATION"), "Schritt 3 mit Laufzeit");
+assert.ok(landing.L3_TIERS.find((tier) => tier.id === "einmalig")?.bullets.some((line) => line.includes("30 Tage Zugang")), "Kachel Einmalig nennt 30 Tage Zugang");
 
-// 3) Button-Reihenfolge im Hero: Ampel, Fragebogen, Muster.
+// 3) Button-Reihenfolge im Hero: Ampel zuerst, dann Muster im Browser. Der Fragebogen startet über die Kacheln.
 const hero = read("components/hero-start-ctas.tsx");
 const iAmpel = hero.indexOf('cta="hero_ampel" href="/ampel-check"');
-const iFrage = hero.indexOf('cta="hero_fragebogen" href="/fragebogen"');
 const iMuster = hero.indexOf('cta="hero_muster" href="#muster"');
-assert.ok(iAmpel > 0 && iFrage > iAmpel && iMuster > iFrage, "Hero: Ampel zuerst, dann Fragebogen, dann Muster");
-assert.ok(hero.includes("{A1_HERO_AMPEL_BUTTON}") && hero.includes("{CTA_START}"), "Hero-Labels aus den Konstanten");
-assert.ok(!hero.includes("hero_checkout"), "Hero sendet nicht mehr hero_checkout");
+assert.ok(iAmpel > 0 && iMuster > iAmpel, "Hero: Ampel zuerst, dann Muster");
+assert.ok(hero.includes("{L3_HERO_AMPEL_BUTTON}") && hero.includes("{L3_HERO_MUSTER_BUTTON}"), "Hero-Labels aus den Konstanten");
+assert.ok(!hero.includes("hero_checkout") && !hero.includes("hero_fragebogen"), "Hero sendet weder hero_checkout noch hero_fragebogen");
 
 // 4) Event-Name: neu im Hero, alter Name bleibt lesbar.
 assert.ok(!home.includes('cta="hero_checkout"'), "Startseite sendet hero_checkout nicht mehr");

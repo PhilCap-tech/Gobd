@@ -66,7 +66,9 @@ ok(header.includes("FRAGEBOGEN_PATH") && header.includes("ctaHref = FRAGEBOGEN_P
 ok(!header.includes("history.back"), "the header does not use history.back");
 
 const home = readFileSync(path.join(root, "app/page.tsx"), "utf8");
-ok((home.match(/href="\/fragebogen"/g) ?? []).length >= 5, "homepage start CTAs point to /fragebogen");
+const homeTiles = readFileSync(path.join(root, "components/landing-3stufen-pakete.tsx"), "utf8");
+ok((home.match(/href="\/fragebogen"/g) ?? []).length >= 3, "homepage start CTAs point to /fragebogen");
+ok(homeTiles.includes('einmalig: "/fragebogen"') && homeTiles.includes('dauerhaft: "/fragebogen?paket=mitglied"'), "package tiles point to /fragebogen");
 ok(!/ctaHref="\/checkout"/.test(home), "the homepage header CTA is not /checkout");
 
 const roundTrips: Array<{ search: string; next: { schritt: string; modul: string }; path?: string }> = [
