@@ -176,8 +176,10 @@ export function guestAdoptPutBody(input: {
   modus: string;
   snapshot: IntakeDraftSnapshot;
   serverRevision: number;
+  sessionId?: string;
 }): Record<string, unknown> {
   return {
+    ...(input.sessionId ? { sessionId: input.sessionId } : {}),
     draftKey: input.draftKey,
     email: input.email,
     entityId: input.entityId,
@@ -547,4 +549,6 @@ export type GuestAdoptFacts = {
   targetExists: boolean;
   targetRevision: number;
   openUnpaidCount: number;
+  /** Gastkauf (GB-76): Ziel ist der Entwurf der bezahlten Checkout-Session. */
+  sessionId?: string;
 };

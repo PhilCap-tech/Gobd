@@ -3,7 +3,6 @@ import { redirect } from "next/navigation";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { CheckoutForm } from "@/app/checkout/checkout-form";
-import { LoginForm } from "@/app/login/login-form";
 import { getSessionEmail, loginPath } from "@/lib/auth";
 import { entityChoices } from "@/lib/entities";
 import { isStripeConfigured, isStripeTestMode } from "@/lib/env";
@@ -15,9 +14,9 @@ import {
   fragebogenEntitiesForQuery,
   fragebogenHref,
 } from "@/lib/fragebogen";
-import { GUEST_PACKAGE_LOGIN } from "@/lib/guest-start";
+import { GAST_BEREITS_KUNDE, GAST_PAKET_HINWEIS } from "@/lib/gast-kauf";
 import { emailDraftEntityId } from "@/lib/intake-draft-shared";
-import { PLAN_OFFER_OBJECTION_NOTICE, planPackageTextsV3 } from "@/lib/plan-copy";
+import { planPackageTextsV3 } from "@/lib/plan-copy";
 import { intakeGuestStartEnabled, intakeLoginFirstEnabled, memberPreselected } from "@/lib/pricing-model";
 import { firstQueryValue } from "@/lib/query";
 import { memberFromPackage } from "@/lib/plan-checkout";
@@ -48,11 +47,22 @@ export default async function PaketPage({
       <>
         <SiteHeader backHref={FRAGEBOGEN_PATH} backLabel="← Zum Fragebogen" />
         <main className="wrap page">
-          <h1>Paket wählen</h1>
-          <LoginForm
-            next={firstQueryValue(params.paket) === "mitglied" ? `${FRAGEBOGEN_PATH}?paket=mitglied` : FRAGEBOGEN_PATH}
-            emailHint={GUEST_PACKAGE_LOGIN}
-            emailNotice={PLAN_OFFER_OBJECTION_NOTICE}
+          <h1>{PAKET_H1}</h1>
+          <p className="lead">{PAKET_INTRO}</p>
+          <p className="hint">{GAST_PAKET_HINWEIS}</p>
+          <p className="hint">
+            <a href={loginPath(FRAGEBOGEN_PATH)}>{GAST_BEREITS_KUNDE}</a>
+          </p>
+          <CheckoutForm
+            gast
+            stripeReady={isStripeConfigured()}
+            stripeTestMode={isStripeTestMode()}
+            planOffer={{
+              initialPackage: memberFromPackage(firstQueryValue(params.paket), memberPreselected())
+                ? "mitglied"
+                : "einstieg",
+              packageTexts: planPackageTextsV3(),
+            }}
           />
         </main>
         <SiteFooter />

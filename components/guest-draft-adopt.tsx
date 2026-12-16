@@ -58,6 +58,7 @@ export function GuestDraftAdopt({ facts, children }: { facts: GuestAdoptFacts; c
           email: facts.email,
           entityId: facts.entityId,
           modus: facts.modus,
+          sessionId: facts.sessionId,
           snapshot,
           serverRevision: revision,
         }),

@@ -341,11 +341,12 @@ async function main() {
   assert.equal(saveHint, GUEST_SAVE_HINT);
   assert.equal(packageLogin, GUEST_PACKAGE_LOGIN);
   // GB-75 (CoS 16.12.): Die Gastseite zeigt die freigegebene Einleitung; der Satz zur Anmeldung per Anmeldelink stammt wörtlich aus GUEST_LEAD (EINSTIEG_LOGIN_SATZ).
-  assert.ok(page.includes("{EINSTIEG_LEAD}") && page.includes("{EINSTIEG_LOGIN_SATZ}") && GUEST_LEAD.includes(EINSTIEG_LOGIN_SATZ), "die Gast-Einleitung ist die freigegebene GB-75-Einleitung, der Anmeldesatz kommt aus GUEST_LEAD");
-  assert.ok(form.includes("emailHint={GUEST_SAVE_HINT}") && form.includes("emailHint={GUEST_PACKAGE_LOGIN}"));
+  // GB-76: Gastkauf ohne Anmeldung. Statt des Anmeldesatzes ein eigener Satz (Legal-Platzhalter).
+  assert.ok(page.includes("{EINSTIEG_LEAD}") && page.includes("{GAST_EINSTIEG_SATZ}") && GUEST_LEAD.includes(EINSTIEG_LOGIN_SATZ), "die Gast-Einleitung ist die freigegebene GB-75-Einleitung, danach der Gastkauf-Satz");
+  assert.ok(form.includes("emailHint={GUEST_SAVE_HINT}") && !form.includes("emailHint={GUEST_PACKAGE_LOGIN}"), "Anmeldung nach M01 bleibt optional, keine Pflicht vor der Paketwahl");
   assert.ok(form.includes("emailNotice={PLAN_OFFER_OBJECTION_NOTICE}"));
   const paket = read("app/fragebogen/paket/page.tsx");
-  assert.ok(paket.includes("emailHint={GUEST_PACKAGE_LOGIN}") && paket.includes("emailNotice={PLAN_OFFER_OBJECTION_NOTICE}"));
+  assert.ok(paket.includes("<CheckoutForm\n            gast") && read("app/checkout/checkout-form.tsx").includes("{PLAN_OFFER_OBJECTION_NOTICE}"), "GB-76: Paketseite für Gäste mit Kaufformular, Widerspruchshinweis am E-Mail-Feld bleibt");
   assert.ok(paket.includes("if (!email) redirect(loginPath(FRAGEBOGEN_PATH))"), "Flag aus: Paketwahl leitet weiter wie bisher");
   assert.ok(PLAN_OFFER_OBJECTION_NOTICE.length > 40);
 

@@ -10,6 +10,12 @@ import { getFileFallbackDir } from "@/lib/store";
 const OPAQUE_BYTES = 32;
 const DIR_NAME = "mail-link";
 const BLOB_PREFIX = "gobd/mail-link";
+/**
+ * Eigener Bereich für Anmeldecodes und Zähler (Codeversuche, Stundengrenzen).
+ * Alles hier ist nach 24 Stunden wertlos; der Löschlauf entfernt ältere Einträge.
+ */
+export const LOGIN_CODE_DIR_NAME = "login-code";
+export const LOGIN_CODE_BLOB_PREFIX = "gobd/login-code";
 /** Blob rejects a max-age below 60 seconds. Reads pass `useCache: false`. */
 const CACHE_MAX_AGE = 60;
 
@@ -60,8 +66,8 @@ export function mailLinkTokenFilePath(token: string): string | null {
   return path.join(getFileFallbackDir(), DIR_NAME, mailLinkTokenHash(token));
 }
 
-function fileStore(): MailLinkTokenStore {
-  const dir = path.join(getFileFallbackDir(), DIR_NAME);
+function fileStore(dirName = DIR_NAME): MailLinkTokenStore {
+  const dir = path.join(getFileFallbackDir(), dirName);
   return {
     async write(hash, body) {
       if (!hashKey(hash)) return "exists";
@@ -105,9 +111,9 @@ function fileStore(): MailLinkTokenStore {
   };
 }
 
-function blobStore(): MailLinkTokenStore {
+function blobStore(prefix = BLOB_PREFIX): MailLinkTokenStore {
   const token = process.env.BLOB_READ_WRITE_TOKEN?.trim() ?? "";
-  const pathname = (hash: string) => `${BLOB_PREFIX}/${hash}`;
+  const pathname = (hash: string) => `${prefix}/${hash}`;
   return {
     async write(hash, body) {
       if (!hashKey(hash)) return "exists";
@@ -161,6 +167,17 @@ let shared: MailLinkTokenStore | null = null;
 export function mailLinkTokenStore(): MailLinkTokenStore {
   if (!shared) shared = mailLinkTokenStoreKind() === "blob" ? blobStore() : fileStore();
   return shared;
+}
+
+let sharedLoginCode: MailLinkTokenStore | null = null;
+
+/** Anmeldecodes und Zähler. Gleiche Regeln wie mailLinkTokenStore, eigener Bereich. */
+export function loginCodeStore(): MailLinkTokenStore {
+  if (!sharedLoginCode) {
+    sharedLoginCode =
+      mailLinkTokenStoreKind() === "blob" ? blobStore(LOGIN_CODE_BLOB_PREFIX) : fileStore(LOGIN_CODE_DIR_NAME);
+  }
+  return sharedLoginCode;
 }
 
 /**

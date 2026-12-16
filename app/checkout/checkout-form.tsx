@@ -48,6 +48,8 @@ type CheckoutFormProps = {
   planOffer?: { initialPackage: PlanPackage; packageTexts: PlanPackageTexts };
   /** Login zuerst: Entwurf aus dem Fragebogen, wird nach Zahlung übernommen. */
   draftKey?: string;
+  /** Gastkauf (GB-76): Paketseite ohne Anmeldung. */
+  gast?: boolean;
 };
 
 export function CheckoutForm({
@@ -61,6 +63,7 @@ export function CheckoutForm({
   showIncludedFirmNote = true,
   planOffer,
   draftKey = "",
+  gast = false,
 }: CheckoutFormProps) {
   const [paket, setPaket] = useState<PlanPackage>(planOffer?.initialPackage ?? "mitglied");
   const [acceptedTerms, setAcceptedTerms] = useState(false);
@@ -149,6 +152,7 @@ export function CheckoutForm({
           audience,
           ...(planOffer ? { paket, acceptedTerms } : {}),
           ...(draftKey ? { draftKey } : {}),
+          ...(gast ? { gast: true } : {}),
         }),
       });
       const data = (await response.json()) as {

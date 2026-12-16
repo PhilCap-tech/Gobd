@@ -42,7 +42,7 @@ const FORBIDDEN = /(fertig|reicht|garantiert|garantie|rechtssicher|prüfsicher|g
 for (const text of [EINSTIEG_WEITER_PAKETAUSWAHL, EINSTIEG_WEITER_ZAHLUNG, EINSTIEG_H1, EINSTIEG_LEAD, EINSTIEG_LOGIN_SATZ]) {
   ok(!FORBIDDEN.test(text), "ohne verbotene Wörter: " + text.slice(0, 40));
 }
-ok(page.includes("<h1>{EINSTIEG_H1}</h1>") && page.includes("{EINSTIEG_LEAD}") && page.includes("{EINSTIEG_LOGIN_SATZ}"), "Gastseite zeigt H1, Einleitung und Anmeldesatz");
+ok(page.includes("<h1>{EINSTIEG_H1}</h1>") && page.includes("{EINSTIEG_LEAD}") && page.includes("{GAST_EINSTIEG_SATZ}"), "Gastseite zeigt H1, Einleitung und den Gastkauf-Satz (GB-76)");
 
 // 2) Paket von der Kachel.
 ok(einstiegPaketVorausgewaehlt("?paket=mitglied"), "paket=mitglied: Kachel-Paket");
@@ -80,8 +80,8 @@ ok(!footer.includes("MODUL_FOOTER_UEBERSICHT") && !footer.includes("/account") &
 ok(form.includes("{showModuleLink && !unpaidPrepay ? (") && form.includes("{grundModulLink && !unpaidPrepay ? ("), "Links zur Übersicht fehlen im unbezahlten Weg");
 ok(form.includes("{step < INTAKE_STEPS.length + 1 && !unpaidPrepay && <IntakeProgress"), "Fortschritt mit Etappen im unbezahlten Weg ausgeblendet");
 
-// 6) Gast-Login nach dem Hauptknopf: next zeigt auf die letzte Seite von Modul 1, paket bleibt über die Adresse erhalten.
-ok(form.includes("next={guestQuestionnaireLoginNext(unpaidPrepay && einstiegLetzteM01 !== undefined ? einstiegLetzteM01 : step)}"), "Login-Formular nach dem Hauptknopf: next auf die letzte Seite von Modul 1");
+// 6) GB-76: Gast nach dem Hauptknopf direkt zur Paketwahl (paket bleibt über die Adresse erhalten), kein Login-Formular.
+ok(form.includes("window.location.assign(prepayHref)") && !form.includes("einstiegLetzteM01 : step)}"), "Hauptknopf als Gast: weiter zur Paketwahl ohne Anmeldung");
 
 // 7) Abschlussseite.
 ok(form.includes(': prepayHref\n                    ? einstiegWeiterLabel'), "Abschlussseite: gleiche Knopftexte im unbezahlten Weg");

@@ -17,7 +17,6 @@ import {
 } from "@/lib/fragebogen";
 import {
   GUEST_DEVICE_NOTICE,
-  GUEST_PACKAGE_LOGIN,
   GUEST_SAVE_HINT,
   guestLocalDraftKey,
   guestMayTransferAnswers,
@@ -351,7 +350,6 @@ export function IntakeForm({
   /** Final save before the package choice failed: no redirect, retry button. */
   const [finalSaveFailed, setFinalSaveFailed] = useState(false);
   /** Gast: Paketwahl erst nach Anmeldung, ohne die Antworten zu senden. */
-  const [packageLogin, setPackageLogin] = useState(false);
   const guestModeRef = useRef(guestMode);
   const previewReadOnlyRef = useRef(previewReadOnly);
   /** Letzter Server-Stand (Antworten + Änderung). null: noch nicht geladen oder kein Server-Entwurf. */
@@ -994,9 +992,9 @@ export function IntakeForm({
     setNeedsLogin(false);
     if (prepayHref) {
       if (guestModeRef.current) {
-        setPackageLogin(true);
-        setError("");
-        setFinalSaveFailed(false);
+        // Gastkauf (GB-76): Angaben bleiben im Browser, weiter zur Paketwahl ohne Anmeldung.
+        writeLocalDraft(revisionRef.current);
+        window.location.assign(prepayHref);
         return;
       }
       // Login zuerst: Entwurf sichern, dann Paketwahl. Kein Absenden, keine Erstellung.
@@ -1351,7 +1349,7 @@ export function IntakeForm({
         </p>
       ) : null}
 
-      {guestMode && !packageLogin && guestSavePromptVisible(step, answers) ? (
+      {guestMode && guestSavePromptVisible(step, answers) ? (
         <LoginForm
           next={guestQuestionnaireLoginNext(step)}
           emailHint={GUEST_SAVE_HINT}
@@ -1359,13 +1357,6 @@ export function IntakeForm({
         />
       ) : null}
 
-      {guestMode && packageLogin ? (
-        <LoginForm
-          next={guestQuestionnaireLoginNext(unpaidPrepay && einstiegLetzteM01 !== undefined ? einstiegLetzteM01 : step)}
-          emailHint={GUEST_PACKAGE_LOGIN}
-          emailNotice={PLAN_OFFER_OBJECTION_NOTICE}
-        />
-      ) : null}
 
       {guestMode && draftRestored ? (
         <div className="banner" role="status">
