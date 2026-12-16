@@ -107,7 +107,7 @@ Weitere Fälle beschreibt [Verfahrensdokumentation erstellen: häufige Fehler](/
 
 ## Muster zur Orientierung
 
-Die fiktiven Gesamtdokumente auf dieser Website zeigen, wie eine fertig gegliederte Verfahrensdokumentation je Branche aussehen kann, zum Beispiel das [Muster für Dienstleister](/muster/gesamt/dienstleister) oder das [Muster für Handwerk](/muster/gesamt/handwerk). Die Übersicht steht unter [Muster](/muster). Fragen zur Pflege der Dokumentation, also Version, Freigabe und Änderungen, finden Sie in [Modul 24 Pflege der Verfahrensdokumentation](/muster/modul/m24/fragebogen) (PDF). Übernehmen Sie daraus die Fragen und die Gliederung, nicht die Beispielsätze.
+Die fiktiven Gesamtdokumente auf dieser Website zeigen, wie eine fertig gegliederte Verfahrensdokumentation je Branche aussehen kann, zum Beispiel das [Muster für Dienstleister](/muster/gesamt/dienstleister) oder das [Muster für Handwerk](/muster/gesamt/handwerk). Die Übersicht steht unter [Muster](/muster); dort ist auch das Kapitel 24 „Pflege der Verfahrensdokumentation“ mit Version, Freigabe und Änderungen aufgeführt. Übernehmen Sie daraus die Fragen und die Gliederung, nicht die Beispielsätze.
 
 ## Wo stehen Sie?
 
