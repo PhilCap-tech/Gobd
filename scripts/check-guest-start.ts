@@ -22,6 +22,7 @@ import {
   GUEST_KEEP_ACCOUNT_LABEL,
   GUEST_KEEP_LOCAL_HINT,
   GUEST_LEAD,
+
   GUEST_OPEN_DRAFT_LIMIT,
   GUEST_PACKAGE_LOGIN,
   GUEST_SAVE_HINT,
@@ -44,6 +45,7 @@ import {
   transferDraftAnswers,
   transferModuleUpload,
 } from "../lib/guest-start";
+import { EINSTIEG_LOGIN_SATZ } from "../lib/einstieg-unbezahlt-copy";
 import { guestSavePromptVisible } from "../lib/guest-save-prompt";
 import { applyLegalConditions, legalFlagsFor } from "../lib/legal-content";
 import { intakeGuestStartEnabled, intakeLoginFirstEnabled } from "../lib/pricing-model";
@@ -338,7 +340,8 @@ async function main() {
   assert.equal(device, GUEST_DEVICE_NOTICE);
   assert.equal(saveHint, GUEST_SAVE_HINT);
   assert.equal(packageLogin, GUEST_PACKAGE_LOGIN);
-  assert.ok(page.includes("{GUEST_LEAD}"), "der Gast-Lead kommt aus dem Wortlaut");
+  // GB-75 (CoS 16.12.): Die Gastseite zeigt die freigegebene Einleitung; der Satz zur Anmeldung per Anmeldelink stammt wörtlich aus GUEST_LEAD (EINSTIEG_LOGIN_SATZ).
+  assert.ok(page.includes("{EINSTIEG_LEAD}") && page.includes("{EINSTIEG_LOGIN_SATZ}") && GUEST_LEAD.includes(EINSTIEG_LOGIN_SATZ), "die Gast-Einleitung ist die freigegebene GB-75-Einleitung, der Anmeldesatz kommt aus GUEST_LEAD");
   assert.ok(form.includes("emailHint={GUEST_SAVE_HINT}") && form.includes("emailHint={GUEST_PACKAGE_LOGIN}"));
   assert.ok(form.includes("emailNotice={PLAN_OFFER_OBJECTION_NOTICE}"));
   const paket = read("app/fragebogen/paket/page.tsx");
