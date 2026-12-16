@@ -67,7 +67,7 @@ export function fragebogenEntitiesForQuery<T extends { entityId: string }>(
 /** Growth landing-v3 Abschnitt 3 (1:1). */
 export const PAKET_H1 = "Ihre Angaben sind gespeichert. Wählen Sie Ihr Paket.";
 export const PAKET_INTRO =
-  "Mit der Zahlung wird Ihre Verfahrensdokumentation als PDF erstellt. Bis dahin haben Sie nichts bezahlt.";
+  "Nach der Zahlung ergänzen Sie die weiteren Angaben in Ihrem Konto und erstellen dort Ihre Verfahrensdokumentation als PDF.";
 
 /** Query-Wert für ?schritt=, z. B. step-BC oder step-M08. */
 export const QUESTIONNAIRE_SCHRITT_RE = /^step-[A-Za-z0-9]+$/;

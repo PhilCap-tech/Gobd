@@ -13,7 +13,7 @@ import { FRAGEBOGEN_PAKET_PATH, fragebogenEntitiesForQuery, fragebogenHref } fro
 import { entityChoices } from "@/lib/entities";
 import { isStripeTestMode } from "@/lib/env";
 import { type GuestAdoptFacts } from "@/lib/guest-start";
-import { EINSTIEG_H1, EINSTIEG_LEAD, EINSTIEG_LOGIN_SATZ } from "@/lib/einstieg-unbezahlt-copy";
+import { EINSTIEG_GAST_LEAD, EINSTIEG_H1, EINSTIEG_KONTO_LEAD, EINSTIEG_LOGIN_SATZ } from "@/lib/einstieg-unbezahlt-copy";
 import { loadIntakeDraft } from "@/lib/intake-draft";
 import { draftIsEmpty, draftRevision, isUnpaidLoginDraft, normalizeDraftKey } from "@/lib/intake-draft-shared";
 import { listOpenDraftsForEmail } from "@/lib/open-drafts";
@@ -71,7 +71,7 @@ export default async function FragebogenPage({
         />
         <main className="wrap page fragebogen-gast">
           <h1>{EINSTIEG_H1}</h1>
-          <p className="lead">{EINSTIEG_LEAD}</p>
+          <p className="lead">{EINSTIEG_GAST_LEAD}</p>
           <p className="lead">{EINSTIEG_LOGIN_SATZ}</p>
           <IntakeForm
             session={{ email: "", company: "", stripeSessionId: "", stripeCustomerId: "", stub: false }}
@@ -143,6 +143,8 @@ export default async function FragebogenPage({
     <>
       <SiteHeader backHref="/account" backLabel="← Zum Konto" />
       <main className="wrap page">
+        <h1>{EINSTIEG_H1}</h1>
+        <p className="lead">{EINSTIEG_KONTO_LEAD}</p>
         {guestStart ? <GuestElsewhereHint cameFromGuestFlow={firstQueryValue(params.gast) === "1"} /> : null}
         {guestStart ? <GuestDraftAdopt facts={await guestAdoptFacts(email, pick.initialEntityId)}>{form}</GuestDraftAdopt> : form}
       </main>

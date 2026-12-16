@@ -99,6 +99,7 @@ export default async function PaketPage({
           initialCompany={bound?.name ?? ""}
           initialEmail={email}
           draftKey={draftKey}
+          paketSeite
           planOffer={{
             initialPackage: memberFromPackage(firstQueryValue(params.paket), memberPreselected())
               ? "mitglied"
