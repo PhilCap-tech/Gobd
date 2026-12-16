@@ -172,6 +172,7 @@ Vor allem für KMU, Handwerk und Freiberufler mit überschaubaren Teams und gän
 - [Verfahrensdokumentation Checkliste](/blog/verfahrensdokumentation-checkliste) — Abgleich, bevor der Entwurf als fertig gilt
 - [Verfahrensdokumentation Belegablage](/blog/verfahrensdokumentation-belegablage) — ein Abschnitt, kein Gesamtdokument
 - [Verfahrensdokumentation Vorlage: Lohn und Gehalt](/blog/verfahrensdokumentation-vorlage-lohn-gehalt) — Abschnitt Lohnabrechnung: Datenwege, Rückläufer, Ablage
+- [Verfahrensdokumentation Vorlage Word](/blog/verfahrensdokumentation-vorlage-word) — Word-Datei gliedern, Beispieltexte ersetzen, Fassungen versionieren und ablegen
 
 ## Disclaimer
 
