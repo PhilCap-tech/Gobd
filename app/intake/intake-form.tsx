@@ -83,6 +83,8 @@ import {
   EINSTIEG_WEITER_PAKETAUSWAHL,
   EINSTIEG_WEITER_ZAHLUNG,
   einstiegPaketVorausgewaehlt,
+  einstiegUmleitungAufM01,
+  istM01Schritt,
 } from "@/lib/einstieg-unbezahlt-copy";
 import { MODUL_FOOTER_GESPEICHERT, MODUL_FOOTER_SPEICHERN, MODUL_FOOTER_UEBERSICHT, MODUL_FOOTER_VORSCHAU } from "@/lib/modul-footer";
 import {
@@ -1184,7 +1186,20 @@ export function IntakeForm({
         .filter(({ item }) => item.when?.modul?.[0] === CATALOG_STEPS[step]?.when?.modul?.[0])
         .map(({ index }) => index)
     : [];
-  const einstiegLetzterSchritt = unpaidPrepay && onModulStep && nextApplicableStep(step, answers) >= CATALOG_STEPS.length;
+  // GB-75 Umbau (CoS 16.12.): unbezahlt nur Modul 1, danach Zahlung; der Rest folgt im Konto.
+  const einstiegM01Seiten = CATALOG_STEPS.map((item, index) => ({ item, index }))
+    .filter(({ item }) => istM01Schritt(item.id))
+    .map(({ index }) => index);
+  const einstiegAufM01 = istM01Schritt(CATALOG_STEPS[step]?.id);
+  const einstiegErsteM01 = einstiegM01Seiten[0];
+  const einstiegLetzteM01 = einstiegM01Seiten[einstiegM01Seiten.length - 1];
+  /** Letzte Seite von Modul 1: dort fuehrt der Hauptknopf zur Paketwahl. */
+  const einstiegLetzterSchritt = unpaidPrepay && einstiegAufM01 && step === einstiegLetzteM01;
+  const einstiegUmleiten = unpaidPrepay && einstiegUmleitungAufM01(CATALOG_STEPS[step]?.id);
+  useEffect(() => {
+    if (!einstiegUmleiten || einstiegErsteM01 === undefined) return;
+    goToStep(einstiegErsteM01, "replace");
+  }, [einstiegUmleiten, einstiegErsteM01, goToStep]);
 
   /** Seitenwechsel wie bisher „Weiter“/„Zurück“: nur Schrittwechsel, gleiche Speicherlogik. */
   function geheZuModulSeite(target: number | undefined) {
@@ -1268,7 +1283,7 @@ export function IntakeForm({
 
   return (
     <>
-      {step < INTAKE_STEPS.length + 1 && <IntakeProgress step={step} answers={answers} />}
+      {step < INTAKE_STEPS.length + 1 && !unpaidPrepay && <IntakeProgress step={step} answers={answers} />}
 
       {userEdited &&
       draftSavedLineVisible({
@@ -1346,7 +1361,7 @@ export function IntakeForm({
 
       {guestMode && packageLogin ? (
         <LoginForm
-          next={guestQuestionnaireLoginNext(step)}
+          next={guestQuestionnaireLoginNext(unpaidPrepay && einstiegLetzteM01 !== undefined ? einstiegLetzteM01 : step)}
           emailHint={GUEST_PACKAGE_LOGIN}
           emailNotice={PLAN_OFFER_OBJECTION_NOTICE}
         />
@@ -1515,9 +1530,9 @@ export function IntakeForm({
               Weiter im Fragebogen
             </button>
           ) : null}
-          {onModulStep && unpaidPrepay ? (
+          {unpaidPrepay && einstiegAufM01 ? (
             <>
-              {step > firstStep ? (
+              {step > einstiegErsteM01 ? (
                 <button
                   type="button"
                   className="btn ghost"
@@ -1552,7 +1567,7 @@ export function IntakeForm({
                     setError("");
                     setShowGaps(false);
                     setNotice("");
-                    goToStep(nextApplicableStep(step, answers));
+                    goToStep(einstiegM01Seiten[einstiegM01Seiten.indexOf(step) + 1] ?? nextApplicableStep(step, answers));
                   }}
                 >
                   Weiter
@@ -1629,7 +1644,7 @@ export function IntakeForm({
                 : isEdit
                   ? "Neue Version erzeugen"
                   : prepayHref
-                    ? "Weiter zur Paketwahl"
+                    ? einstiegWeiterLabel
                     : DASH_ABSENDEN_LABEL}
             </button>
           )}

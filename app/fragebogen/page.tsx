@@ -12,7 +12,8 @@ import { getSessionEmail } from "@/lib/auth";
 import { FRAGEBOGEN_PAKET_PATH, fragebogenEntitiesForQuery, fragebogenHref } from "@/lib/fragebogen";
 import { entityChoices } from "@/lib/entities";
 import { isStripeTestMode } from "@/lib/env";
-import { GUEST_LEAD, type GuestAdoptFacts } from "@/lib/guest-start";
+import { type GuestAdoptFacts } from "@/lib/guest-start";
+import { EINSTIEG_H1, EINSTIEG_LEAD, EINSTIEG_LOGIN_SATZ } from "@/lib/einstieg-unbezahlt-copy";
 import { loadIntakeDraft } from "@/lib/intake-draft";
 import { draftIsEmpty, draftRevision, isUnpaidLoginDraft, normalizeDraftKey } from "@/lib/intake-draft-shared";
 import { listOpenDraftsForEmail } from "@/lib/open-drafts";
@@ -69,8 +70,9 @@ export default async function FragebogenPage({
           ]}
         />
         <main className="wrap page fragebogen-gast">
-          <h1>Fragebogen kostenlos starten</h1>
-          <p className="lead">{GUEST_LEAD}</p>
+          <h1>{EINSTIEG_H1}</h1>
+          <p className="lead">{EINSTIEG_LEAD}</p>
+          <p className="lead">{EINSTIEG_LOGIN_SATZ}</p>
           <IntakeForm
             session={{ email: "", company: "", stripeSessionId: "", stripeCustomerId: "", stub: false }}
             firm={{ name: "" }}
