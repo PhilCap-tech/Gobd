@@ -79,6 +79,11 @@ import {
 import { resumeIntakeStep } from "@/lib/intake-draft-step";
 import { requestedStep } from "@/lib/modul-sprung";
 import { ensureGesamt, isGesamt, setModulEintrag } from "@/lib/module/status";
+import {
+  EINSTIEG_WEITER_PAKETAUSWAHL,
+  EINSTIEG_WEITER_ZAHLUNG,
+  einstiegPaketVorausgewaehlt,
+} from "@/lib/einstieg-unbezahlt-copy";
 import { MODUL_FOOTER_GESPEICHERT, MODUL_FOOTER_SPEICHERN, MODUL_FOOTER_UEBERSICHT, MODUL_FOOTER_VORSCHAU } from "@/lib/modul-footer";
 import {
   draftRevision,
@@ -1159,6 +1164,15 @@ export function IntakeForm({
     setJumpQuestion("");
   }, [jumpQuestion, step]);
   const onOverview = CATALOG_STEPS[step]?.id === MODUL_UEBERSICHT_STEP_ID;
+  // GB-75 (Philip 16.12.): unbezahlter Weg vor der Zahlung (/fragebogen, mit prepayHref).
+  // Keine Übersicht und kein Link auf step-MO; „Zurück“ zum vorigen Abschnitt; am letzten Schritt vor der Zahlung
+  // führt der Hauptknopf zur bestehenden Paketwahl. Bezahlte Wege (ohne prepayHref) bleiben unverändert.
+  const unpaidPrepay = Boolean(prepayHref);
+  // Die Paketwahl der Kachel steht in prepayHref (/fragebogen setzt ?paket=mitglied nur bei dieser Wahl).
+  const einstiegWeiterLabel = einstiegPaketVorausgewaehlt(prepayHref.includes("?") ? prepayHref.slice(prepayHref.indexOf("?")) : "")
+    ? EINSTIEG_WEITER_ZAHLUNG
+    : EINSTIEG_WEITER_PAKETAUSWAHL;
+  /** Letzter Schritt vor der Zahlung: danach käme nur noch die Abschlussseite. */
   // Fragebogen-Modul (Philip 14.12.): Fußzeile nur „Zurück zur Übersicht“ und „Speichern“.
   const onModulStep = Boolean(
     !onOverview && CATALOG_STEPS[step]?.when?.modul?.[0] && CATALOG_STEPS[step]?.id.startsWith("step-M"),
@@ -1170,6 +1184,7 @@ export function IntakeForm({
         .filter(({ item }) => item.when?.modul?.[0] === CATALOG_STEPS[step]?.when?.modul?.[0])
         .map(({ index }) => index)
     : [];
+  const einstiegLetzterSchritt = unpaidPrepay && onModulStep && nextApplicableStep(step, answers) >= CATALOG_STEPS.length;
 
   /** Seitenwechsel wie bisher „Weiter“/„Zurück“: nur Schrittwechsel, gleiche Speicherlogik. */
   function geheZuModulSeite(target: number | undefined) {
@@ -1266,7 +1281,7 @@ export function IntakeForm({
         </p>
       ) : null}
 
-      {showModuleLink ? (
+      {showModuleLink && !unpaidPrepay ? (
         <p className="hint">
           {guestMode ? (
             <button type="button" className="btn linkish" onClick={openModules}>
@@ -1458,7 +1473,7 @@ export function IntakeForm({
               <Link href={loginHref}>Zur Anmeldung</Link>
             </>
           ) : null}
-          {grundModulLink ? (
+          {grundModulLink && !unpaidPrepay ? (
             <>
               {" "}
               <button
@@ -1500,7 +1515,52 @@ export function IntakeForm({
               Weiter im Fragebogen
             </button>
           ) : null}
-          {onModulStep ? (
+          {onModulStep && unpaidPrepay ? (
+            <>
+              {step > firstStep ? (
+                <button
+                  type="button"
+                  className="btn ghost"
+                  data-einstieg-footer="zurueck"
+                  onClick={() => {
+                    setError("");
+                    setShowGaps(false);
+                    setNotice("");
+                    goBackStep();
+                  }}
+                >
+                  Zurück
+                </button>
+              ) : null}
+              {einstiegLetzterSchritt ? (
+                <button
+                  type="button"
+                  className="btn"
+                  data-einstieg-footer="paketwahl"
+                  onClick={submit}
+                  disabled={pending || Boolean(offeneVorschlaege)}
+                >
+                  {pending ? SAVE_PENDING_LABEL : einstiegWeiterLabel}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="btn"
+                  data-einstieg-footer="weiter"
+                  onClick={() => {
+                    if (!validate(step)) return;
+                    setError("");
+                    setShowGaps(false);
+                    setNotice("");
+                    goToStep(nextApplicableStep(step, answers));
+                  }}
+                >
+                  Weiter
+                </button>
+              )}
+            </>
+          ) : null}
+          {onModulStep && !unpaidPrepay ? (
             <>
               <button
                 type="button"
