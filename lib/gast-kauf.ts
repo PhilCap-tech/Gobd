@@ -11,6 +11,13 @@ export const GAST_ZAHLUNG_PATH = "/fragebogen/zahlung-eingegangen";
 /** Optionaler Hinweis auf der Paketseite für Gäste (CoS 16.12.). */
 export const GAST_BEREITS_KUNDE = "Bereits Kunde? Anmelden";
 
+/** GB-80: Gast-Checkout mit einer E-Mail, die schon ein Konto mit Firma hat. */
+export const GAST_KONTO_BESTEHT =
+  "Für diese E-Mail-Adresse besteht bereits ein Konto. Bitte melden Sie sich an, um zu bestellen.";
+export const GAST_KONTO_BESTEHT_CODE = "account_exists";
+/** Wie der Link „Bereits Kunde? Anmelden“ auf /fragebogen/paket: nach der Anmeldung zurück zum Fragebogen, der Browser-Entwurf bleibt. */
+export const GAST_KONTO_LOGIN = "/login?next=%2Ffragebogen";
+
 /** Erneut anfordern auf der Rückkehrseite (bestehender Versand: neuer Code mit Link). */
 export const GAST_CODE_ERNEUT = "Code erneut senden";
 
