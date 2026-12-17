@@ -59,7 +59,7 @@ Kampagnenparameter in der Adresse (UTM) speichern wir nicht auf Ihrem Endgerät.
 | `gobd_kassen_check_submit` (Session Storage) | IKAT GmbH | Verhindert, dass das Absenden des Kassen-Checks in GA4 doppelt gezählt wird | Marketing (nur nach Einwilligung) | Ende der Browsersitzung |
 | `_fbp` | Meta Platforms Ireland Ltd. | Meta Pixel: Browser-Kennung für Werbemessung, nur wenn eine Pixel-ID konfiguriert ist | Marketing (nur nach Einwilligung) | typischerweise 90 Tage; genaue Laufzeit im Browser nach Einwilligung sichtbar |
 <!-- if:schnellversion -->
-| `sv49_arm` (Cookie) | IKAT GmbH | Zufällige Zuteilung zu einer Testgruppe der Startseite (mit oder ohne Angebot der Schnellversion); Inhalt nur „control“ oder „test“ | Marketing (nur nach Einwilligung) | 28 Tage; wird beim Widerruf gelöscht. Das Cookie wird nicht mehr neu gesetzt und in Kürze entfernt; ein noch vorhandenes Cookie läuft spätestens nach 28 Tagen ab. |
+| `sv49_arm` (Cookie) | IKAT GmbH | Zufällige Zuteilung zu einer Testgruppe der Startseite (mit oder ohne Angebot der Schnellversion); Inhalt nur „control“ oder „test“ | Marketing (nur nach Einwilligung) | 28 Tage; wird beim Widerruf gelöscht |
 | `sv49_answers` (Session Storage) | IKAT GmbH | Ihre Antworten in der Schnellversion während der Eingabe | Essenziell | Ende der Browsersitzung |
 | `sv49_gekauft` (Session Storage) | IKAT GmbH | Merkt sich nach dem Kauf der Schnellversion den Kaufzeitpunkt für die Danke-Seite | Essenziell | Ende der Browsersitzung |
 <!-- endif -->
