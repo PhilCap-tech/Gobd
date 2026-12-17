@@ -23,6 +23,7 @@ import {
   istM01Schritt,
 } from "../lib/einstieg-unbezahlt-copy";
 import { GUEST_LEAD } from "../lib/guest-start";
+import { paketFirmaAusM01 } from "../lib/einstieg-unbezahlt-copy";
 import { PAKET_INTRO } from "../lib/fragebogen";
 import { MODUL_FOOTER_SPEICHERN, MODUL_FOOTER_UEBERSICHT } from "../lib/modul-footer";
 import { CATALOG_STEPS } from "../lib/intake-catalog";
@@ -125,5 +126,25 @@ ok(form.includes(': prepayHref\n                    ? einstiegWeiterLabel'), "Ab
 const paid = form.slice(end, form.indexOf("{!onOverview && !onModulStep && step > firstStep && (", end));
 ok(paid.includes("{MODUL_FOOTER_UEBERSICHT}") && paid.includes("{MODUL_FOOTER_SPEICHERN}"), "bezahlt: „Zurück zur Übersicht“ und „Speichern“ bleiben");
 ok(MODUL_FOOTER_UEBERSICHT === "Zurück zur Übersicht" && MODUL_FOOTER_SPEICHERN === "Speichern", "Texte der bezahlten Fußzeile unverändert");
+
+// 9) Kopfzeile (CoS 16.12. 14:38): überall wie auf der Startseite „Anmelden“ ohne Sitzung, „Mein Konto“ mit Sitzung.
+const header = read("components/site-header.tsx");
+ok(header.includes("kontoNav = true,"), "gemeinsame Kopfzeile nutzt überall den Konto-Link der Startseite");
+ok(header.includes("kontoNav ? <KontoNavLink /> : <Link href=\"/account\">Konto</Link>"), "Kopfzeile: Konto-Link der Startseite statt „Konto“");
+const kontoNav = read("components/konto-nav-link.tsx");
+ok(kontoNav.includes('KONTO_NAV_LOGGED_OUT = "Anmelden"') && kontoNav.includes('KONTO_NAV_LOGGED_IN = "Mein Konto"'), "Texte „Anmelden“ und „Mein Konto“ unverändert");
+for (const rel of ["app/fragebogen/page.tsx", "app/fragebogen/paket/page.tsx"]) {
+  const src = read(rel);
+  ok(src.includes("<SiteHeader") && !src.includes("kontoNav={false}"), rel + ": Kopfzeile mit „Anmelden“/„Mein Konto“");
+}
+
+// 10) Paketseite (CoS 16.12. 14:38): „Firma“ aus M01 „Unternehmen“.
+ok(paketFirmaAusM01({ katalog: { A01: { values: { company: "  Muster GmbH " } } } }, "Konto GmbH") === "Muster GmbH", "Firma aus M01 „Unternehmen“ des Entwurfs");
+ok(paketFirmaAusM01({ katalog: { A01: { values: { company: "" } } } }, "Konto GmbH") === "Konto GmbH", "ohne M01-Unternehmen bleibt der Firmenname des Kontos");
+ok(paketFirmaAusM01(null, "") === "" && paketFirmaAusM01({ katalog: { A01: { values: { company: 5 } } } }, "K") === "K", "ohne Entwurf oder bei falschem Typ bisheriger Wert");
+const paketSrc = read("app/fragebogen/paket/page.tsx");
+ok(paketSrc.includes("initialCompany={paketFirmaAusM01((await loadIntakeDraft(draftKey).catch(() => null))?.answers, bound?.name ?? \"\")}"), "Paketseite setzt „Firma“ serverseitig aus dem eigenen Entwurf");
+ok(paketSrc.includes("if (!email && intakeGuestStartEnabled())") && paketSrc.indexOf("<LoginForm") < paketSrc.indexOf("<CheckoutForm"), "Gast sieht auf der Paketseite das Login-Formular, nicht das CheckoutForm (Gastfall: GB-76)");
+ok(/id="company"[\s\S]{0,200}value=\{company\}/.test(read("app/checkout/checkout-form.tsx")) && !/id="company"[\s\S]{0,200}(readOnly|disabled)/.test(read("app/checkout/checkout-form.tsx")), "„Firma“ bleibt bearbeitbar");
 
 console.log("check-einstieg-unbezahlt ok");

@@ -53,3 +53,13 @@ export function einstiegUmleitungAufM01(stepId: string | undefined): boolean {
   if (stepId === "step-MO") return true;
   return /^step-M\d\d[a-z]?$/.test(stepId) && !istM01Schritt(stepId);
 }
+
+/**
+ * Paketseite (CoS 16.12. 14:38): „Firma“ aus M01 „Unternehmen“ (A01.company) des unbezahlten Entwurfs,
+ * sonst der bisherige Wert (Firmenname des Kontos). Das Feld bleibt bearbeitbar.
+ */
+export function paketFirmaAusM01(answers: unknown, fallback: string): string {
+  const katalog = (answers as { katalog?: { A01?: { values?: { company?: unknown } } } } | null | undefined)?.katalog;
+  const company = katalog?.A01?.values?.company;
+  return typeof company === "string" && company.trim() ? company.trim() : fallback;
+}
