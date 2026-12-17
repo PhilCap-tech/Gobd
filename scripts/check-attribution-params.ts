@@ -442,7 +442,8 @@ const home = readFileSync("app/page.tsx", "utf8");
 const campaignLink = readFileSync("components/campaign-link.tsx", "utf8");
 const homeTiles = readFileSync("components/landing-3stufen-pakete.tsx", "utf8");
 ok(header.includes('{ href: "/ampel-check", label: "GoBD-Ampel mit PDF-Bericht" }'), "the default nav opens the Ampel check");
-ok(home.includes('{ href: "/ampel-check", label: "GoBD-Ampel" }'), "the homepage nav opens the Ampel check");
+// GB-78 (Philip 17.12.): Startseite ohne „GoBD-Ampel“ in der Kopfzeile.
+ok(!home.includes('{ href: "/ampel-check", label: "GoBD-Ampel" }'), "the homepage nav has no Ampel link (GB-78)");
 ok(home.includes('const AMPEL_HERO_HREF = "/ampel-check?src=hero&v=a"'), "the hero href keeps src and variant");
 ok(home.includes("<CampaignLink") && home.includes("href={AMPEL_HERO_HREF}"), "the hero link passes campaign params on the client");
 ok((home.match(/<CampaignLink\b/g) ?? []).length >= 6, "homepage funnel and checkout links pass campaign params");
