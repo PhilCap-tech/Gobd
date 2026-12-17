@@ -3,6 +3,9 @@
  * - `?modus=trockenlauf`: immer nur zählen (auf Abruf, unabhängig von Schaltern).
  * - sonst: RETENTION_DRY_RUN_ENABLED -> nur zählen (gewinnt immer, auch wenn EXECUTE gesetzt ist);
  *   nur RETENTION_EXECUTE_ENABLED -> ausführen; beides aus -> nichts.
+ * Anmeldecodes (GB-81): Der Sweep abgelaufener Anmeldecodes (gobd/login-code/, >24 h) hängt nicht an
+ * RETENTION_EXECUTE_ENABLED. Er löscht täglich, außer bei `?modus=trockenlauf` oder RETENTION_DRY_RUN_ENABLED
+ * (dann nur zählen). Sind beide Löschlauf-Schalter aus und kein `?modus=trockenlauf` gesetzt, läuft nur der Sweep.
  * Antwort und Log: nur Zähler, keine IDs, keine Adressen.
  */
 import { cronAuthorized } from "@/lib/cron-auth";
@@ -31,25 +34,34 @@ export async function handleRetentionCron(
   const switches = { dryRun: retentionDryRunEnabled(), execute: retentionExecuteEnabled() };
   // Trockenlauf gewinnt immer: auch bei Fehlkonfiguration (beide Schalter an) wird nie gelöscht.
   const execute = !forcedDry && !switches.dryRun && switches.execute;
-  if (!forcedDry && !execute && !switches.dryRun) {
-    return { status: 200, body: { mode: "off", switches } };
+  // Anmeldecodes (GB-81): unabhängig von RETENTION_EXECUTE_ENABLED; nur ein Trockenlauf zählt.
+  const sweepExecute = !forcedDry && !switches.dryRun;
+  // Anmeldecodes und Zähler (GB-76): älter als 24 Stunden. Ein Fehler hier bricht den Lauf nicht ab.
+  const sweepCodes = async (): Promise<LoginCodeSweepReport | { error: string } | undefined> => {
+    const codeIo = deps.loginCodes ?? (deps.io ? null : defaultLoginCodeSweepIo());
+    if (!codeIo) return undefined;
+    try {
+      const loginCodes = await sweepLoginCodes(codeIo, { execute: sweepExecute, now: deps.now?.getTime() });
+      console.info("[loeschlauf] login-code", JSON.stringify(loginCodes));
+      return loginCodes;
+    } catch (error) {
+      logError("[loeschlauf] login-code nicht bereinigt", error);
+      return { error: "unavailable" };
+    }
+  };
+  // Allgemeiner Löschlauf aus (beide Schalter aus, kein `?modus=trockenlauf`): Kunden- und Entwurfsdaten
+  // bleiben unberührt, nur der Anmeldecode-Sweep läuft. `?modus=trockenlauf` zählt den Löschlauf weiter
+  // als Vorschau (nur lesen), auch wenn beide Schalter aus sind.
+  if (!forcedDry && !switches.execute && !switches.dryRun) {
+    // Allgemeiner Löschlauf aus: nur Anmeldecodes bereinigen.
+    const loginCodes = await sweepCodes();
+    return { status: 200, body: { mode: "off", switches, ...(loginCodes ? { loginCodes } : {}) } };
   }
   try {
     const io = deps.io ? await deps.io() : (await import("@/lib/retention-io")).defaultRetentionIo();
     const report = await runRetention(io, { execute, now: deps.now });
     console.info("[loeschlauf]", retentionLogLine(report));
-    // Anmeldecodes und Zähler (GB-76): älter als 24 Stunden. Ein Fehler hier bricht den Lauf nicht ab.
-    let loginCodes: LoginCodeSweepReport | { error: string } | undefined;
-    const codeIo = deps.loginCodes ?? (deps.io ? null : defaultLoginCodeSweepIo());
-    if (codeIo) {
-      try {
-        loginCodes = await sweepLoginCodes(codeIo, { execute, now: deps.now?.getTime() });
-        console.info("[loeschlauf] login-code", JSON.stringify(loginCodes));
-      } catch (error) {
-        logError("[loeschlauf] login-code nicht bereinigt", error);
-        loginCodes = { error: "unavailable" };
-      }
-    }
+    const loginCodes = await sweepCodes();
     return { status: 200, body: { ...report, ...(loginCodes ? { loginCodes } : {}), switches } };
   } catch (error) {
     logError("[loeschlauf] Lauf abgebrochen", error);
