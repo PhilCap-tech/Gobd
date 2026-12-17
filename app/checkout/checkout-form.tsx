@@ -35,6 +35,7 @@ import {
   TODAY_GROSS_LABEL,
 } from "@/lib/pricing";
 import { PAKET_KOSTENPFLICHTIG_BESTELLEN, readBasisEmail } from "@/lib/basis-angaben";
+import { GAST_KONTO_BESTEHT_CODE, GAST_KONTO_LOGIN } from "@/lib/gast-kauf";
 
 type CheckoutAudience = "kunde" | "steuerberater";
 
@@ -114,6 +115,8 @@ export function CheckoutForm({
   }, [gast, initialEmail]);
   const [entrepreneur, setEntrepreneur] = useState(false);
   const [error, setError] = useState("");
+  /** GB-80: Gast mit E-Mail eines bestehenden Kontos; Hinweis mit Link „Anmelden“. */
+  const [accountExists, setAccountExists] = useState(false);
   const [pending, setPending] = useState(false);
   const requireFirm = entities.length > 1;
 
@@ -146,6 +149,7 @@ export function CheckoutForm({
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
     setError("");
+    setAccountExists(false);
     if (requireFirm && !entityId.trim()) {
       setError("Bitte eine Firma wählen.");
       return;
@@ -189,9 +193,11 @@ export function CheckoutForm({
       const data = (await response.json()) as {
         url?: string;
         error?: string;
+        code?: string;
       };
       if (!response.ok || !data.url) {
         setError(data.error || "Checkout fehlgeschlagen.");
+        setAccountExists(data.code === GAST_KONTO_BESTEHT_CODE);
         return;
       }
       window.location.href = data.url;
@@ -320,11 +326,7 @@ export function CheckoutForm({
           </p>
         )}
         {partner && planOffer && PARTNER_PROBE_CHECKOUT_NOTE_V2 && <p className="prose">{PARTNER_PROBE_CHECKOUT_NOTE_V2}</p>}
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
-        )}
+        <CheckoutErrorNotice error={error} accountExists={accountExists} />
         <button className="btn" type="submit" disabled={pending}>
           {pending
             ? "Bitte warten…"
@@ -436,5 +438,21 @@ export function CheckoutForm({
       </aside>
     </div>
     </>
+  );
+}
+
+/** Fehlermeldung direkt über dem Bestellknopf. GB-80: bei bestehendem Konto mit Link „Anmelden“. */
+export function CheckoutErrorNotice({ error, accountExists }: { error: string; accountExists: boolean }) {
+  if (!error) return null;
+  return (
+    <p className="error" role="alert">
+      {error}
+      {accountExists ? (
+        <>
+          {" "}
+          <a href={GAST_KONTO_LOGIN}>Anmelden</a>
+        </>
+      ) : null}
+    </p>
   );
 }
