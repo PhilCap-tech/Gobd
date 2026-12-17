@@ -55,7 +55,7 @@ for (const text of MODUL_FOOTER_ENTFERNT) {
 ok(!form.includes("MODUL_SPAETER_"), "Fragebogen nutzt den „später ausfüllen“-Knopf nicht mehr");
 
 // 2) Fragebogen-Modul (Inhaber): genau zwei Knöpfe, Zurück/Weiter nicht im Modul
-const footer = block(form, "{onModulStep ? (", "{!onOverview && !onModulStep && step > firstStep && (");
+const footer = block(form, "{onModulStep && !unpaidPrepay ? (", "{!onOverview && !onModulStep && step > firstStep && (");
 ok((footer.match(/<button/g) ?? []).length === 2, "Modul-Fußzeile: genau zwei Knöpfe");
 ok(footer.indexOf("{MODUL_FOOTER_UEBERSICHT}") >= 0 && footer.indexOf("{MODUL_FOOTER_SPEICHERN}") > footer.indexOf("{MODUL_FOOTER_UEBERSICHT}"), "Reihenfolge: „Zurück zur Übersicht“, dann „Speichern“");
 ok(form.includes("{!onOverview && !onModulStep && step > firstStep && (") && form.includes("{!onOverview && !onModulStep && step < INTAKE_STEPS.length && ("), "„Zurück“ und „Weiter“ erscheinen im Modul nicht");
@@ -179,7 +179,7 @@ ok(MODUL_FOOTER_VORSCHAU === "In der Vorschau nicht verfügbar.", "Vorschau-Hinw
   ok(/onSeite=\{\(next\) => seiten\.includes\(next\) && setSeite\(next\)\}/.test(member) && member.includes("step={seite}"), "Mitwirkende: Seitenwechsel nur Anzeige, kein Speichern");
   const css = readFileSync("app/globals.css", "utf8");
   ok(/\.modul-seiten \{\s*display: flex;\s*flex-wrap: wrap;/.test(css), "390 px: Leiste bricht um (flex-wrap)");
-  const footer = block(form, "{onModulStep ? (", "{!onOverview && !onModulStep && step > firstStep && (");
+  const footer = block(form, "{onModulStep && !unpaidPrepay ? (", "{!onOverview && !onModulStep && step > firstStep && (");
   ok((footer.match(/<button/g) ?? []).length === 2, "Footer hat weiter genau zwei Buttons");
 }
 console.log("check-modul-footer: alles ok");

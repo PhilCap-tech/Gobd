@@ -407,7 +407,7 @@ ok(
   "R17: versionChangeDraftError already runs in submit() before the Paketwahl redirect",
 );
 ok(
-  formSource.includes("onClick={submit}") && formSource.includes("Weiter zur Paketwahl"),
+  formSource.includes("onClick={submit}") && formSource.includes("? einstiegWeiterLabel"),
   "R17: Weiter zur Paketwahl uses submit() (app/intake/intake-form.tsx:862 and :1310)",
 );
 

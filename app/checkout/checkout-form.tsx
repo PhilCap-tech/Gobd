@@ -31,6 +31,7 @@ import {
   TODAY_EUR,
   TODAY_GROSS_LABEL,
 } from "@/lib/pricing";
+import { PAKET_WEITER_ZAHLUNG } from "@/lib/einstieg-unbezahlt-copy";
 
 type CheckoutAudience = "kunde" | "steuerberater";
 
@@ -48,6 +49,8 @@ type CheckoutFormProps = {
   planOffer?: { initialPackage: PlanPackage; packageTexts: PlanPackageTexts };
   /** Login zuerst: Entwurf aus dem Fragebogen, wird nach Zahlung übernommen. */
   draftKey?: string;
+  /** Paketseite /fragebogen/paket (CoS 16.12. 14:02): Knopf „Weiter zur Zahlung“, kein Hinweis „Weiter zu Stripe Checkout.“ darunter. */
+  paketSeite?: boolean;
 };
 
 export function CheckoutForm({
@@ -61,6 +64,7 @@ export function CheckoutForm({
   showIncludedFirmNote = true,
   planOffer,
   draftKey = "",
+  paketSeite = false,
 }: CheckoutFormProps) {
   const [paket, setPaket] = useState<PlanPackage>(planOffer?.initialPackage ?? "mitglied");
   const [acceptedTerms, setAcceptedTerms] = useState(false);
@@ -297,10 +301,13 @@ export function CheckoutForm({
               ? stripeReady
                 ? "Partner-Pilot starten"
                 : "Weiter zum Fragenkatalog"
-              : stripeReady
-                ? "Jetzt bestellen"
-                : "Weiter zum Fragebogen"}
+              : paketSeite
+                ? PAKET_WEITER_ZAHLUNG
+                : stripeReady
+                  ? "Jetzt bestellen"
+                  : "Weiter zum Fragebogen"}
         </button>
+        {paketSeite ? null : (
         <p className="hint">
           {stripeTestMode ? (
             stripeReady
@@ -310,6 +317,7 @@ export function CheckoutForm({
             "Weiter zu Stripe Checkout."
           )}
         </p>
+        )}
       </form>
 
       <aside className="card">
