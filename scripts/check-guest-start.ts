@@ -45,7 +45,7 @@ import {
   transferDraftAnswers,
   transferModuleUpload,
 } from "../lib/guest-start";
-import { EINSTIEG_LOGIN_SATZ } from "../lib/einstieg-unbezahlt-copy";
+import { EINSTIEG_BROWSER_SATZ, EINSTIEG_GAST_LEAD, EINSTIEG_LOGIN_SATZ } from "../lib/einstieg-unbezahlt-copy";
 import { guestSavePromptVisible } from "../lib/guest-save-prompt";
 import { applyLegalConditions, legalFlagsFor } from "../lib/legal-content";
 import { intakeGuestStartEnabled, intakeLoginFirstEnabled } from "../lib/pricing-model";
@@ -341,9 +341,14 @@ async function main() {
   assert.equal(saveHint, GUEST_SAVE_HINT);
   assert.equal(packageLogin, GUEST_PACKAGE_LOGIN);
   // GB-75 (CoS 16.12.): Die Gastseite zeigt die freigegebene Einleitung; der Satz zur Anmeldung per Anmeldelink stammt wörtlich aus GUEST_LEAD (EINSTIEG_LOGIN_SATZ).
-  // GB-76: Gastkauf ohne Anmeldung. Statt des Anmeldesatzes ein eigener Satz (Legal-Platzhalter).
-  assert.ok(page.includes("{EINSTIEG_LEAD}") && page.includes("{GAST_EINSTIEG_SATZ}") && GUEST_LEAD.includes(EINSTIEG_LOGIN_SATZ), "die Gast-Einleitung ist die freigegebene GB-75-Einleitung, danach der Gastkauf-Satz");
-  assert.ok(form.includes("emailHint={GUEST_SAVE_HINT}") && !form.includes("emailHint={GUEST_PACKAGE_LOGIN}"), "Anmeldung nach M01 bleibt optional, keine Pflicht vor der Paketwahl");
+  // GB-75 (CoS 16.12. 14:02): Browsersatz steht auf der Gastseite wörtlich aus GUEST_LEAD; nur „Bezahlt wird erst …“ entfällt.
+  assert.ok(page.includes("{EINSTIEG_GAST_LEAD}") && page.includes("{GAST_EINSTIEG_SATZ}"), "die Gast-Einleitung ist die freigegebene GB-75-Einleitung, danach der Gastkauf-Satz (GB-76, Legal-Platzhalter)");
+  assert.ok(EINSTIEG_GAST_LEAD.includes(EINSTIEG_BROWSER_SATZ) && GUEST_LEAD.includes(EINSTIEG_BROWSER_SATZ), "Browsersatz aus GUEST_LEAD steht wörtlich in der Gast-Einleitung");
+  assert.equal(EINSTIEG_GAST_LEAD.split(EINSTIEG_BROWSER_SATZ).length, 2, "Browsersatz steht nur einmal");
+  assert.ok(GUEST_LEAD.includes(EINSTIEG_LOGIN_SATZ), "Anmeldesatz wörtlich aus GUEST_LEAD");
+  assert.ok(!page.includes("GUEST_LEAD}") && !EINSTIEG_GAST_LEAD.includes("Bezahlt wird erst"), "nur „Bezahlt wird erst …“ entfällt");
+  // GB-76: keine Anmeldepflicht mehr vor der Paketwahl.
+  assert.ok(form.includes("emailHint={GUEST_SAVE_HINT}") && !form.includes("emailHint={GUEST_PACKAGE_LOGIN}"), "Anmeldung nach M01 bleibt optional");
   assert.ok(form.includes("emailNotice={PLAN_OFFER_OBJECTION_NOTICE}"));
   const paket = read("app/fragebogen/paket/page.tsx");
   assert.ok(paket.includes("<CheckoutForm\n            gast") && read("app/checkout/checkout-form.tsx").includes("{PLAN_OFFER_OBJECTION_NOTICE}"), "GB-76: Paketseite für Gäste mit Kaufformular, Widerspruchshinweis am E-Mail-Feld bleibt");

@@ -45,7 +45,8 @@ export function SiteHeader({
   crumbs,
   links = DEFAULT_LINKS,
   menu = false,
-  kontoNav = false,
+  // CoS 16.12. 14:38: überall wie auf der Startseite „Anmelden“ ohne Sitzung, „Mein Konto“ mit Sitzung.
+  kontoNav = true,
 }: SiteHeaderProps) {
   const showCrumbs = Boolean(crumbs && crumbs.length > 0);
   // Am Handy blendet die Kopfzeile diese Links aus (hide-sm); das Menü zeigt sie als Liste.

@@ -125,6 +125,6 @@ ok(!PATTERN.test(homeSrc), "app/page.tsx setzt selbst kein paket=mitglied");
   const landed = new URL(next("/fragebogen?paket=mitglied&gast=1")!, "http://local.invalid");
   ok(memberFromPackage(landed.searchParams.get("paket") ?? undefined, memberPreselected()) === true, "Nach dem Login: Paketwahl mit „Dauerhaft“ vorausgewählt");
   const paketPage = readFileSync("app/fragebogen/paket/page.tsx", "utf8");
-  ok(paketPage.includes('next={firstQueryValue(params.paket) === "mitglied" ?') && !paketPage.includes("next={FRAGEBOGEN_PATH}"), "Login-Formular auf /fragebogen/paket: next trägt paket=mitglied nur bei genau diesem Wert");
+  ok(paketPage.includes('initialPackage: memberFromPackage(firstQueryValue(params.paket), memberPreselected())') && !paketPage.includes("LoginForm"), "Gast-Paketseite (GB-76): Kauf ohne Anmeldung, vorausgewähltes Paket nur bei genau paket=mitglied");
 }
 console.log("check-p2-paket-abo: ok");

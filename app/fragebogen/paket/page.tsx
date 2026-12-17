@@ -15,6 +15,8 @@ import {
   fragebogenHref,
 } from "@/lib/fragebogen";
 import { GAST_BEREITS_KUNDE, GAST_PAKET_HINWEIS } from "@/lib/gast-kauf";
+import { paketFirmaAusM01 } from "@/lib/einstieg-unbezahlt-copy";
+import { loadIntakeDraft } from "@/lib/intake-draft";
 import { emailDraftEntityId } from "@/lib/intake-draft-shared";
 import { planPackageTextsV3 } from "@/lib/plan-copy";
 import { intakeGuestStartEnabled, intakeLoginFirstEnabled, memberPreselected } from "@/lib/pricing-model";
@@ -63,6 +65,7 @@ export default async function PaketPage({
                 : "einstieg",
               packageTexts: planPackageTextsV3(),
             }}
+            paketSeite
           />
         </main>
         <SiteFooter />
@@ -106,9 +109,10 @@ export default async function PaketPage({
           stripeTestMode={isStripeTestMode()}
           entities={entityChoices(pick.entities)}
           initialEntityId={pick.initialEntityId}
-          initialCompany={bound?.name ?? ""}
+          initialCompany={paketFirmaAusM01((await loadIntakeDraft(draftKey).catch(() => null))?.answers, bound?.name ?? "")}
           initialEmail={email}
           draftKey={draftKey}
+          paketSeite
           planOffer={{
             initialPackage: memberFromPackage(firstQueryValue(params.paket), memberPreselected())
               ? "mitglied"

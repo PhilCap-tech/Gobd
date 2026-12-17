@@ -7,16 +7,24 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
+  EINSTIEG_BEZAHLT_SATZ,
+  EINSTIEG_BROWSER_SATZ,
+  EINSTIEG_GAST_LEAD,
+  EINSTIEG_GAST_START_SATZ,
   EINSTIEG_H1,
+  EINSTIEG_KONTO_LEAD,
   EINSTIEG_LEAD,
   EINSTIEG_LOGIN_SATZ,
   EINSTIEG_WEITER_PAKETAUSWAHL,
   EINSTIEG_WEITER_ZAHLUNG,
+  PAKET_WEITER_ZAHLUNG,
   einstiegPaketVorausgewaehlt,
   einstiegUmleitungAufM01,
   istM01Schritt,
 } from "../lib/einstieg-unbezahlt-copy";
 import { GUEST_LEAD } from "../lib/guest-start";
+import { paketFirmaAusM01 } from "../lib/einstieg-unbezahlt-copy";
+import { PAKET_INTRO } from "../lib/fragebogen";
 import { MODUL_FOOTER_SPEICHERN, MODUL_FOOTER_UEBERSICHT } from "../lib/modul-footer";
 import { CATALOG_STEPS } from "../lib/intake-catalog";
 
@@ -42,7 +50,35 @@ const FORBIDDEN = /(fertig|reicht|garantiert|garantie|rechtssicher|prüfsicher|g
 for (const text of [EINSTIEG_WEITER_PAKETAUSWAHL, EINSTIEG_WEITER_ZAHLUNG, EINSTIEG_H1, EINSTIEG_LEAD, EINSTIEG_LOGIN_SATZ]) {
   ok(!FORBIDDEN.test(text), "ohne verbotene Wörter: " + text.slice(0, 40));
 }
-ok(page.includes("<h1>{EINSTIEG_H1}</h1>") && page.includes("{EINSTIEG_LEAD}") && page.includes("{GAST_EINSTIEG_SATZ}"), "Gastseite zeigt H1, Einleitung und den Gastkauf-Satz (GB-76)");
+// CoS 16.12. 14:02: Gastseite mit den datenschutzrelevanten Sätzen wörtlich aus GUEST_LEAD.
+ok(GUEST_LEAD === [EINSTIEG_GAST_START_SATZ, EINSTIEG_BROWSER_SATZ, EINSTIEG_LOGIN_SATZ, EINSTIEG_BEZAHLT_SATZ].join(" "), "GUEST_LEAD unverändert, in seine vier Sätze zerlegt");
+ok(EINSTIEG_BROWSER_SATZ === "Ihre Angaben speichern wir zunächst nur in diesem Browser auf Ihrem Gerät.", "Browsersatz wörtlich");
+ok(EINSTIEG_GAST_LEAD === EINSTIEG_LEAD && EINSTIEG_GAST_LEAD.includes(EINSTIEG_BROWSER_SATZ), "Gast-Einleitung enthält den Browsersatz aus GUEST_LEAD wörtlich");
+ok(EINSTIEG_GAST_LEAD.split(EINSTIEG_BROWSER_SATZ).length === 2, "Browsersatz steht nur einmal");
+ok(!EINSTIEG_GAST_LEAD.includes(EINSTIEG_BEZAHLT_SATZ) && !EINSTIEG_LOGIN_SATZ.includes("Bezahlt wird erst"), "nur „Bezahlt wird erst …“ entfällt");
+ok(page.includes("<h1>{EINSTIEG_H1}") && page.includes('<p className="lead">{EINSTIEG_GAST_LEAD}</p>') && page.includes('<p className="lead">{GAST_EINSTIEG_SATZ}</p>'), "Gastseite zeigt H1, Einleitung und den Gastkauf-Satz (GB-76)");
+ok(!page.slice(page.indexOf("fragebogen-gast"), page.indexOf("if (!email) {")).includes("Bezahlt wird erst"), "Gastseite ohne „Bezahlt wird erst …“");
+// Angemeldet unbezahlt.
+ok(
+  EINSTIEG_KONTO_LEAD ===
+    "Zuerst einige Angaben zu Ihrem Betrieb. Danach wählen Sie Ihr Paket und bezahlen. Die weiteren Angaben ergänzen Sie anschließend Schritt für Schritt in Ihrem Konto.",
+  "Einleitung angemeldet unbezahlt wörtlich",
+);
+ok(page.split("<h1>{EINSTIEG_H1}</h1>").length === 3 && page.includes('<p className="lead">{EINSTIEG_KONTO_LEAD}</p>'), "angemeldet unbezahlt: H1 und Einleitung");
+ok(!EINSTIEG_KONTO_LEAD.includes("Browser"), "Einleitung angemeldet ohne Browsersatz");
+// Paketseite.
+ok(PAKET_INTRO === "Nach der Zahlung ergänzen Sie die weiteren Angaben in Ihrem Konto und erstellen dort Ihre Verfahrensdokumentation als PDF.", "Paketseite: Unterzeile wörtlich");
+ok(PAKET_WEITER_ZAHLUNG === "Weiter zur Zahlung", "Paketseite: Knopf „Weiter zur Zahlung“");
+const paket = read("app/fragebogen/paket/page.tsx");
+const checkout = read("app/checkout/checkout-form.tsx");
+ok(paket.includes("<p className=\"lead\">{PAKET_INTRO}</p>") && paket.includes("paketSeite"), "Paketseite zeigt Unterzeile und setzt paketSeite");
+ok(!read("app/checkout/page.tsx").includes("paketSeite"), "/checkout ohne paketSeite");
+ok(checkout.includes(": paketSeite\n                ? PAKET_WEITER_ZAHLUNG"), "Paketseite: Knopf „Weiter zur Zahlung“");
+ok(checkout.includes("{paketSeite ? null : (\n        <p className=\"hint\">"), "Paketseite: kein Hinweis unter dem Knopf");
+ok(checkout.includes('"Weiter zum Fragebogen"}') && checkout.includes('"Jetzt bestellen"'), "andere Checkout-Wege behalten ihre Knopftexte");
+for (const text of [EINSTIEG_KONTO_LEAD, EINSTIEG_GAST_LEAD, PAKET_INTRO, PAKET_WEITER_ZAHLUNG]) {
+  ok(!FORBIDDEN.test(text), "ohne verbotene Wörter: " + text.slice(0, 40));
+}
 
 // 2) Paket von der Kachel.
 ok(einstiegPaketVorausgewaehlt("?paket=mitglied"), "paket=mitglied: Kachel-Paket");
@@ -90,5 +126,25 @@ ok(form.includes(': prepayHref\n                    ? einstiegWeiterLabel'), "Ab
 const paid = form.slice(end, form.indexOf("{!onOverview && !onModulStep && step > firstStep && (", end));
 ok(paid.includes("{MODUL_FOOTER_UEBERSICHT}") && paid.includes("{MODUL_FOOTER_SPEICHERN}"), "bezahlt: „Zurück zur Übersicht“ und „Speichern“ bleiben");
 ok(MODUL_FOOTER_UEBERSICHT === "Zurück zur Übersicht" && MODUL_FOOTER_SPEICHERN === "Speichern", "Texte der bezahlten Fußzeile unverändert");
+
+// 9) Kopfzeile (CoS 16.12. 14:38): überall wie auf der Startseite „Anmelden“ ohne Sitzung, „Mein Konto“ mit Sitzung.
+const header = read("components/site-header.tsx");
+ok(header.includes("kontoNav = true,"), "gemeinsame Kopfzeile nutzt überall den Konto-Link der Startseite");
+ok(header.includes("kontoNav ? <KontoNavLink /> : <Link href=\"/account\">Konto</Link>"), "Kopfzeile: Konto-Link der Startseite statt „Konto“");
+const kontoNav = read("components/konto-nav-link.tsx");
+ok(kontoNav.includes('KONTO_NAV_LOGGED_OUT = "Anmelden"') && kontoNav.includes('KONTO_NAV_LOGGED_IN = "Mein Konto"'), "Texte „Anmelden“ und „Mein Konto“ unverändert");
+for (const rel of ["app/fragebogen/page.tsx", "app/fragebogen/paket/page.tsx"]) {
+  const src = read(rel);
+  ok(src.includes("<SiteHeader") && !src.includes("kontoNav={false}"), rel + ": Kopfzeile mit „Anmelden“/„Mein Konto“");
+}
+
+// 10) Paketseite (CoS 16.12. 14:38): „Firma“ aus M01 „Unternehmen“.
+ok(paketFirmaAusM01({ katalog: { A01: { values: { company: "  Muster GmbH " } } } }, "Konto GmbH") === "Muster GmbH", "Firma aus M01 „Unternehmen“ des Entwurfs");
+ok(paketFirmaAusM01({ katalog: { A01: { values: { company: "" } } } }, "Konto GmbH") === "Konto GmbH", "ohne M01-Unternehmen bleibt der Firmenname des Kontos");
+ok(paketFirmaAusM01(null, "") === "" && paketFirmaAusM01({ katalog: { A01: { values: { company: 5 } } } }, "K") === "K", "ohne Entwurf oder bei falschem Typ bisheriger Wert");
+const paketSrc = read("app/fragebogen/paket/page.tsx");
+ok(paketSrc.includes("initialCompany={paketFirmaAusM01((await loadIntakeDraft(draftKey).catch(() => null))?.answers, bound?.name ?? \"\")}"), "Paketseite setzt „Firma“ serverseitig aus dem eigenen Entwurf");
+ok(paketSrc.includes("if (!email && intakeGuestStartEnabled())") && paketSrc.indexOf("<LoginForm") < paketSrc.indexOf("<CheckoutForm"), "Gast sieht auf der Paketseite das Login-Formular, nicht das CheckoutForm (Gastfall: GB-76)");
+ok(/id="company"[\s\S]{0,200}value=\{company\}/.test(read("app/checkout/checkout-form.tsx")) && !/id="company"[\s\S]{0,200}(readOnly|disabled)/.test(read("app/checkout/checkout-form.tsx")), "„Firma“ bleibt bearbeitbar");
 
 console.log("check-einstieg-unbezahlt ok");

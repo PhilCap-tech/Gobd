@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { readIntakeDraftEntry } from "@/lib/browser-storage-expiry";
+import { paketFirmaAusM01 } from "@/lib/einstieg-unbezahlt-copy";
+import { guestLocalDraftKey } from "@/lib/guest-start";
 import { FirmaSelect } from "@/components/firma-select";
 import { checkoutEntityIdForEmail } from "@/lib/checkout-entity";
 import { PilotKlartextSentence } from "@/components/pilot-klartext";
@@ -31,6 +34,7 @@ import {
   TODAY_EUR,
   TODAY_GROSS_LABEL,
 } from "@/lib/pricing";
+import { PAKET_WEITER_ZAHLUNG } from "@/lib/einstieg-unbezahlt-copy";
 
 type CheckoutAudience = "kunde" | "steuerberater";
 
@@ -50,6 +54,8 @@ type CheckoutFormProps = {
   draftKey?: string;
   /** Gastkauf (GB-76): Paketseite ohne Anmeldung. */
   gast?: boolean;
+  /** Paketseite /fragebogen/paket (CoS 16.12. 14:02): Knopf „Weiter zur Zahlung“, kein Hinweis „Weiter zu Stripe Checkout.“ darunter. */
+  paketSeite?: boolean;
 };
 
 export function CheckoutForm({
@@ -64,6 +70,7 @@ export function CheckoutForm({
   planOffer,
   draftKey = "",
   gast = false,
+  paketSeite = false,
 }: CheckoutFormProps) {
   const [paket, setPaket] = useState<PlanPackage>(planOffer?.initialPackage ?? "mitglied");
   const [acceptedTerms, setAcceptedTerms] = useState(false);
@@ -81,6 +88,20 @@ export function CheckoutForm({
     setCompany(initialCompany);
     setEmail(initialEmail);
   }, [initialEntityId, initialCompany, initialEmail]);
+  // Gastkauf (GB-76): „Firma“ aus dem Browser-Entwurf (M01 „Unternehmen“, A01.company) vorbelegen.
+  // Nur im Browser gelesen, nichts gespeichert, nichts an den Server. Bleibt änderbar.
+  useEffect(() => {
+    if (!gast) return;
+    let firma = "";
+    try {
+      const raw = readIntakeDraftEntry(window.localStorage, guestLocalDraftKey(), Date.now());
+      const entry = raw ? (JSON.parse(raw) as { answers?: unknown }) : null;
+      firma = paketFirmaAusM01(entry?.answers, "");
+    } catch {
+      firma = "";
+    }
+    if (firma) setCompany((current) => (current.trim() ? current : firma));
+  }, [gast]);
   const [entrepreneur, setEntrepreneur] = useState(false);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
@@ -301,10 +322,13 @@ export function CheckoutForm({
               ? stripeReady
                 ? "Partner-Pilot starten"
                 : "Weiter zum Fragenkatalog"
-              : stripeReady
-                ? "Jetzt bestellen"
-                : "Weiter zum Fragebogen"}
+              : paketSeite
+                ? PAKET_WEITER_ZAHLUNG
+                : stripeReady
+                  ? "Jetzt bestellen"
+                  : "Weiter zum Fragebogen"}
         </button>
+        {paketSeite ? null : (
         <p className="hint">
           {stripeTestMode ? (
             stripeReady
@@ -314,6 +338,7 @@ export function CheckoutForm({
             "Weiter zu Stripe Checkout."
           )}
         </p>
+        )}
       </form>
 
       <aside className="card">
