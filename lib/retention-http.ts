@@ -1,12 +1,11 @@
 /**
  * GET /api/cron/loeschlauf (Vercel Cron, täglich). Bearer CRON_SECRET.
- * - `?modus=trockenlauf`: immer nur zählen (auf Abruf); ist kein Löschlauf-Schalter an, läuft der allgemeine
- *   Löschlauf dabei nicht (Antwort mode "off").
+ * - `?modus=trockenlauf`: immer nur zählen (auf Abruf, unabhängig von Schaltern).
  * - sonst: RETENTION_DRY_RUN_ENABLED -> nur zählen (gewinnt immer, auch wenn EXECUTE gesetzt ist);
  *   nur RETENTION_EXECUTE_ENABLED -> ausführen; beides aus -> nichts.
  * Anmeldecodes (GB-81): Der Sweep abgelaufener Anmeldecodes (gobd/login-code/, >24 h) hängt nicht an
  * RETENTION_EXECUTE_ENABLED. Er löscht täglich, außer bei `?modus=trockenlauf` oder RETENTION_DRY_RUN_ENABLED
- * (dann nur zählen). Sind beide Löschlauf-Schalter aus, läuft nur der Sweep (auch bei `?modus=trockenlauf`).
+ * (dann nur zählen). Sind beide Löschlauf-Schalter aus und kein `?modus=trockenlauf` gesetzt, läuft nur der Sweep.
  * Antwort und Log: nur Zähler, keine IDs, keine Adressen.
  */
 import { cronAuthorized } from "@/lib/cron-auth";
@@ -50,10 +49,10 @@ export async function handleRetentionCron(
       return { error: "unavailable" };
     }
   };
-  // Allgemeiner Löschlauf nur, wenn einer seiner Schalter an ist (RETENTION_EXECUTE_ENABLED oder
-  // RETENTION_DRY_RUN_ENABLED). Sind beide aus, bleiben Kunden- und Entwurfsdaten unberührt, auch bei
-  // `?modus=trockenlauf`; dann läuft nur der Anmeldecode-Sweep.
-  if (!switches.execute && !switches.dryRun) {
+  // Allgemeiner Löschlauf aus (beide Schalter aus, kein `?modus=trockenlauf`): Kunden- und Entwurfsdaten
+  // bleiben unberührt, nur der Anmeldecode-Sweep läuft. `?modus=trockenlauf` zählt den Löschlauf weiter
+  // als Vorschau (nur lesen), auch wenn beide Schalter aus sind.
+  if (!forcedDry && !switches.execute && !switches.dryRun) {
     // Allgemeiner Löschlauf aus: nur Anmeldecodes bereinigen.
     const loginCodes = await sweepCodes();
     return { status: 200, body: { mode: "off", switches, ...(loginCodes ? { loginCodes } : {}) } };

@@ -1,7 +1,8 @@
 /**
  * GB-81: Anmeldecode-Sweep im Löschlauf-Cron ist vom Retention-Schalter entkoppelt.
  * 1. RETENTION_EXECUTE_ENABLED aus, kein Trockenlauf -> Sweep mit execute: true, runRetention läuft nicht.
- * 2. RETENTION_EXECUTE_ENABLED aus, ?modus=trockenlauf -> Sweep mit execute: false, runRetention läuft nicht.
+ * 2. Beide Löschlauf-Schalter aus, ?modus=trockenlauf -> runRetention läuft als Trockenlauf (mode dry-run),
+ *    Sweep mit execute: false, nichts wird gelöscht.
  * 3. RETENTION_EXECUTE_ENABLED an -> bisheriges Verhalten (Sweep wie der Löschlauf, Trockenlauf zählt nur).
  * Synthetisch: kein Netz, kein Blob, kein Sheet.
  *
@@ -89,7 +90,7 @@ async function main() {
     assert.deepEqual(body.loginCodes, { seen: 2, due: 1, deleted: 1 });
   });
 
-  await check("EXECUTE aus, ?modus=trockenlauf: Sweep zählt nur, runRetention läuft nicht", async () => {
+  await check("Beide Schalter aus, ?modus=trockenlauf: runRetention als Trockenlauf, Sweep zählt nur, nichts gelöscht", async () => {
     setEnv({});
     const retention = retentionSpy();
     const codes = codeSpy();
@@ -98,8 +99,9 @@ async function main() {
     });
     assert.equal(res.status, 200);
     const body = res.body as { mode: string; loginCodes?: { seen: number; due: number; deleted: number } };
-    assert.equal(body.mode, "off");
-    assert.deepEqual(retention.calls, [], "runRetention darf nicht laufen");
+    assert.equal(body.mode, "dry-run");
+    assert.ok(retention.calls.includes("listPlans"), "runRetention läuft als Vorschau");
+    assert.deepEqual(retention.calls.filter((c) => !c.startsWith("list") && c !== "ds24Known"), [], "Trockenlauf schreibt nichts");
     assert.deepEqual(codes.removed, [], "Sweep mit execute: false löscht nichts");
     assert.deepEqual(body.loginCodes, { seen: 2, due: 1, deleted: 0 });
   });
