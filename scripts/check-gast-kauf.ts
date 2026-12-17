@@ -258,6 +258,27 @@ async function main(): Promise<void> {
   ok(zahlung.includes("lead={GAST_CODE_HINWEIS}") && zahlung.includes("hidePasswordHint"), "Rückkehrseite: eigener Code-Hinweis, ohne „Kein Passwort …“");
   ok(readFileSync(path.join(process.cwd(), "app/login/login-code-form.tsx"), "utf8").includes("lead = LOGIN_CODE_LEAD"), "Anmeldeseite behält ihren Code-Hinweis");
 
+  // Philip 17.12. 11:26: vor der Zahlung genau eine Basisseite.
+  const basis = await import("@/lib/basis-angaben");
+  const basisForm = readFileSync(path.join(process.cwd(), "app/fragebogen/basis-angaben-form.tsx"), "utf8");
+  ok(basis.BASIS_H1 === "Angaben zu Ihrem Unternehmen" && fragebogen.split("<h1>{BASIS_H1}</h1>").length === 3, "Basisseite: H1 für Gast und angemeldet unbezahlt");
+  ok(!fragebogen.includes("IntakeForm"), "/fragebogen zeigt vor der Zahlung keine Fragebogen-Seiten 1–5");
+  ok((fragebogen.match(/<BasisAngabenForm/g) ?? []).length === 2, "/fragebogen: Basisseite für Gast und angemeldet unbezahlt");
+  for (const label of ["Firmenname", "Rechtsform", "Straße und Hausnummer", "PLZ", "Ort", "Branche (Tätigkeiten)", "Größe (Mitarbeitende)", "E-Mail-Adresse der Person, die anlegt"]) {
+    ok(basisForm.includes(">" + label + "<"), "Basisfeld: " + label);
+  }
+  ok(!/Geschäftsleitung|So läuft es heute|Muss ich klären/.test(basisForm), "Basisseite ohne Geschäftsleitung und ohne Status-Chips");
+  ok(basis.BASIS_WEITER_PAKETAUSWAHL === "Weiter zur Paketauswahl" && basis.BASIS_WEITER_BESTELLUNG === "Weiter zur Bestellung", "Basisseite: Knopftexte wörtlich");
+  ok(basis.joinStandort("Musterstraße 1", "12345", "Musterstadt") === "Musterstraße 1, 12345 Musterstadt", "Adresse im bestehenden Standort-Format");
+  ok(JSON.stringify(basis.splitStandort("Musterstraße 1, 12345 Musterstadt")) === JSON.stringify({ street: "Musterstraße 1", zip: "12345", city: "Musterstadt" }), "Standort wieder in drei Felder");
+  const { emptyAnswers } = await import("@/lib/types");
+  const gespeichert = basis.antwortenMitBasis(emptyAnswers(), { ...basis.BASIS_LEER, company: "Muster GmbH", rechtsform: "GmbH", street: "Musterstraße 1", zip: "12345", city: "Musterstadt", branchen: ["Handwerk"], mitarbeitende: "2–5" });
+  const a01 = gespeichert.katalog?.A01?.values ?? {};
+  ok(a01.company === "Muster GmbH" && a01.rechtsform === "GmbH" && a01.standort === "Musterstraße 1, 12345 Musterstadt" && JSON.stringify(a01.branchen) === '["Handwerk"]' && a01.mitarbeitende === "2–5", "Basisangaben liegen in den bestehenden M01-Feldern (A01)");
+  ok(basis.PAKET_KOSTENPFLICHTIG_BESTELLEN === "Kostenpflichtig bestellen", "Paketseite: „Kostenpflichtig bestellen“");
+  const checkoutForm = readFileSync(path.join(process.cwd(), "app/checkout/checkout-form.tsx"), "utf8");
+  ok(checkoutForm.includes("readBasisEmail(window.localStorage"), "Paketseite: E-Mail von der Basisseite vorbelegt");
+
   // Legal-Paket (final-paket-gastkauf 16.12., CoS 17.12. 10:38): Wortlaut und Schalter INTAKE_GUEST_START_ENABLED.
   const { applyLegalConditions, legalFlagsFor } = await import("@/lib/legal-content");
   const rd = (f: string) => readFileSync(path.join(process.cwd(), f), "utf8");

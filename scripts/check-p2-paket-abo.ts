@@ -97,7 +97,7 @@ ok(!PATTERN.test(homeSrc), "app/page.tsx setzt selbst kein paket=mitglied");
   const fb = readFileSync("app/fragebogen/page.tsx", "utf8");
   const form = readFileSync("app/intake/intake-form.tsx", "utf8");
   ok(fb.includes('const memberChosen = firstQueryValue(params.paket) === "mitglied";'), "Fragebogen: nur paket=mitglied zählt als bewusste Wahl");
-  ok((fb.match(/prepayHref=\{prepayHref\}/g) ?? []).length === 2 && !fb.includes("prepayHref={FRAGEBOGEN_PAKET_PATH}"), "Fragebogen: Gast- und Konto-Weg geben die Wahl an das Formular weiter");
+  ok((fb.match(/paketHref=\{prepayHref\}/g) ?? []).length === 2 && !fb.includes("prepayHref={FRAGEBOGEN_PAKET_PATH}"), "Fragebogen: Gast- und Konto-Weg geben die Wahl an das Formular weiter");
   ok(fb.includes('next={withMemberChoice(fragebogenHref('), "Fragebogen: Anmeldelink behält paket=mitglied");
   ok(!form.includes('target.set("paket", "mitglied")') && fb.includes('const prepayHref = memberChosen ?'), "Angemeldet: paket=mitglied steht nur einmal in der Paket-URL (aus prepayHref, nicht zusätzlich im Formular)");
   ok(form.includes('serializeQuestionnaireStepParams('), "Formular: Schrittwechsel behält die übrigen Parameter der Adresse");

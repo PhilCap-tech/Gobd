@@ -23,6 +23,7 @@ import {
   istM01Schritt,
 } from "../lib/einstieg-unbezahlt-copy";
 import { GUEST_LEAD, GUEST_PACKAGE_LOGIN } from "../lib/guest-start";
+import { PAKET_KOSTENPFLICHTIG_BESTELLEN } from "../lib/basis-angaben";
 import { paketFirmaAusM01 } from "../lib/einstieg-unbezahlt-copy";
 import { PAKET_INTRO, serializeQuestionnaireStepParams, stepToQuestionnaireParams } from "../lib/fragebogen";
 import { ABSCHLUSS_SCHRITT } from "../lib/abschluss-schritt";
@@ -69,16 +70,16 @@ ok(
     "Zuerst einige Angaben zu Ihrem Betrieb. Danach wählen Sie Ihr Paket und bezahlen. Die weiteren Angaben ergänzen Sie anschließend Schritt für Schritt in Ihrem Konto.",
   "Einleitung angemeldet unbezahlt wörtlich",
 );
-ok(page.split("<h1>{EINSTIEG_H1}</h1>").length === 3 && page.includes('<p className="lead">{EINSTIEG_KONTO_LEAD}</p>'), "angemeldet unbezahlt: H1 und Einleitung");
+ok(page.split("<h1>{BASIS_H1}</h1>").length === 3 && page.includes('<p className="lead">{EINSTIEG_KONTO_LEAD}</p>'), "angemeldet unbezahlt: H1 und Einleitung");
 ok(!EINSTIEG_KONTO_LEAD.includes("Browser"), "Einleitung angemeldet ohne Browsersatz");
 // Paketseite.
 ok(PAKET_INTRO === "Nach der Zahlung ergänzen Sie die weiteren Angaben in Ihrem Konto und erstellen dort Ihre Verfahrensdokumentation als PDF.", "Paketseite: Unterzeile wörtlich");
-ok(PAKET_WEITER_ZAHLUNG === "Weiter zur Zahlung", "Paketseite: Knopf „Weiter zur Zahlung“");
+ok(PAKET_KOSTENPFLICHTIG_BESTELLEN === "Kostenpflichtig bestellen", "Paketseite: Knopf „Kostenpflichtig bestellen“ (Philip 17.12. 11:26)");
 const paket = read("app/fragebogen/paket/page.tsx");
 const checkout = read("app/checkout/checkout-form.tsx");
+ok(checkout.includes("? PAKET_KOSTENPFLICHTIG_BESTELLEN"), "Paketseite zeigt „Kostenpflichtig bestellen“");
 ok(paket.includes("<p className=\"lead\">{PAKET_INTRO}</p>") && paket.includes("paketSeite"), "Paketseite zeigt Unterzeile und setzt paketSeite");
 ok(!read("app/checkout/page.tsx").includes("paketSeite"), "/checkout ohne paketSeite");
-ok(checkout.includes(": paketSeite\n                ? PAKET_WEITER_ZAHLUNG"), "Paketseite: Knopf „Weiter zur Zahlung“");
 ok(checkout.includes("{paketSeite ? null : (\n        <p className=\"hint\">"), "Paketseite: kein Hinweis unter dem Knopf");
 ok(checkout.includes('"Weiter zum Fragebogen"}') && checkout.includes('"Jetzt bestellen"'), "andere Checkout-Wege behalten ihre Knopftexte");
 const FORBIDDEN = /(fertig|reicht|garantiert|garantie|rechtssicher|prüfsicher|gobd-konform|intake|zertifiziert|minute)/i;

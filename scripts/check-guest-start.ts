@@ -45,7 +45,8 @@ import {
   transferDraftAnswers,
   transferModuleUpload,
 } from "../lib/guest-start";
-import { GAST_DANACH_SATZ, EINSTIEG_H1 } from "../lib/einstieg-unbezahlt-copy";
+import { GAST_DANACH_SATZ } from "../lib/einstieg-unbezahlt-copy";
+import { BASIS_H1 } from "../lib/basis-angaben";
 import { guestSavePromptVisible } from "../lib/guest-save-prompt";
 import { applyLegalConditions, legalFlagsFor } from "../lib/legal-content";
 import { intakeGuestStartEnabled, intakeLoginFirstEnabled } from "../lib/pricing-model";
@@ -138,7 +139,7 @@ async function main() {
   assert.ok(page.includes(oldLead), "Flag aus: der bisherige Lead bleibt im Code");
   assert.ok(page.includes("emailNotice={PLAN_OFFER_OBJECTION_NOTICE}"), "Login-Feld behält den Widerspruchshinweis");
   assert.ok(page.includes("if (!email && guestStart)"), "Gastzweig nur mit Flag");
-  assert.ok(page.includes("guestMode"), "Fragebogen ohne Sitzung nutzt den Gastmodus");
+  assert.ok(page.includes("<BasisAngabenForm") && page.includes("            gast\n"), "Fragebogen ohne Sitzung zeigt die Basisseite im Gastmodus");
   const guestBranch = page.indexOf("if (!email && guestStart)");
   const loginBranch = page.indexOf("if (!email) {");
   assert.ok(guestBranch > 0 && loginBranch > guestBranch, "ohne Flag bleibt der bisherige Login-Zweig");
@@ -341,7 +342,7 @@ async function main() {
   assert.equal(saveHint, GUEST_SAVE_HINT);
   assert.equal(packageLogin, GUEST_PACKAGE_LOGIN);
   // GB-76 (Legal final-paket-gastkauf 16.12., CoS 17.12. 10:38): Gastseite zeigt H1, neuen GUEST_LEAD wörtlich, danach den CoS-Satz.
-  assert.ok(page.includes("<h1>{EINSTIEG_H1}</h1>") && page.includes('<p className="lead">{GUEST_LEAD}</p>') && page.includes('<p className="lead">{GAST_DANACH_SATZ}</p>'), "Gastseite: H1, neuer GUEST_LEAD, CoS-Satz");
+  assert.ok(page.includes("<h1>{BASIS_H1}</h1>") && page.includes('<p className="lead">{GUEST_LEAD}</p>') && page.includes('<p className="lead">{GAST_DANACH_SATZ}</p>'), "Gastseite: H1, neuer GUEST_LEAD, CoS-Satz");
   assert.ok(!page.includes("EINSTIEG_GAST_LEAD") && !page.includes("GAST_EINSTIEG_SATZ"), "alter erster Absatz mit Browsersatz und GAST_EINSTIEG_SATZ entfallen");
   assert.equal((GUEST_LEAD + " " + GAST_DANACH_SATZ).split("Ihre Angaben bleiben bis zur Zahlung nur in diesem Browser").length, 2, "Browsersatz zur Speicherung steht auf der Gastseite nur einmal");
   // GB-76: keine Anmeldepflicht mehr vor der Paketwahl.

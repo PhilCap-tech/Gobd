@@ -34,7 +34,7 @@ import {
   TODAY_EUR,
   TODAY_GROSS_LABEL,
 } from "@/lib/pricing";
-import { PAKET_WEITER_ZAHLUNG } from "@/lib/einstieg-unbezahlt-copy";
+import { PAKET_KOSTENPFLICHTIG_BESTELLEN, readBasisEmail } from "@/lib/basis-angaben";
 
 type CheckoutAudience = "kunde" | "steuerberater";
 
@@ -102,6 +102,16 @@ export function CheckoutForm({
     }
     if (firma) setCompany((current) => (current.trim() ? current : firma));
   }, [gast]);
+  // Philip 17.12. 11:26: E-Mail von der Basisseite vorbelegen (nur Browser), bleibt änderbar.
+  useEffect(() => {
+    let basisEmail = "";
+    try {
+      basisEmail = readBasisEmail(window.localStorage, Date.now());
+    } catch {
+      basisEmail = "";
+    }
+    if (basisEmail) setEmail(basisEmail);
+  }, [gast, initialEmail]);
   const [entrepreneur, setEntrepreneur] = useState(false);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
@@ -323,7 +333,7 @@ export function CheckoutForm({
                 ? "Partner-Pilot starten"
                 : "Weiter zum Fragenkatalog"
               : paketSeite
-                ? PAKET_WEITER_ZAHLUNG
+                ? PAKET_KOSTENPFLICHTIG_BESTELLEN
                 : stripeReady
                   ? "Jetzt bestellen"
                   : "Weiter zum Fragebogen"}

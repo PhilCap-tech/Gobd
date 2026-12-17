@@ -6,17 +6,16 @@ import { SiteHeader } from "@/components/site-header";
 import { GuestDraftAdopt } from "@/components/guest-draft-adopt";
 import { GuestElsewhereHint } from "@/components/guest-elsewhere-hint";
 import { SheetsRetryNotice } from "@/components/sheets-retry-notice";
-import { IntakeForm } from "@/app/intake/intake-form";
+import { BasisAngabenForm } from "./basis-angaben-form";
 import { LoginForm } from "@/app/login/login-form";
 import { getSessionEmail } from "@/lib/auth";
 import { FRAGEBOGEN_PAKET_PATH, fragebogenEntitiesForQuery, fragebogenHref } from "@/lib/fragebogen";
-import { entityChoices } from "@/lib/entities";
-import { isStripeTestMode } from "@/lib/env";
 import { type GuestAdoptFacts } from "@/lib/guest-start";
-import { EINSTIEG_H1, EINSTIEG_KONTO_LEAD, GAST_DANACH_SATZ } from "@/lib/einstieg-unbezahlt-copy";
+import { EINSTIEG_KONTO_LEAD, GAST_DANACH_SATZ } from "@/lib/einstieg-unbezahlt-copy";
 import { GUEST_LEAD } from "@/lib/guest-start";
 import { loadIntakeDraft } from "@/lib/intake-draft";
-import { draftIsEmpty, draftRevision, isUnpaidLoginDraft, normalizeDraftKey } from "@/lib/intake-draft-shared";
+import { BASIS_H1 } from "@/lib/basis-angaben";
+import { DRAFT_DEFAULT_ENTITY, draftIsEmpty, draftRevision, isUnpaidLoginDraft, normalizeDraftKey } from "@/lib/intake-draft-shared";
 import { listOpenDraftsForEmail } from "@/lib/open-drafts";
 import { isPreviewSession } from "@/lib/preview-session";
 import { isSheetsOutage } from "@/lib/sheets-unavailable";
@@ -71,18 +70,19 @@ export default async function FragebogenPage({
           ]}
         />
         <main className="wrap page fragebogen-gast">
-          <h1>{EINSTIEG_H1}</h1>
+          <h1>{BASIS_H1}</h1>
           <p className="lead">{GUEST_LEAD}</p>
           <p className="lead">{GAST_DANACH_SATZ}</p>
-          <IntakeForm
-            session={{ email: "", company: "", stripeSessionId: "", stripeCustomerId: "", stub: false }}
-            firm={{ name: "" }}
-            gesamtMode
-            stripeTestMode={isStripeTestMode()}
-            prepayHref={prepayHref}
-            guestMode
-            initialStepId={initialStepId}
-            focusModulId={focusModulId}
+          <BasisAngabenForm
+            gast
+            draftKey=""
+            entityId=""
+            email=""
+            initialAnswers={null}
+            initialRevision={0}
+            paketHref={prepayHref}
+            paketGewaehlt={memberChosen}
+            fallbackCompany=""
           />
         </main>
         <SiteFooter />
@@ -126,17 +126,19 @@ export default async function FragebogenPage({
   // Eine fremde Id fällt auf die erste Firma zurück und wird nicht übernommen.
   const pick = fragebogenEntitiesForQuery(entities, requestedEntityId);
   const chosen = pick.entities[0];
+  const kontoDraftKey = normalizeDraftKey({ email, entityId: pick.initialEntityId, modus: "gesamt" });
+  const kontoDraft = await loadIntakeDraft(kontoDraftKey).catch(() => null);
   const form = (
-    <IntakeForm
-      session={{ email, company: chosen?.name ?? "", stripeSessionId: "", stripeCustomerId: "", stub: false }}
-      firm={chosen ? { name: chosen.name, street: chosen.street, zip: chosen.zip, city: chosen.city, stnr: chosen.stnr, ustId: chosen.ustId } : { name: "" }}
-      entities={entityChoices(pick.entities)}
-      initialEntityId={pick.initialEntityId}
-      initialStepId={initialStepId}
-      focusModulId={focusModulId}
-      gesamtMode
-      stripeTestMode={isStripeTestMode()}
-      prepayHref={prepayHref}
+    <BasisAngabenForm
+      gast={false}
+      draftKey={kontoDraftKey}
+      entityId={pick.initialEntityId === DRAFT_DEFAULT_ENTITY ? "" : pick.initialEntityId}
+      email={email}
+      initialAnswers={kontoDraft?.answers ?? null}
+      initialRevision={draftRevision(kontoDraft)}
+      paketHref={prepayHref}
+      paketGewaehlt={memberChosen}
+      fallbackCompany={chosen?.name ?? ""}
       previewReadOnly={await isPreviewSession()}
     />
   );
@@ -144,7 +146,7 @@ export default async function FragebogenPage({
     <>
       <SiteHeader backHref="/account" backLabel="← Zum Konto" />
       <main className="wrap page">
-        <h1>{EINSTIEG_H1}</h1>
+        <h1>{BASIS_H1}</h1>
         <p className="lead">{EINSTIEG_KONTO_LEAD}</p>
         {guestStart ? <GuestElsewhereHint cameFromGuestFlow={firstQueryValue(params.gast) === "1"} /> : null}
         {guestStart ? <GuestDraftAdopt facts={await guestAdoptFacts(email, pick.initialEntityId)}>{form}</GuestDraftAdopt> : form}
