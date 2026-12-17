@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { readIntakeDraftEntry } from "@/lib/browser-storage-expiry";
+import { paketFirmaAusM01 } from "@/lib/einstieg-unbezahlt-copy";
+import { guestLocalDraftKey } from "@/lib/guest-start";
 import { FirmaSelect } from "@/components/firma-select";
 import { checkoutEntityIdForEmail } from "@/lib/checkout-entity";
 import { PilotKlartextSentence } from "@/components/pilot-klartext";
@@ -31,7 +34,7 @@ import {
   TODAY_EUR,
   TODAY_GROSS_LABEL,
 } from "@/lib/pricing";
-import { PAKET_WEITER_ZAHLUNG } from "@/lib/einstieg-unbezahlt-copy";
+import { PAKET_KOSTENPFLICHTIG_BESTELLEN, readBasisEmail } from "@/lib/basis-angaben";
 
 type CheckoutAudience = "kunde" | "steuerberater";
 
@@ -49,6 +52,8 @@ type CheckoutFormProps = {
   planOffer?: { initialPackage: PlanPackage; packageTexts: PlanPackageTexts };
   /** Login zuerst: Entwurf aus dem Fragebogen, wird nach Zahlung übernommen. */
   draftKey?: string;
+  /** Gastkauf (GB-76): Paketseite ohne Anmeldung. */
+  gast?: boolean;
   /** Paketseite /fragebogen/paket (CoS 16.12. 14:02): Knopf „Weiter zur Zahlung“, kein Hinweis „Weiter zu Stripe Checkout.“ darunter. */
   paketSeite?: boolean;
 };
@@ -64,6 +69,7 @@ export function CheckoutForm({
   showIncludedFirmNote = true,
   planOffer,
   draftKey = "",
+  gast = false,
   paketSeite = false,
 }: CheckoutFormProps) {
   const [paket, setPaket] = useState<PlanPackage>(planOffer?.initialPackage ?? "mitglied");
@@ -82,6 +88,30 @@ export function CheckoutForm({
     setCompany(initialCompany);
     setEmail(initialEmail);
   }, [initialEntityId, initialCompany, initialEmail]);
+  // Gastkauf (GB-76): „Firma“ aus dem Browser-Entwurf (M01 „Unternehmen“, A01.company) vorbelegen.
+  // Nur im Browser gelesen, nichts gespeichert, nichts an den Server. Bleibt änderbar.
+  useEffect(() => {
+    if (!gast) return;
+    let firma = "";
+    try {
+      const raw = readIntakeDraftEntry(window.localStorage, guestLocalDraftKey(), Date.now());
+      const entry = raw ? (JSON.parse(raw) as { answers?: unknown }) : null;
+      firma = paketFirmaAusM01(entry?.answers, "");
+    } catch {
+      firma = "";
+    }
+    if (firma) setCompany((current) => (current.trim() ? current : firma));
+  }, [gast]);
+  // Philip 17.12. 11:26: E-Mail von der Basisseite vorbelegen (nur Browser), bleibt änderbar.
+  useEffect(() => {
+    let basisEmail = "";
+    try {
+      basisEmail = readBasisEmail(window.localStorage, Date.now());
+    } catch {
+      basisEmail = "";
+    }
+    if (basisEmail) setEmail(basisEmail);
+  }, [gast, initialEmail]);
   const [entrepreneur, setEntrepreneur] = useState(false);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
@@ -153,6 +183,7 @@ export function CheckoutForm({
           audience,
           ...(planOffer ? { paket, acceptedTerms } : {}),
           ...(draftKey ? { draftKey } : {}),
+          ...(gast ? { gast: true } : {}),
         }),
       });
       const data = (await response.json()) as {
@@ -302,7 +333,7 @@ export function CheckoutForm({
                 ? "Partner-Pilot starten"
                 : "Weiter zum Fragenkatalog"
               : paketSeite
-                ? PAKET_WEITER_ZAHLUNG
+                ? PAKET_KOSTENPFLICHTIG_BESTELLEN
                 : stripeReady
                   ? "Jetzt bestellen"
                   : "Weiter zum Fragebogen"}

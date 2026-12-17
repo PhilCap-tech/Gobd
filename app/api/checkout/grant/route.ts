@@ -10,6 +10,7 @@ import { findLatestDocumentByStripeSessionId } from "@/lib/store";
 import { resolveCheckoutSession, type CheckoutResolveError } from "@/lib/stripe";
 import { matchingTestEntityId } from "@/lib/test-entities";
 import type { CheckoutIdentity } from "@/lib/types";
+import type { GastOrder } from "@/lib/gast-kauf";
 
 export const runtime = "nodejs";
 
@@ -53,6 +54,7 @@ export type CheckoutGrantIo = {
   lookupDocumentOwner: (sessionId: string) => Promise<string | null>;
   /** Order mail to the checkout email. Defaults ignore the browser session. */
   notifyBuyer?: (input: {
+    guestOrder?: GastOrder;
     email: string;
     company?: string;
     sessionId: string;
@@ -170,6 +172,7 @@ export async function completeCheckoutGrant(
       if (!resolved.stub && !io.notifyBuyer) {
         try {
           const mailed = await notifyBuyerOfCheckout({
+            guestOrder: resolved.guestOrder,
             email,
             company: resolved.company,
             sessionId: resolved.stripeSessionId,
@@ -211,6 +214,7 @@ export async function completeCheckoutGrant(
   if (!resolved.stub && io.notifyBuyer) {
     try {
       await io.notifyBuyer({
+        guestOrder: resolved.guestOrder,
         email,
         company: resolved.company,
         sessionId: resolved.stripeSessionId,

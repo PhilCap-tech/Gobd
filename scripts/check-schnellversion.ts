@@ -1337,7 +1337,12 @@ async function main() {
   const agbOff = applyLegalConditions(agb, off);
   const agbOn = applyLegalConditions(agb, on);
   const mainAgb = agbAufMain();
-  ok(agbOff === agbOhneGestricheneAbschnitte(mainAgb), "AGB ohne Flag wie main, ohne die gestrichenen Abschnitte");
+  // Legal final-paket-gastkauf 16.12. B4 (CoS 17.12. 10:38): AGB Z.84 „Die vollständige, kundenspezifische Dokumentation …“.
+  const mainAgbB4 = agbOhneGestricheneAbschnitte(mainAgb).replace(
+    "Die fertige, kundenspezifische Dokumentation darf der Kunde",
+    "Die vollständige, kundenspezifische Dokumentation darf der Kunde",
+  );
+  ok(agbOff === mainAgbB4, "AGB ohne Flag wie main, ohne die gestrichenen Abschnitte, mit B4");
   const downloadOhneAnmeldung =
     "Zusätzlich können Sie das PDF über den persönlichen Download-Link in Ihrer Kaufbestätigung per E-Mail ohne Anmeldung herunterladen; bitte geben Sie diesen Link nicht weiter.";
   ok(agbOn.includes(downloadOhneAnmeldung), "AGB mit Flag nennt den Download-Link ohne Anmeldung");

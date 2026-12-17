@@ -115,8 +115,8 @@ ok(intake.includes("goToStep") && intake.includes("goBackStep"), "forward and ba
 ok(intake.includes("guestFlowLoginNext") && intake.includes("guestQuestionnaireLoginNext"), "guest login next keeps schritt/modul and sets gast=1");
 
 const guest = readFileSync(path.join(root, "app/fragebogen/page.tsx"), "utf8");
-ok(guest.includes("initialStepId={initialStepId}"), "the guest start reads schritt from the URL");
-ok(guest.includes("focusModulId={focusModulId}"), "the guest start reads modul from the URL");
+ok(guest.includes("<BasisAngabenForm") && !guest.includes("initialStepId={initialStepId}"), "the guest start shows the single base page (Philip 17.12. 11:26); schritt from the URL no longer applies");
+ok(!guest.includes("focusModulId={focusModulId}"), "the single base page has no module focus (Philip 17.12. 11:26)");
 ok(guest.includes("GuestElsewhereHint") && guest.includes('params.gast'), "the guest-elsewhere hint still reads ?gast=1");
 
 console.log("check-navigation: ok");

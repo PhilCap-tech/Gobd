@@ -21,6 +21,7 @@
  * manuelle Tax Rate 19 % exklusiv. Promotion-Codes bleiben technisch an (R6).
  */
 import type Stripe from "stripe";
+import { gastReturnUrl } from "@/lib/gast-kauf";
 import { checkoutReturnBaseUrl, getStripeTaxRateId } from "@/lib/env";
 import { V2_MEMBER_FIRM_YEAR_CENTS } from "@/lib/pricing";
 import { V3_YEAR_CENTS } from "@/lib/pricing";
@@ -65,6 +66,8 @@ export type PlanCheckoutInput = {
   svCoupon?: string;
   /** Kaufzeile der Schnellversion, einmal einlösbar. */
   svPurchaseId?: string;
+  /** Gastkauf (GB-76): Rückkehr auf die Code-Seite. */
+  guestReturn?: boolean;
 };
 
 /** Metadaten: Entwurf aus dem Fragebogen (Login zuerst), wird nach Zahlung übernommen. */
@@ -223,7 +226,9 @@ export function buildPlanCheckoutParams(
       : { allow_promotion_codes: true }),
     line_items: lineItems,
     success_url:
-      kind === "entry" && input.draftKey
+      kind === "entry" && input.guestReturn
+        ? gastReturnUrl(checkoutReturnBaseUrl())
+        : kind === "entry" && input.draftKey
         ? `${checkoutReturnBaseUrl()}/fragebogen/bezahlt?session_id={CHECKOUT_SESSION_ID}`
         : successUrl(kind, entityId),
     cancel_url: cancelUrl(kind, audience, input.svPurchaseId ?? ""),

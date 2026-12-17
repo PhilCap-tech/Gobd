@@ -1,10 +1,10 @@
 > Legal FAQ v3 (faq-v3-legal-pruefung.md, Abschnitt „Korrigierte FAQ zum 1:1-Einbau“), 1:1 eingebaut 28.10.2026. Einzige Änderung: Überschriften ### → ## (Seitenstruktur). Interne Zeile, wird beim Rendern entfernt.
 
 ## 1. Was kostet der Fragebogen?
-Nichts. Sie können den Fragebogen kostenlos ausfüllen. Bezahlt wird erst nach der letzten Frage, direkt bevor Ihre Verfahrensdokumentation erstellt wird.
+<!-- if:gaststart-off -->Nichts. Sie können den Fragebogen kostenlos ausfüllen. Bezahlt wird erst nach der letzten Frage, direkt bevor Ihre Verfahrensdokumentation erstellt wird.<!-- endif --><!-- if:gaststart -->Nichts. Sie können ohne Anmeldung beginnen und Ihre ersten Angaben kostenlos machen. Sie wählen dann Ihr Paket und bezahlen; die weiteren Angaben ergänzen Sie anschließend Schritt für Schritt in Ihrem Konto.<!-- endif -->
 
 ## 2. Wie fange ich an?
-Sie geben Ihre E-Mail-Adresse ein und erhalten einen Login-Link. Über diesen Link öffnen Sie den Fragebogen und können dort weitermachen, wo Sie aufgehört haben. Unbezahlte Entwürfe löschen wir 30 Tage nach der letzten Bearbeitung.
+<!-- if:gaststart-off -->Sie geben Ihre E-Mail-Adresse ein und erhalten einen Login-Link. Über diesen Link öffnen Sie den Fragebogen und können dort weitermachen, wo Sie aufgehört haben. Unbezahlte Entwürfe löschen wir 30 Tage nach der letzten Bearbeitung.<!-- endif --><!-- if:gaststart -->Sie können ohne Anmeldung beginnen. Ihre Angaben bleiben bis zur Zahlung in diesem Browser. Nach der Zahlung senden wir Ihnen einen Code an die E-Mail-Adresse aus der Zahlung; mit diesem Code melden Sie sich an, und wir übernehmen Ihre Angaben in Ihr Konto. Unbezahlte Angaben in Ihrem Browser verwenden wir nicht mehr, wenn sie seit mehr als 30 Tagen nicht gespeichert wurden.<!-- endif -->
 
 ## 3. Welche Pakete gibt es?
 - **Paket „Einmalig“:** 99 € netto (117,81 € brutto) einmalig je Firma. Sie haben 30 Tage Zugang zum Dashboard, können Angaben anpassen und Personen einladen. Danach wird das Konto gesperrt.

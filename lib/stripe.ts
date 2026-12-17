@@ -1,4 +1,5 @@
 import Stripe from "stripe";
+import { gastOrderFromSession } from "@/lib/gast-kauf";
 import {
   devCheckoutStubAllowed,
   isStubCheckoutSessionId,
@@ -362,6 +363,8 @@ type PlanInput = {
   svArm?: "control" | "test";
   svCoupon?: string;
   svPurchaseId?: string;
+  /** Gastkauf (GB-76): Rückkehr auf die Code-Seite statt /intake. */
+  guestReturn?: boolean;
 };
 
 /** Dieselben Felder, die preparePlanCheckout an buildPlanCheckoutParams übergibt. */
@@ -384,6 +387,7 @@ export function planParamsFromCheckoutInput(
       ? { prices, firstPurchasedAt: plan.firstPurchasedAt, offerOptOut: plan.offerOptOut, draftKey: plan.draftKey }
       : {}),
     ...(plan.svArm ? { svArm: plan.svArm } : {}),
+    ...(plan.guestReturn ? { guestReturn: true } : {}),
     ...(plan.svCoupon ? { svCoupon: plan.svCoupon, svPurchaseId: plan.svPurchaseId } : {}),
   });
 }
@@ -648,6 +652,7 @@ export async function resolveCheckoutSession(
     const customerName = customerNameFromCustomerDetails(session.customer_details);
     const businessName = businessNameFromCustomerDetails(session.customer_details);
     const ustId = ustIdFromCustomerDetails(session.customer_details);
+    const guestOrder = gastOrderFromSession(session);
     return {
       email,
       company: session.metadata?.company || "",
@@ -664,6 +669,7 @@ export async function resolveCheckoutSession(
       ...(customerName ? { customerName } : {}),
       ...(businessName ? { businessName } : {}),
       ...(ustId ? { ustId } : {}),
+      ...(guestOrder ? { guestOrder } : {}),
     };
   } catch (error) {
     const kind = checkoutLookupError(error);

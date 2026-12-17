@@ -18,7 +18,8 @@ import {
 import { isCompAccessEmail } from "@/lib/comp-access";
 import { isBlobConfigured, isProductionRuntime } from "@/lib/env";
 import { automatedRunForbidsLiveWrites } from "@/lib/live-write-guard";
-import { triggerOnboardingMail, type OnboardingAudience } from "@/lib/ops";
+import type { GastOrder } from "@/lib/gast-kauf";
+import { triggerGuestOrderMail, triggerOnboardingMail, type OnboardingAudience } from "@/lib/ops";
 import { isTestEntity } from "@/lib/test-entities";
 import { findRowByStripeSessionId, getFileFallbackDir } from "@/lib/store";
 
@@ -56,7 +57,14 @@ export type BuyerOnboardingInput = {
    */
   paidAt?: string | null;
   enforceWindow?: boolean;
+  /** Gastkauf (GB-76): Bestellmail mit Anmeldecode statt Willkommensmail. */
+  guestOrder?: GastOrder | null;
 };
+
+/** Welche Mail ein bezahlter Kauf bekommt. Genau eine je Session. */
+export function onboardingMailKind(input: Pick<BuyerOnboardingInput, "guestOrder">): "gast" | "willkommen" {
+  return input.guestOrder ? "gast" : "willkommen";
+}
 
 type OnboardingMarker = {
   email: string;
@@ -472,7 +480,16 @@ export async function deliverBuyerOnboarding(
 
   let result;
   try {
-    result = await triggerOnboardingMail({
+    result = input.guestOrder
+      ? await triggerGuestOrderMail({
+          email,
+          sessionId,
+          order: input.guestOrder,
+          checkoutNames: input.checkoutNames,
+          extraCompanyNames: input.extraCompanyNames,
+          entityId: input.entityId,
+        })
+      : await triggerOnboardingMail({
       email,
       company: input.company,
       sessionId,
@@ -528,6 +545,7 @@ export async function notifyBuyerOfCheckout(input: {
   extraCompanyNames?: string[];
   entityId?: string | null;
   onceKey?: string;
+  guestOrder?: GastOrder | null;
 }): Promise<BuyerOnboardingStatus> {
   let paidAt: string | null = null;
   let rowEntityId = "";

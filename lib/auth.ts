@@ -467,6 +467,8 @@ const INTAKE_NEXT_KEYS = new Set([
   "modus",
   "schritt",
   "modul",
+  // Gastkauf (GB-76): nach dem Code die Dankeseite mit Übernahme des Browser-Entwurfs.
+  "grant",
 ]);
 
 const ALLOWED_NEXT_PATHS = new Set([

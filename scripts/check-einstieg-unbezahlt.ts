@@ -14,7 +14,7 @@ import {
   EINSTIEG_H1,
   EINSTIEG_KONTO_LEAD,
   EINSTIEG_LEAD,
-  EINSTIEG_LOGIN_SATZ,
+  GAST_DANACH_SATZ,
   EINSTIEG_WEITER_PAKETAUSWAHL,
   EINSTIEG_WEITER_ZAHLUNG,
   PAKET_WEITER_ZAHLUNG,
@@ -22,7 +22,8 @@ import {
   einstiegUmleitungAufM01,
   istM01Schritt,
 } from "../lib/einstieg-unbezahlt-copy";
-import { GUEST_LEAD } from "../lib/guest-start";
+import { GUEST_LEAD, GUEST_PACKAGE_LOGIN } from "../lib/guest-start";
+import { PAKET_KOSTENPFLICHTIG_BESTELLEN } from "../lib/basis-angaben";
 import { paketFirmaAusM01 } from "../lib/einstieg-unbezahlt-copy";
 import { PAKET_INTRO, serializeQuestionnaireStepParams, stepToQuestionnaireParams } from "../lib/fragebogen";
 import { ABSCHLUSS_SCHRITT } from "../lib/abschluss-schritt";
@@ -46,18 +47,22 @@ ok(
     "Sie können ohne Anmeldung beginnen. Ihre Angaben speichern wir zunächst nur in diesem Browser auf Ihrem Gerät. Danach wählen Sie Ihr Paket und bezahlen. Die weiteren Angaben ergänzen Sie anschließend Schritt für Schritt in Ihrem Konto.",
   "Einleitung wörtlich",
 );
-ok(GUEST_LEAD.includes(EINSTIEG_LOGIN_SATZ), "Satz zur Anmeldung per Anmeldelink wörtlich aus GUEST_LEAD übernommen");
-const FORBIDDEN = /(fertig|reicht|garantiert|garantie|rechtssicher|prüfsicher|gobd-konform|intake|zertifiziert|minute)/i;
-for (const text of [EINSTIEG_WEITER_PAKETAUSWAHL, EINSTIEG_WEITER_ZAHLUNG, EINSTIEG_H1, EINSTIEG_LEAD, EINSTIEG_LOGIN_SATZ]) {
-  ok(!FORBIDDEN.test(text), "ohne verbotene Wörter: " + text.slice(0, 40));
-}
-// CoS 16.12. 14:02: Gastseite mit den datenschutzrelevanten Sätzen wörtlich aus GUEST_LEAD.
-ok(GUEST_LEAD === [EINSTIEG_GAST_START_SATZ, EINSTIEG_BROWSER_SATZ, EINSTIEG_LOGIN_SATZ, EINSTIEG_BEZAHLT_SATZ].join(" "), "GUEST_LEAD unverändert, in seine vier Sätze zerlegt");
-ok(EINSTIEG_BROWSER_SATZ === "Ihre Angaben speichern wir zunächst nur in diesem Browser auf Ihrem Gerät.", "Browsersatz wörtlich");
-ok(EINSTIEG_GAST_LEAD === EINSTIEG_LEAD && EINSTIEG_GAST_LEAD.includes(EINSTIEG_BROWSER_SATZ), "Gast-Einleitung enthält den Browsersatz aus GUEST_LEAD wörtlich");
-ok(EINSTIEG_GAST_LEAD.split(EINSTIEG_BROWSER_SATZ).length === 2, "Browsersatz steht nur einmal");
-ok(!EINSTIEG_GAST_LEAD.includes(EINSTIEG_BEZAHLT_SATZ) && !EINSTIEG_LOGIN_SATZ.includes("Bezahlt wird erst"), "nur „Bezahlt wird erst …“ entfällt");
-ok(page.includes("<h1>{EINSTIEG_H1}</h1>") && page.includes('<p className="lead">{EINSTIEG_GAST_LEAD}</p>') && page.includes('<p className="lead">{EINSTIEG_LOGIN_SATZ}</p>'), "Gastseite zeigt H1, Einleitung und Anmeldesatz");
+// GB-76 (Legal final-paket-gastkauf 16.12., CoS 17.12. 10:38): neuer GUEST_LEAD wörtlich, danach der CoS-Satz.
+ok(
+  GUEST_LEAD ===
+    "Sie können ohne Anmeldung beginnen. Ihre Angaben bleiben bis zur Zahlung nur in diesem Browser auf Ihrem Gerät; nur Ihren Firmennamen und Ihre E-Mail-Adresse übermitteln wir beim Start der Zahlung an uns und an Stripe. Nach der Zahlung senden wir Ihnen einen Code an Ihre E-Mail-Adresse. Wenn Sie sich mit diesem Code in diesem Browser anmelden, übernehmen wir Ihre Angaben in Ihr Konto.",
+  "GUEST_LEAD wörtlich (Legal Teil A §1)",
+);
+ok(
+  GUEST_PACKAGE_LOGIN ===
+    "Bitte geben Sie Ihre E-Mail-Adresse an. Beim Start der Zahlung übermitteln wir sie zusammen mit Ihrem Firmennamen an Stripe; an diese Adresse senden wir Ihre Rechnung und nach der Zahlung einen Code für die Anmeldung. Melden Sie sich mit dem Code in diesem Browser an, dann übernehmen wir Ihre bisherigen Angaben in Ihr Konto. Hinweise finden Sie in unserer Datenschutzerklärung.",
+  "GUEST_PACKAGE_LOGIN wörtlich (Legal Teil A §1b)",
+);
+ok(
+  GAST_DANACH_SATZ ===
+    "Danach wählen Sie Ihr Paket und bezahlen. Die weiteren Angaben ergänzen Sie anschließend Schritt für Schritt in Ihrem Konto.",
+  "CoS-Satz nach GUEST_LEAD wörtlich",
+);
 ok(!page.slice(page.indexOf("fragebogen-gast"), page.indexOf("if (!email) {")).includes("Bezahlt wird erst"), "Gastseite ohne „Bezahlt wird erst …“");
 // Angemeldet unbezahlt.
 ok(
@@ -65,18 +70,19 @@ ok(
     "Zuerst einige Angaben zu Ihrem Betrieb. Danach wählen Sie Ihr Paket und bezahlen. Die weiteren Angaben ergänzen Sie anschließend Schritt für Schritt in Ihrem Konto.",
   "Einleitung angemeldet unbezahlt wörtlich",
 );
-ok(page.split("<h1>{EINSTIEG_H1}</h1>").length === 3 && page.includes('<p className="lead">{EINSTIEG_KONTO_LEAD}</p>'), "angemeldet unbezahlt: H1 und Einleitung");
+ok(page.split("<h1>{BASIS_H1}</h1>").length === 3 && page.includes('<p className="lead">{EINSTIEG_KONTO_LEAD}</p>'), "angemeldet unbezahlt: H1 und Einleitung");
 ok(!EINSTIEG_KONTO_LEAD.includes("Browser"), "Einleitung angemeldet ohne Browsersatz");
 // Paketseite.
 ok(PAKET_INTRO === "Nach der Zahlung ergänzen Sie die weiteren Angaben in Ihrem Konto und erstellen dort Ihre Verfahrensdokumentation als PDF.", "Paketseite: Unterzeile wörtlich");
-ok(PAKET_WEITER_ZAHLUNG === "Weiter zur Zahlung", "Paketseite: Knopf „Weiter zur Zahlung“");
+ok(PAKET_KOSTENPFLICHTIG_BESTELLEN === "Kostenpflichtig bestellen", "Paketseite: Knopf „Kostenpflichtig bestellen“ (Philip 17.12. 11:26)");
 const paket = read("app/fragebogen/paket/page.tsx");
 const checkout = read("app/checkout/checkout-form.tsx");
+ok(checkout.includes("? PAKET_KOSTENPFLICHTIG_BESTELLEN"), "Paketseite zeigt „Kostenpflichtig bestellen“");
 ok(paket.includes("<p className=\"lead\">{PAKET_INTRO}</p>") && paket.includes("paketSeite"), "Paketseite zeigt Unterzeile und setzt paketSeite");
 ok(!read("app/checkout/page.tsx").includes("paketSeite"), "/checkout ohne paketSeite");
-ok(checkout.includes(": paketSeite\n                ? PAKET_WEITER_ZAHLUNG"), "Paketseite: Knopf „Weiter zur Zahlung“");
 ok(checkout.includes("{paketSeite ? null : (\n        <p className=\"hint\">"), "Paketseite: kein Hinweis unter dem Knopf");
 ok(checkout.includes('"Weiter zum Fragebogen"}') && checkout.includes('"Jetzt bestellen"'), "andere Checkout-Wege behalten ihre Knopftexte");
+const FORBIDDEN = /(fertig|reicht|garantiert|garantie|rechtssicher|prüfsicher|gobd-konform|intake|zertifiziert|minute)/i;
 for (const text of [EINSTIEG_KONTO_LEAD, EINSTIEG_GAST_LEAD, PAKET_INTRO, PAKET_WEITER_ZAHLUNG]) {
   ok(!FORBIDDEN.test(text), "ohne verbotene Wörter: " + text.slice(0, 40));
 }
@@ -117,8 +123,8 @@ ok(!footer.includes("MODUL_FOOTER_UEBERSICHT") && !footer.includes("/account") &
 ok(form.includes("{showModuleLink && !unpaidPrepay ? (") && form.includes("{grundModulLink && !unpaidPrepay ? ("), "Links zur Übersicht fehlen im unbezahlten Weg");
 ok(form.includes("{step < INTAKE_STEPS.length + 1 && !unpaidPrepay && <IntakeProgress"), "Fortschritt mit Etappen im unbezahlten Weg ausgeblendet");
 
-// 6) Gast-Login nach dem Hauptknopf: next zeigt auf die letzte Seite von Modul 1, paket bleibt über die Adresse erhalten.
-ok(form.includes("next={guestQuestionnaireLoginNext(unpaidPrepay && einstiegLetzteM01 !== undefined ? einstiegLetzteM01 : step)}"), "Login-Formular nach dem Hauptknopf: next auf die letzte Seite von Modul 1");
+// 6) GB-76: Gast nach dem Hauptknopf direkt zur Paketwahl (paket bleibt über die Adresse erhalten), kein Login-Formular.
+ok(form.includes("window.location.assign(prepayHref)") && !form.includes("einstiegLetzteM01 : step)}"), "Hauptknopf als Gast: weiter zur Paketwahl ohne Anmeldung");
 
 // 7) Abschlussseite.
 ok(form.includes(': prepayHref\n                    ? einstiegWeiterLabel'), "Abschlussseite: gleiche Knopftexte im unbezahlten Weg");

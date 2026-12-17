@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { gastOrderFromSession } from "@/lib/gast-kauf";
 import {
   getStripeTaxRateId,
   getStripeWebhookSecret,
@@ -376,6 +377,7 @@ export async function POST(request: Request) {
         const stripeContact = checkoutContactFromCustomerDetails(session.customer_details);
         if (!isTestEntity(checkoutEntityId)) {
           const mailed = await deliverBuyerOnboarding({
+            guestOrder: gastOrderFromSession(session),
             email: buyerEmail,
             company: company || existing?.company || "",
             sessionId: session.id,
