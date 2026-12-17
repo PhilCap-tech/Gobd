@@ -1406,6 +1406,8 @@ async function main() {
 }
 
 async function checkSandboxCheckout(): Promise<void> {
+  // Status-Route und Download prüfen gegen die echte Uhr; feste Fixture-Zeit 17.11. liegt ab 17.12. außerhalb der 30-Tage-Frist.
+  const now = new Date();
   const raw = {
     spreadsheets: {
       get: async () => ({ data: { sheets: [{ properties: { title: "schnellversion_49" } }] } }),
@@ -1427,8 +1429,10 @@ async function checkSandboxCheckout(): Promise<void> {
   ok(typeof adaptSvSheetClient(raw).get === "function", "Adapter ruft spreadsheets.get");
 
   const token = "tok-sandbox";
+  // Feste Session-ID: ein früherer Direktlauf (ohne npm_lifecycle_event) hat den Kauf in /tmp abgelegt;
+  // dann liefert confirmPaidSession den alten Kauf und erzeugt kein PDF ("PDF wird einmal erzeugt").
   const session = {
-    id: "cs_test_sv_sandbox",
+    id: `cs_test_sv_sandbox_${Date.now()}`,
     payment_status: "paid" as const,
     metadata: {
       sv49: "1",
