@@ -95,6 +95,8 @@ export const FRAGEN_SEITEN_NR: Record<string, number> = {
   "grundaufzeichnungen-gobd": 108,
   // Abgeleitete Frage, nicht im Katalog. 109 liegt außerhalb der Katalognummern 1–103 und sortiert in Grundlagen der GoBD hinter 108.
   "grundsatz-richtigkeit-gobd": 109,
+  // Abgeleitete Frage, nicht im Katalog. 110 liegt außerhalb der Katalognummern 1–103 und sortiert in Grundlagen der GoBD hinter 109.
+  "journal-und-kontenfunktion-gobd": 110,
   "ist-verfahrensdokumentation-pflicht": 10,
   "wer-muss-verfahrensdokumentation": 11,
   "gobd-kleine-unternehmen": 12,
