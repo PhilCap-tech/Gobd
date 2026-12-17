@@ -253,14 +253,12 @@ export default function HomePage() {
       <JsonLd data={productOfferJsonLd()} />
       <SiteHeader
         kontoNav
-        ctaHref="/fragebogen"
-        ctaLabel={V2 ? CTA_START : CTA_CREATE}
+        showCta={false}
         links={[
           { href: "#muster", label: "Muster" },
           { href: "#bereiche", label: "Module" },
           { href: "#ablauf", label: "Ablauf" },
           { href: "#preise", label: "Preise" },
-          { href: "/ampel-check", label: "GoBD-Ampel" },
         ]}
       />
       <main>

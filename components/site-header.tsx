@@ -34,6 +34,8 @@ type SiteHeaderProps = {
   menu?: boolean;
   /** Startseite: „Anmelden“ oder „Mein Konto“ (Client-Check, Seite bleibt statisch). Sonst bleibt es bei „Konto“. */
   kontoNav?: boolean;
+  /** GB-78 (Philip 17.12.): Startseite ohne CTA-Knopf in der Kopfzeile, auch im Handy-Menü. */
+  showCta?: boolean;
 };
 
 export function SiteHeader({
@@ -47,6 +49,7 @@ export function SiteHeader({
   menu = false,
   // CoS 16.12. 14:38: überall wie auf der Startseite „Anmelden“ ohne Sitzung, „Mein Konto“ mit Sitzung.
   kontoNav = true,
+  showCta = true,
 }: SiteHeaderProps) {
   const showCrumbs = Boolean(crumbs && crumbs.length > 0);
   // Am Handy blendet die Kopfzeile diese Links aus (hide-sm); das Menü zeigt sie als Liste.
@@ -83,14 +86,16 @@ export function SiteHeader({
                     </a>
                   ),
                 )}
-                <CampaignLink className="btn hide-sm" cta="header_checkout" href={ctaHref}>
-                  {ctaLabel}
-                </CampaignLink>
+                {showCta ? (
+                  <CampaignLink className="btn hide-sm" cta="header_checkout" href={ctaHref}>
+                    {ctaLabel}
+                  </CampaignLink>
+                ) : null}
               </>
             )}
             <Link className="hide-sm" href="/blog">Blog</Link>
             <Link className="hide-sm" href="/fragen">Fragen</Link>
-            {defaultNav || menu ? <SiteMenu items={menuItems} cta={defaultNav ? { href: ctaHref, label: ctaLabel } : null} /> : null}
+            {defaultNav || menu ? <SiteMenu items={menuItems} cta={defaultNav && showCta ? { href: ctaHref, label: ctaLabel } : null} /> : null}
             {kontoNav ? <KontoNavLink /> : <Link href="/account">Konto</Link>}
           </nav>
         </div>
