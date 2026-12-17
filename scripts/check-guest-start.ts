@@ -45,7 +45,7 @@ import {
   transferDraftAnswers,
   transferModuleUpload,
 } from "../lib/guest-start";
-import { EINSTIEG_BROWSER_SATZ, EINSTIEG_GAST_LEAD, EINSTIEG_LOGIN_SATZ } from "../lib/einstieg-unbezahlt-copy";
+import { GAST_DANACH_SATZ, EINSTIEG_H1 } from "../lib/einstieg-unbezahlt-copy";
 import { guestSavePromptVisible } from "../lib/guest-save-prompt";
 import { applyLegalConditions, legalFlagsFor } from "../lib/legal-content";
 import { intakeGuestStartEnabled, intakeLoginFirstEnabled } from "../lib/pricing-model";
@@ -340,13 +340,10 @@ async function main() {
   assert.equal(device, GUEST_DEVICE_NOTICE);
   assert.equal(saveHint, GUEST_SAVE_HINT);
   assert.equal(packageLogin, GUEST_PACKAGE_LOGIN);
-  // GB-75 (CoS 16.12.): Die Gastseite zeigt die freigegebene Einleitung; der Satz zur Anmeldung per Anmeldelink stammt wörtlich aus GUEST_LEAD (EINSTIEG_LOGIN_SATZ).
-  // GB-75 (CoS 16.12. 14:02): Browsersatz steht auf der Gastseite wörtlich aus GUEST_LEAD; nur „Bezahlt wird erst …“ entfällt.
-  assert.ok(page.includes("{EINSTIEG_GAST_LEAD}") && page.includes("{GAST_EINSTIEG_SATZ}"), "die Gast-Einleitung ist die freigegebene GB-75-Einleitung, danach der Gastkauf-Satz (GB-76, Legal-Platzhalter)");
-  assert.ok(EINSTIEG_GAST_LEAD.includes(EINSTIEG_BROWSER_SATZ) && GUEST_LEAD.includes(EINSTIEG_BROWSER_SATZ), "Browsersatz aus GUEST_LEAD steht wörtlich in der Gast-Einleitung");
-  assert.equal(EINSTIEG_GAST_LEAD.split(EINSTIEG_BROWSER_SATZ).length, 2, "Browsersatz steht nur einmal");
-  assert.ok(GUEST_LEAD.includes(EINSTIEG_LOGIN_SATZ), "Anmeldesatz wörtlich aus GUEST_LEAD");
-  assert.ok(!page.includes("GUEST_LEAD}") && !EINSTIEG_GAST_LEAD.includes("Bezahlt wird erst"), "nur „Bezahlt wird erst …“ entfällt");
+  // GB-76 (Legal final-paket-gastkauf 16.12., CoS 17.12. 10:38): Gastseite zeigt H1, neuen GUEST_LEAD wörtlich, danach den CoS-Satz.
+  assert.ok(page.includes("<h1>{EINSTIEG_H1}</h1>") && page.includes('<p className="lead">{GUEST_LEAD}</p>') && page.includes('<p className="lead">{GAST_DANACH_SATZ}</p>'), "Gastseite: H1, neuer GUEST_LEAD, CoS-Satz");
+  assert.ok(!page.includes("EINSTIEG_GAST_LEAD") && !page.includes("GAST_EINSTIEG_SATZ"), "alter erster Absatz mit Browsersatz und GAST_EINSTIEG_SATZ entfallen");
+  assert.equal((GUEST_LEAD + " " + GAST_DANACH_SATZ).split("Ihre Angaben bleiben bis zur Zahlung nur in diesem Browser").length, 2, "Browsersatz zur Speicherung steht auf der Gastseite nur einmal");
   // GB-76: keine Anmeldepflicht mehr vor der Paketwahl.
   assert.ok(form.includes("emailHint={GUEST_SAVE_HINT}") && !form.includes("emailHint={GUEST_PACKAGE_LOGIN}"), "Anmeldung nach M01 bleibt optional");
   assert.ok(form.includes("emailNotice={PLAN_OFFER_OBJECTION_NOTICE}"));
@@ -358,8 +355,9 @@ async function main() {
   const dse = read("content/legal/datenschutz-v3.md");
   const cookies = read("content/legal/cookies-v3.md");
   const agb = read("content/legal/agb-v3.md");
-  assert.equal(markerBody(dse, "gaststart-off"), texts.b1_alt);
-  assert.equal(markerBody(dse, "gaststart"), texts.b1_neu);
+  const b1start = dse.indexOf(texts.b1_alt) - "<!-- if:gaststart-off -->".length;
+  assert.equal(markerBody(dse.slice(b1start), "gaststart-off"), texts.b1_alt);
+  assert.equal(markerBody(dse.slice(b1start), "gaststart"), texts.b1_neu);
   const b2start = dse.indexOf(texts.b2_alt);
   assert.equal(markerBody(dse.slice(b2start - 40), "gaststart"), texts.b2_neu);
   assert.equal(markerBody(cookies, "gaststart-off"), texts.cookie_alt);

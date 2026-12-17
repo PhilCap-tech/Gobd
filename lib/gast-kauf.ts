@@ -1,3 +1,4 @@
+import { LOGIN_MAIL_CODE_NOTE } from "@/lib/login-code-copy";
 /**
  * Gastkauf ohne Anmeldung (GB-76): Rückkehr aus Stripe mit Code statt Auto-Login.
  * Ein Gastkauf ist an der Rückkehr-Adresse erkennbar (success_url), ohne eigene Metadaten.
@@ -7,17 +8,20 @@
 /** Rückkehrseite nach einem bezahlten Gastkauf. */
 export const GAST_ZAHLUNG_PATH = "/fragebogen/zahlung-eingegangen";
 
-/** Ersetzt auf der Gastseite den Satz zur Anmeldung vor der Paketwahl. Wortlaut folgt von Legal. */
-export const GAST_EINSTIEG_SATZ = "[TEXT FOLGT – Legal]";
-
-/** Hinweis am E-Mail-Feld der Paketseite für Gäste. Wortlaut folgt von Legal (Freigabe Philip). */
-export const GAST_PAKET_HINWEIS = "[TEXT FOLGT – Legal]";
-
 /** Optionaler Hinweis auf der Paketseite für Gäste (CoS 16.12.). */
 export const GAST_BEREITS_KUNDE = "Bereits Kunde? Anmelden";
 
 /** Erneut anfordern auf der Rückkehrseite (bestehender Versand: neuer Code mit Link). */
 export const GAST_CODE_ERNEUT = "Code erneut senden";
+
+/** Rückkehrseite, Einleitung des Codefelds (CoS 17.12. 10:38, wörtlich). */
+export const GAST_CODE_HINWEIS =
+  "Geben Sie den Code in diesem Browser ein. Dann übernehmen wir Ihre bisherigen Angaben in Ihr Konto.";
+
+/** Gültigkeitssatz in der Bestellmail des Gastkaufs (CoS 17.12. 10:38): ohne „ebenfalls“. */
+export function gastMailCodeNote(): string {
+  return LOGIN_MAIL_CODE_NOTE.replace("Der Code gilt ebenfalls 24 Stunden", "Der Code gilt 24 Stunden");
+}
 
 /** CoS-freigegeben 16.12. 14:24, wörtlich. */
 export function gastZahlungText(email: string): string {

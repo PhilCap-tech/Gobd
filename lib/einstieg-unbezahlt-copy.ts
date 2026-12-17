@@ -32,6 +32,10 @@ export const EINSTIEG_GAST_LEAD = [
   "Die weiteren Angaben ergänzen Sie anschließend Schritt für Schritt in Ihrem Konto.",
 ].join(" ");
 
+/** GB-76 (CoS 17.12. 10:38): Satz nach dem neuen GUEST_LEAD auf der Gastseite. */
+export const GAST_DANACH_SATZ =
+  "Danach wählen Sie Ihr Paket und bezahlen. Die weiteren Angaben ergänzen Sie anschließend Schritt für Schritt in Ihrem Konto.";
+
 /** Einleitung für angemeldete unbezahlte Nutzer auf /fragebogen (CoS 16.12. 14:02, wörtlich). */
 export const EINSTIEG_KONTO_LEAD =
   "Zuerst einige Angaben zu Ihrem Betrieb. Danach wählen Sie Ihr Paket und bezahlen. Die weiteren Angaben ergänzen Sie anschließend Schritt für Schritt in Ihrem Konto.";

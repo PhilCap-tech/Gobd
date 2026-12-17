@@ -14,7 +14,8 @@ import {
   fragebogenEntitiesForQuery,
   fragebogenHref,
 } from "@/lib/fragebogen";
-import { GAST_BEREITS_KUNDE, GAST_PAKET_HINWEIS } from "@/lib/gast-kauf";
+import { GAST_BEREITS_KUNDE } from "@/lib/gast-kauf";
+import { GUEST_PACKAGE_LOGIN } from "@/lib/guest-start";
 import { paketFirmaAusM01 } from "@/lib/einstieg-unbezahlt-copy";
 import { loadIntakeDraft } from "@/lib/intake-draft";
 import { emailDraftEntityId } from "@/lib/intake-draft-shared";
@@ -51,7 +52,7 @@ export default async function PaketPage({
         <main className="wrap page">
           <h1>{PAKET_H1}</h1>
           <p className="lead">{PAKET_INTRO}</p>
-          <p className="hint">{GAST_PAKET_HINWEIS}</p>
+          <p className="hint">{GUEST_PACKAGE_LOGIN}</p>
           <p className="hint">
             <a href={loginPath(FRAGEBOGEN_PATH)}>{GAST_BEREITS_KUNDE}</a>
           </p>

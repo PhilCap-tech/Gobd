@@ -52,6 +52,7 @@ async function main(): Promise<void> {
   process.env.npm_lifecycle_event = "check:gast-kauf";
 
   const gast = await import("@/lib/gast-kauf");
+  const guestStart = await import("@/lib/guest-start");
   const { gastReturnStep } = await import("@/lib/gast-kauf-return");
   const { safeNextPath } = await import("@/lib/auth");
   const ops = await import("@/lib/ops");
@@ -76,7 +77,10 @@ async function main(): Promise<void> {
   ok(gast.gastOrderFromSession({ ...guestSession, success_url: "https://gobd.example/intake?session_id={CHECKOUT_SESSION_ID}" }) === null, "kein Gastkauf ohne Gast-Rückkehradresse");
   ok(gast.gastReturnUrl("https://x.test") === "https://x.test/fragebogen/zahlung-eingegangen?session_id={CHECKOUT_SESSION_ID}", "Rückkehradresse des Gastkaufs");
   ok(gast.gastZahlungText("a@b.de") === "Vielen Dank, Ihre Zahlung ist eingegangen. Wir haben Ihnen einen 6-stelligen Code an a@b.de geschickt.", "freigegebener Satz wörtlich");
-  ok(gast.GAST_EINSTIEG_SATZ === "[TEXT FOLGT – Legal]" && gast.GAST_PAKET_HINWEIS === "[TEXT FOLGT – Legal]", "Legal-Platzhalter gesetzt (Merge-Blocker)");
+  ok(!("GAST_EINSTIEG_SATZ" in gast) && !("GAST_PAKET_HINWEIS" in gast), "Legal-Platzhalter GAST_EINSTIEG_SATZ und GAST_PAKET_HINWEIS entfernt");
+  ok(guestStart.GUEST_LEAD === "Sie können ohne Anmeldung beginnen. Ihre Angaben bleiben bis zur Zahlung nur in diesem Browser auf Ihrem Gerät; nur Ihren Firmennamen und Ihre E-Mail-Adresse übermitteln wir beim Start der Zahlung an uns und an Stripe. Nach der Zahlung senden wir Ihnen einen Code an Ihre E-Mail-Adresse. Wenn Sie sich mit diesem Code in diesem Browser anmelden, übernehmen wir Ihre Angaben in Ihr Konto.", "GUEST_LEAD wörtlich (Legal Teil A §1)");
+  ok(guestStart.GUEST_PACKAGE_LOGIN === "Bitte geben Sie Ihre E-Mail-Adresse an. Beim Start der Zahlung übermitteln wir sie zusammen mit Ihrem Firmennamen an Stripe; an diese Adresse senden wir Ihre Rechnung und nach der Zahlung einen Code für die Anmeldung. Melden Sie sich mit dem Code in diesem Browser an, dann übernehmen wir Ihre bisherigen Angaben in Ihr Konto. Hinweise finden Sie in unserer Datenschutzerklärung.", "GUEST_PACKAGE_LOGIN wörtlich (Legal Teil A §1b)");
+  ok(gast.GAST_CODE_HINWEIS === "Geben Sie den Code in diesem Browser ein. Dann übernehmen wir Ihre bisherigen Angaben in Ihr Konto.", "Rückkehrseite: Code-Hinweis wörtlich");
   ok(safeNextPath("/intake?session_id=" + sid + "&grant=set") === "/intake?session_id=" + sid + "&grant=set", "Ziel nach dem Code behält grant=set");
 
   // Checkout: Gast-Rückkehr, keine neuen Metadaten.
@@ -141,7 +145,10 @@ async function main(): Promise<void> {
   const mail = ops.buildGuestOrderMail({ order: order!, code: "123456", magicLinkUrl: ORIGIN + "/auth/verify?token=abc" });
   ok(mail.subject === gast.GAST_MAIL_SUBJECT, "Betreff");
   ok(mail.html.includes("123456") && mail.text.includes("123456"), "Code in der Mail");
-  ok(mail.text.includes(LOGIN_MAIL_CODE_NOTE), "bestehender Gültigkeitstext");
+  ok(mail.text.includes("Der Code gilt 24 Stunden und lässt sich einmal verwenden.") && !mail.text.includes("ebenfalls"), "Gastmail: „Der Code gilt 24 Stunden“ ohne „ebenfalls“");
+  ok(mail.html.includes("Der Code gilt 24 Stunden und lässt sich einmal verwenden.") && !mail.html.includes("ebenfalls"), "Gastmail HTML: ohne „ebenfalls“");
+  ok(LOGIN_MAIL_CODE_NOTE.startsWith("Der Code gilt ebenfalls 24 Stunden"), "normale Anmeldemail behält „ebenfalls“");
+  ok(mail.text.includes(gast.gastMailCodeNote()) && gast.gastMailCodeNote() === LOGIN_MAIL_CODE_NOTE.replace("ebenfalls ", ""), "Gastmail: sonst gleicher Gültigkeitstext wie die Anmeldemail");
   ok(mail.text.includes(ops.CUSTOMER_ONBOARDING_DISCLAIMER) && mail.text.includes(ops.CUSTOMER_ONBOARDING_SIGNATURE), "Hinweis und Gruß wie in der Willkommensmail");
   ok(mail.text.includes("Ihr Ansprechpartner:") && mail.text.includes("/account") && mail.text.includes("/faq"), "Konto, Fragen, Ansprechpartner wie in der Willkommensmail");
   ok(mail.text.includes("99,00 €") && mail.text.includes("18,81 €") && mail.text.includes("117,81 €") && mail.text.includes("Einmalig"), "Bestelldaten in der Mail");
@@ -241,11 +248,78 @@ async function main(): Promise<void> {
   const paket = readFileSync(path.join(process.cwd(), "app/fragebogen/paket/page.tsx"), "utf8");
   ok(paket.includes("<CheckoutForm\n            gast") && paket.includes("{GAST_BEREITS_KUNDE}") && !paket.includes("LoginForm"), "Paketseite für Gäste: Kauf ohne Anmeldung, Anmelden optional");
   const fragebogen = readFileSync(path.join(process.cwd(), "app/fragebogen/page.tsx"), "utf8");
-  ok(fragebogen.includes("{GAST_EINSTIEG_SATZ}") && !fragebogen.includes("{EINSTIEG_LOGIN_SATZ}"), "Gastseite: eigener Satz statt Anmeldepflicht");
+  ok(fragebogen.includes('<p className="lead">{GUEST_LEAD}</p>') && fragebogen.includes('<p className="lead">{GAST_DANACH_SATZ}</p>') && !fragebogen.includes("EINSTIEG_GAST_LEAD") && !fragebogen.includes("GAST_EINSTIEG_SATZ"), "Gastseite: neuer GUEST_LEAD, danach CoS-Satz; alter Absatz entfällt");
+  ok(paket.includes("{GUEST_PACKAGE_LOGIN}") && !paket.includes("GAST_PAKET_HINWEIS"), "Paketseite für Gäste: neuer GUEST_PACKAGE_LOGIN");
   const form = readFileSync(path.join(process.cwd(), "app/intake/intake-form.tsx"), "utf8");
   ok(form.includes("window.location.assign(prepayHref)") && !form.includes("GUEST_PACKAGE_LOGIN"), "Gast: weiter zur Paketwahl ohne Anmeldung");
   const zahlung = readFileSync(path.join(process.cwd(), "app/fragebogen/zahlung-eingegangen/page.tsx"), "utf8");
   ok(zahlung.includes("<LoginCodeForm") && zahlung.includes("submitLabel={GAST_CODE_ERNEUT}"), "Rückkehrseite: Codefeld und Code erneut senden (bestehender Versand)");
+  ok(zahlung.includes("<h1>Zahlung eingegangen</h1>") && !zahlung.includes("<h1>Anmelden</h1>"), "Rückkehrseite: H1 „Zahlung eingegangen“");
+  ok(zahlung.includes("lead={GAST_CODE_HINWEIS}") && zahlung.includes("hidePasswordHint"), "Rückkehrseite: eigener Code-Hinweis, ohne „Kein Passwort …“");
+  ok(readFileSync(path.join(process.cwd(), "app/login/login-code-form.tsx"), "utf8").includes("lead = LOGIN_CODE_LEAD"), "Anmeldeseite behält ihren Code-Hinweis");
+
+  // Legal-Paket (final-paket-gastkauf 16.12., CoS 17.12. 10:38): Wortlaut und Schalter INTAKE_GUEST_START_ENABLED.
+  const { applyLegalConditions, legalFlagsFor } = await import("@/lib/legal-content");
+  const rd = (f: string) => readFileSync(path.join(process.cwd(), f), "utf8");
+  const dse = rd("content/legal/datenschutz-v3.md");
+  const cookies = rd("content/legal/cookies-v3.md");
+  const agb = rd("content/legal/agb-v3.md");
+  const faq = rd("content/faq-v3.md");
+  const off = legalFlagsFor(true, false, false, false, false, false);
+  const on = legalFlagsFor(true, false, false, false, false, true);
+  const gated: [string, string, string][] = [
+    ["DSE §11 Z.104", "Nach der Paketwahl leiten wir Sie zur Bestellung auf die Stripe-Seite weiter, auch wenn Sie noch nicht angemeldet sind. Beim Start der Zahlung übermitteln wir Ihren Firmennamen, Ihre E-Mail-Adresse, den Zeitpunkt Ihrer Bestätigung der AGB, das gewählte Paket und interne Kennungen der Bestellung an unseren Server und an Stripe. Ihre E-Mail-Adresse ist auf der Stripe-Seite vorbelegt; Firmenname, Paket und Zeitpunkt stehen in den Angaben zur Zahlung bei Stripe.", "Nach dem vollständigen Fragebogen und vor der Erstellung Ihrer Dokumentation leiten wir Sie zur Bestellung auf die Stripe-Seite weiter."],
+    ["DSE §9 Z.82", "Für den Zugang zu Ihrem Konto senden Sie uns Ihre E-Mail-Adresse. Wir senden Ihnen daraufhin eine Anmelde-E-Mail mit einem Anmeldelink (Magic-Link) und einem sechsstelligen Anmeldecode; Sie melden sich mit einem von beiden an. Haben Sie ohne vorherige Anmeldung bezahlt, senden wir Ihnen nach der Zahlung eine Anmelde-E-Mail mit einem Anmeldecode an die E-Mail-Adresse, die Stripe uns für die Zahlung bestätigt; das gilt auch, wenn für diese Adresse bereits ein Konto besteht. Eine automatische Anmeldung ohne Code findet nicht statt. Ein Passwort ist nicht erforderlich.", "Wir senden Ihnen daraufhin einen einmaligen Anmeldelink per E-Mail (Magic-Link). Ein Passwort ist nicht erforderlich."],
+    ["DSE §9 Z.90", "Für jede Anmelde-E-Mail speichern wir in einem privaten Speicher bei Vercel Blob (Abschnitt 8) einen Datensatz mit Ihrer E-Mail-Adresse, dem Zweck des Links, seinem Ablaufzeitpunkt und der Versandkennung der E-Mail bei Resend. Den Anmeldecode speichern wir nicht im Klartext, sondern nur als kryptografischen Prüfwert (HMAC) mit seinem Ablaufzeitpunkt, abgelegt unter einem Hashwert Ihrer E-Mail-Adresse; zur Begrenzung von Fehleingaben legen wir je Prüfung einen Zählereintrag an, dessen Name aus Hashwerten gebildet ist. Link und Code gelten 24 Stunden und lassen sich zusammen nur einmal verwenden: Sobald Sie einen davon verwendet haben, ist der andere verbraucht. Nach fünf falschen Eingaben sperrt sich der Code.", "Für jeden Anmeldelink speichern"],
+    ["FAQ Z.4", "Nichts. Sie können ohne Anmeldung beginnen und Ihre ersten Angaben kostenlos machen. Sie wählen dann Ihr Paket und bezahlen; die weiteren Angaben ergänzen Sie anschließend Schritt für Schritt in Ihrem Konto.", "Nichts. Sie können den Fragebogen kostenlos ausfüllen. Bezahlt wird erst nach der letzten Frage, direkt bevor Ihre Verfahrensdokumentation erstellt wird."],
+    ["FAQ Z.7", "Sie können ohne Anmeldung beginnen. Ihre Angaben bleiben bis zur Zahlung in diesem Browser. Nach der Zahlung senden wir Ihnen einen Code an die E-Mail-Adresse aus der Zahlung; mit diesem Code melden Sie sich an, und wir übernehmen Ihre Angaben in Ihr Konto. Unbezahlte Angaben in Ihrem Browser verwenden wir nicht mehr, wenn sie seit mehr als 30 Tagen nicht gespeichert wurden.", "Sie geben Ihre E-Mail-Adresse ein und erhalten einen Login-Link."],
+  ];
+  for (const [name, neu, alt] of gated) {
+    const src = name.startsWith("FAQ") ? faq : dse;
+    const sOff = applyLegalConditions(src, off);
+    const sOn = applyLegalConditions(src, on);
+    ok(src.includes(alt) && src.includes("<!-- if:gaststart-off -->"), name + ": alter Text vorhanden, Block gaststart-off gesetzt");
+    ok(sOn.includes(neu) && !sOn.includes(alt), name + ": Schalter an zeigt den neuen Text wörtlich");
+    ok(sOff.includes(alt) && !sOff.includes(neu), name + ": Schalter aus zeigt den bisherigen Text");
+  }
+  for (const [name, src, neu, alt] of [
+    ["DSE §17 Z.145", dse, "**Angaben vor der Zahlung (ohne Anmeldung).** Sie können ohne Anmeldung beginnen. Ihre ersten Angaben zu Ihrem Betrieb (Basisangaben) speichert der Fragebogen bis zur Zahlung nur im lokalen Speicher Ihres Browsers (siehe unten „Speicherung in Ihrem Browser“); an unseren Server werden sie in dieser Zeit nicht übertragen. Ausgenommen sind Ihr Firmenname und Ihre E-Mail-Adresse: Diese übermitteln wir beim Start der Zahlung zusammen mit dem gewählten Paket und dem Zeitpunkt Ihrer Bestätigung der AGB an unseren Server und an Stripe (Abschnitt 11). Nach der Zahlung senden wir Ihnen an die E-Mail-Adresse, die Stripe uns für die Zahlung bestätigt, einen Code für die Anmeldung (Abschnitt 9). Erst wenn Sie in dem Browser, in dem Sie die Angaben gemacht haben, angemeldet sind, übernehmen wir die Angaben in Ihr Konto. Ist in Ihrem Konto bereits ein Entwurf gespeichert, fragen wir Sie vorher, welchen Stand Sie behalten möchten; ohne Ihre Entscheidung überschreiben wir keinen Entwurf.", "Bis Sie Ihre Anmeldung über einen Anmeldelink bestätigt haben"],
+    ["DSE §17 Z.147", dse, "Solange Sie nicht angemeldet sind, ist das bis zur Zahlung der einzige Speicherort Ihrer Basisangaben; ausgenommen sind Ihr Firmenname und Ihre E-Mail-Adresse, die wir beim Start der Zahlung an uns und an Stripe übermitteln (Abschnitt 11). Wir können die Angaben in Ihrem Browser weder einsehen noch wiederherstellen.", "ist das der einzige Speicherort; wir können diese Angaben"],
+    ["Cookie-Zeile Z.50", cookies, "vor der Zahlung ohne Anmeldung der einzige Speicherort Ihrer Basisangaben. Beim Start der Zahlung übermitteln wir nur Ihren Firmennamen, Ihre E-Mail-Adresse, das gewählte Paket und den Zeitpunkt Ihrer Bestätigung der AGB an uns und an Stripe |", "vor der Anmeldung der einzige Speicherort, ohne Übertragung an uns"],
+  ] as [string, string, string, string][]) {
+    ok(applyLegalConditions(src, on).includes(neu) && !applyLegalConditions(src, off).includes(neu), name + ": neuer Text wörtlich, nur bei Schalter an");
+    ok(!applyLegalConditions(src, on).includes(alt) && !applyLegalConditions(src, off).includes(alt), name + ": alter Satz entfällt");
+  }
+  const always: [string, string, string][] = [
+    ["DSE §16 Überschrift", dse, "## 16. GoBD-Ampel (Ampel-Check)"],
+    ["DSE §16 Text", dse, "Mit der kostenlosen GoBD-Ampel (Ampel-Check) beantworten Sie 10 Fragen zu Ihrer Buchführung und Dokumentation. Die meisten Fragen beantworten Sie mit „Ja“ oder „Nein“; bei zwei Fragen können Sie zusätzlich „Trifft nicht zu“ wählen. Ihren Namen, Ihre Firma oder Ihre E-Mail-Adresse fragen wir dafür nicht ab. Ihre Antworten bleiben während der Beantwortung in Ihrem Browser. Das Ergebnis mit der Ampelfarbe zeigen wir Ihnen direkt auf der Seite an, ohne dass Sie eine E-Mail-Adresse angeben müssen. Zur Auswertung, welche Schritte im Ampel-Check aufgerufen werden, zählt unsere eigene Statistik die Schritte ohne Cookies und ohne Ihre E-Mail-Adresse (Abschnitt 6). Diese Zählwerte löschen wir 24 Monate nach dem jeweiligen Zähltag.\n\nWenn Sie den ausführlichen Bericht als PDF per E-Mail anfordern, geben Sie Ihre E-Mail-Adresse ein. Wir übermitteln dann Ihre E-Mail-Adresse und Ihre Antworten an unseren Server, erstellen daraus den Bericht und senden ihn an diese Adresse. Eine Kopie des Berichts als Datei speichern wir nicht. Nach dem Versand speichern wir Ihre E-Mail-Adresse, Ihre Antworten, das Ergebnis (Punktzahl und Ampelfarbe), den Zeitpunkt der Anforderung, den Versandstatus und Ihren Status zu Informationen per E-Mail (Abschnitt 8). Zweck ist die Bereitstellung des angeforderten Berichts. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (vorvertragliche Maßnahmen).\n\nWenn Sie zusätzlich zustimmen, Informationen zu GoBD-Themen und Angeboten per E-Mail zu erhalten, senden wir Ihnen zuerst eine E-Mail mit einem Bestätigungslink. Erst nach Ihrer Bestätigung erhalten Sie solche Informationen. Wir speichern dazu den Zeitpunkt und den Status Ihrer Einwilligung, die Fassung des Einwilligungstexts und die IP-Adresse zum Zeitpunkt der Einwilligung (Abschnitt 8). Rechtsgrundlage ist Ihre Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Sie können die Einwilligung jederzeit mit Wirkung für die Zukunft widerrufen, etwa über den Abmeldelink in unseren E-Mails.\n\nZum Schutz vor Missbrauch begrenzen wir die Zahl der Berichtsanforderungen. Dazu speichern wir Hashwerte Ihrer IP-Adresse und Ihrer E-Mail-Adresse mit dem Zeitpunkt und löschen sie nach 30 Tagen.\n\nSpeicherdauer: Anforderungen des Berichts ohne Einwilligung zu Informationen per E-Mail schwärzen wir 6 Monate nach dem Versand; Ihre E-Mail-Adresse und Ihre Antworten werden dabei entfernt. Eine nicht bestätigte Anmeldung zu solchen Informationen entfernen wir 30 Tage nach der Anmeldung. Nach einem Widerruf bewahren wir den Nachweis Ihrer Einwilligung und Ihres Widerrufs 3 Jahre ab dem Widerruf auf und löschen ihn danach. Ein täglicher Löschlauf setzt diese Fristen um. Eine Löschung können Sie außerdem jederzeit unter info@gobd-doku-erstellen.de verlangen."],
+    ["AGB Z.84", agb, "Die vollständige, kundenspezifische Dokumentation darf der Kunde für eigene Compliance-Zwecke verwenden und an Berater/Prüfer weitergeben."],
+    ["cookies sv49_arm (Variante b)", cookies, "28 Tage; wird beim Widerruf gelöscht. Das Cookie wird nicht mehr neu gesetzt und in Kürze entfernt; ein noch vorhandenes Cookie läuft spätestens nach 28 Tagen ab. |"],
+    ["DSE sv49_arm (Variante b)", dse, "löschen wir es. Seit dem Ende des Tests setzen wir dieses Cookie nicht mehr neu; es wird in Kürze entfernt."],
+    ["DSE Z.40", dse, "Für die Übermittlung in die USA stützen wir uns darauf, dass Vercel Inc. im EU-U.S. Data Privacy Framework gelistet ist (Angemessenheitsbeschluss der EU-Kommission, Art. 45 DSGVO)."],
+    ["DSE Z.96", dse, "Für die Übermittlung in die USA stützen wir uns darauf, dass Resend im EU-U.S. Data Privacy Framework gelistet ist (Angemessenheitsbeschluss der EU-Kommission, Art. 45 DSGVO)."],
+    ["DSE Z.121", dse, "Für die Übermittlung in die USA stützen wir uns auf Standardvertragsklauseln oder auf einen Angemessenheitsbeschluss, sofern der jeweilige Anbieter im EU-U.S. Data Privacy Framework gelistet ist."],
+    ["DSE Z.129", dse, "Für Übermittlungen in die USA gelten Standardvertragsklauseln oder ein Angemessenheitsbeschluss, sofern der jeweilige Anbieter im EU-U.S. Data Privacy Framework gelistet ist."],
+  ];
+  for (const [name, src, neu] of always) {
+    const sv = (g: boolean) => applyLegalConditions(src, legalFlagsFor(true, false, false, false, true, g));
+    ok(sv(true).includes(neu) && sv(false).includes(neu), name + ": wörtlich, bei beiden Schalterstellungen");
+  }
+  for (const [name, src] of [["DSE", dse], ["cookies", cookies], ["AGB", agb], ["FAQ", faq]] as [string, string][]) {
+    for (const flags of [on, off]) {
+      const out = applyLegalConditions(src, flags);
+      ok(!out.includes("<!-- if:") && !out.includes("<!-- endif"), name + ": keine Marker im Ergebnis");
+      ok(!out.includes("TODO") && !out.includes("TEXT FOLGT"), name + ": kein TODO, kein Platzhalter");
+    }
+  }
+  for (const flags of [on, off]) {
+    const out = applyLegalConditions(dse, flags);
+    ok(!out.includes("Readiness") && !out.includes("3-Minuten"), "DSE §16 ohne Readiness/3-Minuten");
+    ok(!out.includes("offenen Bestelldatensatz") && !out.includes("30 Tage nach Beginn der Bestellung"), "Punkt 10 (B5, Löschlauf-Satz) nicht eingebaut");
+    ok(!out.includes("Zertifizierung von") , "DSE ohne „Zertifizierung von …“");
+  }
+  ok(!agb.includes("Die fertige, kundenspezifische"), "AGB ohne Alt-Wort");
+  ok(applyLegalConditions(dse, on).includes("Den Datensatz löschen wir spätestens zwei Tage nach Ablauf des Links."), "DSE §9 Z.90: Folgesatz zur Löschung bleibt");
 }
 
 main().then(

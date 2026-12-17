@@ -14,7 +14,7 @@ import {
   EINSTIEG_H1,
   EINSTIEG_KONTO_LEAD,
   EINSTIEG_LEAD,
-  EINSTIEG_LOGIN_SATZ,
+  GAST_DANACH_SATZ,
   EINSTIEG_WEITER_PAKETAUSWAHL,
   EINSTIEG_WEITER_ZAHLUNG,
   PAKET_WEITER_ZAHLUNG,
@@ -22,7 +22,7 @@ import {
   einstiegUmleitungAufM01,
   istM01Schritt,
 } from "../lib/einstieg-unbezahlt-copy";
-import { GUEST_LEAD } from "../lib/guest-start";
+import { GUEST_LEAD, GUEST_PACKAGE_LOGIN } from "../lib/guest-start";
 import { paketFirmaAusM01 } from "../lib/einstieg-unbezahlt-copy";
 import { PAKET_INTRO } from "../lib/fragebogen";
 import { MODUL_FOOTER_SPEICHERN, MODUL_FOOTER_UEBERSICHT } from "../lib/modul-footer";
@@ -45,18 +45,22 @@ ok(
     "Sie können ohne Anmeldung beginnen. Ihre Angaben speichern wir zunächst nur in diesem Browser auf Ihrem Gerät. Danach wählen Sie Ihr Paket und bezahlen. Die weiteren Angaben ergänzen Sie anschließend Schritt für Schritt in Ihrem Konto.",
   "Einleitung wörtlich",
 );
-ok(GUEST_LEAD.includes(EINSTIEG_LOGIN_SATZ), "Satz zur Anmeldung per Anmeldelink wörtlich aus GUEST_LEAD übernommen");
-const FORBIDDEN = /(fertig|reicht|garantiert|garantie|rechtssicher|prüfsicher|gobd-konform|intake|zertifiziert|minute)/i;
-for (const text of [EINSTIEG_WEITER_PAKETAUSWAHL, EINSTIEG_WEITER_ZAHLUNG, EINSTIEG_H1, EINSTIEG_LEAD, EINSTIEG_LOGIN_SATZ]) {
-  ok(!FORBIDDEN.test(text), "ohne verbotene Wörter: " + text.slice(0, 40));
-}
-// CoS 16.12. 14:02: Gastseite mit den datenschutzrelevanten Sätzen wörtlich aus GUEST_LEAD.
-ok(GUEST_LEAD === [EINSTIEG_GAST_START_SATZ, EINSTIEG_BROWSER_SATZ, EINSTIEG_LOGIN_SATZ, EINSTIEG_BEZAHLT_SATZ].join(" "), "GUEST_LEAD unverändert, in seine vier Sätze zerlegt");
-ok(EINSTIEG_BROWSER_SATZ === "Ihre Angaben speichern wir zunächst nur in diesem Browser auf Ihrem Gerät.", "Browsersatz wörtlich");
-ok(EINSTIEG_GAST_LEAD === EINSTIEG_LEAD && EINSTIEG_GAST_LEAD.includes(EINSTIEG_BROWSER_SATZ), "Gast-Einleitung enthält den Browsersatz aus GUEST_LEAD wörtlich");
-ok(EINSTIEG_GAST_LEAD.split(EINSTIEG_BROWSER_SATZ).length === 2, "Browsersatz steht nur einmal");
-ok(!EINSTIEG_GAST_LEAD.includes(EINSTIEG_BEZAHLT_SATZ) && !EINSTIEG_LOGIN_SATZ.includes("Bezahlt wird erst"), "nur „Bezahlt wird erst …“ entfällt");
-ok(page.includes("<h1>{EINSTIEG_H1}") && page.includes('<p className="lead">{EINSTIEG_GAST_LEAD}</p>') && page.includes('<p className="lead">{GAST_EINSTIEG_SATZ}</p>'), "Gastseite zeigt H1, Einleitung und den Gastkauf-Satz (GB-76)");
+// GB-76 (Legal final-paket-gastkauf 16.12., CoS 17.12. 10:38): neuer GUEST_LEAD wörtlich, danach der CoS-Satz.
+ok(
+  GUEST_LEAD ===
+    "Sie können ohne Anmeldung beginnen. Ihre Angaben bleiben bis zur Zahlung nur in diesem Browser auf Ihrem Gerät; nur Ihren Firmennamen und Ihre E-Mail-Adresse übermitteln wir beim Start der Zahlung an uns und an Stripe. Nach der Zahlung senden wir Ihnen einen Code an Ihre E-Mail-Adresse. Wenn Sie sich mit diesem Code in diesem Browser anmelden, übernehmen wir Ihre Angaben in Ihr Konto.",
+  "GUEST_LEAD wörtlich (Legal Teil A §1)",
+);
+ok(
+  GUEST_PACKAGE_LOGIN ===
+    "Bitte geben Sie Ihre E-Mail-Adresse an. Beim Start der Zahlung übermitteln wir sie zusammen mit Ihrem Firmennamen an Stripe; an diese Adresse senden wir Ihre Rechnung und nach der Zahlung einen Code für die Anmeldung. Melden Sie sich mit dem Code in diesem Browser an, dann übernehmen wir Ihre bisherigen Angaben in Ihr Konto. Hinweise finden Sie in unserer Datenschutzerklärung.",
+  "GUEST_PACKAGE_LOGIN wörtlich (Legal Teil A §1b)",
+);
+ok(
+  GAST_DANACH_SATZ ===
+    "Danach wählen Sie Ihr Paket und bezahlen. Die weiteren Angaben ergänzen Sie anschließend Schritt für Schritt in Ihrem Konto.",
+  "CoS-Satz nach GUEST_LEAD wörtlich",
+);
 ok(!page.slice(page.indexOf("fragebogen-gast"), page.indexOf("if (!email) {")).includes("Bezahlt wird erst"), "Gastseite ohne „Bezahlt wird erst …“");
 // Angemeldet unbezahlt.
 ok(
@@ -76,6 +80,7 @@ ok(!read("app/checkout/page.tsx").includes("paketSeite"), "/checkout ohne paketS
 ok(checkout.includes(": paketSeite\n                ? PAKET_WEITER_ZAHLUNG"), "Paketseite: Knopf „Weiter zur Zahlung“");
 ok(checkout.includes("{paketSeite ? null : (\n        <p className=\"hint\">"), "Paketseite: kein Hinweis unter dem Knopf");
 ok(checkout.includes('"Weiter zum Fragebogen"}') && checkout.includes('"Jetzt bestellen"'), "andere Checkout-Wege behalten ihre Knopftexte");
+const FORBIDDEN = /(fertig|reicht|garantiert|garantie|rechtssicher|prüfsicher|gobd-konform|intake|zertifiziert|minute)/i;
 for (const text of [EINSTIEG_KONTO_LEAD, EINSTIEG_GAST_LEAD, PAKET_INTRO, PAKET_WEITER_ZAHLUNG]) {
   ok(!FORBIDDEN.test(text), "ohne verbotene Wörter: " + text.slice(0, 40));
 }

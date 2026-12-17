@@ -25,7 +25,7 @@ export const GUEST_OPEN_DRAFT_LIMIT = 3;
 
 /** Lead auf /fragebogen ohne Sitzung. Wortlaut Legal (B) c). */
 export const GUEST_LEAD =
-  "Sie können ohne Anmeldung beginnen. Ihre Angaben speichern wir zunächst nur in diesem Browser auf Ihrem Gerät. Erst wenn Sie sich mit Ihrer E-Mail-Adresse über einen Anmeldelink angemeldet haben, übernehmen wir sie in Ihr Konto; vor der Paketwahl ist die Anmeldung erforderlich. Bezahlt wird erst, wenn Sie die Dokumentation erstellen lassen.";
+  "Sie können ohne Anmeldung beginnen. Ihre Angaben bleiben bis zur Zahlung nur in diesem Browser auf Ihrem Gerät; nur Ihren Firmennamen und Ihre E-Mail-Adresse übermitteln wir beim Start der Zahlung an uns und an Stripe. Nach der Zahlung senden wir Ihnen einen Code an Ihre E-Mail-Adresse. Wenn Sie sich mit diesem Code in diesem Browser anmelden, übernehmen wir Ihre Angaben in Ihr Konto.";
 
 /** Dauerhinweis, solange keine Sitzung besteht. Wortlaut Legal (B) c). */
 export const GUEST_DEVICE_NOTICE = "Ihre Angaben sind bisher nur in diesem Browser gespeichert.";
@@ -36,7 +36,7 @@ export const GUEST_SAVE_HINT =
 
 /** Pflicht-Anmeldung vor der Paketwahl. Wortlaut Legal (B) c). */
 export const GUEST_PACKAGE_LOGIN =
-  "Für die Paketwahl melden Sie sich bitte mit Ihrer E-Mail-Adresse an. Öffnen Sie den Anmeldelink in diesem Browser; dann übernehmen wir Ihre bisherigen Angaben in Ihr Konto.";
+  "Bitte geben Sie Ihre E-Mail-Adresse an. Beim Start der Zahlung übermitteln wir sie zusammen mit Ihrem Firmennamen an Stripe; an diese Adresse senden wir Ihre Rechnung und nach der Zahlung einen Code für die Anmeldung. Melden Sie sich mit dem Code in diesem Browser an, dann übernehmen wir Ihre bisherigen Angaben in Ihr Konto. Hinweise finden Sie in unserer Datenschutzerklärung.";
 
 /** Kurzer Hinweis, wenn der Datei-Upload ohne Sitzung nicht geht. */
 export const GUEST_UPLOAD_HINT = "Datei-Upload ist erst nach der Anmeldung möglich.";

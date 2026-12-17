@@ -13,8 +13,8 @@ import { FRAGEBOGEN_PAKET_PATH, fragebogenEntitiesForQuery, fragebogenHref } fro
 import { entityChoices } from "@/lib/entities";
 import { isStripeTestMode } from "@/lib/env";
 import { type GuestAdoptFacts } from "@/lib/guest-start";
-import { EINSTIEG_GAST_LEAD, EINSTIEG_H1, EINSTIEG_KONTO_LEAD } from "@/lib/einstieg-unbezahlt-copy";
-import { GAST_EINSTIEG_SATZ } from "@/lib/gast-kauf";
+import { EINSTIEG_H1, EINSTIEG_KONTO_LEAD, GAST_DANACH_SATZ } from "@/lib/einstieg-unbezahlt-copy";
+import { GUEST_LEAD } from "@/lib/guest-start";
 import { loadIntakeDraft } from "@/lib/intake-draft";
 import { draftIsEmpty, draftRevision, isUnpaidLoginDraft, normalizeDraftKey } from "@/lib/intake-draft-shared";
 import { listOpenDraftsForEmail } from "@/lib/open-drafts";
@@ -72,8 +72,8 @@ export default async function FragebogenPage({
         />
         <main className="wrap page fragebogen-gast">
           <h1>{EINSTIEG_H1}</h1>
-          <p className="lead">{EINSTIEG_GAST_LEAD}</p>
-          <p className="lead">{GAST_EINSTIEG_SATZ}</p>
+          <p className="lead">{GUEST_LEAD}</p>
+          <p className="lead">{GAST_DANACH_SATZ}</p>
           <IntakeForm
             session={{ email: "", company: "", stripeSessionId: "", stripeCustomerId: "", stub: false }}
             firm={{ name: "" }}

@@ -7,7 +7,7 @@ import { LoginForm } from "@/app/login/login-form";
 import { getSessionEmail } from "@/lib/auth";
 import { deliverBuyerOnboarding } from "@/lib/buyer-onboarding";
 import { checkoutSessionGrant, recordCheckoutSessionGrant } from "@/lib/checkout-session-grant";
-import { GAST_CODE_ERNEUT, gastZahlungText } from "@/lib/gast-kauf";
+import { GAST_CODE_ERNEUT, GAST_CODE_HINWEIS, gastZahlungText } from "@/lib/gast-kauf";
 import { gastReturnStep } from "@/lib/gast-kauf-return";
 import { firstQueryValue } from "@/lib/query";
 import { resolveCheckoutSession } from "@/lib/stripe";
@@ -39,10 +39,10 @@ export default async function GastZahlungPage({
     <>
       <SiteHeader backHref="/" backLabel="← Zur Startseite" />
       <main className="wrap page">
-        <h1>Anmelden</h1>
+        <h1>Zahlung eingegangen</h1>
         <p className="lead">{gastZahlungText(step.email)}</p>
-        <LoginCodeForm next={step.next} resolveOwner />
-        <LoginForm next={step.next} resolveOwner submitLabel={GAST_CODE_ERNEUT} />
+        <LoginCodeForm next={step.next} resolveOwner lead={GAST_CODE_HINWEIS} />
+        <LoginForm next={step.next} resolveOwner submitLabel={GAST_CODE_ERNEUT} hidePasswordHint />
       </main>
       <SiteFooter />
     </>
