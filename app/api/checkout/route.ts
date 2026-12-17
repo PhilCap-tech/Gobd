@@ -22,6 +22,7 @@ import { emailsEqual } from "@/lib/types";
 import { loadPlanAccess } from "@/lib/plan-access";
 import { memberFromPackage, planCheckoutKind, type PlanCheckoutKind } from "@/lib/plan-checkout";
 import {
+  intakeGuestStartEnabled,
   intakeLoginFirstEnabled,
   isPricingV2,
   memberPreselected,
@@ -77,6 +78,8 @@ export async function POST(request: Request) {
     offerOptOut?: boolean;
     /** Neues Modell, Login zuerst: Entwurf aus dem Fragebogen (email:<login>:…). */
     draftKey?: string;
+    /** Gastkauf (GB-76): Paketseite ohne Anmeldung. */
+    gast?: boolean;
   };
   try {
     body = await request.json();
@@ -250,13 +253,16 @@ export async function POST(request: Request) {
     }
   }
 
+  // Gastkauf (GB-76): ohne Anmeldung kein bekannter Stripe-Kunde aus der getippten Adresse,
+  // sonst zeigte Stripe fremde Rechnungsdaten vor. Rückkehr auf die Code-Seite.
+  const guestReturn = v2 && kind === "entry" && body.gast === true && !sessionEmail && intakeGuestStartEnabled();
   try {
     const session = await createCheckoutSession({
       email,
       company,
       entityId: entityId || undefined,
       audience: body.audience === "steuerberater" ? "steuerberater" : "kunde",
-      customerId: await reusableCustomerId(email),
+      customerId: guestReturn ? undefined : await reusableCustomerId(email),
       route: CHECKOUT_SESSION_ROUTE,
       ...(v2
         ? {
@@ -266,6 +272,7 @@ export async function POST(request: Request) {
               agbAcceptedAt,
               offerOptOut: body.offerOptOut === true,
               draftKey: ownLoginDraftKey(body.draftKey, sessionEmail),
+              ...(guestReturn ? { guestReturn: true } : {}),
               ...(svArm ? { svArm } : {}),
               ...(svCoupon ? { svCoupon, svPurchaseId } : {}),
             },

@@ -151,6 +151,8 @@ export type CheckoutIdentity = {
   svPurchaseId?: string;
   /** Stripe `livemode` der Session. Steuert den Test-Zusatz der Inhaber-Notiz. */
   livemode?: boolean;
+  /** Gastkauf (GB-76): Bestelldaten, nur wenn die Session zur Gast-Rückkehrseite führt. */
+  guestOrder?: import("@/lib/gast-kauf").GastOrder;
 };
 
 export type SheetRow = {

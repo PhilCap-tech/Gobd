@@ -1337,7 +1337,12 @@ async function main() {
   const agbOff = applyLegalConditions(agb, off);
   const agbOn = applyLegalConditions(agb, on);
   const mainAgb = agbAufMain();
-  ok(agbOff === agbOhneGestricheneAbschnitte(mainAgb), "AGB ohne Flag wie main, ohne die gestrichenen Abschnitte");
+  // Legal final-paket-gastkauf 16.12. B4 (CoS 17.12. 10:38): AGB Z.84 „Die vollständige, kundenspezifische Dokumentation …“.
+  const mainAgbB4 = agbOhneGestricheneAbschnitte(mainAgb).replace(
+    "Die fertige, kundenspezifische Dokumentation darf der Kunde",
+    "Die vollständige, kundenspezifische Dokumentation darf der Kunde",
+  );
+  ok(agbOff === mainAgbB4, "AGB ohne Flag wie main, ohne die gestrichenen Abschnitte, mit B4");
   const downloadOhneAnmeldung =
     "Zusätzlich können Sie das PDF über den persönlichen Download-Link in Ihrer Kaufbestätigung per E-Mail ohne Anmeldung herunterladen; bitte geben Sie diesen Link nicht weiter.";
   ok(agbOn.includes(downloadOhneAnmeldung), "AGB mit Flag nennt den Download-Link ohne Anmeldung");
@@ -1401,6 +1406,8 @@ async function main() {
 }
 
 async function checkSandboxCheckout(): Promise<void> {
+  // Status-Route und Download prüfen gegen die echte Uhr; feste Fixture-Zeit 17.11. liegt ab 17.12. außerhalb der 30-Tage-Frist.
+  const now = new Date();
   const raw = {
     spreadsheets: {
       get: async () => ({ data: { sheets: [{ properties: { title: "schnellversion_49" } }] } }),
@@ -1422,8 +1429,10 @@ async function checkSandboxCheckout(): Promise<void> {
   ok(typeof adaptSvSheetClient(raw).get === "function", "Adapter ruft spreadsheets.get");
 
   const token = "tok-sandbox";
+  // Feste Session-ID: ein früherer Direktlauf (ohne npm_lifecycle_event) hat den Kauf in /tmp abgelegt;
+  // dann liefert confirmPaidSession den alten Kauf und erzeugt kein PDF ("PDF wird einmal erzeugt").
   const session = {
-    id: "cs_test_sv_sandbox",
+    id: `cs_test_sv_sandbox_${Date.now()}`,
     payment_status: "paid" as const,
     metadata: {
       sv49: "1",

@@ -21,6 +21,7 @@ export function LoginForm({
   emailNotice = "",
   emailHint = "",
   submitLabel = "",
+  hidePasswordHint = false,
 }: {
   next?: string | null;
   /** Kennung aus dem Mail-Button. Nur ein Formularfeld für den internen Alarm, nie in Mails oder Cookies. */
@@ -35,6 +36,8 @@ export function LoginForm({
   emailHint?: string;
   /** Eigene Beschriftung, z. B. „Neuen Link senden“ auf der Ablaufseite. */
   submitLabel?: string;
+  /** Blendet „Kein Passwort. Ein Link und ein Code per E-Mail.“ aus. */
+  hidePasswordHint?: boolean;
 }) {
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
@@ -204,7 +207,7 @@ export function LoginForm({
       </button>
       {maskedEmail ? (
         <p className="hint">Wir senden den Anmeldelink an {maskedEmail}.</p>
-      ) : (
+      ) : hidePasswordHint ? null : (
         <p className="hint">Kein Passwort. Ein Link und ein Code per E-Mail.</p>
       )}
     </form>
