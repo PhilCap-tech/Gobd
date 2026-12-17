@@ -24,7 +24,8 @@ import {
 } from "../lib/einstieg-unbezahlt-copy";
 import { GUEST_LEAD, GUEST_PACKAGE_LOGIN } from "../lib/guest-start";
 import { paketFirmaAusM01 } from "../lib/einstieg-unbezahlt-copy";
-import { PAKET_INTRO } from "../lib/fragebogen";
+import { PAKET_INTRO, serializeQuestionnaireStepParams, stepToQuestionnaireParams } from "../lib/fragebogen";
+import { ABSCHLUSS_SCHRITT } from "../lib/abschluss-schritt";
 import { MODUL_FOOTER_SPEICHERN, MODUL_FOOTER_UEBERSICHT } from "../lib/modul-footer";
 import { CATALOG_STEPS } from "../lib/intake-catalog";
 
@@ -151,5 +152,40 @@ const paketSrc = read("app/fragebogen/paket/page.tsx");
 ok(paketSrc.includes("initialCompany={paketFirmaAusM01((await loadIntakeDraft(draftKey).catch(() => null))?.answers, bound?.name ?? \"\")}"), "Paketseite setzt „Firma“ serverseitig aus dem eigenen Entwurf");
 ok(paketSrc.includes("if (!email && intakeGuestStartEnabled())") && paketSrc.indexOf("<LoginForm") < paketSrc.indexOf("<CheckoutForm"), "Gast sieht auf der Paketseite das Login-Formular, nicht das CheckoutForm (Gastfall: GB-76)");
 ok(/id="company"[\s\S]{0,200}value=\{company\}/.test(read("app/checkout/checkout-form.tsx")) && !/id="company"[\s\S]{0,200}(readOnly|disabled)/.test(read("app/checkout/checkout-form.tsx")), "„Firma“ bleibt bearbeitbar");
+
+// 11) Hotfix Abschluss-Seite (Prod 17.12.): ?schritt=abschluss bleibt nach dem Laden des Server-Entwurfs in der Adresse.
+{
+  ok(ABSCHLUSS_SCHRITT === "abschluss", "Abschluss-Schritt heißt abschluss");
+  ok(stepToQuestionnaireParams(ABSCHLUSS_SCHRITT).schritt === "abschluss", "Abschluss-Seite schreibt ?schritt=abschluss");
+  ok(
+    serializeQuestionnaireStepParams("schritt=abschluss", stepToQuestionnaireParams(ABSCHLUSS_SCHRITT)) === "/fragebogen?schritt=abschluss",
+    "angemeldet unbezahlt: ?schritt=abschluss bleibt nach dem Wiederherstellen des Entwurfs",
+  );
+  ok(
+    serializeQuestionnaireStepParams("entity_id=firm-a&schritt=abschluss", stepToQuestionnaireParams(ABSCHLUSS_SCHRITT)) ===
+      "/fragebogen?entity_id=firm-a&schritt=abschluss",
+    "Konto-Link mit entity_id: ?schritt=abschluss bleibt",
+  );
+  ok(
+    serializeQuestionnaireStepParams("paket=mitglied&schritt=abschluss", stepToQuestionnaireParams(ABSCHLUSS_SCHRITT)) ===
+      "/fragebogen?paket=mitglied&schritt=abschluss",
+    "paket=mitglied: ?schritt=abschluss bleibt",
+  );
+  ok(
+    serializeQuestionnaireStepParams("schritt=abschluss", stepToQuestionnaireParams("step-M01")) === "/fragebogen?schritt=step-M01&modul=m01",
+    "Wechsel von der Abschluss-Seite zu M01 ersetzt schritt=abschluss",
+  );
+  ok(stepToQuestionnaireParams("not-a-step").schritt === "", "ungültige Schritt-Ids fallen weiter weg");
+  ok(
+    form.includes('stepToQuestionnaireParams(target === INTAKE_STEPS.length ? ABSCHLUSS_SCHRITT : CATALOG_STEPS[target]?.id)'),
+    "syncStepUrl schreibt für die Abschluss-Seite schritt=abschluss",
+  );
+  // Server-Entwurf mit gespeichertem Schritt außerhalb M01 und vorhandenem Firmennamen: Abschluss bleibt angefragt,
+  // solange die Adresse schritt=abschluss trägt.
+  ok(form.includes("const abschlussAngefragt = initialStepId === ABSCHLUSS_SCHRITT && isGesamt(prefilled);"), "Laden des Server-Entwurfs: ausdrücklich angefragtes ?schritt=abschluss gewinnt gegen den gespeicherten Schritt");
+  ok(form.includes("? INTAKE_STEPS.length\n          : req.step ??"), "Laden des Server-Entwurfs: bei schritt=abschluss bleibt die Abschluss-Seite");
+  ok(!einstiegUmleitungAufM01(CATALOG_STEPS[CATALOG_STEPS.length]?.id), "Abschluss-Seite wird nicht auf M01 umgeleitet");
+  for (const sid of ["step-MO", "step-M02", "step-M05", "step-M24"]) ok(einstiegUmleitungAufM01(sid), sid + " würde unbezahlt auf M01 umleiten, wenn er statt Abschluss wiederhergestellt wird");
+}
 
 console.log("check-einstieg-unbezahlt ok");

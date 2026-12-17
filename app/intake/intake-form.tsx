@@ -446,7 +446,10 @@ export function IntakeForm({
     if (typeof window === "undefined") return;
     const href = serializeQuestionnaireStepParams(
       window.location.search,
-      stepToQuestionnaireParams(CATALOG_STEPS[target]?.id),
+      // Hotfix: Die Abschluss-Seite hat keine Katalog-Schritt-Id. Bisher fiel ?schritt=abschluss dabei aus der
+      // Adresse; der folgende Server-Render ohne schritt lud den Entwurf erneut und stellte den gespeicherten
+      // Schritt wieder her (angemeldet unbezahlt: Sprung von der Abschluss-Seite auf M01).
+      stepToQuestionnaireParams(target === INTAKE_STEPS.length ? ABSCHLUSS_SCHRITT : CATALOG_STEPS[target]?.id),
       window.location.pathname,
     );
     const current = `${window.location.pathname}${window.location.search}`;

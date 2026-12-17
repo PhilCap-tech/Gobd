@@ -106,6 +106,8 @@ export function parseQuestionnaireStepParams(
 /** Schritt-Id (z. B. step-M08) in die Query-Paare für die Adresszeile. */
 export function stepToQuestionnaireParams(stepId: string | undefined | null): QuestionnaireStepParams {
   const schritt = (stepId ?? "").trim();
+  // Hotfix: ?schritt=abschluss (Abschluss-Seite) bleibt in der Adresse.
+  if (schritt === ABSCHLUSS_SCHRITT) return { schritt, modul: "" };
   if (!QUESTIONNAIRE_SCHRITT_RE.test(schritt)) return { schritt: "", modul: "" };
   const modulMatch = /^step-M(\d{2})$/.exec(schritt);
   return { schritt, modul: modulMatch ? `m${modulMatch[1]}` : "" };
@@ -123,7 +125,7 @@ export function serializeQuestionnaireStepParams(
   const params = asSearchParams(currentSearch);
   const schritt = next.schritt.trim();
   const modul = next.modul.trim();
-  if (QUESTIONNAIRE_SCHRITT_RE.test(schritt)) params.set("schritt", schritt);
+  if (QUESTIONNAIRE_SCHRITT_RE.test(schritt) || schritt === ABSCHLUSS_SCHRITT) params.set("schritt", schritt);
   else params.delete("schritt");
   if (QUESTIONNAIRE_MODUL_RE.test(modul)) params.set("modul", modul);
   else params.delete("modul");
