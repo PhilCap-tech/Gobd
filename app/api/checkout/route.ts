@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { v3FirmDenial } from "@/lib/v3-firm-limit";
 import { sessionEmailFromRequest } from "@/lib/auth";
+import { GAST_KONTO_BESTEHT, GAST_KONTO_BESTEHT_CODE, GAST_KONTO_LOGIN } from "@/lib/gast-kauf";
 import { compCheckoutRedirect, isCompAccessEmail } from "@/lib/comp-access";
 import { ds24CheckoutRedirect } from "@/lib/digistore24-access";
 import { boundCheckoutEntityId } from "@/lib/checkout-entity";
@@ -191,6 +192,13 @@ export async function POST(request: Request) {
       const firms = await listEntitiesByEmail(email);
       const known = Boolean(entityId) && firms.some((firm) => firm.entityId === entityId);
       const denial = known ? null : await v3FirmDenial(email, firms.length);
+      if (denial && !sessionEmail) {
+        // GB-80: Für einen Gast passt „Für jede weitere Firma …“ nicht; Hinweis mit Anmeldung.
+        return NextResponse.json(
+          { error: GAST_KONTO_BESTEHT, code: GAST_KONTO_BESTEHT_CODE, loginUrl: GAST_KONTO_LOGIN },
+          { status: 409 },
+        );
+      }
       if (denial) return NextResponse.json({ error: denial }, { status: 409 });
     } catch (error) {
       logError("[checkout] Firmenanzahl nicht geprüft", error, { level: "warn" });
