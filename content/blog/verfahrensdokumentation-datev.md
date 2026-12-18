@@ -140,6 +140,7 @@ Nur wenn Sie sie einsetzen, dann als eigene Systeme bis zur Übergabe. Fehlen si
 
 ## Weiterlesen
 
+- [Verfahrensdokumentation Checkliste DATEV Unternehmen online](/blog/verfahrensdokumentation-checkliste-datev-unternehmen-online) — Prüfliste zu Belegfluss, Rechten und Übergabe
 - [GoBD Verfahrensdokumentation erstellen](/blog/gobd-verfahrensdokumentation-erstellen) — Aufbau der gesamten Dokumentation
 - [Verfahrensdokumentation Belegablage](/blog/verfahrensdokumentation-belegablage) — Eingang, Prüfung und Ablage der Belege
 - [Aufbewahrungsfristen GoBD](/blog/aufbewahrungsfristen-gobd) — Fristen und was sie für die Dokumentation selbst bedeuten
