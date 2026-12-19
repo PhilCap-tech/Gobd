@@ -128,6 +128,7 @@ async function main() {
     { slug: "grundsatz-richtigkeit-gobd", stand: "2026-12-16", gruppe: "grundlagen-gobd" },
     { slug: "journal-und-kontenfunktion-gobd", stand: "2026-12-17", gruppe: "grundlagen-gobd" },
     { slug: "festschreibung-gobd", stand: "2026-12-18", gruppe: "grundlagen-gobd" },
+    { slug: "maschinelle-auswertbarkeit-gobd", stand: "2026-12-19", gruppe: "aufbewahrung-archiv" },
   ];
   const wave1Pages = seiten.filter((seite) => seite.welle === 1).length;
   const expectedLatestStand = explicitSeiten.reduce(
