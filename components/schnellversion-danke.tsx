@@ -5,7 +5,6 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import home from "@/app/home.module.css";
 import styles from "@/components/schnellversion-ui.module.css";
 import {
-  postSvEvent,
   readSvAnswersSnapshot,
   readSvBoughtSnapshot,
   subscribeSvStorage,
@@ -31,7 +30,6 @@ export function SchnellversionDanke() {
     if (bought && sessionStorage.getItem("sv49_counted") !== "1") {
       sessionStorage.setItem("sv49_counted", "1");
     }
-    void postSvEvent({ name: "sv_upgrade_view", arm: "test" });
   }, [bought]);
 
   function download() {

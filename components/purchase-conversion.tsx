@@ -8,13 +8,19 @@ import { subscribeConsent, trackPurchaseConversion } from "@/lib/tracking";
  * Reloads are ignored via the session storage key. No send_to env, no consent,
  * or a session that is not paid: the tracker sends nothing.
  */
-export function PurchaseConversion({ sessionId }: { sessionId: string }) {
+export function PurchaseConversion({
+  sessionId,
+  valueEur,
+}: {
+  sessionId: string;
+  valueEur?: number;
+}) {
   useEffect(() => {
-    trackPurchaseConversion(sessionId);
+    trackPurchaseConversion(sessionId, valueEur);
     return subscribeConsent(() => {
-      trackPurchaseConversion(sessionId);
+      trackPurchaseConversion(sessionId, valueEur);
     });
-  }, [sessionId]);
+  }, [sessionId, valueEur]);
 
   return null;
 }

@@ -1,9 +1,8 @@
 "use client";
 
-import { decideSvArm, parseSvArm, SV_ARM_COOKIE, SV_ARM_MAX_AGE_SEC, type SvArm } from "@/lib/schnellversion-assign";
+import { SV_ARM_COOKIE } from "@/lib/schnellversion-assign";
 import { parseSchnellversionAnswers, type SchnellversionAnswers } from "@/lib/schnellversion-answers";
-import type { SvEventRow } from "@/lib/schnellversion-events";
-import { hasMarketingConsent, subscribeConsent } from "@/lib/tracking";
+import { subscribeConsent } from "@/lib/tracking";
 
 export const SV_ANSWERS_KEY = "sv49_answers";
 export const SV_BOUGHT_KEY = "sv49_gekauft";
@@ -50,34 +49,13 @@ export function saveSvBought(iso: string): void {
   boughtCache = iso;
 }
 
-function readArmCookie(): SvArm | null {
-  const match = document.cookie.match(/(?:^|; )sv49_arm=(control|test)(?:;|$)/);
-  return parseSvArm(match?.[1]);
-}
-
-function writeArmCookie(arm: SvArm): void {
-  const secure = window.location.protocol === "https:" ? "; Secure" : "";
-  document.cookie = `${SV_ARM_COOKIE}=${arm}; Path=/; Max-Age=${SV_ARM_MAX_AGE_SEC}; SameSite=Lax${secure}`;
-}
-
-function clearArmCookie(): void {
+/**
+ * Entfernt ein eventuell noch vorhandenes Alt-Cookie des beendeten A/B-Tests (sv49_arm),
+ * ohne document.cookie zu lesen und ohne jemals einen Arm zu setzen.
+ */
+export function clearLegacySvArmCookie(): void {
+  if (typeof document === "undefined") return;
   document.cookie = `${SV_ARM_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`;
-}
-
-/** Schreibt das Cookie nur nach Marketing-Einwilligung. Sonst wird es gelöscht. */
-export function syncSvArm(): SvArm | null {
-  const marketing = hasMarketingConsent();
-  const arm = decideSvArm({
-    marketing,
-    existing: marketing ? readArmCookie() : null,
-    roll: Math.random(),
-  });
-  if (!arm) {
-    clearArmCookie();
-    return null;
-  }
-  writeArmCookie(arm);
-  return arm;
 }
 
 export function onConsentChange(listener: () => void): () => void {
@@ -94,31 +72,6 @@ export async function postSvVisit(): Promise<void> {
       keepalive: true,
       credentials: "omit",
       referrerPolicy: "no-referrer",
-    });
-  } catch {
-    /* Die Messung hält die Seite nicht auf. */
-  }
-}
-
-export async function postSvEvent(
-  row: Pick<SvEventRow, "name" | "arm"> & Partial<Pick<SvEventRow, "branche_vorlage" | "value" | "step" | "ziel">>,
-): Promise<void> {
-  if (!hasMarketingConsent()) return;
-  const body = {
-    name: row.name,
-    arm: row.arm,
-    variante: "b" as const,
-    ...(row.branche_vorlage ? { branche_vorlage: row.branche_vorlage } : {}),
-    ...(row.value !== undefined ? { value: row.value } : {}),
-    ...(row.step !== undefined ? { step: row.step } : {}),
-    ...(row.ziel ? { ziel: row.ziel } : {}),
-  };
-  try {
-    await fetch("/api/schnellversion/event", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(body),
-      keepalive: true,
     });
   } catch {
     /* Die Messung hält die Seite nicht auf. */

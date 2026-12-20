@@ -161,6 +161,10 @@ const loadSuccessPage = cache(async function loadSuccessPage(
     ("error" in purchaseLookup || countsInReporting(purchaseLookup.entityId))
       ? purchaseSessionIdFromCheckout(purchaseLookup)
       : "";
+  const purchaseValueEur =
+    purchaseSessionId && purchaseLookup && !("error" in purchaseLookup)
+      ? purchaseLookup.purchaseValueEur
+      : undefined;
 
   const sessionInvalid = isUnresolvableCheckoutSession(
     shouldProbeSuccessCheckout({
@@ -198,6 +202,7 @@ const loadSuccessPage = cache(async function loadSuccessPage(
     ownerView,
     pendingHref,
     purchaseSessionId,
+    purchaseValueEur,
     row,
     sessionEmail,
     sessionId,
@@ -236,6 +241,7 @@ export default async function SuccessPage({
     ownerView,
     pendingHref,
     purchaseSessionId,
+    purchaseValueEur,
     row,
     sessionEmail,
     sessionId,
@@ -259,7 +265,7 @@ export default async function SuccessPage({
         ) : body === "ready" && row ? (
           <section>
             {purchaseSessionId ? (
-              <PurchaseConversion sessionId={purchaseSessionId} />
+              <PurchaseConversion sessionId={purchaseSessionId} valueEur={purchaseValueEur} />
             ) : null}
             <p className="kicker">
               Version {versionLabelFromRow({ version: String(version) })}

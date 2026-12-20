@@ -149,6 +149,8 @@ export type CheckoutIdentity = {
   draftKey?: string;
   /** Schnellversion: Kauf, auf den diese Zahlung angerechnet wird. */
   svPurchaseId?: string;
+  /** Netto-Kaufwert in EUR für die einheitliche Kaufmessung (49 / 99 / 148 €). */
+  purchaseValueEur?: number;
   /** Stripe `livemode` der Session. Steuert den Test-Zusatz der Inhaber-Notiz. */
   livemode?: boolean;
   /** Gastkauf (GB-76): Bestelldaten, nur wenn die Session zur Gast-Rückkehrseite führt. */
