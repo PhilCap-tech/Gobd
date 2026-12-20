@@ -22,6 +22,7 @@ import {
   GUEST_KEEP_ACCOUNT_LABEL,
   GUEST_KEEP_LOCAL_HINT,
   GUEST_LEAD,
+
   GUEST_OPEN_DRAFT_LIMIT,
   GUEST_PACKAGE_LOGIN,
   GUEST_SAVE_HINT,
@@ -44,6 +45,8 @@ import {
   transferDraftAnswers,
   transferModuleUpload,
 } from "../lib/guest-start";
+import { GAST_DANACH_SATZ } from "../lib/einstieg-unbezahlt-copy";
+import { BASIS_H1 } from "../lib/basis-angaben";
 import { guestSavePromptVisible } from "../lib/guest-save-prompt";
 import { applyLegalConditions, legalFlagsFor } from "../lib/legal-content";
 import { intakeGuestStartEnabled, intakeLoginFirstEnabled } from "../lib/pricing-model";
@@ -136,7 +139,7 @@ async function main() {
   assert.ok(page.includes(oldLead), "Flag aus: der bisherige Lead bleibt im Code");
   assert.ok(page.includes("emailNotice={PLAN_OFFER_OBJECTION_NOTICE}"), "Login-Feld behält den Widerspruchshinweis");
   assert.ok(page.includes("if (!email && guestStart)"), "Gastzweig nur mit Flag");
-  assert.ok(page.includes("guestMode"), "Fragebogen ohne Sitzung nutzt den Gastmodus");
+  assert.ok(page.includes("<BasisAngabenForm") && page.includes("            gast\n"), "Fragebogen ohne Sitzung zeigt die Basisseite im Gastmodus");
   const guestBranch = page.indexOf("if (!email && guestStart)");
   const loginBranch = page.indexOf("if (!email) {");
   assert.ok(guestBranch > 0 && loginBranch > guestBranch, "ohne Flag bleibt der bisherige Login-Zweig");
@@ -338,19 +341,24 @@ async function main() {
   assert.equal(device, GUEST_DEVICE_NOTICE);
   assert.equal(saveHint, GUEST_SAVE_HINT);
   assert.equal(packageLogin, GUEST_PACKAGE_LOGIN);
-  assert.ok(page.includes("{GUEST_LEAD}"), "der Gast-Lead kommt aus dem Wortlaut");
-  assert.ok(form.includes("emailHint={GUEST_SAVE_HINT}") && form.includes("emailHint={GUEST_PACKAGE_LOGIN}"));
+  // GB-76 (Legal final-paket-gastkauf 16.12., CoS 17.12. 10:38): Gastseite zeigt H1, neuen GUEST_LEAD wörtlich, danach den CoS-Satz.
+  assert.ok(page.includes("<h1>{BASIS_H1}</h1>") && page.includes('<p className="lead">{GUEST_LEAD}</p>') && page.includes('<p className="lead">{GAST_DANACH_SATZ}</p>'), "Gastseite: H1, neuer GUEST_LEAD, CoS-Satz");
+  assert.ok(!page.includes("EINSTIEG_GAST_LEAD") && !page.includes("GAST_EINSTIEG_SATZ"), "alter erster Absatz mit Browsersatz und GAST_EINSTIEG_SATZ entfallen");
+  assert.equal((GUEST_LEAD + " " + GAST_DANACH_SATZ).split("Ihre Angaben bleiben bis zur Zahlung nur in diesem Browser").length, 2, "Browsersatz zur Speicherung steht auf der Gastseite nur einmal");
+  // GB-76: keine Anmeldepflicht mehr vor der Paketwahl.
+  assert.ok(form.includes("emailHint={GUEST_SAVE_HINT}") && !form.includes("emailHint={GUEST_PACKAGE_LOGIN}"), "Anmeldung nach M01 bleibt optional");
   assert.ok(form.includes("emailNotice={PLAN_OFFER_OBJECTION_NOTICE}"));
   const paket = read("app/fragebogen/paket/page.tsx");
-  assert.ok(paket.includes("emailHint={GUEST_PACKAGE_LOGIN}") && paket.includes("emailNotice={PLAN_OFFER_OBJECTION_NOTICE}"));
+  assert.ok(paket.includes("<CheckoutForm\n            gast") && read("app/checkout/checkout-form.tsx").includes("{PLAN_OFFER_OBJECTION_NOTICE}"), "GB-76: Paketseite für Gäste mit Kaufformular, Widerspruchshinweis am E-Mail-Feld bleibt");
   assert.ok(paket.includes("if (!email) redirect(loginPath(FRAGEBOGEN_PATH))"), "Flag aus: Paketwahl leitet weiter wie bisher");
   assert.ok(PLAN_OFFER_OBJECTION_NOTICE.length > 40);
 
   const dse = read("content/legal/datenschutz-v3.md");
   const cookies = read("content/legal/cookies-v3.md");
   const agb = read("content/legal/agb-v3.md");
-  assert.equal(markerBody(dse, "gaststart-off"), texts.b1_alt);
-  assert.equal(markerBody(dse, "gaststart"), texts.b1_neu);
+  const b1start = dse.indexOf(texts.b1_alt) - "<!-- if:gaststart-off -->".length;
+  assert.equal(markerBody(dse.slice(b1start), "gaststart-off"), texts.b1_alt);
+  assert.equal(markerBody(dse.slice(b1start), "gaststart"), texts.b1_neu);
   const b2start = dse.indexOf(texts.b2_alt);
   assert.equal(markerBody(dse.slice(b2start - 40), "gaststart"), texts.b2_neu);
   assert.equal(markerBody(cookies, "gaststart-off"), texts.cookie_alt);

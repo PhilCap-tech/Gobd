@@ -8,10 +8,14 @@ import {
   grossCents,
   grossEuroLabel,
   netWithGross,
-  V2_ENTRY_CENTS,
-  V2_ENTRY_LABEL,
-  V2_MEMBER_YEAR_CENTS,
-  V2_MEMBER_YEAR_LABEL,
+  SV_ENTRY_CENTS,
+  SV_ENTRY_LABEL,
+  V3_ENTRY_CENTS,
+  V3_ENTRY_LABEL,
+  V3_ENTRY_WITH_YEAR_CENTS,
+  V3_ENTRY_WITH_YEAR_LABEL,
+  V3_YEAR_CENTS,
+  V3_YEAR_LABEL,
 } from "@/lib/pricing";
 import { isPricingV2 } from "@/lib/pricing-model";
 import { SITE_ORIGIN, canonicalUrl } from "@/lib/seo";
@@ -104,11 +108,16 @@ function priceSpecifications(
   ];
 }
 
-function offer(name: string, netEur: number, extra: JsonLdNode): JsonLdNode {
+function offer(
+  name: string,
+  netEur: number,
+  extra: JsonLdNode,
+  url: string = canonicalUrl("/checkout"),
+): JsonLdNode {
   return {
     "@type": "Offer",
     name,
-    url: canonicalUrl("/checkout"),
+    url,
     price: netSchemaPrice(netEur),
     priceCurrency: "EUR",
     availability: "https://schema.org/InStock",
@@ -159,10 +168,12 @@ export function productOfferJsonLd(): JsonLdNode {
   };
 }
 
-/** Preismodell v2: Einstieg, Jahresmitgliedschaft, Änderung (netto). */
+/** Preismodell v3: Schnellversion (49 €), Einmalig (99 €), Dauerhaft (99 € + 49 €/Jahr = 148 € im 1. Jahr), netto. */
 function productOfferJsonLdV2(): JsonLdNode {
-  const entry = V2_ENTRY_CENTS / 100;
-  const member = V2_MEMBER_YEAR_CENTS / 100;
+  const sv = SV_ENTRY_CENTS / 100;
+  const entry = V3_ENTRY_CENTS / 100;
+  const firstYear = V3_ENTRY_WITH_YEAR_CENTS / 100;
+  const member = V3_YEAR_CENTS / 100;
   return {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -170,15 +181,25 @@ function productOfferJsonLdV2(): JsonLdNode {
     name: "GoBD-Verfahrensdokumentation",
     url: canonicalUrl("/"),
     description: [
-      "Strukturierte GoBD-Verfahrensdokumentation als PDF aus einem Fragebogen mit 24 Modulen.",
-      `Einmalig ${V2_ENTRY_LABEL} € netto je Firma, keine Abo-Pflicht; optional dauerhaft mit Jahrespaket ${V2_MEMBER_YEAR_LABEL} € netto pro Jahr; 30 Tage Zugang ohne Jahrespaket.`,
+      "Strukturierte GoBD-Verfahrensdokumentation als PDF.",
+      `Drei Pakete je Firma (netto zzgl. ${VAT_PERCENT} % USt): Schnellversion (Standardfassung) ${SV_ENTRY_LABEL} € einmalig, Paket „Einmalig“ ${V3_ENTRY_LABEL} € einmalig (alle 24 Module, 30 Tage Zugang) oder Paket „Dauerhaft“ ${V3_ENTRY_LABEL} € einmalig + ${V3_YEAR_LABEL} €/Jahr (${V3_ENTRY_WITH_YEAR_LABEL} € im ersten Jahr).`,
       "Nur für Unternehmen. Hinweis: keine Steuerberatung.",
     ].join(" "),
     brand: { "@type": "Organization", name: LEGAL_OPERATOR.name },
     audience: { "@type": "BusinessAudience", audienceType: "Unternehmen (§ 14 BGB)" },
     offers: [
+      offer("Schnellversion (Standardfassung)", sv, { unitText: "Einmalig" }, canonicalUrl("/schnellversion")),
       offer("Einmalig", entry, { unitText: "Einmalig" }),
-      offer("Jahrespaket", member, { unitText: "Jahr", unitCode: "ANN", billingDuration: 1 }),
+      offer("Dauerhaft (1. Jahr: Einmalig + Jahrespaket)", firstYear, {
+        unitText: "1. Jahr",
+        unitCode: "ANN",
+        billingDuration: 1,
+      }),
+      offer("Dauerhaft – Jahrespaket (ab 2. Jahr)", member, {
+        unitText: "Jahr",
+        unitCode: "ANN",
+        billingDuration: 1,
+      }),
     ],
   };
 }

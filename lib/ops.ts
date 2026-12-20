@@ -8,6 +8,24 @@
  */
 
 import { createHash } from "node:crypto";
+import { magicLinkDevFallbackAllowed } from "@/lib/env";
+import {
+  GAST_MAIL_CODE_INTRO,
+  GAST_MAIL_LABELS,
+  GAST_MAIL_LINK_INTRO,
+  GAST_MAIL_LINK_LABEL,
+  GAST_MAIL_ORDER_HEADING,
+  GAST_MAIL_PLAN,
+  GAST_MAIL_STEPS,
+  GAST_MAIL_STEPS_HEADING,
+  GAST_MAIL_SUBJECT,
+  GAST_MAIL_THANKS,
+  gastMailCodeNote,
+  formatEuroCents,
+  formatOrderDate,
+  type GastOrder,
+} from "@/lib/gast-kauf";
+import { newLoginCode, saveLoginCode } from "@/lib/login-code";
 import { CUSTOMER_ONBOARDING_NEXT_PATH, magicLinkUrl, withoutMailedCheckoutSession } from "@/lib/auth";
 import { loginMailCodeParagraph, LOGIN_MAIL_CODE_NOTE, loginMailSessionSentence } from "@/lib/login-code-copy";
 import { mailLinkBase } from "@/lib/mail-layout";
@@ -193,7 +211,7 @@ export function buildReadinessMail(input: {
   const lines = [
     greeting,
     "",
-    `Ihr Readiness-Ergebnis für ${input.brancheLabel} ist da — der Leitfaden zeigt Lücken. Die volle Verfahrensdokumentation fehlt noch.`,
+    `Ihr Ampel-Ergebnis für ${input.brancheLabel} ist da — der Leitfaden zeigt Lücken. Die volle Verfahrensdokumentation fehlt noch.`,
     "",
     `Download (Arbeitshilfe, keine Verfahrensdokumentation): ${input.downloadUrl}`,
   ];
@@ -213,7 +231,7 @@ export function buildReadinessMail(input: {
   );
   const html = wrapTransactionalHtml(`
     <p>${escapeHtml(greeting)}</p>
-    <p>Ihr Readiness-Ergebnis für ${escapeHtml(input.brancheLabel)} ist da — der Leitfaden zeigt Lücken. Die volle Verfahrensdokumentation fehlt noch.</p>
+    <p>Ihr Ampel-Ergebnis für ${escapeHtml(input.brancheLabel)} ist da — der Leitfaden zeigt Lücken. Die volle Verfahrensdokumentation fehlt noch.</p>
     <p><a href="${escapeAttr(input.downloadUrl)}">PDF herunterladen</a> (Arbeitshilfe, keine Verfahrensdokumentation)</p>
     ${loginHref ? `<p><a href="${escapeAttr(loginHref)}">Anmelden (Magic Link, 24 Stunden gültig)</a></p>` : ""}
     <p><a href="${escapeAttr(MAIL_CHECKOUT_URL)}">${escapeHtml(CHECKOUT_CTA)}</a></p>
@@ -221,7 +239,7 @@ export function buildReadinessMail(input: {
     <p>${escapeHtml(CUSTOMER_MAIL_SIGNATURE)}</p>
   `);
   return {
-    subject: "Ihr Readiness-Ergebnis — nächster Schritt zur Verfahrensdokumentation",
+    subject: "Ihr Ampel-Ergebnis — nächster Schritt zur Verfahrensdokumentation",
     text: wrapTransactionalText(lines.join("\n")),
     html,
   };
@@ -234,7 +252,7 @@ export const PARTNER_ONBOARDING_SIGNATURE = CUSTOMER_MAIL_SIGNATURE;
 
 const CUSTOMER_ONBOARDING_SUBJECT =
   "Willkommen — nächste Schritte zu Ihrer Verfahrensdokumentation";
-const CUSTOMER_ONBOARDING_DISCLAIMER =
+export const CUSTOMER_ONBOARDING_DISCLAIMER =
   "Hinweis: Keine Steuer- oder Rechtsberatung. Die Dokumentation ist eine Arbeitshilfe aus Ihren Angaben.";
 const CUSTOMER_ONBOARDING_CTA = "Jetzt starten: Betriebs-Check";
 export const CUSTOMER_ONBOARDING_CONTINUE_CTA = "Verfahrensdokumentation weiter ausfüllen";
@@ -438,6 +456,147 @@ export function buildOnboardingMail(input: {
 }): TransactionalMailContent {
   if (input.audience === "steuerberater") return buildSteuerberaterOnboardingMail(input);
   return buildCustomerOnboardingMail(input);
+}
+
+/**
+ * Gastkauf (GB-76): eine Mail nach der Zahlung, Bestellbestätigung mit Anmeldecode.
+ * Ersetzt für Gastkäufe die Willkommensmail. Konto, Fragen, Ansprechpartner, Hinweis
+ * und Gruß wörtlich wie in der Willkommensmail.
+ */
+export function buildGuestOrderMail(input: {
+  contactName?: string;
+  order: GastOrder;
+  code: string;
+  magicLinkUrl: string;
+}): TransactionalMailContent {
+  const greeting = customerOnboardingGreeting(input.contactName, [input.order.company]);
+  const href = withoutMailedCheckoutSession(input.magicLinkUrl);
+  const L = GAST_MAIL_LABELS;
+  const rows: Array<[string, string]> = [
+    [L.orderNumber, input.order.orderNumber],
+    [L.date, formatOrderDate(input.order.created)],
+    ...(input.order.company ? [[L.company, input.order.company] as [string, string]] : []),
+    [L.plan, GAST_MAIL_PLAN[input.order.plan]],
+    [L.net, formatEuroCents(input.order.netCents)],
+    [L.tax, formatEuroCents(input.order.taxCents)],
+    [L.gross, formatEuroCents(input.order.grossCents)],
+  ];
+  const account = mailLinkBase() + "/account";
+  const faq = mailLinkBase() + "/faq";
+  const text = wrapTransactionalText(
+    [
+      greeting,
+      "",
+      GAST_MAIL_THANKS,
+      "",
+      GAST_MAIL_ORDER_HEADING + ":",
+      ...rows.map(([k, v]) => k + ": " + v),
+      "",
+      GAST_MAIL_CODE_INTRO,
+      "",
+      input.code,
+      "",
+      gastMailCodeNote(),
+      "",
+      GAST_MAIL_LINK_INTRO,
+      href,
+      "",
+      GAST_MAIL_STEPS_HEADING,
+      ...GAST_MAIL_STEPS.map((step, i) => String(i + 1) + ". " + step),
+      "",
+      "Ihr Konto: " + account,
+      "",
+      "Fragen zu Ablauf, Lieferumfang, Updates und Rückgabe:",
+      faq,
+      "",
+      "Ihr Ansprechpartner: " + MAIL_SUPPORT_EMAIL + ". Antworten auf diese E-Mail erreichen uns unter dieser Adresse.",
+      "",
+      CUSTOMER_ONBOARDING_DISCLAIMER,
+      "",
+      CUSTOMER_ONBOARDING_SIGNATURE,
+    ].join("\n"),
+  );
+  const tableRows = rows
+    .map(
+      ([k, v]) =>
+        '<tr><td style="padding:2px 16px 2px 0;color:#555">' + escapeHtml(k) + '</td><td style="padding:2px 0">' + escapeHtml(v) + "</td></tr>",
+    )
+    .join("");
+  const html = wrapTransactionalHtml(
+    [
+      "<p>" + escapeHtml(greeting) + "</p>",
+      "<p>" + escapeHtml(GAST_MAIL_THANKS) + "</p>",
+      "<p><strong>" + escapeHtml(GAST_MAIL_ORDER_HEADING) + "</strong></p>",
+      '<table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:0 0 16px">' + tableRows + "</table>",
+      "<p>" + escapeHtml(GAST_MAIL_CODE_INTRO) + "</p>",
+      '<p style="font-size:32px;letter-spacing:6px;font-weight:bold;margin:8px 0">' + escapeHtml(input.code) + "</p>",
+      "<p>" + escapeHtml(gastMailCodeNote()) + "</p>",
+      "<p>" + escapeHtml(GAST_MAIL_LINK_INTRO) + ' <a href="' + escapeAttr(href) + '">' + escapeHtml(GAST_MAIL_LINK_LABEL) + "</a></p>",
+      "<p><strong>" + escapeHtml(GAST_MAIL_STEPS_HEADING) + "</strong></p>",
+      "<ol>" + GAST_MAIL_STEPS.map((step) => "<li>" + escapeHtml(step) + "</li>").join("") + "</ol>",
+      '<p>Ihr Konto: <a href="' + escapeAttr(account) + '">' + escapeHtml(account) + "</a></p>",
+      '<p>Fragen zu Ablauf, Lieferumfang, Updates und Rückgabe:<br /><a href="' + escapeAttr(faq) + '">' + escapeHtml(faq) + "</a></p>",
+      '<p>Ihr Ansprechpartner: <a href="' + escapeAttr("mailto:" + MAIL_SUPPORT_EMAIL) + '">' + escapeHtml(MAIL_SUPPORT_EMAIL) + "</a>. Antworten auf diese E-Mail erreichen uns unter dieser Adresse.</p>",
+      "<p>" + escapeHtml(CUSTOMER_ONBOARDING_DISCLAIMER) + "</p>",
+      "<p>" + escapeHtml(CUSTOMER_ONBOARDING_SIGNATURE) + "</p>",
+    ].join("\n"),
+  );
+  return { subject: GAST_MAIL_SUBJECT, text, html };
+}
+
+/**
+ * Versendet die Gastkauf-Mail. Gleicher Dedupe-Schlüssel wie die Willkommensmail,
+ * also höchstens eine der beiden je Session. Der Code gilt erst nach dem Versand.
+ */
+export async function triggerGuestOrderMail(input: {
+  email: string;
+  sessionId: string;
+  order: GastOrder;
+  checkoutNames?: string[];
+  extraCompanyNames?: string[];
+  entityId?: string | null;
+}): Promise<OpsResult & MailResult> {
+  const email = input.email.trim().toLowerCase();
+  if (isTestEntity(input.entityId) || isCompAccessEmail(email) || !email) {
+    return { stub: false, sent: false, skipped: true, action: "onboarding" };
+  }
+  const url = await magicLinkUrl(email, CUSTOMER_ONBOARDING_NEXT_PATH);
+  if (!url) {
+    console.error("[ops] Anmeldelink nicht gespeichert", { sessionRef: logSessionRef(input.sessionId) });
+    return { stub: false, sent: false, action: "onboarding" };
+  }
+  const code = newLoginCode();
+  const linkToken = new URL(url).searchParams.get("token") ?? "";
+  if (!isMailConfigured()) {
+    console.info("[ops] Gastkauf-Mail stub", { sessionRef: logSessionRef(input.sessionId) });
+    if (magicLinkDevFallbackAllowed() && (await saveLoginCode({ email, code, linkToken }).catch(() => false))) {
+      console.info("[auth] dev fallback Anmeldecode " + code);
+    }
+    return { stub: true, sent: false, action: "onboarding" };
+  }
+  const contactName = pickOnboardingContactName({
+    checkoutNames: input.checkoutNames,
+    companyNames: [input.order.company, ...(input.extraCompanyNames ?? [])],
+  });
+  const mail = buildGuestOrderMail({ contactName, order: input.order, code, magicLinkUrl: url });
+  const result = await sendDedupedEmail({
+    dedupeKey: onboardingMailKey(input.sessionId.trim()),
+    to: email,
+    replyTo: MAIL_SUPPORT_EMAIL,
+    subject: mail.subject,
+    text: mail.text,
+    html: mail.html,
+  });
+  if (result.sent && !result.duplicate) {
+    try {
+      if (!(await saveLoginCode({ email, code, linkToken }))) console.error("[auth] Anmeldecode nicht gespeichert");
+    } catch (error) {
+      console.error("[auth] Anmeldecode nicht gespeichert", error instanceof Error ? error.name : "error");
+    }
+  }
+  await rememberCustomerLoginIds([url], result.id);
+  console.info("[ops] Gastkauf-Mail", { sessionRef: logSessionRef(input.sessionId), sent: result.sent, stub: result.stub });
+  return claimedMail(result, "onboarding");
 }
 
 /** Partner-Pilot. Sie-Form. Kein Soft-Invite an weitere Kanzleien. */

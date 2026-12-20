@@ -68,7 +68,7 @@ const count = (text: string, needle: string) => text.split(needle).length - 1;
   const at = form.indexOf("{step === INTAKE_STEPS.length && (\n            <button");
   ok(at > 0, "Absende-Knopf im letzten Schritt gefunden");
   const btn = form.slice(at, at + 900);
-  ok(btn.includes('"Weiter zur Paketwahl"'), "Knopf „Weiter zur Paketwahl“ vorhanden");
+  ok(btn.includes("? einstiegWeiterLabel"), "Knopf der Abschlussseite im unbezahlten Weg: GB-75-Knopftexte (einstiegWeiterLabel)");
   ok(btn.includes("disabled={pending || Boolean(offeneVorschlaege)}"), "Knopf nur bei laufendem Speichern oder offenen Vorschlägen gesperrt, nicht bis zur Hydration");
   ok(!/suppressHydrationWarning|typeof window/.test(btn), "keine Hydrations-Sonderbehandlung am Knopf");
   ok(form.includes("prepayHref}?") || form.includes("window.location.href = new URL("), "Weiterleitung zur Paketwahl unverändert nach bestätigtem Speichern");

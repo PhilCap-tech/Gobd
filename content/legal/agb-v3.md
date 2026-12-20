@@ -81,7 +81,7 @@ Im Bestellvorgang ist Option 1 vorausgewählt; Sie können stattdessen Option 2 
 
 (1) Der Kunde erhält ein einfaches, nicht übertragbares Recht, die gelieferte Dokumentation für eigene betriebliche Zwecke zu nutzen und intern anzupassen.
 
-(2) Eine Weitergabe der vom Anbieter bereitgestellten Systemtexte/Templates als eigenständiges Produkt an Dritte ist ohne vorherige Zustimmung unzulässig. Die fertige, kundenspezifische Dokumentation darf der Kunde für eigene Compliance-Zwecke verwenden und an Berater/Prüfer weitergeben.
+(2) Eine Weitergabe der vom Anbieter bereitgestellten Systemtexte/Templates als eigenständiges Produkt an Dritte ist ohne vorherige Zustimmung unzulässig. Die vollständige, kundenspezifische Dokumentation darf der Kunde für eigene Compliance-Zwecke verwenden und an Berater/Prüfer weitergeben.
 
 ## § 7 Mitwirkungspflichten des Kunden
 

@@ -17,7 +17,6 @@ import {
 } from "@/lib/fragebogen";
 import {
   GUEST_DEVICE_NOTICE,
-  GUEST_PACKAGE_LOGIN,
   GUEST_SAVE_HINT,
   guestLocalDraftKey,
   guestMayTransferAnswers,
@@ -58,7 +57,7 @@ import {
   type VersionChangeDraft,
 } from "@/components/version-change-fields";
 import type { EntityChoice } from "@/lib/entities";
-import { intakeSummary } from "@/lib/frage-intake";
+import { intakeSummary, nichtRelevantBegruendungZeilen } from "@/lib/frage-intake";
 import {
   BETRIEBS_CHECK_STEP_ID,
   CATALOG_STEPS,
@@ -79,6 +78,13 @@ import {
 import { resumeIntakeStep } from "@/lib/intake-draft-step";
 import { requestedStep } from "@/lib/modul-sprung";
 import { ensureGesamt, isGesamt, setModulEintrag } from "@/lib/module/status";
+import {
+  EINSTIEG_WEITER_PAKETAUSWAHL,
+  EINSTIEG_WEITER_ZAHLUNG,
+  einstiegPaketVorausgewaehlt,
+  einstiegUmleitungAufM01,
+  istM01Schritt,
+} from "@/lib/einstieg-unbezahlt-copy";
 import { MODUL_FOOTER_GESPEICHERT, MODUL_FOOTER_SPEICHERN, MODUL_FOOTER_UEBERSICHT, MODUL_FOOTER_VORSCHAU } from "@/lib/modul-footer";
 import {
   draftRevision,
@@ -344,7 +350,6 @@ export function IntakeForm({
   /** Final save before the package choice failed: no redirect, retry button. */
   const [finalSaveFailed, setFinalSaveFailed] = useState(false);
   /** Gast: Paketwahl erst nach Anmeldung, ohne die Antworten zu senden. */
-  const [packageLogin, setPackageLogin] = useState(false);
   const guestModeRef = useRef(guestMode);
   const previewReadOnlyRef = useRef(previewReadOnly);
   /** Letzter Server-Stand (Antworten + Änderung). null: noch nicht geladen oder kein Server-Entwurf. */
@@ -441,7 +446,10 @@ export function IntakeForm({
     if (typeof window === "undefined") return;
     const href = serializeQuestionnaireStepParams(
       window.location.search,
-      stepToQuestionnaireParams(CATALOG_STEPS[target]?.id),
+      // Hotfix: Die Abschluss-Seite hat keine Katalog-Schritt-Id. Bisher fiel ?schritt=abschluss dabei aus der
+      // Adresse; der folgende Server-Render ohne schritt lud den Entwurf erneut und stellte den gespeicherten
+      // Schritt wieder her (angemeldet unbezahlt: Sprung von der Abschluss-Seite auf M01).
+      stepToQuestionnaireParams(target === INTAKE_STEPS.length ? ABSCHLUSS_SCHRITT : CATALOG_STEPS[target]?.id),
       window.location.pathname,
     );
     const current = `${window.location.pathname}${window.location.search}`;
@@ -557,6 +565,8 @@ export function IntakeForm({
       }
       const savedAt = new Date().toISOString();
       try {
+        // Erst beim echten Senden: ein Aufruf ohne PUT (bloßes Öffnen) zeigt kein „Wird gespeichert…“.
+        setSaving(true);
         const response = await fetchRetrying503(
           "/api/intake/draft",
           {
@@ -632,7 +642,6 @@ export function IntakeForm({
       }
     };
 
-    setSaving(true);
     return runDraftConflictRetries({
       attempt,
       aborted: () => Boolean(signal?.aborted || submittingRef.current),
@@ -986,9 +995,9 @@ export function IntakeForm({
     setNeedsLogin(false);
     if (prepayHref) {
       if (guestModeRef.current) {
-        setPackageLogin(true);
-        setError("");
-        setFinalSaveFailed(false);
+        // Gastkauf (GB-76): Angaben bleiben im Browser, weiter zur Paketwahl ohne Anmeldung.
+        writeLocalDraft(revisionRef.current);
+        window.location.assign(prepayHref);
         return;
       }
       // Login zuerst: Entwurf sichern, dann Paketwahl. Kein Absenden, keine Erstellung.
@@ -1017,7 +1026,7 @@ export function IntakeForm({
         const target = new URLSearchParams({ draftKey });
         if (entityId.trim()) target.set("entity_id", entityId.trim());
         finalSaved = true;
-        window.location.href = new URL(`${prepayHref}?${target.toString()}`, window.location.origin).toString();
+        window.location.href = new URL(`${prepayHref}${prepayHref.includes("?") ? "&" : "?"}${target.toString()}`, window.location.origin).toString();
       } catch {
         setFinalSaveFailed(true);
         setError(FINAL_SAVE_FAILED_MESSAGE);
@@ -1127,7 +1136,14 @@ export function IntakeForm({
   }
 
   // L2-1: „Angaben prüfen“ zeigt die Stammdaten der Firma, wie Dashboard und PDF.
-  const summary = useMemo(() => intakeSummary(mitFirmenStammdaten(answers, liveFacts)), [answers, liveFacts]);
+  const summary = useMemo(
+    () => [
+      ...intakeSummary(mitFirmenStammdaten(answers, liveFacts)),
+      // P2: Begründung zu „Nicht relevant“ nur anzeigen.
+      ...nichtRelevantBegruendungZeilen(answers),
+    ],
+    [answers, liveFacts],
+  );
   const openItems = useMemo(() => (step === INTAKE_STEPS.length ? reviewOpenItems(answers) : []), [answers, step]);
   const offeneVorschlaege = useMemo(() => (step === INTAKE_STEPS.length ? vorschlagSperre(answers) : null), [answers, step]);
   const [jumpQuestion, setJumpQuestion] = useState("");
@@ -1151,6 +1167,15 @@ export function IntakeForm({
     setJumpQuestion("");
   }, [jumpQuestion, step]);
   const onOverview = CATALOG_STEPS[step]?.id === MODUL_UEBERSICHT_STEP_ID;
+  // GB-75 (Philip 16.12.): unbezahlter Weg vor der Zahlung (/fragebogen, mit prepayHref).
+  // Keine Übersicht und kein Link auf step-MO; „Zurück“ zum vorigen Abschnitt; am letzten Schritt vor der Zahlung
+  // führt der Hauptknopf zur bestehenden Paketwahl. Bezahlte Wege (ohne prepayHref) bleiben unverändert.
+  const unpaidPrepay = Boolean(prepayHref);
+  // Die Paketwahl der Kachel steht in prepayHref (/fragebogen setzt ?paket=mitglied nur bei dieser Wahl).
+  const einstiegWeiterLabel = einstiegPaketVorausgewaehlt(prepayHref.includes("?") ? prepayHref.slice(prepayHref.indexOf("?")) : "")
+    ? EINSTIEG_WEITER_ZAHLUNG
+    : EINSTIEG_WEITER_PAKETAUSWAHL;
+  /** Letzter Schritt vor der Zahlung: danach käme nur noch die Abschlussseite. */
   // Fragebogen-Modul (Philip 14.12.): Fußzeile nur „Zurück zur Übersicht“ und „Speichern“.
   const onModulStep = Boolean(
     !onOverview && CATALOG_STEPS[step]?.when?.modul?.[0] && CATALOG_STEPS[step]?.id.startsWith("step-M"),
@@ -1162,6 +1187,20 @@ export function IntakeForm({
         .filter(({ item }) => item.when?.modul?.[0] === CATALOG_STEPS[step]?.when?.modul?.[0])
         .map(({ index }) => index)
     : [];
+  // GB-75 Umbau (CoS 16.12.): unbezahlt nur Modul 1, danach Zahlung; der Rest folgt im Konto.
+  const einstiegM01Seiten = CATALOG_STEPS.map((item, index) => ({ item, index }))
+    .filter(({ item }) => istM01Schritt(item.id))
+    .map(({ index }) => index);
+  const einstiegAufM01 = istM01Schritt(CATALOG_STEPS[step]?.id);
+  const einstiegErsteM01 = einstiegM01Seiten[0];
+  const einstiegLetzteM01 = einstiegM01Seiten[einstiegM01Seiten.length - 1];
+  /** Letzte Seite von Modul 1: dort fuehrt der Hauptknopf zur Paketwahl. */
+  const einstiegLetzterSchritt = unpaidPrepay && einstiegAufM01 && step === einstiegLetzteM01;
+  const einstiegUmleiten = unpaidPrepay && einstiegUmleitungAufM01(CATALOG_STEPS[step]?.id);
+  useEffect(() => {
+    if (!einstiegUmleiten || einstiegErsteM01 === undefined) return;
+    goToStep(einstiegErsteM01, "replace");
+  }, [einstiegUmleiten, einstiegErsteM01, goToStep]);
 
   /** Seitenwechsel wie bisher „Weiter“/„Zurück“: nur Schrittwechsel, gleiche Speicherlogik. */
   function geheZuModulSeite(target: number | undefined) {
@@ -1245,7 +1284,7 @@ export function IntakeForm({
 
   return (
     <>
-      {step < INTAKE_STEPS.length + 1 && <IntakeProgress step={step} answers={answers} />}
+      {step < INTAKE_STEPS.length + 1 && !unpaidPrepay && <IntakeProgress step={step} answers={answers} />}
 
       {userEdited &&
       draftSavedLineVisible({
@@ -1258,7 +1297,7 @@ export function IntakeForm({
         </p>
       ) : null}
 
-      {showModuleLink ? (
+      {showModuleLink && !unpaidPrepay ? (
         <p className="hint">
           {guestMode ? (
             <button type="button" className="btn linkish" onClick={openModules}>
@@ -1313,7 +1352,7 @@ export function IntakeForm({
         </p>
       ) : null}
 
-      {guestMode && !packageLogin && guestSavePromptVisible(step, answers) ? (
+      {guestMode && guestSavePromptVisible(step, answers) ? (
         <LoginForm
           next={guestQuestionnaireLoginNext(step)}
           emailHint={GUEST_SAVE_HINT}
@@ -1321,13 +1360,6 @@ export function IntakeForm({
         />
       ) : null}
 
-      {guestMode && packageLogin ? (
-        <LoginForm
-          next={guestQuestionnaireLoginNext(step)}
-          emailHint={GUEST_PACKAGE_LOGIN}
-          emailNotice={PLAN_OFFER_OBJECTION_NOTICE}
-        />
-      ) : null}
 
       {guestMode && draftRestored ? (
         <div className="banner" role="status">
@@ -1450,7 +1482,7 @@ export function IntakeForm({
               <Link href={loginHref}>Zur Anmeldung</Link>
             </>
           ) : null}
-          {grundModulLink ? (
+          {grundModulLink && !unpaidPrepay ? (
             <>
               {" "}
               <button
@@ -1492,7 +1524,52 @@ export function IntakeForm({
               Weiter im Fragebogen
             </button>
           ) : null}
-          {onModulStep ? (
+          {unpaidPrepay && einstiegAufM01 ? (
+            <>
+              {step > einstiegErsteM01 ? (
+                <button
+                  type="button"
+                  className="btn ghost"
+                  data-einstieg-footer="zurueck"
+                  onClick={() => {
+                    setError("");
+                    setShowGaps(false);
+                    setNotice("");
+                    goBackStep();
+                  }}
+                >
+                  Zurück
+                </button>
+              ) : null}
+              {einstiegLetzterSchritt ? (
+                <button
+                  type="button"
+                  className="btn"
+                  data-einstieg-footer="paketwahl"
+                  onClick={submit}
+                  disabled={pending || Boolean(offeneVorschlaege)}
+                >
+                  {pending ? SAVE_PENDING_LABEL : einstiegWeiterLabel}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="btn"
+                  data-einstieg-footer="weiter"
+                  onClick={() => {
+                    if (!validate(step)) return;
+                    setError("");
+                    setShowGaps(false);
+                    setNotice("");
+                    goToStep(einstiegM01Seiten[einstiegM01Seiten.indexOf(step) + 1] ?? nextApplicableStep(step, answers));
+                  }}
+                >
+                  Weiter
+                </button>
+              )}
+            </>
+          ) : null}
+          {onModulStep && !unpaidPrepay ? (
             <>
               <button
                 type="button"
@@ -1561,7 +1638,7 @@ export function IntakeForm({
                 : isEdit
                   ? "Neue Version erzeugen"
                   : prepayHref
-                    ? "Weiter zur Paketwahl"
+                    ? einstiegWeiterLabel
                     : DASH_ABSENDEN_LABEL}
             </button>
           )}

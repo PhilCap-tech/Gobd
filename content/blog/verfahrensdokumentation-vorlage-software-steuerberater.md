@@ -72,7 +72,7 @@ Pauschale Gesamtpreise lassen sich seriös kaum nennen, weil Umfang, Zahl der Sy
 | Weg | Kostenart | Orientierung |
 |-----|-----------|--------------|
 | **Vorlage / Muster** | kostenlos oder Einmalkauf; dazu Ihre eigene Zeit für Befüllen und Pflege | Für Teilbereiche gibt es kostenlose Muster von Kammern und Verbänden, etwa die [Muster-Verfahrensdokumentation zum ersetzenden Scannen von BStBK und DStV](https://www.bstbk.de/downloads/bstbk/steuerrecht-und-rechnungslegung/fachinfos/BStBK_Muster-VerfD-ersetzendes-Scannen_v2.0-2019-11-29.pdf). Kostenpflichtige Vorlagen unterscheiden sich in Umfang und Preis. |
-| **Software** | je nach Anbieter Einmalpreis oder Jahreslizenz; dazu Ihre Zeit für die Angaben | Preismodelle und Leistungsumfang unterscheiden sich je nach Anbieter. Bei uns: 99 € einmalig je Firma bzw. 99 € + 49 €/Jahr, netto zzgl. USt. Alle 24 Module inklusive. |
+| **Software** | je nach Anbieter Einmalpreis oder Jahreslizenz; dazu Ihre Zeit für die Angaben | Preismodelle und Leistungsumfang unterscheiden sich je nach Anbieter. Bei uns je Firma (netto zzgl. 19 % USt): Schnellversion (Standardfassung) 49 € einmalig, Paket „Einmalig“ 99 € einmalig (alle 24 Module inklusive) oder Paket „Dauerhaft“ 99 € einmalig + 49 €/Jahr (148 € im ersten Jahr). |
 | **Steuerberatung** | Honorar der Kanzlei; dazu Ihre Zeit für Gespräche und Zuarbeit | Kanzleien rechnen individuell ab – fragen Sie Ihre Kanzlei nach dem Aufwand. |
 
 In allen drei Fällen zählt die Pflege mit: Jede Änderung im Betrieb kann eine neue Fassung auslösen. Was die Kosten im Einzelnen treibt — Umfang, Systeme, Eigenleistung, Vertragsmodell — erläutert [Verfahrensdokumentation Kosten](/blog/verfahrensdokumentation-kosten).
@@ -87,9 +87,9 @@ In allen drei Fällen zählt die Pflege mit: Jede Änderung im Betrieb kann eine
 
 Branchenbeispiele zeigen, welche Abläufe typischerweise beschrieben werden: [Friseure](/verfahrensdokumentation-friseure), [Einzelhandel](/verfahrensdokumentation-einzelhandel), [Taxi](/verfahrensdokumentation-taxi), [Kiosk](/verfahrensdokumentation-kiosk), [Vereine](/verfahrensdokumentation-verein), [Apotheken](/verfahrensdokumentation-apotheke), [Automatenaufsteller](/verfahrensdokumentation-automaten) und [Hotels und Pensionen](/verfahrensdokumentation-hotel).
 
-## Wo stehen Sie? Kostenloser Readiness-Check
+## Wo stehen Sie? Kostenloser Ampel-Check
 
-Der [Readiness-Check](/ampel-check) zeigt in drei Schritten, welche Bereiche bei Ihnen vorkommen und welche Angaben Sie bereitlegen sollten — ohne Kreditkarte, keine Steuerberatung. Für einen breiteren Blick auf Ihre Buchführung gibt der [Ampel-Check](/ampel-check) eine erste Einschätzung in Grün, Gelb oder Rot, mit Quellen zu jeder Frage.
+Der [Ampel-Check](/ampel-check) zeigt in drei Schritten, welche Bereiche bei Ihnen vorkommen und welche Angaben Sie bereitlegen sollten — ohne Kreditkarte, keine Steuerberatung. Für einen breiteren Blick auf Ihre Buchführung gibt der [Ampel-Check](/ampel-check) eine erste Einschätzung in Grün, Gelb oder Rot, mit Quellen zu jeder Frage.
 
 ## Häufige Fragen
 
@@ -115,7 +115,7 @@ Nein. Weder eine Vorlage noch eine Software noch eine Beratung sichert ein besti
 
 Sie erhalten eine individuell aus Ihren Angaben erstellte Verfahrensdokumentation als PDF und eine Liste offener Punkte. Sie prüfen und ergänzen die Angaben vor der Verwendung. Der Einstieg ist der kurze Betriebs-Check; die Module füllen Sie danach in Etappen aus. Der Zwischenstand wird gespeichert, offene Module erscheinen als To-dos in Ihrem Konto, und „Später ausfüllen“ ist möglich.
 
-24 Module, alle inklusive – ein Preis für die komplette GoBD-Verfahrensdokumentation. 99 € einmalig je Firma bzw. 99 € + 49 €/Jahr, netto zzgl. USt. Wie ein fertiges Dokument aussieht, zeigen die fiktiven [Muster](/muster). Wir leisten keine Steuerberatung. Die fachliche Prüfung bleibt bei Ihnen bzw. bei Ihrem Steuerberater.
+Drei Pakete je Firma (netto zzgl. 19 % USt): Schnellversion (Standardfassung) 49 € einmalig, Paket „Einmalig“ 99 € einmalig (alle 24 Module inklusive, 30 Tage Zugang) oder Paket „Dauerhaft“ 99 € einmalig + 49 €/Jahr (148 € im ersten Jahr). Wie ein erstelltes Dokument aussieht, zeigen die fiktiven [Muster](/muster). Wir leisten keine Steuerberatung. Die fachliche Prüfung bleibt bei Ihnen bzw. bei Ihrem Steuerberater.
 
 ## Weiterlesen
 - [Verfahrensdokumentation Software](/blog/verfahrensdokumentation-software)

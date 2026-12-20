@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { IntakeQuestionHint } from "@/components/intake-question-hint";
-import { NICHT_RELEVANT_CHECK_HINWEIS } from "@/lib/module/nicht-relevant";
+import { NICHT_RELEVANT_CHECK_HINWEIS, nichtRelevantAufgehobenBeiCheck } from "@/lib/module/nicht-relevant";
 import { prefillKnownFacts, prefillStammdatenInput, removeKanzleiEintrag, type CatalogIssue } from "@/lib/intake-catalog";
 import {
   KANZLEI_JA,
@@ -79,8 +79,11 @@ export function BetriebsCheckStep({
         Änderungen, Pflege) sind immer aktiv.
       </p>
       <IntakeQuestionHint />
-      <div className="card">
-        <h2>Branchenvorlage (optional)</h2>
+      {/* A1: mobil eingeklappt, per Klick aufklappbar; ab 640 px immer offen (CSS). Logik unverändert. */}
+      <details className="card branchenvorlage-klapp" open={vorlage ? true : undefined}>
+        <summary>
+          <h2>Branchenvorlage (optional)</h2>
+        </summary>
         <p className="hint">
           Vorbelegung der Antworten — bitte prüfen und anpassen. Passt keine Vorlage zu Ihrem Betrieb, lassen
           Sie die Auswahl leer; dann wird nichts vorbelegt.
@@ -97,7 +100,7 @@ export function BetriebsCheckStep({
             </button>
           ))}
         </div>
-      </div>
+      </details>
       <div className="card">
         <h2>Betriebs-Check</h2>
         {Object.values(answers.module?.status ?? {}).some((eintrag) => eintrag?.status === "nicht_relevant") ? (
@@ -116,6 +119,11 @@ export function BetriebsCheckStep({
               </p>
             ) : null}
             <p className="hint">{frage.hilfe}</p>
+            {nichtRelevantAufgehobenBeiCheck(answers, frage.key).map((eintrag) => (
+              <p className="hint" key={eintrag.modul} data-nicht-relevant-aufgehoben={eintrag.modul}>
+                <strong>Modul {eintrag.nr}, {eintrag.titel}:</strong> {eintrag.text}
+              </p>
+            ))}
             {frage.key === "retouren" && retourenHinweis(check) ? <p className="hint">{retourenHinweis(check)}</p> : null}
             {frage.key === "kanzlei" && kanzleiWiderspruch(answers) ? (
               <div className="field">

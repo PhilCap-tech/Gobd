@@ -64,7 +64,7 @@ Bewährt: Entwürfe bearbeiten, freigegebene Version als PDF (oder gleichwertige
 
 Eine [Checkliste](/blog/verfahrensdokumentation-checkliste) hilft vor der Freigabe.
 
-Unsicher, ob Systeme, Belegwege und Verantwortliche für eine digitale Verfahrensdokumentation schon klar genug sind? Machen Sie den kostenlosen [Readiness-Check](/ampel-check) — ohne Kreditkarte.
+Unsicher, ob Systeme, Belegwege und Verantwortliche für eine digitale Verfahrensdokumentation schon klar genug sind? Machen Sie den kostenlosen [Ampel-Check](/ampel-check) — ohne Kreditkarte.
 
 ## Typische Fehler bei „wir haben das digital“
 

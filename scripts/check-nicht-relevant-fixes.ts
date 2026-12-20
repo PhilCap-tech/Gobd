@@ -14,6 +14,7 @@ import { AUDIT_SHEET_COLUMNS } from "../lib/audit-log";
 import { SESSION_COOKIE, createSessionToken } from "../lib/auth";
 import { ENTITY_SHEET_COLUMNS, emptyEntity, entitySheetValues } from "../lib/entities";
 import { clearEntityOwnerCache, sessionOwnsEntity } from "../lib/entity-owner-cache";
+import { nichtRelevantBegruendungZeilen } from "../lib/frage-intake";
 import { renderGesamtChapters } from "../lib/gesamt-document";
 import { BETRIEBS_CHECK_STEP_ID, CATALOG_STEPS, catalogOpenPoints, catalogSummary, mitFirmenStammdaten } from "../lib/intake-catalog";
 import { modulStepId, openModulSprung, requestedStep, ruhenderModulStatus } from "../lib/modul-sprung";
@@ -282,7 +283,10 @@ const leerGesamt = ensureGesamt(emptyAnswers());
     if (qid === "A03") {
       ok(sperrText.startsWith("Sie haben im Fragebogen bei „") && !sperrText.includes("dort"), "F1-c: A03-Sperrhinweis ohne „dort anpassen“ (" + id + ")");
     } else {
-      ok(sperrText.startsWith("Sie haben im Fragebogen bei „") && sperrText.endsWith("Bitte passen Sie die Angabe dort an."), "N-8: Sperrhinweis nennt das Modulfeld (" + qid + "." + feld + ")");
+      // D4: Führt der Link zum Betriebs-Check (Modul ausgeblendet), nennt der Hinweis den Betriebs-Check.
+      const zumCheck = nichtRelevantSperreZiel(mit, id)?.stepId === "step-BC";
+      const schluss = zumCheck ? "Bitte passen Sie die Antwort im Betriebs-Check an." : "Bitte passen Sie die Angabe dort an.";
+      ok(sperrText.startsWith("Sie haben im Fragebogen bei „") && sperrText.endsWith(schluss), "N-8: Sperrhinweis nennt das Modulfeld (" + qid + "." + feld + ")" + (zumCheck ? ", D4: Link zum Betriebs-Check" : ""));
     }
     const ziel = nichtRelevantSperreZiel(mit, id);
     if (qid === "A03") {
@@ -338,7 +342,8 @@ const leerGesamt = ensureGesamt(emptyAnswers());
   const bc2 = setCheckAntwort(leerGesamt, "zeiterfassung", "ja");
   ok(nichtRelevantSperreText(bc2, "m12").includes("„Zeiterfassung“"), "N-8: m12 nennt „Zeiterfassung“, wenn die dieses Feld auslöst");
   ok(nichtRelevantSperreZiel(bc, "m12")?.stepId === BETRIEBS_CHECK_STEP_ID && nichtRelevantSperreZiel(bc, "m12")?.linkText === "Zum Betriebs-Check", "N-8: Link führt zum Betriebs-Check");
-  ok(SPERRE_STAMM_M08 === "Sie haben in den Stammdaten bei „Kasse“ ein System eingetragen. Bitte passen Sie die Angabe dort an.", "N-8: Stammdaten-Hinweis nennt das Feld");
+  // D4: leerGesamt blendet Modul 8 aus, der Link führt zum Betriebs-Check, der Hinweis nennt ihn.
+  ok(SPERRE_STAMM_M08 === "Sie haben in den Stammdaten bei „Kasse“ ein System eingetragen. Bitte passen Sie die Antwort im Betriebs-Check an.", "N-8/D4: Stammdaten-Hinweis nennt das Feld und bei Link zum Betriebs-Check den Betriebs-Check");
   const stamm = { ...leerGesamt, module: { ...modulZustand(leerGesamt), stammdaten: { kasse: "KassaPro" } } } as IntakeAnswers;
   ok(nichtRelevantSperreZiel(stamm, "m08")?.stepId === "step-BC" && nichtRelevantSperreZiel(stamm, "m08")?.anker === "check-bargeld", "F1-a: Stammdaten-Sperre bei ausgeblendetem Modul 8 führt zum Betriebs-Check (Frage Bargeld)");
   const stammSichtbar = setModulEintrag(stamm, "m08", { status: "nicht_relevant", reason: "x", vorher: { status: "tool" } } as never);
@@ -398,7 +403,7 @@ const leerGesamt = ensureGesamt(emptyAnswers());
   ok(ruhenderModulStatus(setModulEintrag(leerGesamt, "m03", { status: "nicht_relevant" }), "m03") === "nicht_relevant", "N-6: Alteintrag ohne Grund öffnet ebenfalls ohne Änderung");
   ok(modulStepId("m12") === "step-M12", "N-6: Modul 12 hat seinen Schritt");
   const hinweisSrc = readFileSync("components/modul-ruht-hinweis.tsx", "utf8");
-  ok(hinweisSrc.includes("data-modul-ruht-umstellen") && /onClick=\{\(\) => \{[\s\S]*setModulEintrag\(answers, modulId, \{ \.\.\.\(eintrag \?\? \{\}\), status: "tool" \}\)/.test(hinweisSrc), "N-6: nur der Klick „Im Tool beschreiben“ stellt um (behält Begründung, Verweis, Datei)");
+  ok(hinweisSrc.includes("data-modul-ruht-umstellen") && /onClick=\{\(\) => \{[\s\S]*setModulEintrag\(answers, modulId, \{ \.\.\.rest, status: "tool" \}\)/.test(hinweisSrc), "N-6: nur der Klick „Im Tool beschreiben“ stellt um (behält Begründung, Verweis, Datei)");
   const frageSrc = readFileSync("components/intake-questionnaire.tsx", "utf8");
   ok(frageSrc.includes("<ModulRuhtHinweis") && frageSrc.includes("ruhenderModulStatus(answers, modulId)"), "N-6: Modul zeigt den Hinweis statt der Fragen");
   ok(!readFileSync("lib/modul-sprung.ts", "utf8").includes("war auf „nicht vorhanden“ gestellt"), "N-6: kein stilles Umstellen mit nachträglichem Hinweis mehr");
@@ -868,6 +873,125 @@ async function main(): Promise<void> {
       }
     }
     ok(readFileSync("components/intake-questionnaire.tsx", "utf8").includes("a01-"), "F1-b: A01-Folgefelder haben die id a01-<feld>");
+  }
+
+  // D1, D3, D4, D5, D6 (Delta-Nachtest #460): Kapitel 1.2, Rechnungsadresse, Sperrtext, eingeschleuster Anzeige-Wert, Teilangaben.
+  {
+    const firma = { name: "Firma Beispiel GmbH", street: "Musterstraße 1", zip: "12345", city: "Teststadt" };
+    const SITZ = "Musterstraße 1, 12345 Teststadt";
+    const ALT = "Sonnenscheinweg 5, 10115 Berlin";
+    const KEY = "standortBetriebsstaetteAnzeige";
+    const bau = (a01: unknown, uo: unknown, extra: Record<string, unknown> = {}) => {
+      const a = mitKatalog(mitKatalog(dienst, "A01", { standort: a01, company: "Alter Name", ...extra }), "UO01", { standorte: uo });
+      return a;
+    };
+    const texte = (a: IntakeAnswers) => ({
+      pruefen: catalogSummary(a).map((row) => row.join(" ")).join("\n"),
+      pdf: renderGesamtChapters(a, "T").map((c) => c.body).join("\n"),
+    });
+    const k12 = (pdf: string) => pdf.split("\n").find((l) => l.includes("Standorte und Betriebsstätten:")) ?? "";
+
+    // D1: abweichend, UO01 spiegelt den alten A01-Standort
+    const d1 = bau(ALT, ALT);
+    const d1vor = JSON.stringify(d1);
+    const d1z = mitFirmenStammdaten(d1, firma);
+    ok(JSON.stringify(d1) === d1vor, "D1: der übergebene Entwurf bleibt unverändert");
+    ok(d1z.katalog?.UO01?.values?.standorte === SITZ + " · Standort/Betriebsstätte: " + ALT, "D1: UO01.standorte in der Anzeige-Kopie = Sitz + Zusatz");
+    for (const [wo, text] of Object.entries(texte(d1z))) {
+      const zeile = wo === "pdf" ? k12(text) : text.split("\n").find((l) => l.startsWith("Welche Gesellschaften")) ?? "";
+      ok(zeile.includes(SITZ) && zeile.includes("Standort/Betriebsstätte: " + ALT), "D1 abweichend: " + wo + " Kapitel 1.2 nennt den Sitz aus den Stammdaten und den abweichenden Standort zusätzlich (" + zeile.trim().slice(0, 160) + ")");
+      ok(!zeile.includes("Betriebsstätten: " + ALT), "D1 abweichend: " + wo + " Kapitel 1.2 zeigt den alten Wert nicht mehr als Sitz");
+    }
+    // D1: gleich und leer, Spiegel
+    for (const [name, wert] of [["gleich", SITZ], ["leer", ""]] as const) {
+      const z = mitFirmenStammdaten(bau(wert, wert), firma);
+      const t = texte(z);
+      ok(z.katalog?.UO01?.values?.standorte === (wert === "" ? "" : SITZ), "D1 " + name + ": UO01.standorte = " + JSON.stringify(z.katalog?.UO01?.values?.standorte));
+      ok(!t.pdf.includes("Standort/Betriebsstätte") && !t.pruefen.includes("Standort/Betriebsstätte"), "D1 " + name + ": kein Zusatz");
+    }
+    // N1 (Variante B): eigener UO01-Text: Kapitel 1.2 setzt zuerst „Sitz: <Sitz>“, danach den eigenen Text unverändert.
+    const EIGEN = "Hauptsitz Bremen und Filiale Hamburg";
+    const eigenVor = bau(ALT, EIGEN);
+    const eigenVorJson = JSON.stringify(eigenVor);
+    const n1eigen = mitFirmenStammdaten(eigenVor, firma);
+    ok(JSON.stringify(eigenVor) === eigenVorJson, "N1: der übergebene Entwurf bleibt unverändert");
+    ok(n1eigen.katalog?.UO01?.values?.standorte === "Sitz: " + SITZ + " · " + EIGEN, "N1: eigener UO01-Text: UO01.standorte = " + JSON.stringify(n1eigen.katalog?.UO01?.values?.standorte));
+    for (const [wo, text] of Object.entries(texte(n1eigen))) {
+      ok(text.includes("Sitz: " + SITZ + " · " + EIGEN), "N1: " + wo + " zeigt den Sitz aus den Stammdaten vor dem eigenen UO01-Text");
+    }
+    const eigenLeer = mitFirmenStammdaten(bau("", "Filiale Hamburg"), firma);
+    ok(eigenLeer.katalog?.UO01?.values?.standorte === "Sitz: " + SITZ + " · Filiale Hamburg", "N1: A01 leer, eigener UO01-Text: Sitz davor");
+    const eigenGleichA01 = mitFirmenStammdaten(bau(ALT, "sonnenscheinweg 5, 10115 berlin."), firma);
+    ok(eigenGleichA01.katalog?.UO01?.values?.standorte === SITZ + " · Standort/Betriebsstätte: " + ALT, "N1: eigener Text gleich A01 (normalisiert): bisheriges Verhalten");
+    const eigenOhneFirma = mitFirmenStammdaten(bau(ALT, EIGEN), { name: "Firma Beispiel GmbH", street: "", zip: "", city: "" });
+    ok(eigenOhneFirma.katalog?.UO01?.values?.standorte === EIGEN, "N1: ohne Sitz in den Stammdaten bleibt der eigene UO01-Text");
+    // D1: Teilangabe im Spiegel: 1.2 zeigt den Sitz, kein Zusatz
+    const teilSpiegel = mitFirmenStammdaten(bau("Teststadt", "Teststadt"), firma);
+    ok(teilSpiegel.katalog?.UO01?.values?.standorte === SITZ, "D1/D6: Teilangabe im Spiegel: UO01.standorte zeigt den Sitz ohne Zusatz");
+
+    // D6: Teilangaben
+    for (const wert of ["Teststadt", "12345 Teststadt", "Musterstraße 1"]) {
+      const z = mitFirmenStammdaten(bau(wert, wert), firma);
+      const t = texte(z);
+      ok(!(KEY in (z.katalog?.A01?.values ?? {})), "D6: Teilangabe „" + wert + "“ ergibt keinen Zusatz");
+      ok(!t.pdf.includes("Standort/Betriebsstätte") && !t.pruefen.includes("Standort/Betriebsstätte"), "D6: Teilangabe „" + wert + "“ erscheint weder in Angaben prüfen noch im PDF als Standort/Betriebsstätte");
+    }
+    const einsA = mitFirmenStammdaten(bau("Musterstraße 1a, 12345 Teststadt", ""), firma);
+    ok(einsA.katalog?.A01?.values?.[KEY] === "Musterstraße 1a, 12345 Teststadt", "D6: „1a“ ist keine Teilangabe und bleibt Zusatz");
+
+    // D3: keine Firmenadresse, aber Rechnungsadresse
+    const nurRechnung = { name: "Firma Beispiel GmbH", street: "", zip: "", city: "", billingLine1: "Musterstraße 1", billingPostalCode: "12345", billingCity: "Teststadt" };
+    const d3 = bau(ALT, ALT);
+    const d3vor = JSON.stringify(d3);
+    const d3z = mitFirmenStammdaten(d3, nurRechnung);
+    ok(JSON.stringify(d3) === d3vor, "D3: der übergebene Entwurf bleibt unverändert");
+    ok(d3z.katalog?.A01?.values?.standort === SITZ && d3z.katalog?.A01?.values?.[KEY] === ALT, "D3: ohne Firmenadresse gilt die Rechnungsadresse als Sitz, der alte Standort steht zusätzlich");
+    ok(k12(texte(d3z).pdf).includes(SITZ), "D3: Kapitel 1.2 nennt die Rechnungsadresse als Sitz");
+    const ohneAlles = mitFirmenStammdaten(d3, { name: "Firma Beispiel GmbH", street: "", zip: "", city: "" });
+    ok(ohneAlles.katalog?.A01?.values?.standort === ALT && ohneAlles.katalog?.UO01?.values?.standorte === ALT, "D3: ohne Firmen- und Rechnungsadresse bleibt der gespeicherte Standort");
+
+    // D5: eingeschleuster Anzeige-Wert wird immer ignoriert
+    for (const [name, f] of [["mit Firmenadresse", firma], ["ohne Firmenadresse", { name: "Firma Beispiel GmbH" }], ["leere Firma", { name: "", street: "", zip: "", city: "" }], ["Firma null", null]] as const) {
+      for (const wert of [SITZ, ALT]) {
+        const a = bau(wert, wert, { [KEY]: "EINGESCHLEUST" });
+        const vor = JSON.stringify(a);
+        const z = mitFirmenStammdaten(a, f as never);
+        const t = texte(z);
+        ok(JSON.stringify(a) === vor, "D5 " + name + ": der übergebene Entwurf bleibt unverändert");
+        ok(!t.pdf.includes("EINGESCHLEUST") && !t.pruefen.includes("EINGESCHLEUST"), "D5 " + name + ", A01 „" + wert + "“: eingeschleuster Anzeige-Wert erscheint nicht");
+      }
+    }
+    const d5abw = mitFirmenStammdaten(bau(ALT, ALT, { [KEY]: "EINGESCHLEUST" }), firma);
+    ok(d5abw.katalog?.A01?.values?.[KEY] === ALT, "D5: bei Abweichung steht der abgeleitete Wert, nicht der eingeschleuste");
+
+    // D4: Sperrtext passt zum Linkziel
+    const mark = (m: string, modul: string) => setModulEintrag(getGesamtMuster(m)!.answers, modul, { status: "nicht_relevant", reason: "Trifft nicht zu", vorher: { status: "tool" } } as never);
+    const f1a = setStammdaten(setCheckAntwort(mark("dienstleister", "m13"), "online", "nein"), { shop: "Shopware" } as never);
+    ok(nichtRelevantSperreZiel(f1a, "m13")?.stepId === "step-BC", "D4: F1-a Stammdaten Shop, online=nein: Link zum Betriebs-Check");
+    ok(nichtRelevantSperreText(f1a, "m13") === "Sie haben in den Stammdaten bei „Shop“ ein System eingetragen. Bitte passen Sie die Antwort im Betriebs-Check an.", "D4: F1-a Text nennt den Betriebs-Check (" + nichtRelevantSperreText(f1a, "m13") + ")");
+    const sichtbar = setStammdaten(setCheckAntwort(mark("dienstleister", "m13"), "online", "spaeter" as never), { shop: "Shopware" } as never);
+    const zs = nichtRelevantSperreZiel(sichtbar, "m13");
+    if (zs && zs.stepId !== "step-BC") {
+      ok(nichtRelevantSperreText(sichtbar, "m13").endsWith("Bitte passen Sie die Angabe dort an."), "D4: Link zum Modulfeld behält „Bitte passen Sie die Angabe dort an.“");
+    }
+    const bcJa = setCheckAntwort(leerGesamt, "bargeld", "ja");
+    ok(nichtRelevantSperreText(bcJa, "m08").endsWith("Bitte passen Sie die Angabe dort an."), "D4: Auslöser im Betriebs-Check behält „dort“");
+  }
+
+  // P2: Begründung zu „Nicht relevant“ in „Angaben prüfen“ (nur Anzeige).
+  {
+    const a = setModulEintrag(dienst, "m03", { status: "nicht_relevant", reason: "Kein Einkauf [Stand 2026]", vorher: { status: "tool" } } as never);
+    const vor = JSON.stringify(a);
+    const zeilen = nichtRelevantBegruendungZeilen(a);
+    ok(JSON.stringify(a) === vor, "P2: Anzeige der Begründung lässt den Entwurf unverändert");
+    ok(zeilen.some(([l, v]) => l.startsWith("Modul 3 ") && v === "Begründung: Kein Einkauf [Stand 2026]"), "P2: „Angaben prüfen“ zeigt „Begründung: Kein Einkauf [Stand 2026]“ für Modul 3 (" + JSON.stringify(zeilen) + ")");
+    ok(nichtRelevantBegruendungZeilen(dienst).length === 0, "P2: ohne „Nicht relevant“ keine Begründungszeile");
+    ok(readFileSync("app/intake/intake-form.tsx", "utf8").includes("...nichtRelevantBegruendungZeilen(answers),"), "P2: Prüfansicht hängt die Begründungszeilen an");
+    // F6: Der Knopf „Zur Modulübersicht“ steht in der Absende-Fehlermeldung unter dem Schritt, Absenden gibt es nur in „Angaben prüfen“.
+    const form = readFileSync("app/intake/intake-form.tsx", "utf8");
+    const btn = form.indexOf("data-nicht-relevant-grund-link");
+    ok(btn > form.indexOf("{visibleError}") && form.slice(btn, btn + 400).includes("Zur Modulübersicht"), "F6: Knopf „Zur Modulübersicht“ in der Absende-Fehlermeldung");
+    ok(form.includes('setGrundModulLink(data.code === "nicht_relevant_grund")'), "F6: Knopf nur nach Absende-Fehler wegen fehlender Begründung");
   }
 
   await submitHarness();

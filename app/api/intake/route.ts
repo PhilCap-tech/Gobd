@@ -6,7 +6,7 @@ import {
   grundmoduleNichtRelevant,
   nichtRelevantOhneGrund,
 } from "@/lib/module/nicht-relevant";
-import { MODUL_UEBERSICHT_STEP_ID, mitFirmenStammdaten } from "@/lib/intake-catalog";
+import { MODUL_UEBERSICHT_STEP_ID, firmenStammdatenMitRechnung, mitFirmenStammdaten } from "@/lib/intake-catalog";
 import { modulById } from "@/lib/module/katalog";
 import { NextResponse } from "next/server";
 import {
@@ -604,7 +604,8 @@ async function writeIntake(
 
   // L2-1: Der gespeicherte Entwurf bleibt unverändert; nur das PDF zeigt die Stammdaten der Firma.
   const answers = applyDateSinceAtCompletion(normalizeIntakeAnswers(body.answers));
-  const firmaStamm = entity ? { name: entity.name, street: entity.street, zip: entity.zip, city: entity.city } : null;
+  // N-463-1: mit Rechnungsadresse aus der Checkout-Sitzung, wie in „Angaben prüfen“.
+  const firmaStamm = firmenStammdatenMitRechnung(entity, identity.billingAddress);
   // Grundmodule sind nicht abwählbar (wie beim Entwurf, Prüfer-Fund F-S1).
   if (grundmoduleNichtRelevant(answers).length) return jsonError(NICHT_RELEVANT_GRUNDMODUL, 400);
   // „Nicht relevant“ braucht einen Grund (1–200 Zeichen), auch bei Alteinträgen (N-1).

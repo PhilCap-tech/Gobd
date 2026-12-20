@@ -183,6 +183,10 @@ export function nichtRelevantSperreText(answers: IntakeAnswers, modulId: string)
   if (!sperre) return "";
   // F1-c: A03 gibt es im 24-Module-Ablauf nicht, daher kein Verweis auf „dort“.
   if (sperre.frageId === "A03") return `Sie haben ${sperreOrt(sperre)}.`;
+  // D4: Führt der Link zum Betriebs-Check, obwohl die Angabe woanders steht (F1-a), passt der Text dazu.
+  if (sperre.art !== "check" && nichtRelevantSperreZiel(answers, modulId)?.stepId === BETRIEBS_CHECK_STEP_ID) {
+    return `Sie haben ${sperreOrt(sperre)}. Bitte passen Sie die Antwort im Betriebs-Check an.`;
+  }
   return `Sie haben ${sperreOrt(sperre)}. Bitte passen Sie die Angabe dort an.`;
 }
 
@@ -297,6 +301,24 @@ export function nichtRelevantAufgehobenText(answers: IntakeAnswers, modulId: str
   const sperre = sperreVon(answers, modulId);
   if (!sperre) return "";
   return `Ihre Markierung „Nicht relevant“ gilt derzeit nicht: Sie haben ${sperreOrt(sperre)}. Sie gilt wieder, sobald diese Angabe nicht mehr zutrifft.`;
+}
+
+/**
+ * N-3 im Betriebs-Check: Module, deren Markierung wegen der Antwort „Ja“ bei dieser Frage derzeit nicht gilt.
+ * Gleicher Text wie im Dashboard (nichtRelevantAufgehobenText), je Modul mit Nummer und Titel.
+ */
+export function nichtRelevantAufgehobenBeiCheck(
+  answers: IntakeAnswers,
+  checkKey: string,
+): Array<{ modul: string; nr: number; titel: string; text: string }> {
+  const out: Array<{ modul: string; nr: number; titel: string; text: string }> = [];
+  for (const modul of MODULE) {
+    const sperre = sperreVon(answers, modul.id);
+    if (!sperre || sperre.art !== "check" || sperre.checkKey !== checkKey) continue;
+    const text = nichtRelevantAufgehobenText(answers, modul.id);
+    if (text) out.push({ modul: modul.id, nr: modul.nr, titel: modul.titel, text });
+  }
+  return out;
 }
 
 /**

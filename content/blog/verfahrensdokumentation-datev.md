@@ -114,7 +114,7 @@ Version und Gültig-ab machen den Stand erkennbar. Die vorige Fassung bleibt erh
 
 Zum Abhaken auf einer Seite: [10 Offene Punkte vor der Prüfung](/resources/10-offene-punkte) (PDF). Eine Gliederung zum Zuordnen der Kapitel: [Inhalt einer Verfahrensdokumentation](/resources/inhalt-verfahrensdokumentation) (PDF).
 
-Unsicher, ob Belegwege, Systeme und Zuständige schon greifbar sind? Machen Sie den kostenlosen [Readiness-Check](/ampel-check): kurze Fragen zu Branche, Software, Belegwegen und Verantwortlichen — ohne Kreditkarte.
+Unsicher, ob Belegwege, Systeme und Zuständige schon greifbar sind? Machen Sie den kostenlosen [Ampel-Check](/ampel-check): kurze Fragen zu Branche, Software, Belegwegen und Verantwortlichen — ohne Kreditkarte.
 
 ## Verfahrensdokumentation online erstellen
 
@@ -140,6 +140,7 @@ Nur wenn Sie sie einsetzen, dann als eigene Systeme bis zur Übergabe. Fehlen si
 
 ## Weiterlesen
 
+- [Verfahrensdokumentation Checkliste DATEV Unternehmen online](/blog/verfahrensdokumentation-checkliste-datev-unternehmen-online) — Prüfliste zu Belegfluss, Rechten und Übergabe
 - [GoBD Verfahrensdokumentation erstellen](/blog/gobd-verfahrensdokumentation-erstellen) — Aufbau der gesamten Dokumentation
 - [Verfahrensdokumentation Belegablage](/blog/verfahrensdokumentation-belegablage) — Eingang, Prüfung und Ablage der Belege
 - [Aufbewahrungsfristen GoBD](/blog/aufbewahrungsfristen-gobd) — Fristen und was sie für die Dokumentation selbst bedeuten

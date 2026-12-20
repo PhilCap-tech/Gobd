@@ -10,7 +10,7 @@ const TEXT: Record<RuhenderModulStatus, string> = {
   extern:
     "Dieses Modul ist durch bestehende Dokumentation abgedeckt. Der Status bleibt, bis Sie ihn ändern. Wenn Sie das Modul beschreiben möchten, stellen Sie es auf „Im Tool beschreiben“. Verweis, Link und hochgeladene Datei bleiben gespeichert.",
   nicht_relevant:
-    "Dieses Modul ist als „Nicht relevant“ markiert. Zum Ausfüllen nehmen Sie die Markierung in der Modulübersicht mit „Rückgängig“ zurück.",
+    "Dieses Modul ist als „Nicht relevant“ markiert. Der Status bleibt, bis Sie ihn ändern. Wenn Sie das Modul beschreiben möchten, stellen Sie es auf „Im Tool beschreiben“. Ihre Begründung bleibt gespeichert.",
 };
 
 /**
@@ -32,21 +32,22 @@ export function ModulRuhtHinweis({
   return (
     <div className="banner warn modul-ruht" role="status" data-modul-ruht={status}>
       <p className="prose">{TEXT[status]}</p>
-      {status === "nicht_relevant" ? null : (
-        <div className="actions">
-          <button
-            type="button"
-            className="btn"
-            data-modul-ruht-umstellen
-            onClick={() => {
-              const eintrag = modulZustand(answers).status[modulId];
-              onChange(setModulEintrag(answers, modulId, { ...(eintrag ?? {}), status: "tool" }));
-            }}
-          >
-            Im Tool beschreiben
-          </button>
-        </div>
-      )}
+      <div className="actions">
+        <button
+          type="button"
+          className="btn"
+          data-modul-ruht-umstellen
+          onClick={() => {
+            const eintrag = modulZustand(answers).status[modulId];
+            // „Nicht relevant“ trägt „vorher“ für Rückgängig; nach dem Umstellen gilt der neue Status.
+            const { vorher: _vorher, ...rest } = eintrag ?? {};
+            void _vorher;
+            onChange(setModulEintrag(answers, modulId, { ...rest, status: "tool" }));
+          }}
+        >
+          Im Tool beschreiben
+        </button>
+      </div>
     </div>
   );
 }

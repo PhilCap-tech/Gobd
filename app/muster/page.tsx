@@ -1,25 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CrumbJsonLd } from "@/components/json-ld";
+import { MusterAnsicht } from "@/app/muster/muster-ansicht";
+import { MusterUpsell } from "@/components/muster-upsell";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { BEREICHE } from "@/lib/bereiche";
-import {
-  gesamtMusterFragebogenPath,
-  gesamtMusterPath,
-  gesamtMusterPdfPath,
-  MUSTER_VORLAGEN,
-  getGesamtMuster,
-  redirectForBereichMuster,
-} from "@/lib/module-muster";
-import { MusterUpsell } from "@/components/muster-upsell";
-import { ALL_AREAS_DETAIL, ALL_AREAS_LINE, INTAKE_EFFORT_LINE } from "@/lib/offer-copy";
+import { MV_EYEBROW, MV_HEADING, MV_LEAD } from "@/lib/muster-viewer-copy";
+import { gesamtMusterPath, getGesamtMuster, MUSTER_VORLAGEN } from "@/lib/module-muster";
 import { canonicalUrl, withOgImage } from "@/lib/seo";
 import { MUSTER_INDEX_PATH } from "@/lib/bereich-muster";
 
-const PAGE_TITLE = "Muster: Gesamtdokument und Module (fiktiv) | GoBD Verfahrensdoku";
+const PAGE_TITLE = "Muster ansehen: Gesamtdokument im Browser (fiktiv) | GoBD Verfahrensdoku";
 const PAGE_DESCRIPTION =
-  "Muster-Gesamtdokumente für Dienstleister, Handel, E-Commerce, Gastronomie und Handwerk/Bau sowie Fragebögen je Modul. Fiktive Beispiele, keine Steuerberatung. 24 Module, alle inklusive.";
+  "Muster-Verfahrensdokumentation im Browser ansehen, Seite für Seite, für Dienstleister, Handel, E-Commerce, Gastronomie und Handwerk/Bau. Fiktive Beispiele, kein Download, keine Steuerberatung.";
+const DEFAULT_VORLAGE = "dienstleister";
 
 export const metadata: Metadata = {
   title: { absolute: PAGE_TITLE },
@@ -35,6 +29,7 @@ export const metadata: Metadata = {
 };
 
 export default function MusterIndexPage() {
+  const muster = getGesamtMuster(DEFAULT_VORLAGE)!;
   return (
     <>
       <CrumbJsonLd
@@ -43,89 +38,38 @@ export default function MusterIndexPage() {
           { name: "Muster", path: "/muster" },
         ]}
       />
-      <SiteHeader backHref="/#bereiche" backLabel="Module" menu />
+      <SiteHeader backHref="/#muster" backLabel="Startseite" menu />
       <main className="wrap partner-copy">
         <section className="hero">
-          <p className="kicker">Muster · fiktiv</p>
-          <h1>Muster-Gesamtdokumente und Module</h1>
-          <p className="lead">
-            Fünf vollständige Muster nach Branchenvorlage sowie die bisherigen
-            Bereichs-Muster (leiten auf das passende Gesamtmuster weiter).
-          </p>
-          <p className="prose">{INTAKE_EFFORT_LINE}</p>
-          <p className="price-frame">
-            <strong>{ALL_AREAS_LINE}</strong> {ALL_AREAS_DETAIL}
-          </p>
-        </section>
-
-        <section className="block" id="gesamt">
-          <h2>Gesamtdokumente nach Vorlage</h2>
-          <ul className="bereich-grid muster-grid">
+          <p className="kicker">{MV_EYEBROW} · fiktiv</p>
+          <h1>{MV_HEADING}</h1>
+          <p className="lead">{MV_LEAD}</p>
+          <p className="prose">{muster.steckbrief}</p>
+          <p className="muster-links" id="vorlagen">
             {MUSTER_VORLAGEN.map((vorlage) => {
-              const muster = getGesamtMuster(vorlage)!;
-              return (
-                <li key={vorlage}>
-                  <strong>
-                    <Link href={gesamtMusterPath(vorlage)}>{muster.label}</Link>
-                  </strong>
-                  <span>{muster.steckbrief}</span>
-                  <span className="muster-links">
-                    <Link href={gesamtMusterPath(vorlage)}>Übersicht</Link>
-                    {" · "}
-                    <a href={gesamtMusterPdfPath(vorlage)}>Muster-PDF</a>
-                    {" · "}
-                    <a href={gesamtMusterFragebogenPath(vorlage)}>Fragebogen</a>
-                  </span>
-                  {vorlage === "dienstleister" ? (
-                    <span className="muster-links">
-                      <Link href="/verfahrensdokumentation-taxi">
-                        Verfahrensdokumentation für Taxiunternehmen
-                      </Link>
-                      {" · "}
-                      <Link href="/verfahrensdokumentation-verein">
-                        Verfahrensdokumentation für Vereine
-                      </Link>
-                    </span>
-                  ) : null}
-                  {vorlage === "handel" ? (
-                    <span className="muster-links">
-                      <Link href="/verfahrensdokumentation-kiosk">
-                        Verfahrensdokumentation für Kioske
-                      </Link>
-                      {" · "}
-                      <Link href="/verfahrensdokumentation-apotheke">
-                        Verfahrensdokumentation für Apotheken
-                      </Link>
-                    </span>
-                  ) : null}
-                </li>
+              const item = getGesamtMuster(vorlage)!;
+              return vorlage === DEFAULT_VORLAGE ? (
+                <strong key={vorlage}>{item.label}</strong>
+              ) : (
+                <span key={vorlage}>
+                  {" · "}
+                  <Link href={gesamtMusterPath(vorlage)}>{item.label}</Link>
+                </span>
               );
             })}
-          </ul>
+          </p>
         </section>
 
-        <section className="block" id="legacy">
-          <h2>Bisherige Bereichs-Muster (Weiterleitung)</h2>
-          <ul className="bereich-grid muster-grid">
-            {BEREICHE.map((bereich) => (
-              <li key={bereich.id}>
-                <strong>
-                  <Link href={redirectForBereichMuster(bereich.id)}>{bereich.label}</Link>
-                </strong>
-                <span>
-                  Leitet weiter nach {redirectForBereichMuster(bereich.id)}
-                </span>
-              </li>
-            ))}
-          </ul>
-          <p className="disclaimer">
-            Muster der IKAT GmbH, gobd-doku-erstellen.de. Alle Unternehmen mit
-            dem Zusatz „fiktiv“ sind erfunden. Keine Steuer-, Rechts- oder
-            Prüfungsberatung.
-          </p>
+        <section className="block" id="ansicht">
+          <MusterAnsicht vorlage={DEFAULT_VORLAGE} />
         </section>
 
         <MusterUpsell />
+
+        <p className="disclaimer">
+          Muster der IKAT GmbH, gobd-doku-erstellen.de. Alle Unternehmen sind erfunden. Keine Steuer-, Rechts- oder
+          Prüfungsberatung.
+        </p>
       </main>
       <SiteFooter />
     </>

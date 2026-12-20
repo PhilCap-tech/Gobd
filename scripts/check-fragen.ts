@@ -124,6 +124,12 @@ async function main() {
     { slug: "beleg-inhalt-gobd", stand: "2026-12-12", gruppe: "belege-e-rechnung" },
     { slug: "einzelaufzeichnungspflicht", stand: "2026-12-13", gruppe: "kasse-tse-kassennachschau" },
     { slug: "grundsatz-ordnung-gobd", stand: "2026-12-14", gruppe: "grundlagen-gobd" },
+    { slug: "grundaufzeichnungen-gobd", stand: "2026-12-15", gruppe: "grundlagen-gobd" },
+    { slug: "grundsatz-richtigkeit-gobd", stand: "2026-12-16", gruppe: "grundlagen-gobd" },
+    { slug: "journal-und-kontenfunktion-gobd", stand: "2026-12-17", gruppe: "grundlagen-gobd" },
+    { slug: "festschreibung-gobd", stand: "2026-12-18", gruppe: "grundlagen-gobd" },
+    { slug: "maschinelle-auswertbarkeit-gobd", stand: "2026-12-19", gruppe: "aufbewahrung-archiv" },
+    { slug: "kassenbuch-gobd-anforderungen", stand: "2026-12-20", gruppe: "kasse-tse-kassennachschau" },
   ];
   const wave1Pages = seiten.filter((seite) => seite.welle === 1).length;
   const expectedLatestStand = explicitSeiten.reduce(

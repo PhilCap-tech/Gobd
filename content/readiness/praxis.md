@@ -11,7 +11,7 @@ date: 2026-09-19
 
 **Richtlinie für {{Firma}} · {{Branche}} · Stand {{Datum}}**
 
-Diese Kurzrichtlinie richtet sich an Praxen — z. B. Arzt-, Zahnarzt-, Physiotherapie-, Heilpraktiker- oder ähnliche Praxen. Fokus ist die **ordnungsgemäße Beleg- und Buchhaltungsseite** unter GoBD-Gesichtspunkten: Abrechnung, Einnahmen, Systeme, Ablage. Sie ist eine Arbeitshilfe für {{Firma}} in der {{Branche}}.
+Diese Kurzrichtlinie richtet sich an Praxen — z. B. Arzt-, Zahnarzt-, Physiotherapie-, Heilpraktiker- oder ähnliche Praxen. Fokus ist die **ordnungsgemäße Beleg- und Buchhaltungsseite** unter GoBD-Gesichtspunkten: Abrechnung, Einnahmen, Systeme, Ablage. Sie ist eine Arbeitshilfe für {{Firma}} in der Branche {{Branche}}.
 
 **Wichtig vorab:** Hier geht es **nicht** um medizinische Dokumentation, Behandlungsstandards oder Patientenrechte im fachlichen Sinn. Patientenakten und medizinische Dokumentation folgen eigenen Regeln (u. a. berufs- und datenschutzrechtlich). Diese Kurzrichtlinie trennt bewusst:
 
@@ -34,7 +34,7 @@ Die GoBD betreffen Bücher, Aufzeichnungen und Unterlagen in elektronischer Form
 - **Abrechnungs- und Praxisverwaltungssysteme (PVS):** soweit sie Rechnungen, Zahlungen und betriebliche Auswertungen erzeugen
 - **Buchhaltung:** oft über Steuerberater (DATEV o. Ä.), teils mit angebundener Belegsoftware
 
-Nicht Gegenstand dieser Arbeitshilfe: Inhalt und Führung der medizinischen Patientenakte. Für die GoBD-Vorbereitung reicht die klare Haltung: **Medizinische Akte ≠ Buchhaltungsarchiv.** Beide können digital sein, brauchen aber unterschiedliche Verantwortung, Zugriffsrechte und oft unterschiedliche Systeme oder Bereiche.
+Nicht Gegenstand dieser Arbeitshilfe: Inhalt und Führung der medizinischen Patientenakte. Für die GoBD-Vorbereitung genügt die klare Haltung: **Die medizinische Akte ist nicht dasselbe wie das Buchhaltungsarchiv.** Beide können digital sein, brauchen aber unterschiedliche Verantwortung, Zugriffsrechte und oft unterschiedliche Systeme oder Bereiche.
 
 ### Typische betriebsrelevante Belege in der Praxis
 
@@ -100,7 +100,7 @@ Sie brauchen keine medizinische Neuorganisation. Sie brauchen Klarheit auf der B
 
 ## Checkliste Praxis (Belege & Systeme)
 
-Haken Sie ab, was bei {{Firma}} bereits klar ist. Offenpunkte gehören in den Readiness-Check und die spätere Verfahrensdokumentation. Medizinische Dokumentationspflichten sind hier bewusst nicht als Checkliste abgebildet.
+Haken Sie ab, was bei {{Firma}} bereits klar ist. Offenpunkte gehören in den Ampel-Check und die spätere Verfahrensdokumentation. Medizinische Dokumentationspflichten sind hier bewusst nicht als Checkliste abgebildet.
 
 ### Trennung Akte / Buchhaltung
 
@@ -155,8 +155,8 @@ Haken Sie ab, was bei {{Firma}} bereits klar ist. Offenpunkte gehören in den Re
 3. **Systeme und Zugriffe listen**  
    PVS-Name, Buchhaltungswege, Terminal, wer darf liquidieren/stornieren. Das brauchen Sie später für die Verfahrensdokumentation.
 
-4. **Readiness-Check auf gobd-doku-erstellen.de**  
-   Nutzen Sie den Readiness-Check, um zu sehen, welche betrieblichen Themen noch offen sind — als Vorbereitung, nicht als Zertifikat.
+4. **Ampel-Check auf gobd-doku-erstellen.de**  
+   Nutzen Sie den Ampel-Check, um zu sehen, welche betrieblichen Themen noch offen sind — als Vorbereitung, nicht als Zertifikat.
 
 5. **Verfahrensdokumentation vorbereiten / erstellen**  
    Auf gobd-doku-erstellen.de können Sie eine Verfahrensdokumentation strukturiert aufbauen, sobald die Basics sitzen. Diese Kurzrichtlinie ist die Einstiegshilfe; die Verfahrensdokumentation beschreibt Prozesse und Systeme ausführlicher — weiterhin ohne Anspruch auf „GoBD-konform“-Garantie.
@@ -174,6 +174,6 @@ Sie behandelt **nicht** die Führung von Patientenakten und gibt **keine** Hinwe
 
 Ob und wie einzelne Punkte für {{Firma}} gelten, hängt von Praxisform, Fachrichtung, eingesetzter Software und der Abstimmung mit Steuerberater sowie ggf. weiteren Stellen ab. Stimmen Sie steuerlich und prüfungsrelevante Fragen mit Ihrem Steuerberater ab; medizinische und berufsrechtliche Dokumentationsfragen mit den dafür zuständigen Beratern/Kammern/Stellen.
 
-Diese Inhalte erheben **keinen Anspruch**, „rechtssicher“ oder „GoBD-konform“ im Sinne einer Garantie oder Zertifizierung zu sein. Sie dienen der Orientierung und Vorbereitung. Sie sind **keine** fertige Verfahrensdokumentation und keine Freigabe für den Fall einer Betriebsprüfung.
+Diese Inhalte erheben **keinen Anspruch**, „rechtssicher“ oder „GoBD-konform“ im Sinne einer Garantie oder Zertifizierung zu sein. Sie dienen der Orientierung und Vorbereitung. Sie sind **keine** vollständige Verfahrensdokumentation und keine Freigabe für den Fall einer Betriebsprüfung.
 
 Stand: {{Datum}} · Branche: {{Branche}} · Betrieb: {{Firma}}

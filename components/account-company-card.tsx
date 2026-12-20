@@ -287,7 +287,7 @@ export function AccountCompanyCard({
       {continueDrafts.length > 0 && (
         <div className="entity-docs">
           {continueDrafts.map((draft) => {
-            const progress = accountDraftProgressFromDraft(draft);
+            const progress = accountDraftProgressFromDraft(draft, entity);
             return (
               <div className="draft-progress" key={draft.draftKey}>
                 <p className="draft-progress-summary">{progress.summary}</p>

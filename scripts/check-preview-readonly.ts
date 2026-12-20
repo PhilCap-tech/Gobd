@@ -214,7 +214,11 @@ async function main() {
   for (const file of ["app/fragebogen/page.tsx", "app/intake/page.tsx"]) {
     const src = readFileSync(path.join(REPO, file), "utf8");
     // Das Gastformular (guestMode) schreibt nur lokal und nie auf den Server.
-    const forms = src.split("<IntakeForm").length - 1 - (src.split("guestMode\n").length - 1);
+    // /fragebogen zeigt seit Philip 17.12. 11:26 die Basisseite; das Gastformular schreibt nur lokal.
+    const forms =
+      file === "app/fragebogen/page.tsx"
+        ? src.split("<BasisAngabenForm").length - 1 - (src.split("            gast\n").length - 1)
+        : src.split("<IntakeForm").length - 1 - (src.split("guestMode\n").length - 1);
     const flags = src.split("previewReadOnly={await isPreviewSession()}").length - 1;
     ok(forms > 0 && forms === flags, file + ": jedes Formular bekommt previewReadOnly aus der Vorschau-Sitzung (" + flags + "/" + forms + ")");
   }

@@ -220,12 +220,13 @@ async function main() {
     ok(RATE_LIMIT === 60, "the shared in-memory limit is 60 per minute");
     ok(HOME_CTA_WINDOW_DAYS === AMPEL_STEP_WINDOW_DAYS && HOME_CTA_WINDOW_DAYS === 14, "the window is 14 days");
     const buttonIds = HOME_CTA_IDS.filter((id) => id !== "home_view");
-    ok(buttonIds.length === 10, "the ten buttons stay on the whitelist");
+    ok(buttonIds.length === 11, "the eleven buttons (ten plus the renamed hero_fragebogen) stay on the whitelist");
     ok(HOME_VIEW_ENABLED === true, "home_view is enabled");
     ok(HOME_VIEW_COUNTING_FROM === "2026-10-23", "views count from the Berlin day after 22.10");
     ok(homeViewCountingLabel() === "ab 23.10.2026", "the admin label is ab 23.10.2026");
     ok(formatHomeCtaClickRate(null) === "\u2013", "a zero home_view shows a dash");
-    ok(HOME_CTA_IDS.length === 11 && HOME_CTA_IDS.includes("home_view"), "the whitelist is the ten buttons plus the view");
+    ok(HOME_CTA_IDS.length === 12 && HOME_CTA_IDS.includes("home_view"), "the whitelist is the eleven buttons plus the view");
+    ok(HOME_CTA_IDS.includes("hero_fragebogen") && HOME_CTA_IDS.includes("hero_checkout"), "hero_fragebogen is new and hero_checkout stays readable for old sheet rows");
     ok(HOME_CTA_LABELS.home_view.length > 0, "home_view keeps an admin label");
     for (const id of HOME_CTA_IDS) ok(HOME_CTA_LABELS[id].length > 0, `${id} has an admin label`);
     const clocks = [
@@ -301,6 +302,11 @@ async function main() {
         ok(header.includes(`cta="${id}"`), "the header CTA is header_checkout");
         continue;
       }
+      // A1 (15.12.2026): hero_checkout bleibt in der Whitelist (alte Sheet-Zeilen), die Seite sendet hero_fragebogen.
+      if (id === "hero_checkout") {
+        ok(!home.includes(`cta="${id}"`), "hero_checkout is no longer sent by the homepage");
+        continue;
+      }
       // Phase 3 (Philip 02.11.2026): Abschluss nur noch „Fragebogen kostenlos starten“ + „Muster ansehen“.
       // final_ampel bleibt in der Whitelist (Admin-Zählung alter Klicks), rendert aber nicht mehr.
       if (id === "final_ampel") {
@@ -311,7 +317,7 @@ async function main() {
     }
     ok(/<HomeCtaLink\b[^>]*cta="hero_muster"/.test(home), "Muster stays off CampaignLink and still counts");
     ok(/<HomeCtaLink\b[^>]*cta="unsure_readiness"/.test(home), "the readiness CTA stays off CampaignLink and still counts");
-    for (const id of ["hero_checkout", "price_checkout", "final_checkout", "sticky_checkout"]) {
+    for (const id of ["hero_fragebogen", "price_checkout", "final_checkout", "sticky_checkout"]) {
       ok(new RegExp(`<CampaignLink\\b[^>]*cta="${id}"[^>]*href="/fragebogen"`).test(home), `${id} stays a start CampaignLink`);
     }
     ok(/<CampaignLink\b[^>]*className="btn hide-sm"[^>]*cta="header_checkout"[^>]*href=\{ctaHref\}/.test(header), "the header CTA keeps CampaignLink");
@@ -680,6 +686,17 @@ async function main() {
     ok(ampelRate?.clicks === 2 && ampelRate.rate === 0.5, "a CTA rate uses only its clicks on or after the reactivation date");
     ok(stickyRate?.clicks === 1 && stickyRate.rate === 0.25, "another CTA rate divides by the same home_view count");
     ok(checkoutRate?.clicks === 0 && checkoutRate.rate === 0, "clicks before the reactivation date are not in that CTA rate");
+    const renamed = buildHomeCtaReport(
+      [
+        { date: "2026-10-24", cta: "home_view", device: "mobile" },
+        { date: "2026-10-24", cta: "hero_checkout", device: "mobile" },
+        { date: "2026-10-24", cta: "hero_fragebogen", device: "desktop" },
+      ],
+      { now: rateNow },
+    );
+    ok(renamed.clickRate.byCta.find((item) => item.cta === "hero_checkout")?.clicks === 1, "old hero_checkout rows still count");
+    ok(renamed.clickRate.byCta.find((item) => item.cta === "hero_fragebogen")?.clicks === 1, "hero_fragebogen rows count under the new name");
+    ok(parseHomeCtaBody({ cta: "hero_fragebogen" })?.cta === "hero_fragebogen" && parseHomeCtaBody({ cta: "hero_checkout" })?.cta === "hero_checkout", "POST accepts both names");
     ok(rateReport.clickRate.byCta.reduce((sum, item) => sum + item.clicks, 0) === rateReport.clickRate.clicks, "per-CTA clicks add up to the total click rate numerator");
     ok(!rateReport.days.some((day) => day.date === "2026-10-10"), "a view outside the window is not a column");
     const noViews = buildHomeCtaReport([{ date: "2026-10-24", cta: "hero_ampel", device: "mobile" }], { now: rateNow });

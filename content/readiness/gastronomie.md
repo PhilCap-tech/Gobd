@@ -1,7 +1,7 @@
 ---
 id: readiness-gastronomie
 branche: gastronomie
-title: "GoBD-Readiness Gastronomie — Kasse, Belege, Schicht"
+title: "GoBD-Leitfaden Gastronomie — Kasse, Belege, Schicht"
 placeholders:
   - Branche
   - Firma
@@ -10,11 +10,11 @@ status: ready
 date: 2026-09-19
 ---
 
-# GoBD-Readiness für die Gastronomie
+# GoBD-Leitfaden für die Gastronomie
 
 **{{Firma}}** · {{Branche}} · Stand {{Datum}}
 
-Dieses Modul hilft Ihnen, die wichtigsten GoBD-Themen in der Gastronomie zu sortieren: Kasse, Belege, Lieferscheine, Schichtübergabe und heikle Punkte wie Trinkgeld und Bewirtung. Es ist eine **Readiness-Arbeitshilfe** — keine fertige Verfahrensdokumentation und kein Ersatz für Steuerberatung.
+Dieses Modul hilft Ihnen, die wichtigsten GoBD-Themen in der Gastronomie zu sortieren: Kasse, Belege, Lieferscheine, Schichtübergabe und heikle Punkte wie Trinkgeld und Bewirtung. Es ist eine **Leitfaden-Arbeitshilfe** — keine vollständige Verfahrensdokumentation und kein Ersatz für Steuerberatung.
 
 **Kurz:** In der Gastro entstehen Belege oft schnell, unter Zeitdruck und über mehrere Kanäle (Kasse, Lieferanten, Lieferschein, E-Mail). Die GoBD erwarten, dass ein sachverständiger Dritter Ihre Abläufe nachvollziehen kann. Sie brauchen Klarheit über Systeme, Rollen und Belegwege — nicht ein Konzernhandbuch.
 
@@ -48,7 +48,7 @@ Software-Namen (z. B. bestimmte Kassensysteme oder Buchhaltungstools) dienen nur
 
 ### Kasse: der zentrale Punkt
 
-In der Gastronomie ist die Kasse oft der kritischste Bereich. Für die Readiness sollten Sie mindestens festhalten:
+In der Gastronomie ist die Kasse oft der kritischste Bereich. Für den Leitfaden sollten Sie mindestens festhalten:
 
 1. **Welches Kassensystem** läuft (Hersteller, Produkt, grobe Version)?
 2. **Wer darf** öffnen, stornieren, rabattieren, Tagesabschluss machen?
@@ -57,7 +57,7 @@ In der Gastronomie ist die Kasse oft der kritischste Bereich. Für die Readiness
 5. **Wie** kommt der Abschluss zur Buchhaltung bzw. zum Steuerberater?
 6. **Was passiert** bei Technikausfall (Notbetrieb, manuelle Erfassung)?
 
-Wenn Sie scannen oder digital ablegen: Beschreiben Sie kurz den Weg vom Papierbeleg zum Ablageort. Bei ersetzendem Scannen (Papier vernichten nach Scan) brauchen Sie zusätzliche Klarheit zu Qualität, Kontrolle und Ausnahmen — das gehört in eine echte Verfahrensdokumentation, nicht nur in diese Readiness-Liste.
+Wenn Sie scannen oder digital ablegen: Beschreiben Sie kurz den Weg vom Papierbeleg zum Ablageort. Bei ersetzendem Scannen (Papier vernichten nach Scan) brauchen Sie zusätzliche Klarheit zu Qualität, Kontrolle und Ausnahmen — das gehört in eine echte Verfahrensdokumentation, nicht nur in diese Leitfaden-Liste.
 
 ### Lieferscheine und Wareneingang
 
@@ -79,11 +79,11 @@ Schichtübergaben sind kein GoBD-Selbstzweck, aber sie verhindern typische Lück
 - Liegen offene Lieferscheine oder unklare Barbelege bereit?
 - Wer übergibt Kassenlade / Wechselgeld-Kontrolle (falls relevant)?
 
-Ein kurzes Übergabeprotokoll (digital oder Papier) reicht oft. Wichtig ist, dass die Regel **gelebt** und in der späteren Verfahrensdokumentation erwähnt wird.
+Ein kurzes Übergabeprotokoll (digital oder Papier) genügt oft. Wichtig ist, dass die Regel **gelebt** und in der späteren Verfahrensdokumentation erwähnt wird.
 
 ### Trinkgeld und Bewirtung — vorsichtig behandeln
 
-**Trinkgeld** und **Bewirtung** sind steuerlich und organisatorisch heikel. Diese Readiness-Hilfe gibt **keine** steuerliche Einordnung und keine Empfehlung zu Aufzeichnungspflichten im Detail.
+**Trinkgeld** und **Bewirtung** sind steuerlich und organisatorisch heikel. Dieser Leitfaden gibt **keine** steuerliche Einordnung und keine Empfehlung zu Aufzeichnungspflichten im Detail.
 
 Was Sie trotzdem für die Nachvollziehbarkeit klären sollten:
 
@@ -114,7 +114,7 @@ In kleinen Betrieben macht oft dieselbe Person mehrere Rollen. Das ist zulässig
 
 ---
 
-## 2. Checkliste GoBD-Readiness Gastronomie
+## 2. Checkliste GoBD-Leitfaden Gastronomie
 
 Haken Sie nur ab, was **bei Ihnen wirklich** so läuft. Unklares als offenen Punkt notieren (Thema, wer klärt, bis wann).
 
@@ -124,7 +124,7 @@ Haken Sie nur ab, was **bei Ihnen wirklich** so läuft. Unklares als offenen Pun
 - [ ] Kurzbeschreibung der Tätigkeit (z. B. Restaurant, Café, Imbiss, Catering) liegt vor
 - [ ] Verantwortliche für Belege, Kasse und Ablage sind benannt
 - [ ] Steuerberater / Buchhaltung als Ansprechpartner bekannt
-- [ ] Datum und Version dieser Readiness-Notizen geführt
+- [ ] Datum und Version dieser Leitfaden-Notizen geführt
 
 ### Kasse und Zahlungswege
 
@@ -171,19 +171,19 @@ Haken Sie nur ab, was **bei Ihnen wirklich** so läuft. Unklares als offenen Pun
 - [ ] Offene Punkte-Liste geführt (statt Scheingenauigkeit)
 - [ ] Systeme und Versionen aktuell gehalten
 - [ ] Freigabe durch die Geschäftsleitung für spätere VD vorgesehen
-- [ ] Klar: Readiness ≠ fertige Verfahrensdokumentation
+- [ ] Klar: Der Leitfaden ist nicht dasselbe wie eine vollständige Verfahrensdokumentation
 
 ---
 
 ## 3. Nächste Schritte
 
 1. **Gehen Sie die Checkliste einmal ehrlich durch** — lieber drei offene Punkte als zehn abgehakte Fantasie-Items.
-2. **Klären Sie mit Ihrem Steuerberater** vor allem Kasse, Trinkgeld und Bewirtung — diese Readiness ersetzt das nicht.
-3. **Nutzen Sie die Readiness auf gobd-doku-erstellen.de**, um Ihren Stand zu sortieren und Lücken sichtbar zu machen: [Readiness](https://gobd-doku-erstellen.de/readiness).
+2. **Klären Sie mit Ihrem Steuerberater** vor allem Kasse, Trinkgeld und Bewirtung — dieser Leitfaden ersetzt das nicht.
+3. **Nutzen Sie den Ampel-Check auf gobd-doku-erstellen.de**, um Ihren Stand zu sortieren und Lücken sichtbar zu machen: [Ampel-Check](https://gobd-doku-erstellen.de/readiness).
 4. Wenn Sie soweit sind, können Sie eine **geführte Verfahrensdokumentation** anstoßen — branchennah, mit Ihren echten Systemen und Prozessen, ohne leere Konformitätsversprechen. Start über die Landing/Checkout-Strecke auf gobd-doku-erstellen.de.
 5. Halten Sie diese Notizen mit **{{Datum}}** aktuell, wenn sich Kasse, Ablage oder Zuständigkeiten ändern.
 
-Soft-Hinweis: Die Module unter Readiness sind Arbeitshilfen für den Einstieg. Eine vollständige Verfahrensdokumentation entsteht erst, wenn Prozesse, Systeme und Verantwortlichkeiten sauber beschrieben und freigegeben sind.
+Soft-Hinweis: Die Leitfaden-Module sind Arbeitshilfen für den Einstieg. Eine vollständige Verfahrensdokumentation entsteht erst, wenn Prozesse, Systeme und Verantwortlichkeiten sauber beschrieben und freigegeben sind.
 
 ---
 

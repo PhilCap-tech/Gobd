@@ -19,7 +19,7 @@ export function AccountPaidActions() {
         {ACCOUNT_PAID_CTA_LABEL}
       </Link>
       <Link className="btn ghost" href="/readiness">
-        Readiness-Ergebnis erneut ansehen
+        Ampel-Ergebnis erneut ansehen
       </Link>
     </div>
   );
@@ -37,7 +37,7 @@ export function AccountUpgradeCard({
       <h2 id={headingId}>
         {compact
           ? "Volle Verfahrensdokumentation"
-          : "Ihr Readiness-Ergebnis ist da — die volle Verfahrensdokumentation fehlt noch"}
+          : "Ihr Ampel-Ergebnis ist da — die volle Verfahrensdokumentation fehlt noch"}
       </h2>
       {compact ? (
         <p className="prose">
@@ -54,7 +54,7 @@ export function AccountUpgradeCard({
           </p>
           <div className="price-grid" style={{ marginTop: 16 }}>
             <div>
-              <h3>Readiness (gratis)</h3>
+              <h3>Ampel-Check (gratis)</h3>
               <ul className="prose-list">
                 <li>PDF-Arbeitshilfe zu den GoBD-Grundlagen</li>
                 <li>Lücken und nächste Schritte sichtbar machen</li>
@@ -91,11 +91,26 @@ export function AccountUpgradeCard({
   );
 }
 
+/**
+ * Der Abo-Block auf /account erst nach der Buchung (Stripe-Kunde) oder bei Zugang ohne Zahlung
+ * (Comp, Digistore24), nie davor. Vor der Buchung führt die Buchungskarte zur Paketwahl.
+ */
+export function aboBlockSichtbar(input: {
+  showAbo: boolean;
+  planView: boolean;
+  compAccess: boolean;
+  ds24Access: boolean;
+  stripeBound: boolean;
+}): boolean {
+  return input.showAbo && !input.planView && (input.compAccess || input.ds24Access || input.stripeBound);
+}
+
 export function AccountAboCard({
   stripeBound,
   notice = null,
   compAccess = false,
   ds24Access = false,
+  hatVersion = false,
 }: {
   stripeBound: boolean;
   notice?: LifecycleNotice | null;
@@ -103,6 +118,8 @@ export function AccountAboCard({
   compAccess?: boolean;
   /** Active Digistore24 purchase: full product, billed by Digistore24. */
   ds24Access?: boolean;
+  /** E1: „ZIP aller PDF-Versionen herunterladen“ nur, wenn mindestens eine Version existiert. */
+  hatVersion?: boolean;
 }) {
   const ended = notice?.phase === "restore" || notice?.phase === "purged";
   if (ds24Access && !stripeBound && !ended) {
@@ -114,7 +131,7 @@ export function AccountAboCard({
           ausfüllen, als PDF erzeugen und herunterladen. Rechnung und Kündigung finden Sie in
           Ihrer Bestellbestätigung von Digistore24.
         </p>
-        {notice?.downloadsOpen ? (
+        {notice?.downloadsOpen && hatVersion ? (
           <div className="actions">
             <a className="btn ghost" href="/api/account/export">
               ZIP aller PDF-Versionen herunterladen
@@ -133,7 +150,7 @@ export function AccountAboCard({
           ausfüllen, als PDF erzeugen und herunterladen. Eine Zahlung ist dafür nicht
           erforderlich.
         </p>
-        {notice?.downloadsOpen ? (
+        {notice?.downloadsOpen && hatVersion ? (
           <div className="actions">
             <a className="btn ghost" href="/api/account/export">
               ZIP aller PDF-Versionen herunterladen
@@ -205,7 +222,7 @@ export function AccountAboCard({
             Kündigen
           </Link>
         )}
-        {notice?.downloadsOpen && stripeBound && (
+        {notice?.downloadsOpen && stripeBound && hatVersion && (
           <a className="btn ghost" href="/api/account/export">
             ZIP aller PDF-Versionen herunterladen
           </a>

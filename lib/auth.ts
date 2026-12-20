@@ -346,6 +346,40 @@ async function liveSessionEmail(
   return claims.email;
 }
 
+/**
+ * Wie sessionEmailFromCookieHeader, prüft aber jedes Cookie gobd_session im Header und nimmt die erste
+ * gültige, nicht widerrufene Sitzung. Ein leeres oder ungültiges gobd_session vor dem gültigen
+ * (etwa ein zweites Cookie gleichen Namens mit anderem Pfad) verdeckt die Anmeldung so nicht.
+ * Ohne gültige Sitzung weiterhin null: kein neuer Zugang.
+ */
+export async function sessionEmailFromAnyCookieHeader(
+  header: string | null | undefined,
+): Promise<string | null> {
+  if (!header) return null;
+  const preview = previewSessionEmail(cookieFromHeader(header, PREVIEW_COOKIE));
+  if (preview) return preview;
+  for (const part of header.split(";")) {
+    const index = part.indexOf("=");
+    if (index <= 0) continue;
+    if (part.slice(0, index).trim() !== SESSION_COOKIE) continue;
+    const raw = part.slice(index + 1).trim();
+    if (!raw) continue;
+    let value = raw;
+    try {
+      value = decodeURIComponent(raw);
+    } catch {
+      value = raw;
+    }
+    try {
+      const email = await liveSessionEmail(value);
+      if (email) return email;
+    } catch {
+      // nächstes Cookie gleichen Namens prüfen
+    }
+  }
+  return null;
+}
+
 /** Gültige, nicht widerrufene Sitzung aus dem Cookie-Header einer Anfrage, sonst null. */
 export async function sessionEmailFromCookieHeader(
   header: string | null | undefined,
@@ -433,6 +467,8 @@ const INTAKE_NEXT_KEYS = new Set([
   "modus",
   "schritt",
   "modul",
+  // Gastkauf (GB-76): nach dem Code die Dankeseite mit Übernahme des Browser-Entwurfs.
+  "grant",
 ]);
 
 const ALLOWED_NEXT_PATHS = new Set([
@@ -485,7 +521,10 @@ export function safeNextPath(
   }
 }
 
-/** Login return for /fragebogen. entity_id, schritt, modul and the guest marker gast stay; other keys are dropped. */
+/**
+ * Login return for /fragebogen. entity_id, schritt, modul and the guest marker gast stay; other keys are dropped.
+ * paket stays only as the exact value mitglied (bewusste Wahl „Dauerhaft“, Kachel der Startseite); every other paket value is dropped.
+ */
 function fragebogenNextPath(params: URLSearchParams): string {
   const kept = new URLSearchParams();
   for (const key of ["entity_id", "schritt", "modul", "gast"] as const) {
@@ -493,6 +532,7 @@ function fragebogenNextPath(params: URLSearchParams): string {
     if (!value || value.length > 200 || !/^[A-Za-z0-9_-]+$/.test(value)) continue;
     kept.set(key, value);
   }
+  if (params.get("paket") === "mitglied") kept.set("paket", "mitglied");
   const query = kept.toString();
   return query ? `/fragebogen?${query}` : "/fragebogen";
 }

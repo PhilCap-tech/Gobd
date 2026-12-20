@@ -74,7 +74,9 @@ const success = readFileSync(path.join(root, "app/readiness/success/page.tsx"), 
 const leadMagnet = readFileSync(path.join(root, "lib/lead-magnet.ts"), "utf8");
 
 ok(header.includes('{ href: "/ampel-check", label: "GoBD-Ampel mit PDF-Bericht" }'), "header Ampel link goes to /ampel-check");
-ok(home.includes('{ href: "/ampel-check", label: "GoBD-Ampel mit PDF-Bericht" }'), "homepage header Ampel link goes to /ampel-check");
+// GB-78 (Philip 17.12.): Startseite ohne „GoBD-Ampel“ in der Kopfzeile; Footer-Link bleibt.
+ok(!home.includes('{ href: "/ampel-check", label: "GoBD-Ampel" }'), "homepage header has no Ampel link (GB-78)");
+ok(readFileSync(path.join(root, "components/site-footer.tsx"), "utf8").includes('<Link href="/ampel-check">GoBD-Ampel</Link>'), "footer keeps the Ampel link");
 ok(hero.includes('cta="hero_ampel" href="/ampel-check"'), "hero card goes to /ampel-check");
 ok(home.includes('cta="unsure_readiness" href="/ampel-check"'), "secondary Ampel button goes to /ampel-check");
 ok(kassen.includes('export const KASSEN_CTA_SOFT = "/ampel-check"'), "Kassen Ampel CTA goes to /ampel-check");

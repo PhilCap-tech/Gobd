@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { readIntakeDraftEntry } from "@/lib/browser-storage-expiry";
+import { paketFirmaAusM01 } from "@/lib/einstieg-unbezahlt-copy";
+import { guestLocalDraftKey } from "@/lib/guest-start";
 import { FirmaSelect } from "@/components/firma-select";
 import { checkoutEntityIdForEmail } from "@/lib/checkout-entity";
 import { PilotKlartextSentence } from "@/components/pilot-klartext";
@@ -31,6 +34,8 @@ import {
   TODAY_EUR,
   TODAY_GROSS_LABEL,
 } from "@/lib/pricing";
+import { PAKET_KOSTENPFLICHTIG_BESTELLEN, readBasisEmail } from "@/lib/basis-angaben";
+import { GAST_KONTO_BESTEHT_CODE, GAST_KONTO_LOGIN } from "@/lib/gast-kauf";
 
 type CheckoutAudience = "kunde" | "steuerberater";
 
@@ -48,6 +53,10 @@ type CheckoutFormProps = {
   planOffer?: { initialPackage: PlanPackage; packageTexts: PlanPackageTexts };
   /** Login zuerst: Entwurf aus dem Fragebogen, wird nach Zahlung übernommen. */
   draftKey?: string;
+  /** Gastkauf (GB-76): Paketseite ohne Anmeldung. */
+  gast?: boolean;
+  /** Paketseite /fragebogen/paket (CoS 16.12. 14:02): Knopf „Weiter zur Zahlung“, kein Hinweis „Weiter zu Stripe Checkout.“ darunter. */
+  paketSeite?: boolean;
 };
 
 export function CheckoutForm({
@@ -61,6 +70,8 @@ export function CheckoutForm({
   showIncludedFirmNote = true,
   planOffer,
   draftKey = "",
+  gast = false,
+  paketSeite = false,
 }: CheckoutFormProps) {
   const [paket, setPaket] = useState<PlanPackage>(planOffer?.initialPackage ?? "mitglied");
   const [acceptedTerms, setAcceptedTerms] = useState(false);
@@ -78,8 +89,34 @@ export function CheckoutForm({
     setCompany(initialCompany);
     setEmail(initialEmail);
   }, [initialEntityId, initialCompany, initialEmail]);
+  // Gastkauf (GB-76): „Firma“ aus dem Browser-Entwurf (M01 „Unternehmen“, A01.company) vorbelegen.
+  // Nur im Browser gelesen, nichts gespeichert, nichts an den Server. Bleibt änderbar.
+  useEffect(() => {
+    if (!gast) return;
+    let firma = "";
+    try {
+      const raw = readIntakeDraftEntry(window.localStorage, guestLocalDraftKey(), Date.now());
+      const entry = raw ? (JSON.parse(raw) as { answers?: unknown }) : null;
+      firma = paketFirmaAusM01(entry?.answers, "");
+    } catch {
+      firma = "";
+    }
+    if (firma) setCompany((current) => (current.trim() ? current : firma));
+  }, [gast]);
+  // Philip 17.12. 11:26: E-Mail von der Basisseite vorbelegen (nur Browser), bleibt änderbar.
+  useEffect(() => {
+    let basisEmail = "";
+    try {
+      basisEmail = readBasisEmail(window.localStorage, Date.now());
+    } catch {
+      basisEmail = "";
+    }
+    if (basisEmail) setEmail(basisEmail);
+  }, [gast, initialEmail]);
   const [entrepreneur, setEntrepreneur] = useState(false);
   const [error, setError] = useState("");
+  /** GB-80: Gast mit E-Mail eines bestehenden Kontos; Hinweis mit Link „Anmelden“. */
+  const [accountExists, setAccountExists] = useState(false);
   const [pending, setPending] = useState(false);
   const requireFirm = entities.length > 1;
 
@@ -112,6 +149,7 @@ export function CheckoutForm({
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
     setError("");
+    setAccountExists(false);
     if (requireFirm && !entityId.trim()) {
       setError("Bitte eine Firma wählen.");
       return;
@@ -149,14 +187,17 @@ export function CheckoutForm({
           audience,
           ...(planOffer ? { paket, acceptedTerms } : {}),
           ...(draftKey ? { draftKey } : {}),
+          ...(gast ? { gast: true } : {}),
         }),
       });
       const data = (await response.json()) as {
         url?: string;
         error?: string;
+        code?: string;
       };
       if (!response.ok || !data.url) {
         setError(data.error || "Checkout fehlgeschlagen.");
+        setAccountExists(data.code === GAST_KONTO_BESTEHT_CODE);
         return;
       }
       window.location.href = data.url;
@@ -285,11 +326,7 @@ export function CheckoutForm({
           </p>
         )}
         {partner && planOffer && PARTNER_PROBE_CHECKOUT_NOTE_V2 && <p className="prose">{PARTNER_PROBE_CHECKOUT_NOTE_V2}</p>}
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
-        )}
+        <CheckoutErrorNotice error={error} accountExists={accountExists} />
         <button className="btn" type="submit" disabled={pending}>
           {pending
             ? "Bitte warten…"
@@ -297,10 +334,13 @@ export function CheckoutForm({
               ? stripeReady
                 ? "Partner-Pilot starten"
                 : "Weiter zum Fragenkatalog"
-              : stripeReady
-                ? "Jetzt bestellen"
-                : "Weiter zum Fragebogen"}
+              : paketSeite
+                ? PAKET_KOSTENPFLICHTIG_BESTELLEN
+                : stripeReady
+                  ? "Jetzt bestellen"
+                  : "Weiter zum Fragebogen"}
         </button>
+        {paketSeite ? null : (
         <p className="hint">
           {stripeTestMode ? (
             stripeReady
@@ -310,6 +350,7 @@ export function CheckoutForm({
             "Weiter zu Stripe Checkout."
           )}
         </p>
+        )}
       </form>
 
       <aside className="card">
@@ -397,5 +438,21 @@ export function CheckoutForm({
       </aside>
     </div>
     </>
+  );
+}
+
+/** Fehlermeldung direkt über dem Bestellknopf. GB-80: bei bestehendem Konto mit Link „Anmelden“. */
+export function CheckoutErrorNotice({ error, accountExists }: { error: string; accountExists: boolean }) {
+  if (!error) return null;
+  return (
+    <p className="error" role="alert">
+      {error}
+      {accountExists ? (
+        <>
+          {" "}
+          <a href={GAST_KONTO_LOGIN}>Anmelden</a>
+        </>
+      ) : null}
+    </p>
   );
 }

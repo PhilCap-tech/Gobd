@@ -18,11 +18,14 @@ export function LoginCodeForm({
   next,
   renewToken = "",
   resolveOwner = false,
+  lead = LOGIN_CODE_LEAD,
   maskedEmail = "",
 }: {
   next?: string | null;
   renewToken?: string;
   resolveOwner?: boolean;
+  /** Eigener Einleitungssatz, z. B. Rückkehr nach dem Gastkauf. */
+  lead?: string;
   maskedEmail?: string;
 }) {
   const [email, setEmail] = useState("");
@@ -64,7 +67,7 @@ export function LoginCodeForm({
   return (
     <section aria-labelledby="login-code-heading">
       <h2 id="login-code-heading">{LOGIN_CODE_HEADING}</h2>
-      <p className="lead">{LOGIN_CODE_LEAD}</p>
+      <p className="lead">{lead}</p>
       <form className="card" onSubmit={onSubmit}>
         {askEmail ? (
           <div className="field">

@@ -11,7 +11,7 @@ date: 2026-09-19
 
 **Richtlinie für {{Firma}} · {{Branche}} · Stand {{Datum}}**
 
-Diese Kurzrichtlinie hilft Ihnen, die GoBD-relevanten Punkte im Handwerksalltag zu sortieren: Was müssen Sie aufbewahren, welche Systeme spielen mit, wo entstehen typische Lücken? Sie ist eine Arbeitshilfe für {{Firma}} in der {{Branche}} — keine fertige Verfahrensdokumentation und kein Ersatz für die Abstimmung mit Ihrem Steuerberater.
+Diese Kurzrichtlinie hilft Ihnen, die GoBD-relevanten Punkte im Handwerksalltag zu sortieren: Was müssen Sie aufbewahren, welche Systeme spielen mit, wo entstehen typische Lücken? Sie ist eine Arbeitshilfe für {{Firma}} in der Branche {{Branche}} — keine vollständige Verfahrensdokumentation und kein Ersatz für die Abstimmung mit Ihrem Steuerberater.
 
 Im Handwerk entstehen Belege oft nicht am Schreibtisch, sondern auf der Baustelle, im Lager oder im Kundengespräch. Genau dort entstehen die häufigsten Stolpersteine: fehlende Lieferscheine, unklare Materialzuordnung, Rechnungen aus dem Smartphone ohne klare Ablage, und Systeme, die parallel laufen, ohne dass klar ist, welches „führend“ ist.
 
@@ -82,7 +82,7 @@ Genau diese Fragen greift eine Verfahrensdokumentation später auf. Diese Kurzri
 
 ## Checkliste Handwerk
 
-Arbeiten Sie die Punkte durch und haken Sie ab, was bei {{Firma}} schon klar geregelt ist. Offene Punkte sind Ihre To-dos für den Readiness-Check bzw. die spätere Verfahrensdokumentation.
+Arbeiten Sie die Punkte durch und haken Sie ab, was bei {{Firma}} schon klar geregelt ist. Offene Punkte sind Ihre To-dos für den Ampel-Check bzw. die spätere Verfahrensdokumentation.
 
 ### Belege und Ablage
 
@@ -123,7 +123,7 @@ Arbeiten Sie die Punkte durch und haken Sie ab, was bei {{Firma}} schon klar ger
 ### Vorbereitung Verfahrensdokumentation
 
 - [ ] Wir können in eigenen Worten beschreiben: Belegfluss von Auftrag bis Zahlung.
-- [ ] Offene Lücken aus dieser Checkliste sind notiert (für Readiness-Check / nächste Schritte).
+- [ ] Offene Lücken aus dieser Checkliste sind notiert (für Ampel-Check / nächste Schritte).
 
 ---
 
@@ -138,8 +138,8 @@ Arbeiten Sie die Punkte durch und haken Sie ab, was bei {{Firma}} schon klar ger
 3. **Systeme benennen**  
    Listen Sie auf: Welche Software für Rechnungen? Welche für Buchhaltung (DATEV, sevdesk, …)? Wo liegen Scans? Das brauchen Sie später für die Verfahrensdokumentation.
 
-4. **Readiness-Check auf gobd-doku-erstellen.de**  
-   Nutzen Sie den Readiness-Check, um branchenspezifisch zu sehen, wo Sie stehen und welche Themen noch offen sind — ohne dass Sie schon eine volle Dokumentation schreiben müssen.
+4. **Ampel-Check auf gobd-doku-erstellen.de**  
+   Nutzen Sie den Ampel-Check, um branchenspezifisch zu sehen, wo Sie stehen und welche Themen noch offen sind — ohne dass Sie schon eine volle Dokumentation schreiben müssen.
 
 5. **Verfahrensdokumentation vorbereiten / erstellen**  
    Wenn die Basics sitzen, können Sie auf gobd-doku-erstellen.de eine Verfahrensdokumentation erstellen lassen bzw. strukturiert aufbauen. Die Kurzrichtlinie hier ist die Vorbereitung; die Verfahrensdokumentation beschreibt dann Systeme, Prozesse und Verantwortlichkeiten ausführlicher.
@@ -155,6 +155,6 @@ Diese Kurzrichtlinie ist eine **allgemeine Arbeitshilfe** von IKAT GmbH / gobd-d
 
 Ob und wie einzelne Punkte für {{Firma}} greifen, hängt von Rechtsform, Umsatz, eingesetzter Software und Abstimmung mit dem zuständigen Steuerberater ab. Stimmen Sie alle steuerlich und prüfungsrelevanten Fragen mit Ihrem Steuerberater ab.
 
-Diese Inhalte erheben **keinen Anspruch**, „rechtssicher“ oder „GoBD-konform“ im Sinne einer Garantie oder Zertifizierung zu sein. Sie dienen der Orientierung und Vorbereitung — nicht als fertige Verfahrensdokumentation und nicht als Freigabe für den Ernstfall Betriebsprüfung.
+Diese Inhalte erheben **keinen Anspruch**, „rechtssicher“ oder „GoBD-konform“ im Sinne einer Garantie oder Zertifizierung zu sein. Sie dienen der Orientierung und Vorbereitung — nicht als vollständige Verfahrensdokumentation und nicht als Freigabe für den Ernstfall Betriebsprüfung.
 
 Stand: {{Datum}} · Branche: {{Branche}} · Betrieb: {{Firma}}

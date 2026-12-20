@@ -440,13 +440,15 @@ ok(!tracking.includes("gclid"), "tracking does not store a click id");
 const header = readFileSync("components/site-header.tsx", "utf8");
 const home = readFileSync("app/page.tsx", "utf8");
 const campaignLink = readFileSync("components/campaign-link.tsx", "utf8");
+const homeTiles = readFileSync("components/landing-3stufen-pakete.tsx", "utf8");
 ok(header.includes('{ href: "/ampel-check", label: "GoBD-Ampel mit PDF-Bericht" }'), "the default nav opens the Ampel check");
-ok(home.includes('{ href: "/ampel-check", label: "GoBD-Ampel mit PDF-Bericht" }'), "the homepage nav opens the Ampel check");
+// GB-78 (Philip 17.12.): Startseite ohne „GoBD-Ampel“ in der Kopfzeile.
+ok(!home.includes('{ href: "/ampel-check", label: "GoBD-Ampel" }'), "the homepage nav has no Ampel link (GB-78)");
 ok(home.includes('const AMPEL_HERO_HREF = "/ampel-check?src=hero&v=a"'), "the hero href keeps src and variant");
 ok(home.includes("<CampaignLink") && home.includes("href={AMPEL_HERO_HREF}"), "the hero link passes campaign params on the client");
-ok((home.match(/<CampaignLink\b/g) ?? []).length >= 7, "homepage funnel and checkout links pass campaign params");
+ok((home.match(/<CampaignLink\b/g) ?? []).length >= 6, "homepage funnel and checkout links pass campaign params");
 const startCampaignLinks = home.match(/<CampaignLink\b[^>]*href="\/fragebogen"/g) ?? [];
-ok(startCampaignLinks.length >= 4, "the homepage start links (legacy + Variante D2) use CampaignLink");
+ok(startCampaignLinks.length >= 3 && homeTiles.includes("<CampaignLink") && homeTiles.includes("href={TIER_HREF[tier.id]}"), "the homepage start links (legacy + Kacheln) use CampaignLink");
 const homeWithoutCampaignLinks = home.replace(/<CampaignLink\b[\s\S]*?>/g, "");
 ok(!homeWithoutCampaignLinks.includes('href="/checkout"'), "no plain href=\"/checkout\" remains in app/page.tsx");
 ok(!/<a\b[^>]*href="\/checkout"/.test(home), "the homepage has no plain checkout anchor");

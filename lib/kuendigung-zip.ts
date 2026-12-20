@@ -1,5 +1,6 @@
 import { crc32 as nodeCrc } from "node:zlib";
 import { emailsEqual } from "@/lib/types";
+import { isTestEntity } from "@/lib/test-entities";
 
 export type ZipEntry = {
   name: string;
@@ -167,4 +168,22 @@ export function collectUploadLocators(value: unknown, out: Set<string>): void {
   const url = record.uploadUrl;
   if (typeof url === "string" && url.trim()) out.add(url.trim());
   for (const child of Object.values(record)) collectUploadLocators(child, out);
+}
+
+/**
+ * N2: Hat das Konto mindestens eine PDF-Version, die /api/account/export ins ZIP legt?
+ * Gleiche Auswahl wie die Export-Route: Inhaber-Zeilen mit Dokument-ID, ohne Testfirmen, nur mit PDF.
+ * Genutzt für den ZIP-Link auf /account.
+ */
+export function hatPdfVersionFuerZip(
+  email: string,
+  rows: readonly { email: string; documentId?: string; pdfUrl?: string; entityId?: string }[],
+): boolean {
+  const eigene = documentsForOwnerZip(
+    email,
+    rows.filter((row) => Boolean(row.documentId)),
+    "owner",
+  );
+  // N-463-3: eine pdfUrl nur aus Leerzeichen ist keine Version (wie in der Export-Route).
+  return eigene.some((row) => !isTestEntity(row.entityId) && Boolean(row.pdfUrl?.trim()));
 }

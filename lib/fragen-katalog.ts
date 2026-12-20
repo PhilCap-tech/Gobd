@@ -91,6 +91,14 @@ export const FRAGEN_SEITEN_NR: Record<string, number> = {
   "zeitgerechte-erfassung-gobd": 104,
   // Abgeleitete Frage, nicht im Katalog. 107 liegt außerhalb der Katalognummern 1–103 und sortiert in Grundlagen der GoBD hinter 104.
   "grundsatz-ordnung-gobd": 107,
+  // Abgeleitete Frage, nicht im Katalog. 108 liegt außerhalb der Katalognummern 1–103 und sortiert in Grundlagen der GoBD hinter 107.
+  "grundaufzeichnungen-gobd": 108,
+  // Abgeleitete Frage, nicht im Katalog. 109 liegt außerhalb der Katalognummern 1–103 und sortiert in Grundlagen der GoBD hinter 108.
+  "grundsatz-richtigkeit-gobd": 109,
+  // Abgeleitete Frage, nicht im Katalog. 110 liegt außerhalb der Katalognummern 1–103 und sortiert in Grundlagen der GoBD hinter 109.
+  "journal-und-kontenfunktion-gobd": 110,
+  // Abgeleitete Frage, nicht im Katalog. 111 liegt außerhalb der Katalognummern 1–103 und sortiert in Grundlagen der GoBD hinter 110.
+  "festschreibung-gobd": 111,
   "ist-verfahrensdokumentation-pflicht": 10,
   "wer-muss-verfahrensdokumentation": 11,
   "gobd-kleine-unternehmen": 12,
@@ -117,6 +125,8 @@ export const FRAGEN_SEITEN_NR: Record<string, number> = {
   "aufbewahrungsfrist-verfahrensdokumentation": 50,
   "ersetzendes-scannen": 53,
   "cloud-ordner-archiv": 55,
+  // Abgeleitete Frage, nicht im Katalog. 112 liegt außerhalb der Katalognummern 1–103 und sortiert in Aufbewahrung und Archiv ans Ende.
+  "maschinelle-auswertbarkeit-gobd": 112,
   "belegablage-dokumentieren": 56,
   "e-rechnung-aufbewahren": 58,
   "pdf-rechnung-e-rechnung": 59,
@@ -129,6 +139,8 @@ export const FRAGEN_SEITEN_NR: Record<string, number> = {
   "belegausgabepflicht": 70,
   // Abgeleitete Frage, nicht im Katalog. 106 liegt außerhalb der Katalognummern 1–103 und sortiert in Kasse und Kassennachschau hinter den Nummern 64–71.
   "einzelaufzeichnungspflicht": 106,
+  // Abgeleitete Frage, nicht im Katalog. 113 liegt außerhalb der Katalognummern 1–103 und sortiert in Kasse und Kassennachschau ans Ende.
+  "kassenbuch-gobd-anforderungen": 113,
   "verfahrensdokumentation-betriebspruefung-vorlegen": 78,
   "verfahrensdokumentation-aktualisieren-wann": 84,
   "verfahrensdokumentation-fehlt-was-tun": 85,

@@ -9,9 +9,9 @@ import {
   type LoginMailStatus,
 } from "@/lib/login-mail";
 import { loginMailLockRemainingSeconds } from "@/lib/mail-dedupe";
-import { claimLoginRateSlot, requestClientIp } from "@/lib/login-code";
+import { claimLoginRateSlot, loginRateRetryAfterSeconds, requestClientIp } from "@/lib/login-code";
 import { queueLoginFailedAlert, queueLoginRequestedAlert } from "@/lib/activity-alert";
-import { LOGIN_LINK_LIMITED_NOTICE } from "@/lib/login-code-copy";
+import { loginLinkLimitedNotice } from "@/lib/login-code-copy";
 import { loginCooldownNotice } from "@/lib/login-cooldown-copy";
 import {
   findDocumentById,
@@ -43,7 +43,11 @@ export async function completeMagicLinkRequest(
   if (deps.allowRequest && !(await deps.allowRequest(email))) {
     queueLoginFailedAlert({ email, via: "Anfordern", reason: "Rate-Limit" });
     // Gleiche Antwort für jede Adresse: die Grenze verrät nichts über ein Konto.
-    return NextResponse.json({ ok: false, limited: true, error: LOGIN_LINK_LIMITED_NOTICE }, { status: 429 });
+    const waitSeconds = loginRateRetryAfterSeconds();
+    return NextResponse.json(
+      { ok: false, limited: true, retryAfterSeconds: waitSeconds, error: loginLinkLimitedNotice(waitSeconds) },
+      { status: 429, headers: { "Retry-After": String(waitSeconds) } },
+    );
   }
 
   const status = await deps.deliver(email, body.next);
@@ -138,7 +142,11 @@ export async function POST(request: Request) {
   if (!formPost) return response;
   if (response.status === 429) {
     const data = (await response.clone().json()) as { retryAfterSeconds?: number; limited?: boolean };
-    if (data.limited) return NextResponse.redirect(loginReturnUrl(request, body.next, false, "limit"), 303);
+    if (data.limited) {
+      const limitUrl = loginReturnUrl(request, body.next, false, "limit");
+      if (data.retryAfterSeconds) limitUrl.searchParams.set("wait", String(data.retryAfterSeconds));
+      return NextResponse.redirect(limitUrl, 303);
+    }
     const url = loginReturnUrl(request, body.next, false);
     url.searchParams.delete("error");
     url.searchParams.set("cooldown", String(data.retryAfterSeconds ?? 60));

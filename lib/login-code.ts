@@ -5,7 +5,7 @@ import {
   claimMailLinkUseByHash,
   isMailLinkUsedByHash,
   mailLinkTokenHash,
-  mailLinkTokenStore,
+  loginCodeStore,
   mailLinkUsedMarkerHash,
 } from "@/lib/mail-link-token-store";
 
@@ -129,7 +129,7 @@ export async function saveLoginCode(input: {
     exp: now + MAGIC_TTL_MS,
     usedKey,
   } satisfies CodeRecord);
-  const store = mailLinkTokenStore();
+  const store = loginCodeStore();
   const key = recordKey(email);
   const written = await store.write(key, body);
   if (written === "created") return true;
@@ -138,7 +138,7 @@ export async function saveLoginCode(input: {
 
 /** Zählt einen Versuch atomar. Liefert die Nummer (1-basiert) oder 0, sobald alle Plätze vergeben sind. */
 async function claimAttemptNumber(scope: string, cap: number): Promise<number> {
-  const store = mailLinkTokenStore();
+  const store = loginCodeStore();
   for (let slot = 0; slot < cap; slot += 1) {
     const written = await store.write(
       mailLinkTokenHash(`logincode-try:${scope}:${slot}`),
@@ -177,6 +177,14 @@ export async function claimLoginRateSlot(
   return slot > 0;
 }
 
+/**
+ * Sekunden bis zur nächsten vollen Stunde. Die Stundengrenzen zählen je Stundenfenster,
+ * danach sind sie wieder frei. Grundlage für Retry-After.
+ */
+export function loginRateRetryAfterSeconds(now = Date.now()): number {
+  return Math.max(1, Math.ceil((HOUR_MS - (now % HOUR_MS)) / 1000));
+}
+
 /** Erste Adresse aus x-forwarded-for, sonst x-real-ip. Leer, wenn keine bekannt ist. */
 export function requestClientIp(headers: { get(name: string): string | null }): string {
   const forwarded = headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "";
@@ -197,7 +205,7 @@ export async function consumeLoginCode(input: {
   if (!email || !email.includes("@") || !code) return { state: "invalid" };
   const now = input.now ?? Date.now();
 
-  const store = mailLinkTokenStore();
+  const store = loginCodeStore();
   const record = parseRecord(await store.read(recordKey(email)));
   if (!record) return { state: "invalid", reason: "unbekannt" };
   if (record.exp < now) return { state: "invalid", reason: "abgelaufen" };

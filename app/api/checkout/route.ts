@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { v3FirmDenial } from "@/lib/v3-firm-limit";
 import { sessionEmailFromRequest } from "@/lib/auth";
+import { GAST_KONTO_BESTEHT, GAST_KONTO_BESTEHT_CODE, GAST_KONTO_LOGIN } from "@/lib/gast-kauf";
 import { compCheckoutRedirect, isCompAccessEmail } from "@/lib/comp-access";
 import { ds24CheckoutRedirect } from "@/lib/digistore24-access";
 import { boundCheckoutEntityId } from "@/lib/checkout-entity";
@@ -22,6 +23,7 @@ import { emailsEqual } from "@/lib/types";
 import { loadPlanAccess } from "@/lib/plan-access";
 import { memberFromPackage, planCheckoutKind, type PlanCheckoutKind } from "@/lib/plan-checkout";
 import {
+  intakeGuestStartEnabled,
   intakeLoginFirstEnabled,
   isPricingV2,
   memberPreselected,
@@ -77,6 +79,8 @@ export async function POST(request: Request) {
     offerOptOut?: boolean;
     /** Neues Modell, Login zuerst: Entwurf aus dem Fragebogen (email:<login>:…). */
     draftKey?: string;
+    /** Gastkauf (GB-76): Paketseite ohne Anmeldung. */
+    gast?: boolean;
   };
   try {
     body = await request.json();
@@ -188,6 +192,13 @@ export async function POST(request: Request) {
       const firms = await listEntitiesByEmail(email);
       const known = Boolean(entityId) && firms.some((firm) => firm.entityId === entityId);
       const denial = known ? null : await v3FirmDenial(email, firms.length);
+      if (denial && !sessionEmail) {
+        // GB-80: Für einen Gast passt „Für jede weitere Firma …“ nicht; Hinweis mit Anmeldung.
+        return NextResponse.json(
+          { error: GAST_KONTO_BESTEHT, code: GAST_KONTO_BESTEHT_CODE, loginUrl: GAST_KONTO_LOGIN },
+          { status: 409 },
+        );
+      }
       if (denial) return NextResponse.json({ error: denial }, { status: 409 });
     } catch (error) {
       logError("[checkout] Firmenanzahl nicht geprüft", error, { level: "warn" });
@@ -250,13 +261,16 @@ export async function POST(request: Request) {
     }
   }
 
+  // Gastkauf (GB-76): ohne Anmeldung kein bekannter Stripe-Kunde aus der getippten Adresse,
+  // sonst zeigte Stripe fremde Rechnungsdaten vor. Rückkehr auf die Code-Seite.
+  const guestReturn = v2 && kind === "entry" && body.gast === true && !sessionEmail && intakeGuestStartEnabled();
   try {
     const session = await createCheckoutSession({
       email,
       company,
       entityId: entityId || undefined,
       audience: body.audience === "steuerberater" ? "steuerberater" : "kunde",
-      customerId: await reusableCustomerId(email),
+      customerId: guestReturn ? undefined : await reusableCustomerId(email),
       route: CHECKOUT_SESSION_ROUTE,
       ...(v2
         ? {
@@ -266,6 +280,7 @@ export async function POST(request: Request) {
               agbAcceptedAt,
               offerOptOut: body.offerOptOut === true,
               draftKey: ownLoginDraftKey(body.draftKey, sessionEmail),
+              ...(guestReturn ? { guestReturn: true } : {}),
               ...(svArm ? { svArm } : {}),
               ...(svCoupon ? { svCoupon, svPurchaseId } : {}),
             },

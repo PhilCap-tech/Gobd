@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { AccountAboCard } from "@/components/account-abo";
+import { AccountAboCard, aboBlockSichtbar } from "@/components/account-abo";
 import { isPricingV2 } from "@/lib/pricing-model";
 import { AccountPlanCard } from "@/components/account-plan";
 import { loadAccountPlanView } from "@/lib/plan-view";
 import { AccountCompanyCard, accountModuleHref } from "@/components/account-company-card";
 import { AccountDashboard } from "@/components/account-dashboard";
 import { dashboardVersionen } from "@/lib/account-versionen";
+import { hatPdfVersionFuerZip } from "@/lib/kuendigung-zip";
 import { buildDashboard, dashNext, lastActivityByActor, lastEditsFromAudit, latestEditedModule, type DashActivity } from "@/lib/account-dashboard";
 import { listAuditForEntity } from "@/lib/audit-store";
 import { lastLoginByActor } from "@/lib/login-verlauf";
@@ -299,7 +300,7 @@ export default async function AccountPage({
     if (draft) {
       const raw = draft.answers && typeof draft.answers === "object" ? draft.answers : null;
       if (!raw) return [];
-      const progress = accountDraftProgressFromDraft(draft);
+      const progress = accountDraftProgressFromDraft(draft, entity);
       return [
         {
           entity,
@@ -388,6 +389,7 @@ export default async function AccountPage({
         hasUnpaidDraft: source.hasUnpaidDraft,
       });
       const activity: Map<string, DashActivity> = lastActivityByActor(events);
+      // Kein Link im Konto wählt das teurere Paket vor (CoS 14.12.2026): Vorauswahl bleibt „Einmalig“.
       const bookingHref = dauerhaftCheckoutHref(entityId, openDrafts);
       return {
         entityId,
@@ -617,12 +619,13 @@ export default async function AccountPage({
 
         <div className="account-tiles">
           {planView ? <AccountPlanCard view={planView} purchase={purchaseNotice} /> : null}
-          {showAbo && !planView && (!isPricingV2() || compAccess || ds24Access || stripeBound) ? (
+          {aboBlockSichtbar({ showAbo, planView: Boolean(planView), compAccess, ds24Access, stripeBound }) ? (
             <AccountAboCard
               stripeBound={stripeBound}
               notice={notice}
               compAccess={compAccess}
               ds24Access={ds24Access}
+              hatVersion={hatPdfVersionFuerZip(email, docs)}
             />
           ) : null}
         </div>

@@ -285,7 +285,7 @@ export async function generateReadinessPdf(lead: Pick<
       info: {
         Title: title,
         Author: "GoBD Verfahrensdoku",
-        Subject: "Readiness-Arbeitshilfe — kein Steuerberatungsersatz",
+        Subject: "Leitfaden-Arbeitshilfe — kein Steuerberatungsersatz",
       },
     });
     const chunks: Buffer[] = [];

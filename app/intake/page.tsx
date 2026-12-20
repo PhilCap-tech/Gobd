@@ -65,6 +65,11 @@ import { purchaseSessionIdFromCheckout } from "@/lib/tracking";
 import { IntakeForm } from "./intake-form";
 import { isPreviewSession } from "@/lib/preview-session";
 import { PurchaseThanks } from "./purchase-thanks";
+import { GuestDraftAdopt } from "@/components/guest-draft-adopt";
+import { type GuestAdoptFacts } from "@/lib/guest-start";
+import { loadIntakeDraft } from "@/lib/intake-draft";
+import { draftIsEmpty, draftRevision, normalizeDraftKey } from "@/lib/intake-draft-shared";
+import { intakeGuestStartEnabled } from "@/lib/pricing-model";
 
 export const dynamic = "force-dynamic";
 
@@ -796,10 +801,19 @@ async function IntakePage({
         {"error" in session ? (
           <IntakeGate error={session.error} sessionId={sessionId} />
         ) : purchaseSessionId ? (
-          <PurchaseThanks
-            sessionId={purchaseSessionId}
-            continueHref={`/intake?${continueQuery.toString()}`}
-          />
+          intakeGuestStartEnabled() && sessionEmail ? (
+            <GuestDraftAdopt facts={await paidGuestAdoptFacts(sessionEmail, purchaseSessionId)}>
+              <PurchaseThanks
+                sessionId={purchaseSessionId}
+                continueHref={`/intake?${continueQuery.toString()}`}
+              />
+            </GuestDraftAdopt>
+          ) : (
+            <PurchaseThanks
+              sessionId={purchaseSessionId}
+              continueHref={`/intake?${continueQuery.toString()}`}
+            />
+          )
         ) : (
           <IntakeForm
             previewReadOnly={await isPreviewSession()}
@@ -819,6 +833,19 @@ async function IntakePage({
       <SiteFooter />
     </>
   );
+}
+
+/** Gastkauf (GB-76): Browser-Entwurf in den Entwurf der bezahlten Session übernehmen. Bei Lesefehler nichts überschreiben. */
+async function paidGuestAdoptFacts(email: string, sessionId: string): Promise<GuestAdoptFacts> {
+  const draftKey = normalizeDraftKey({ sessionId, modus: "gesamt" });
+  const base = { draftKey, email, entityId: "", modus: "gesamt" as const, targetRevision: 0, openUnpaidCount: 0, sessionId };
+  try {
+    const stored = await loadIntakeDraft(draftKey);
+    const target = stored && !draftIsEmpty(stored) ? stored : null;
+    return { ...base, status: "ready", targetExists: Boolean(target), targetRevision: draftRevision(target) };
+  } catch {
+    return { ...base, status: "unknown", targetExists: true };
+  }
 }
 
 export default async function IntakePageEntry(props: Parameters<typeof IntakePage>[0]) {
