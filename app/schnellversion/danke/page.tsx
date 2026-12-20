@@ -1,15 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
+import { PurchaseConversion } from "@/components/purchase-conversion";
 import { SchnellversionDankeWarten } from "@/components/schnellversion-danke-warten";
 import { SchnellversionShell } from "@/components/schnellversion-shell";
 import { notFound } from "next/navigation";
 import { getSessionEmail } from "@/lib/auth";
+import { SV_ENTRY_CENTS } from "@/lib/pricing";
 import { SV_DOWNLOAD_COOKIE } from "@/lib/schnellversion-assign";
 import { schnellversionOffered } from "@/lib/schnellversion-flag";
 import { readSchnellversionCheckout } from "@/lib/schnellversion-payment";
 import { schnellversionPageMetadata } from "@/lib/schnellversion-meta";
 import { svDownloadAllowed } from "@/lib/schnellversion-record";
+import { purchaseSessionIdFromCheckout } from "@/lib/tracking";
 
 export const dynamic = "force-dynamic";
 
@@ -32,6 +35,10 @@ export default async function SchnellversionDankePage({
   const allowed = purchase
     ? svDownloadAllowed(purchase, { email, token: cookie, now: new Date() })
     : false;
+  const purchaseSessionId =
+    looked.state === "paid" && allowed
+      ? purchaseSessionIdFromCheckout({ stub: false, stripeSessionId: sessionId })
+      : "";
   const draftHref = purchase?.email ? "/fragebogen" : "";
   const pdfHref = allowed ? `/api/schnellversion/pdf?session_id=${encodeURIComponent(sessionId)}` : "";
   return (
@@ -41,6 +48,9 @@ export default async function SchnellversionDankePage({
           <SchnellversionDankeWarten sessionId={sessionId} />
         ) : allowed && pdfHref ? (
           <>
+            {purchaseSessionId ? (
+              <PurchaseConversion sessionId={purchaseSessionId} valueEur={SV_ENTRY_CENTS / 100} />
+            ) : null}
             <h1>Ihre Standardfassung steht zum Download bereit.</h1>
             <p>
               <a className="btn" href={pdfHref}>

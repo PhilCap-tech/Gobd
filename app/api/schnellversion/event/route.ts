@@ -1,7 +1,6 @@
 import { NextRequest } from "next/server";
 import { readAmpelClientIp } from "@/lib/ampel-rate-limit";
 import { takeAmpelStepRate } from "@/lib/ampel-step-rate";
-import { parseSvArm, SV_ARM_COOKIE } from "@/lib/schnellversion-assign";
 import { clientEventAllowed, parseSvEvent } from "@/lib/schnellversion-events";
 import { schnellversionOffered } from "@/lib/schnellversion-flag";
 import { rememberSvEvent } from "@/lib/schnellversion-store";
@@ -26,14 +25,9 @@ export async function POST(request: NextRequest): Promise<Response> {
   const event = parseSvEvent(parsed);
   if (!event) return new Response(null, { status: 400 });
   if (!clientEventAllowed(event.name)) return new Response(null, { status: 400 });
-  if (event.name === "sv_visit") {
-    const client = readAmpelClientIp(request);
-    if (!takeAmpelStepRate(client.ip)) return new Response(null, { status: 429 });
-    rememberSvEvent(event);
-    return new Response(null, { status: 204 });
-  }
-  const arm = parseSvArm(request.cookies.get(SV_ARM_COOKIE)?.value);
-  if (!arm || event.arm !== arm) return new Response(null, { status: 400 });
+  // Der A/B-Test (sv49_arm) ist beendet. Die Route akzeptiert nur noch das
+  // einwilligungs- und cookiefreie Zählereignis sv_visit und liest keine Cookies.
+  if (event.name !== "sv_visit") return new Response(null, { status: 400 });
   const client = readAmpelClientIp(request);
   if (!takeAmpelStepRate(client.ip)) return new Response(null, { status: 429 });
   rememberSvEvent(event);

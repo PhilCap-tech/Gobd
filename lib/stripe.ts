@@ -1,4 +1,5 @@
 import Stripe from "stripe";
+import { V3_ENTRY_CENTS, V3_ENTRY_WITH_YEAR_CENTS, V3_YEAR_CENTS } from "@/lib/pricing";
 import { gastOrderFromSession } from "@/lib/gast-kauf";
 import {
   devCheckoutStubAllowed,
@@ -360,7 +361,6 @@ type PlanInput = {
   firstPurchasedAt?: string;
   offerOptOut?: boolean;
   draftKey?: string;
-  svArm?: "control" | "test";
   svCoupon?: string;
   svPurchaseId?: string;
   /** Gastkauf (GB-76): Rückkehr auf die Code-Seite statt /intake. */
@@ -386,7 +386,6 @@ export function planParamsFromCheckoutInput(
     ...(prices
       ? { prices, firstPurchasedAt: plan.firstPurchasedAt, offerOptOut: plan.offerOptOut, draftKey: plan.draftKey }
       : {}),
-    ...(plan.svArm ? { svArm: plan.svArm } : {}),
     ...(plan.guestReturn ? { guestReturn: true } : {}),
     ...(plan.svCoupon ? { svCoupon: plan.svCoupon, svPurchaseId: plan.svPurchaseId } : {}),
   });
@@ -591,6 +590,39 @@ async function preparePlanCheckout(
 }
 
 /**
+ * Netto-Kaufwert in EUR aus einer bezahlten Stripe-Checkout-Session.
+ * Nutzt (amount_total - amount_tax) / 100, wenn Stripe beides liefert (nie Brutto),
+ * und fällt sonst auf die Paket-Metadaten (99 € Einmalig, 148 € Dauerhaft 1. Jahr,
+ * 49 € Jahrespaket-Addon) zurück.
+ */
+export function netPurchaseValueEurFromStripeSession(session: {
+  amount_total?: number | null;
+  total_details?: { amount_tax?: number | null } | null;
+  metadata?: Record<string, string | undefined> | null;
+}): number | undefined {
+  const total = session.amount_total;
+  const tax = session.total_details?.amount_tax;
+  if (typeof total === "number" && Number.isFinite(total) && typeof tax === "number" && Number.isFinite(tax)) {
+    const netCents = total - tax;
+    if (netCents > 0 && netCents < 1_000_000) {
+      return Math.round(netCents) / 100;
+    }
+  }
+  const kind = session.metadata?.gobd_kind?.trim();
+  const plan = session.metadata?.gobd_plan?.trim();
+  if ((kind === "entry" && plan === "member") || kind === "reactivate") {
+    return V3_ENTRY_WITH_YEAR_CENTS / 100;
+  }
+  if (kind === "entry" && plan === "single") {
+    return V3_ENTRY_CENTS / 100;
+  }
+  if (kind === "addon") {
+    return V3_YEAR_CENTS / 100;
+  }
+  return undefined;
+}
+
+/**
  * Resolves a Checkout session from the success redirect (`session_id` query).
  * Does not depend on webhooks — redirect must work without STRIPE_WEBHOOK_SECRET.
  */
@@ -653,6 +685,7 @@ export async function resolveCheckoutSession(
     const businessName = businessNameFromCustomerDetails(session.customer_details);
     const ustId = ustIdFromCustomerDetails(session.customer_details);
     const guestOrder = gastOrderFromSession(session);
+    const purchaseValueEur = netPurchaseValueEurFromStripeSession(session);
     return {
       email,
       company: session.metadata?.company || "",
@@ -670,6 +703,7 @@ export async function resolveCheckoutSession(
       ...(businessName ? { businessName } : {}),
       ...(ustId ? { ustId } : {}),
       ...(guestOrder ? { guestOrder } : {}),
+      ...(purchaseValueEur ? { purchaseValueEur } : {}),
     };
   } catch (error) {
     const kind = checkoutLookupError(error);

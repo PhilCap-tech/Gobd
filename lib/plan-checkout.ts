@@ -60,8 +60,6 @@ export type PlanCheckoutInput = {
   offerOptOut?: boolean;
   /** Login zuerst: Entwurf (email:-Schlüssel) aus dem Fragebogen. */
   draftKey?: string;
-  /** Schnellversion: Arm der Zuteilung, nur wenn das Flag an ist. */
-  svArm?: "control" | "test";
   /** Coupon-ID aus STRIPE_COUPON_SCHNELL_49_ANRECHNUNG, nur bei offener Anrechnung. */
   svCoupon?: string;
   /** Kaufzeile der Schnellversion, einmal einlösbar. */
@@ -160,7 +158,6 @@ export function buildPlanCheckoutParams(
     ...(input.agbAcceptedAt ? { [PLAN_METADATA_AGB_ACCEPTED_AT]: input.agbAcceptedAt } : {}),
     ...(input.offerOptOut ? { [PLAN_METADATA_OFFER_OPTOUT]: "1" } : {}),
     ...(input.draftKey ? { [PLAN_METADATA_DRAFT_KEY]: input.draftKey.slice(0, 450) } : {}),
-    ...(input.svArm ? { sv_arm: input.svArm } : {}),
     ...(input.svPurchaseId ? { sv_purchase_id: input.svPurchaseId } : {}),
   };
 

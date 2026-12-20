@@ -10,7 +10,6 @@ import { mkdir, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { effectiveModulStatus } from "../lib/module/status";
 import { pageTexts } from "./pdf-text";
-import { decideSvArm } from "../lib/schnellversion-assign";
 import { creditHintVisible, openCredit, reserveDecision } from "../lib/schnellversion-credit";
 import { SV_BASIS_SATZ, SV_SOLO_MITARBEITENDE } from "../lib/schnellversion-neutral";
 import { reminderDue, reminderMail, runSchnellversionReminder } from "../lib/schnellversion-reminder";
@@ -182,16 +181,9 @@ ok(effectiveModulStatus(unsicher.answers, "m08").status === "tool", "Kasse Unsic
 const ohne = buildStandardAnswers(sample({ kasse: "Nein, keine Bargeldeinnahmen" }));
 ok(effectiveModulStatus(ohne.answers, "m08").status === "nicht_vorhanden", "ohne Kasse kein Kassenkapitel");
 
-ok(decideSvArm({ marketing: false, existing: null, roll: 0.1 }) === null, "ohne Einwilligung kein Arm");
-ok(decideSvArm({ marketing: false, existing: "test", roll: 0.1 }) === null, "Widerruf verwirft den Arm");
-ok(decideSvArm({ marketing: true, existing: null, roll: 0.1 }) === "control", "unter 0,5 Kontrolle");
-ok(decideSvArm({ marketing: true, existing: null, roll: 0.8 }) === "test", "ab 0,5 Test");
-ok(decideSvArm({ marketing: true, existing: "test", roll: 0.1 }) === "test", "bestehender Arm bleibt");
-
 const browser = readFileSync("components/schnellversion-browser.ts", "utf8");
-const syncAt = browser.indexOf("export function syncSvArm");
-const syncBody = browser.slice(syncAt, browser.indexOf("export function onConsentChange"));
-ok(syncBody.indexOf("hasMarketingConsent") < syncBody.indexOf("writeArmCookie"), "Cookie erst nach der Einwilligungsfrage");
+ok(!browser.includes("syncSvArm") && !browser.includes("writeArmCookie"), "sv49_arm-Zuteilung ist beendet und wird nicht mehr gesetzt");
+ok(browser.includes("clearLegacySvArmCookie"), "Alt-Cookie sv49_arm wird bereinigt");
 ok(!browser.includes("gclid"), "kein gclid im Browser-Helfer");
 
 ok(parseSvEvent({ name: "sv_purchase", arm: "test", variante: "b", value: 49, email: "a@b.de" }) === null, "E-Mail wird verworfen");
@@ -1485,20 +1477,19 @@ async function checkSandboxCheckout(): Promise<void> {
     { email: "buyer@example.com", company: "Sandbox GmbH", plan: {
       kind: "entry",
       member: false,
-      svArm: "test",
       svCoupon: "schnell_49_anrechnung",
       svPurchaseId: first.paid ? first.purchase.id : "kauf",
     } },
-    { kind: "entry", member: false, svArm: "test", svCoupon: "schnell_49_anrechnung", svPurchaseId: first.paid ? first.purchase.id : "kauf" },
+    { kind: "entry", member: false, svCoupon: "schnell_49_anrechnung", svPurchaseId: first.paid ? first.purchase.id : "kauf" },
     { entry: "price_test_entry", year: "price_test_year", addonYear: "price_test_addon" },
   );
   ok(
     forwarded.discounts?.[0]?.coupon === "schnell_49_anrechnung" &&
       !("allow_promotion_codes" in forwarded) &&
       forwarded.metadata?.sv_purchase_id === (first.paid ? first.purchase.id : "kauf") &&
-      forwarded.metadata?.sv_arm === "test" &&
+      !("sv_arm" in (forwarded.metadata ?? {})) &&
       forwarded.payment_intent_data?.metadata?.sv_purchase_id === forwarded.metadata?.sv_purchase_id,
-    "Finale Stripe-Params tragen Coupon und Anrechnungs-Metadaten",
+    "Finale Stripe-Params tragen Coupon und Anrechnungs-Metadaten ohne sv_arm",
   );
   ok(upgraded.discounts?.[0]?.coupon === "schnell_49_anrechnung", "Upgrade-Checkout setzt den Anrechnungs-Coupon");
   if (first.paid) {

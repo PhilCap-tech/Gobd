@@ -1,8 +1,7 @@
 /**
- * Zählaufruf sv_visit gehärtet (GLD-5 H1–H4), echter Code-Pfad:
- * Client-fetch ohne Cookies und ohne Referer, Route liest im sv_visit-Zweig
- * keine Cookies, sv49_arm wird ohne Marketing-Einwilligung nicht gelesen,
- * die Zuteilung mit Einwilligung bleibt 50/50 wie bisher.
+ * Zählaufruf sv_visit gehärtet (GLD-5 H1–H4) & sv49_arm bereinigt (P0b):
+ * Client-fetch ohne Cookies und ohne Referer, Route liest keine Cookies mehr,
+ * sv49_arm wird weder gelesen noch gesetzt (Alt-Cookie wird mit Max-Age=0 gelöscht).
  */
 import { NextRequest } from "next/server";
 
@@ -15,7 +14,6 @@ function ok(condition: unknown, label: string): void {
   }
 }
 
-// Minimaler Browser: Cookie-Lesezugriffe zählen, Schreibzugriffe mitschreiben.
 let cookieJar = "";
 let cookieReads = 0;
 const cookieWrites: string[] = [];
@@ -69,47 +67,18 @@ async function main(): Promise<void> {
   ok(visit?.init.referrerPolicy === "no-referrer", "sv_visit mit referrerPolicy: no-referrer");
   ok(visit?.init.keepalive === true, "keepalive bleibt");
 
-  // H3: ohne Einwilligung wird sv49_arm nicht gelesen
-  reset("essential", "sv49_arm=test");
-  const denied = browser.syncSvArm();
-  ok(denied === null, "Einwilligung verweigert: kein Arm (kein Direkt-kaufen)");
-  ok(cookieReads === 0, "Einwilligung verweigert: document.cookie wird nicht gelesen");
-  ok(cookieWrites.length === 1 && /^sv49_arm=; Path=\/; Max-Age=0/.test(cookieWrites[0] ?? ""), "Einwilligung verweigert: Arm-Cookie wird wie bisher gelöscht");
-
-  reset(null, "sv49_arm=test");
-  ok(browser.syncSvArm() === null, "keine Entscheidung: kein Arm (kein Direkt-kaufen)");
-  ok(cookieWrites.length === 1 && cookieWrites[0]!.startsWith("sv49_arm=;"), "keine Entscheidung: kein Arm-Cookie gesetzt");
-
-  // Zuteilung mit Einwilligung unverändert: neu 50/50 nach Math.random, bestehender Arm bleibt
-  const realRandom = Math.random;
-  try {
-    for (const [roll, expected] of [
-      [0, "control"],
-      [0.49, "control"],
-      [0.5, "test"],
-      [0.99, "test"],
-    ] as const) {
-      reset("marketing", "");
-      Math.random = () => roll;
-      const arm = browser.syncSvArm();
-      ok(arm === expected, `Einwilligung, neu, roll ${roll}: ${expected}`);
-      ok(
-        cookieWrites.length === 1 && cookieWrites[0] === `sv49_arm=${expected}; Path=/; Max-Age=${60 * 60 * 24 * 28}; SameSite=Lax; Secure`,
-        `Einwilligung, neu, roll ${roll}: Cookie 28 Tage wie bisher`,
-      );
-    }
-    for (const existing of ["control", "test"] as const) {
-      reset("marketing", `gobd_consent=marketing; sv49_arm=${existing}`);
-      Math.random = () => (existing === "control" ? 0.9 : 0.1);
-      ok(browser.syncSvArm() === existing, `Einwilligung, bestehender Arm ${existing} bleibt`);
-      ok(cookieReads > 0, `Einwilligung, bestehender Arm ${existing}: Cookie wird gelesen`);
-    }
-  } finally {
-    Math.random = realRandom;
+  // H3 + P0b: sv49_arm wird nie gelesen und nie gesetzt; clearLegacySvArmCookie löscht nur mit Max-Age=0
+  for (const consent of ["essential", null, "marketing"] as const) {
+    reset(consent, "sv49_arm=test");
+    browser.clearLegacySvArmCookie();
+    ok(cookieReads === 0, `Consent=${String(consent)}: document.cookie wird nicht gelesen`);
+    ok(
+      cookieWrites.length === 1 && /^sv49_arm=; Path=\/; Max-Age=0/.test(cookieWrites[0] ?? ""),
+      `Consent=${String(consent)}: Alt-Cookie sv49_arm wird nur mit Max-Age=0 gelöscht`,
+    );
   }
 
-  // H4: Route liest im sv_visit-Zweig keine Cookies, andere Ereignisse wie bisher.
-  // Server-Module laufen ohne Browser-Globals.
+  // H4 + P0b: Route liest in keinem Zweig Cookies; nur sv_visit → 204, alte Arm-Ereignisse → 400
   delete g.window;
   delete g.document;
   process.env.SCHNELLVERSION_49_ENABLED = "1";
@@ -154,11 +123,7 @@ async function main(): Promise<void> {
   ok(visitRes.status === 204, "Route: sv_visit 204 wie bisher");
   ok(visitRes.cookieAccess === 0, "Route: sv_visit liest keine Cookies");
   const viewRes = await call({ name: "sv_home_view", arm: "test", variante: "b" }, "sv49_arm=test");
-  ok(viewRes.status === 204 && viewRes.cookieAccess > 0, "Route: Arm-Ereignis liest sv49_arm und gilt wie bisher");
-  const mismatch = await call({ name: "sv_home_view", arm: "test", variante: "b" }, "sv49_arm=control");
-  ok(mismatch.status === 400, "Route: Arm passt nicht → 400 wie bisher");
-  const noArm = await call({ name: "sv_home_view", arm: "test", variante: "b" }, "");
-  ok(noArm.status === 400, "Route: ohne Arm-Cookie → 400 wie bisher");
+  ok(viewRes.status === 400 && viewRes.cookieAccess === 0, "Route: beendetes Arm-Ereignis → 400 ohne Cookie-Lesezugriff");
 
   if (failed) {
     console.error(`check:sv-visit-haertung: ${failed} Fehler`);
