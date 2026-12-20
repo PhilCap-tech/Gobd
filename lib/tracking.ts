@@ -68,6 +68,21 @@ export function conversionValueFromEnv(raw: string | undefined): number {
   const value = Number(raw?.trim().replace(",", "."));
   return Number.isFinite(value) && value > 0 && value < 10000 ? value : 198;
 }
+
+/**
+ * Einheitlicher Netto-Kaufwert in EUR (49 € Standardfassung, 99 € Einmalig,
+ * 148 € Dauerhaft 1. Jahr bzw. realer Stripe-Nettobetrag). Ohne gültigen Wert
+ * bleibt PURCHASE_CONVERSION_VALUE_EUR als Rückfallwert erhalten.
+ */
+export function purchaseConversionValueEur(
+  valueEur?: number,
+  fallback: number = PURCHASE_CONVERSION_VALUE_EUR,
+): number {
+  if (typeof valueEur === "number" && Number.isFinite(valueEur) && valueEur > 0 && valueEur < 10000) {
+    return Math.round(valueEur * 100) / 100;
+  }
+  return fallback;
+}
 export const PURCHASE_CONVERSION_CURRENCY = "EUR";
 export const PURCHASE_CONVERSION_STORAGE_PREFIX = "gobd_ads_purchase:";
 
@@ -277,7 +292,7 @@ export function trackRoute(pathname: string): void {
  * granted, and this checkout session was not sent before.
  * Value is PURCHASE_CONVERSION_VALUE_EUR net (198 € unless configured). Do not pass the gross total.
  */
-export function trackPurchaseConversion(sessionId: string): void {
+export function trackPurchaseConversion(sessionId: string, valueEur?: number): void {
   if (blockTokenLanding()) return;
   const id = sessionId.trim();
   const sendTo = normalizeGoogleAdsSendTo(
@@ -290,7 +305,7 @@ export function trackPurchaseConversion(sessionId: string): void {
   if (!armGoogleTag(sendTo) || !window.gtag) return;
   window.gtag("event", "conversion", {
     send_to: sendTo,
-    value: PURCHASE_CONVERSION_VALUE_EUR,
+    value: purchaseConversionValueEur(valueEur, PURCHASE_CONVERSION_VALUE_EUR),
     currency: PURCHASE_CONVERSION_CURRENCY,
     transaction_id: id,
   });

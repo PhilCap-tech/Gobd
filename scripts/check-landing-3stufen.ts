@@ -60,7 +60,7 @@ ok(svBtn.includes('href="/schnellversion"') && !svBtn.includes('arm !== "test"')
   const svCheckout = read("app/api/schnellversion/checkout/route.ts");
   ok(!svCheckout.includes("SV_ARM_COOKIE"), "SV-Checkout verlangt keinen Testarm mehr");
   const browser = read("components/schnellversion-browser.ts");
-  ok(browser.includes("const marketing = hasMarketingConsent();") && browser.includes("if (!arm) {") && browser.includes("clearArmCookie();"), "Arm-Cookie nur nach Marketing-Einwilligung, sonst gelöscht");
+  ok(!browser.includes("syncSvArm") && !browser.includes("writeArmCookie") && browser.includes("clearLegacySvArmCookie"), "Arm-Cookie sv49_arm wird nicht mehr gesetzt (nur Alt-Cookie gelöscht)");
   ok(!/gclid/.test(browser + svBtn + gate), "kein gclid in der Schnellversion-Zuteilung");
 }
 ok(!svBtn.includes("/start"), "Gate und Ziel der Schnellversion unverändert");

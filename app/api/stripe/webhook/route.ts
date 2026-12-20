@@ -43,7 +43,6 @@ import {
 } from "@/lib/plan-webhook";
 import { planAccessEnabled, v2FirmPriceIds } from "@/lib/pricing-model";
 import { schnellversion49Enabled } from "@/lib/schnellversion-flag";
-import { rememberPurchase99Once } from "@/lib/schnellversion-store";
 import { expireStoredCreditSessions, releaseOpenCreditCheckout, settlePaidCreditSession } from "@/lib/schnellversion-credit-sessions";
 import { markSvCreditUsed, releaseSvCreditHold } from "@/lib/schnellversion-record";
 import { confirmPaidSession, paymentFromStatus } from "@/lib/schnellversion-payment";
@@ -111,8 +110,8 @@ function invoiceEntityId(invoice: {
 
 /**
  * Bezahlter Einstieg mit Anrechnung. creditUsedAt wird immer gesetzt, sobald
- * die Session die Kauf-ID trägt (Coupon war im Checkout gesetzt), auch ohne
- * sv_arm. Die Zählung des Testarms bleibt daran gebunden.
+ * die Session die Kauf-ID trägt (Coupon war im Checkout gesetzt).
+ * Ein älteres metadata.sv_arm auf Alt-Sessions wird folgenlos ignoriert.
  */
 /** Abgelaufene Upgrade-Session gibt die Anrechnung frei. Eine bezahlte Anrechnung bleibt. */
 export async function releaseCreditForExpiredCheckout(session: {
@@ -126,18 +125,10 @@ export async function releaseCreditForExpiredCheckout(session: {
 export async function noteSchnellversionPurchase(
   session: { id?: string | null; metadata?: { sv_arm?: string | null; sv_purchase_id?: string | null } | null },
   email: string,
-  eventId: string,
+  _eventId: string,
 ): Promise<void> {
-  const arm = session.metadata?.sv_arm;
   const purchaseId = session.metadata?.sv_purchase_id?.trim() ?? "";
   try {
-    if (schnellversion49Enabled() && (arm === "control" || arm === "test")) {
-      await rememberPurchase99Once({
-        sessionId: session.id?.trim() ?? "",
-        eventId,
-        arm,
-      });
-    }
     if (purchaseId && email.trim()) {
       const marked = await markSvCreditUsed(email, purchaseId, new Date().toISOString(), session.id?.trim() ?? "");
       if (marked) await expireStoredCreditSessions(purchaseId, session.id?.trim() ?? "");

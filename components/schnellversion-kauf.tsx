@@ -1,10 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import styles from "@/components/schnellversion-ui.module.css";
 import {
-  postSvEvent,
   readSvAnswersSnapshot,
   subscribeSvStorage,
 } from "@/components/schnellversion-browser";
@@ -40,9 +39,6 @@ export function SchnellversionKauf() {
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
 
-  useEffect(() => {
-    void postSvEvent({ name: "sv_checkout_view", arm: "test" });
-  }, []);
 
   async function buy() {
     if (!unternehmer || !bewusst || !agb) {
@@ -68,12 +64,6 @@ export function SchnellversionKauf() {
         setPending(false);
         return;
       }
-      const vorlage = answers ? vorlageForBranche(answers.branche) : "";
-      void postSvEvent({
-        name: "sv_checkout_start",
-        arm: "test",
-        ...(vorlage ? { branche_vorlage: vorlage } : {}),
-      });
       window.location.assign(payload.url);
     } catch {
       setError(SV_CHECKOUT_START_FAILED);
@@ -194,13 +184,7 @@ export function SchnellversionKauf() {
           {SV_KAUF_WECHSEL}
         </p>
         <p className={styles.wechselLink}>
-          <Link
-            href="/checkout"
-            onClick={() => {
-              void postSvEvent({ name: "sv_switch_to_fragebogen", arm: "test" });
-              void postSvEvent({ name: "fragebogen_start", arm: "test" });
-            }}
-          >
+          <Link href="/checkout">
             {SV_WECHSEL_LINK}
           </Link>
         </p>

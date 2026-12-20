@@ -24,7 +24,7 @@ export async function POST(request: NextRequest): Promise<Response> {
     bewusst: record.bewusst === true,
     agb: record.agb === true,
     email,
-    arm: "test",
+    arm: "",
   });
   if (!opened.ok) return new Response(null, { status: opened.status });
   return Response.json(

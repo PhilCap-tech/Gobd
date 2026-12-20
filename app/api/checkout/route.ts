@@ -29,8 +29,6 @@ import {
   memberPreselected,
 } from "@/lib/pricing-model";
 import { logError } from "@/lib/log-error";
-import { cookies } from "next/headers";
-import { parseSvArm, SV_ARM_COOKIE } from "@/lib/schnellversion-assign";
 import { openCredit, schnellversionCouponId } from "@/lib/schnellversion-credit";
 import { schnellversion49Enabled } from "@/lib/schnellversion-flag";
 import {
@@ -207,7 +205,6 @@ export async function POST(request: Request) {
   // Nachweis der AGB-Bestätigung (Legal 15:20): Zeitpunkt in den Stripe-Metadaten.
   const agbAcceptedAt = v2 ? new Date().toISOString() : undefined;
 
-  let svArm: "control" | "test" | undefined;
   let svCoupon = "";
   let svPurchaseId = "";
   let creditSlotWon = "";
@@ -225,8 +222,6 @@ export async function POST(request: Request) {
       if (credit && !coupon) {
         console.warn("[checkout] Anrechnung nicht angewendet: Coupon-ID fehlt");
       }
-      const arm = parseSvArm((await cookies()).get(SV_ARM_COOKIE)?.value);
-      if (arm) svArm = arm;
       const pricePath = creditPricePath({ credit: Boolean(credit), coupon: Boolean(coupon), reserved: false });
       if (pricePath === "blocked" && credit && !coupon) {
         return NextResponse.json(
@@ -281,8 +276,7 @@ export async function POST(request: Request) {
               offerOptOut: body.offerOptOut === true,
               draftKey: ownLoginDraftKey(body.draftKey, sessionEmail),
               ...(guestReturn ? { guestReturn: true } : {}),
-              ...(svArm ? { svArm } : {}),
-              ...(svCoupon ? { svCoupon, svPurchaseId } : {}),
+                      ...(svCoupon ? { svCoupon, svPurchaseId } : {}),
             },
           }
         : {}),

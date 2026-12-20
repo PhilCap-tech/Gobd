@@ -805,12 +805,14 @@ async function IntakePage({
             <GuestDraftAdopt facts={await paidGuestAdoptFacts(sessionEmail, purchaseSessionId)}>
               <PurchaseThanks
                 sessionId={purchaseSessionId}
+                valueEur={session.purchaseValueEur}
                 continueHref={`/intake?${continueQuery.toString()}`}
               />
             </GuestDraftAdopt>
           ) : (
             <PurchaseThanks
               sessionId={purchaseSessionId}
+              valueEur={session.purchaseValueEur}
               continueHref={`/intake?${continueQuery.toString()}`}
             />
           )

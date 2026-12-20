@@ -4,11 +4,11 @@ import { IntakeFieldHelp } from "@/components/intake-field-help";
 import { fieldCopy, fieldHelpId } from "@/lib/intake-field-copy";
 
 import Link from "next/link";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import home from "@/app/home.module.css";
 import styles from "@/components/schnellversion-ui.module.css";
-import { postSvEvent, readSvAnswersSnapshot, saveSvAnswers, subscribeSvStorage } from "@/components/schnellversion-browser";
+import { readSvAnswersSnapshot, saveSvAnswers, subscribeSvStorage } from "@/components/schnellversion-browser";
 import {
   SV_BRANCHEN,
   SV_BUCHT,
@@ -16,7 +16,6 @@ import {
   SV_MITARBEITENDE,
   SV_RECHTSFORMEN,
   SV_SOFTWARE,
-  vorlageForBranche,
   type SchnellversionAnswers,
 } from "@/lib/schnellversion-answers";
 import {
@@ -51,9 +50,6 @@ export function SchnellversionFunnel({
   const [step, setStep] = useState(initialStep);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    void postSvEvent({ name: "sv_question_step", arm: "test", step: initialStep });
-  }, [initialStep]);
 
   function set<K extends keyof SchnellversionAnswers>(key: K, value: SchnellversionAnswers[K]) {
     setEdited({ ...draft, [key]: value });
@@ -82,13 +78,6 @@ export function SchnellversionFunnel({
       softwareFrei: draft.softwareFrei.trim(),
     };
     saveSvAnswers(saved as SchnellversionAnswers);
-    const vorlage = draft.branche ? vorlageForBranche(draft.branche) : "";
-    void postSvEvent({
-      name: "sv_question_step",
-      arm: "test",
-      step: nextStep,
-      ...(vorlage ? { branche_vorlage: vorlage } : {}),
-    });
   }
 
   function next() {
@@ -105,10 +94,6 @@ export function SchnellversionFunnel({
         softwareFrei: draft.softwareFrei.trim(),
       };
       saveSvAnswers(saved as SchnellversionAnswers);
-      if (step === 6) {
-        const vorlage = vorlageForBranche(draft.branche);
-        void postSvEvent({ name: "sv_questions_complete", arm: "test", branche_vorlage: vorlage });
-      }
       router.push("/schnellversion/kauf");
       return;
     }

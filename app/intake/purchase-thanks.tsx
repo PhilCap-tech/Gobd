@@ -7,13 +7,15 @@ import { PurchaseConversion } from "@/components/purchase-conversion";
 export function PurchaseThanks({
   continueHref,
   sessionId,
+  valueEur,
 }: {
   continueHref: string;
   sessionId: string;
+  valueEur?: number;
 }) {
   return (
     <div className="card">
-      <PurchaseConversion sessionId={sessionId} />
+      <PurchaseConversion sessionId={sessionId} valueEur={valueEur} />
       <h1>Vielen Dank für Ihren Kauf</h1>
       <p className="prose">
         Sie können jetzt den Fragebogen für Ihre Verfahrensdokumentation starten.
