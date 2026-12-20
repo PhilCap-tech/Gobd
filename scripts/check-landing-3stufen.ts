@@ -43,11 +43,15 @@ ok(schnell.price === "49 €" && schnell.brutto.startsWith("58,31 € brutto"), 
 ok(einmalig.price === "99 €" && einmalig.brutto.startsWith("117,81 € brutto"), "Einmalig 99 € (117,81 € brutto)");
 ok(dauerhaft.price === "99 €" && dauerhaft.price2?.price === "+ 49 €" && dauerhaft.brutto.startsWith("117,81 € + 58,31 € pro Jahr brutto"), "Dauerhaft 99 € + 49 €/Jahr");
 ok(einmalig.bullets.some((line) => line.includes("30 Tage Zugang")), "Einmalig nennt 30 Tage Zugang");
+const BRUTTO_ZZGL_RE = /brutto\s*·\s*zzgl\.\s*USt/i;
+const STALE_PAYMENT_RE = /erst vor der PDF-Erstellung|zahlen erst,\s*wenn Ihre Dokumentation erstellt/i;
+ok(BRUTTO_ZZGL_RE.test("58,31 € brutto · zzgl. USt"), "Regex-Wächter erkennt brutto · zzgl. USt");
+ok(STALE_PAYMENT_RE.test("Sie zahlen erst, wenn Ihre Dokumentation erstellt wird"), "Regex-Wächter erkennt veralteten Zahlungszeitpunkt");
 for (const tier of copy.L3_TIERS) {
-  ok(!/bruttos*·s*zzgl.s*USt/i.test(tier.brutto), `Kachel ${tier.id}: kein Widerspruch brutto · zzgl. USt`);
+  ok(!BRUTTO_ZZGL_RE.test(tier.brutto), `Kachel ${tier.id}: kein Widerspruch brutto · zzgl. USt`);
 }
 for (const text of strings) {
-  ok(!/erst vor der PDF-Erstellung|zahlen erst,s*wenn Ihre Dokumentation erstellt/i.test(text), "Startseite ohne veralteten Zahlungszeitpunkt");
+  ok(!STALE_PAYMENT_RE.test(text), "Startseite ohne veralteten Zahlungszeitpunkt");
 }
 
 // 3) Vorauswahl nur Einmalig; Dauerhaft ohne Badge und ohne Satz unter dem Button.
@@ -76,6 +80,17 @@ const home = read("app/page.tsx");
 const l3 = read("components/landing-3stufen.tsx");
 ok(home.includes("<Landing3Hero />") && home.includes("<Landing3Pakete") && home.includes("<Landing3Schritte />") && home.includes("<Landing3Trust />"), "Startseite setzt Hero, Kacheln, Schritte und Leiste ein");
 ok(l3.indexOf("<HeroStartCtas />") > l3.indexOf("{L3_HERO_LEAD}") && l3.indexOf("<ExpertenSiegel") > l3.indexOf("<HeroStartCtas />"), "Hero: Eyebrow, Lead, Buttons, dann Siegel");
+const heroCtas = read("components/hero-start-ctas.tsx");
+ok(copy.L3_HERO_START_BUTTON === "Dokumentation kostenlos beginnen" && copy.L3_HERO_AMPEL_BUTTON === "Erst GoBD-Status prüfen", "Hero-Buttons auf Kaufabsicht ausgerichtet");
+ok(copy.L3_HERO_MUSTER_LINK === "Muster ansehen" && copy.L3_HERO_TRUST_SUFFIX === "ab 49 € netto · keine Anmeldung zum Start", "Hero-Orientierungszeile: Muster ansehen · ab 49 € netto · keine Anmeldung zum Start");
+ok(
+  heroCtas.includes('cta="hero_fragebogen" href="/fragebogen"') &&
+    heroCtas.includes('cta="hero_ampel" href="/ampel-check"') &&
+    heroCtas.includes('cta="hero_muster" href="#muster"') &&
+    heroCtas.indexOf('cta="hero_fragebogen"') < heroCtas.indexOf('cta="hero_ampel"') &&
+    heroCtas.indexOf('cta="hero_ampel"') < heroCtas.indexOf('cta="hero_muster"'),
+  "Hero-Reihenfolge: Dokumentation beginnen (/fragebogen), GoBD-Status prüfen (/ampel-check), Muster-Zeile (#muster)",
+);
 const seal = read("components/experten-siegel.tsx");
 ok(seal.includes("<svg") && !seal.includes("<img") && seal.includes("pathId"), "Siegel ist ein Inline-SVG mit eigener Pfad-Id");
 ok(l3.includes('pathId="siegel-hero"') && home.includes('pathId="siegel-buch"'), "Siegel im Hero und am Buch-Cover, Ids unterschiedlich");

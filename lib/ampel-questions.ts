@@ -228,7 +228,7 @@ export const AMPEL_CTA = {
   price: isPricingV2()
     ? `${V2_ENTRY_LABEL} € einmalig, optional Jahrespaket ${V2_MEMBER_YEAR_LABEL} €/Jahr, zzgl. USt.`
     : "149 € einmalige Einrichtung + 49 € pro Monat, zzgl. USt. Monatlich kündbar.",
-  button: "Verfahrensdokumentation starten",
+  button: "Diese Bereiche jetzt dokumentieren",
   secondary: "So funktioniert es",
 };
 

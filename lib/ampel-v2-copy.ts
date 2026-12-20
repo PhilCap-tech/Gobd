@@ -51,7 +51,7 @@ export const AMPEL_V2_PRODUCT_OFFER = {
     "30 Tage Dashboard zum Anpassen und neu Erstellen",
     "Optional dauerhaft: 99 € plus 49 € netto pro Jahr",
   ],
-  button: "Fragebogen kostenlos starten",
+  button: "Diese Bereiche jetzt dokumentieren",
   smallPrint: "Alle Preise netto zzgl. 19 % USt, nur für Unternehmen. Keine Steuer- oder Rechtsberatung.",
 } as const;
 

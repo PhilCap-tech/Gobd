@@ -19,8 +19,10 @@ import {
 export const L3_HERO_EYEBROW = "Ihr Experte für Ihre Verfahrensdokumentation";
 export const L3_HERO_HEADLINE = "Verfahrensdokumentation erstellen – geführt statt von Grund auf allein.";
 export const L3_HERO_LEAD = `Starten Sie kostenlos mit der GoBD-Ampel: 10 Ja/Nein-Fragen, Ergebnis ohne E-Mail. Die Dokumentation gibt es ab ${SV_ENTRY_LABEL} € netto – Sie starten mit den Grunddaten und bezahlen nach der Paketwahl.`;
-export const L3_HERO_AMPEL_BUTTON = "Kostenlose GoBD-Ampel starten";
-export const L3_HERO_MUSTER_BUTTON = "Muster im Browser ansehen";
+export const L3_HERO_START_BUTTON = "Dokumentation kostenlos beginnen";
+export const L3_HERO_AMPEL_BUTTON = "Erst GoBD-Status prüfen";
+export const L3_HERO_MUSTER_LINK = "Muster ansehen";
+export const L3_HERO_TRUST_SUFFIX = `ab ${SV_ENTRY_LABEL} € netto · keine Anmeldung zum Start`;
 export const L3_HERO_HINT = "Nur für Unternehmen · Preise zzgl. USt · Keine Steuer- oder Rechtsberatung";
 export const L3_SEAL_CAPTION_TITLE = "Ihr Experte für Ihre Verfahrensdokumentation";
 export const L3_SEAL_CAPTION_TEXT = "Fragebogen auf Basis des Praxisleitfadens „Verfahrensdokumentation nach GoBD“.";
