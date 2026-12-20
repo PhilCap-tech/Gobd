@@ -43,6 +43,12 @@ ok(schnell.price === "49 €" && schnell.brutto.startsWith("58,31 € brutto"), 
 ok(einmalig.price === "99 €" && einmalig.brutto.startsWith("117,81 € brutto"), "Einmalig 99 € (117,81 € brutto)");
 ok(dauerhaft.price === "99 €" && dauerhaft.price2?.price === "+ 49 €" && dauerhaft.brutto.startsWith("117,81 € + 58,31 € pro Jahr brutto"), "Dauerhaft 99 € + 49 €/Jahr");
 ok(einmalig.bullets.some((line) => line.includes("30 Tage Zugang")), "Einmalig nennt 30 Tage Zugang");
+for (const tier of copy.L3_TIERS) {
+  ok(!/bruttos*·s*zzgl.s*USt/i.test(tier.brutto), `Kachel ${tier.id}: kein Widerspruch brutto · zzgl. USt`);
+}
+for (const text of strings) {
+  ok(!/erst vor der PDF-Erstellung|zahlen erst,s*wenn Ihre Dokumentation erstellt/i.test(text), "Startseite ohne veralteten Zahlungszeitpunkt");
+}
 
 // 3) Vorauswahl nur Einmalig; Dauerhaft ohne Badge und ohne Satz unter dem Button.
 const tiles = read("components/landing-3stufen-pakete.tsx");

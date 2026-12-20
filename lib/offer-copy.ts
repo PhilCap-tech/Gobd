@@ -1,6 +1,8 @@
 import {
   MONTHLY_EUR,
   SETUP_EUR,
+  SV_ENTRY_GROSS_LABEL,
+  SV_ENTRY_LABEL,
   TODAY_EUR,
   TODAY_GROSS_LABEL,
   V2_ENTRY_GROSS_LABEL,
@@ -97,8 +99,8 @@ export const CTA_MUSTER = "Muster-Dokument ansehen";
 /** Einheitliche CTA-Namen (Philip 02.11.2026) für / und /steuerberater. */
 export const CTA_START = "Fragebogen kostenlos starten";
 export const CTA_START_MICRO = V2
-  ? `Paket „${PLAN_PACKAGE_ENTRY_TITLE}“ ${V3_ENTRY_LABEL} € netto (${V3_ENTRY_GROSS_LABEL} € brutto), erst vor der PDF-Erstellung.`
-  : `${V2_ENTRY_LABEL} € zzgl. USt erst vor der PDF-Erstellung.`;
+  ? `Start ohne Anmeldung mit Ihren Grunddaten · Pakete ab ${SV_ENTRY_LABEL} € netto (${SV_ENTRY_GROSS_LABEL} € brutto), Zahlung nach Paketwahl.`
+  : `${V2_ENTRY_LABEL} € zzgl. USt, Zahlung nach Paketwahl.`;
 export const CTA_SAMPLE = "Muster ansehen";
 export const CTA_DEMO = "Fragebogen testen";
 export const CTA_CHECK = "Kostenlose GoBD-Ampel mit PDF-Bericht";

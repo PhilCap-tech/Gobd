@@ -5,7 +5,7 @@ url: /fragen/was-kostet-verfahrensdokumentation
 gruppe: kosten-werkzeuge
 welle: 1
 stand: 2026-11-11
-kurzantwort: "Die Kosten hängen vom Weg ab: Selbst schreiben kostet vor allem eigene Zeit, eine Beratung wird nach Aufwand oder Pauschale abgerechnet, Software nach Einmalpreis oder Lizenz. Auf gobd-doku-erstellen.de kostet die Verfahrensdokumentation einmalig 99 € mit 30 Tagen Zugang oder 99 € plus 49 € pro Jahr für dauerhaften Zugang, jeweils netto zuzüglich Umsatzsteuer und je Firma."
+kurzantwort: "Die Kosten hängen vom Weg ab: Selbst schreiben kostet vor allem eigene Zeit, eine Beratung wird nach Aufwand oder Pauschale abgerechnet, Software nach Einmalpreis oder Lizenz. Auf gobd-doku-erstellen.de gibt es drei Pakete je Firma (netto zuzüglich 19 % Umsatzsteuer): die Schnellversion (Standardfassung) für 49 € einmalig, das Paket „Einmalig“ für 99 € mit 30 Tagen Zugang sowie das Paket „Dauerhaft“ für 99 € einmalig plus 49 € pro Jahr (148 € im ersten Jahr)."
 interneLinks:
   - /
   - /ampel-check
@@ -48,12 +48,13 @@ Konkrete Honorare von Kanzleien oder Preise anderer Anbieter nennen wir nicht; f
 
 ## Die Preise auf gobd-doku-erstellen.de
 
-Auf [gobd-doku-erstellen.de](/) ist der Fragebogen kostenlos. Bezahlt wird erst vor der PDF-Erstellung, und Sie wählen zwischen zwei Paketen:
+Auf [gobd-doku-erstellen.de](/) starten Sie kostenlos und ohne Anmeldung mit den ersten Angaben zu Ihrem Betrieb. Bezahlt wird nach der Paketwahl; zur Auswahl stehen drei Pakete:
 
-- **Einmalig:** 99 € je Firma. Sie erhalten Ihre Verfahrensdokumentation als PDF mit Version und Stand-Datum („gültig ab“) sowie einer Liste offener Punkte. In den 30 Tagen Zugang können Sie Angaben anpassen und das PDF neu erstellen.
-- **Dauerhaft:** 99 € plus 49 € pro Jahr je Firma. Der Zugang bleibt bestehen, solange das Jahrespaket läuft; Sie können Änderungen einpflegen und neue, datierte Fassungen erstellen. Die lückenlose Versionen-Historie ist in diesem Paket enthalten.
+- **Schnellversion (Standardfassung):** 49 € einmalig je Firma (58,31 € brutto). Standardfassung passend zu Größe und Branche aus ca. 6 Angaben mit markierten Stellen zum Prüfen sowie 30 Tagen Zugang zum PDF-Download.
+- **Einmalig:** 99 € einmalig je Firma (117,81 € brutto). Geführter Fragebogen mit allen 24 Themenmodulen; Sie erhalten Ihre Verfahrensdokumentation als PDF mit Version und Stand-Datum („gültig ab“) sowie einer Liste offener Punkte. In den 30 Tagen Zugang können Sie Angaben anpassen und das PDF neu erstellen.
+- **Dauerhaft:** 99 € einmalig plus 49 € pro Jahr je Firma (148 € netto bzw. 176,12 € brutto im ersten Jahr). Alles aus „Einmalig“ mit dauerhaftem Zugang, solange das Jahrespaket läuft; Sie können Änderungen einpflegen und neue, datierte Fassungen erstellen. Die lückenlose Versionen-Historie ist in diesem Paket enthalten.
 
-Alle Preise verstehen sich netto zuzüglich Umsatzsteuer. Beide Pakete enthalten alle 24 Themenmodule. Das Angebot richtet sich an Unternehmen und ist keine Steuerberatung.
+Alle Preise verstehen sich netto zuzüglich 19 % Umsatzsteuer. Das Angebot richtet sich an Unternehmen und ist keine Steuerberatung.
 
 „Einmalig“ passt eher, wenn sich Ihre Abläufe selten ändern. „Dauerhaft“ passt eher, wenn sich Software, Belegwege oder Zuständigkeiten öfter ändern; warum das wichtig ist, steht unter [Wie oft muss die Verfahrensdokumentation aktualisiert werden?](/fragen/verfahrensdokumentation-aktualisieren-wann).
 

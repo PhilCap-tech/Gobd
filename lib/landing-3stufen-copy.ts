@@ -10,6 +10,7 @@ import {
   SV_ENTRY_LABEL,
   V3_ENTRY_GROSS_LABEL,
   V3_ENTRY_LABEL,
+  V3_ENTRY_WITH_YEAR_GROSS_LABEL,
   V3_YEAR_GROSS_LABEL,
   V3_YEAR_LABEL,
 } from "@/lib/pricing";
@@ -17,7 +18,7 @@ import {
 /** Hero */
 export const L3_HERO_EYEBROW = "Ihr Experte für Ihre Verfahrensdokumentation";
 export const L3_HERO_HEADLINE = "Verfahrensdokumentation erstellen – geführt statt von Grund auf allein.";
-export const L3_HERO_LEAD = `Starten Sie kostenlos mit der GoBD-Ampel: 10 Ja/Nein-Fragen, Ergebnis ohne E-Mail. Die Dokumentation selbst gibt es ab ${SV_ENTRY_LABEL} € netto, bezahlt wird erst vor der PDF-Erstellung.`;
+export const L3_HERO_LEAD = `Starten Sie kostenlos mit der GoBD-Ampel: 10 Ja/Nein-Fragen, Ergebnis ohne E-Mail. Die Dokumentation gibt es ab ${SV_ENTRY_LABEL} € netto – Sie starten mit den Grunddaten und bezahlen nach der Paketwahl.`;
 export const L3_HERO_AMPEL_BUTTON = "Kostenlose GoBD-Ampel starten";
 export const L3_HERO_MUSTER_BUTTON = "Muster im Browser ansehen";
 export const L3_HERO_HINT = "Nur für Unternehmen · Preise zzgl. USt · Keine Steuer- oder Rechtsberatung";
@@ -37,7 +38,7 @@ export const L3_AMPEL_CARD = {
 /** Drei Pakete */
 export const L3_PAKETE_EYEBROW = "Ihre Dokumentation";
 export const L3_PAKETE_HEADING = "Drei Wege zur Verfahrensdokumentation";
-export const L3_PAKETE_LEAD = "Alle Preise netto zzgl. USt. Sie zahlen erst, wenn Ihre Dokumentation erstellt werden soll.";
+export const L3_PAKETE_LEAD = "Alle Preise netto zzgl. 19 % USt. Sie starten ohne Anmeldung mit Ihren ersten Angaben; bezahlt wird nach der Paketwahl.";
 export const L3_BADGE_SELECTED = "Vorausgewählt";
 
 export type L3Tier = {
@@ -59,7 +60,7 @@ export const L3_TIERS: L3Tier[] = [
     sub: "Standardfassung für Ihre Größe und Branche",
     price: `${SV_ENTRY_LABEL} €`,
     priceSmall: "netto einmalig",
-    brutto: `${SV_ENTRY_GROSS_LABEL} € brutto · zzgl. USt`,
+    brutto: `${SV_ENTRY_GROSS_LABEL} € brutto (inkl. 19 % USt)`,
     bullets: [
       "Nur ca. 6 Angaben",
       "Standardfassung passend zu Größe und Branche, Stellen zum Prüfen sind markiert",
@@ -73,7 +74,7 @@ export const L3_TIERS: L3Tier[] = [
     sub: "Geführt, auf Ihren Betrieb angepasst",
     price: `${V3_ENTRY_LABEL} €`,
     priceSmall: "netto einmalig",
-    brutto: `${V3_ENTRY_GROSS_LABEL} € brutto · zzgl. USt`,
+    brutto: `${V3_ENTRY_GROSS_LABEL} € brutto (inkl. 19 % USt)`,
     bullets: [
       "Geführter Fragebogen zu Ihren Abläufen",
       "Auf Ihren Betrieb angepasst",
@@ -88,7 +89,7 @@ export const L3_TIERS: L3Tier[] = [
     price: `${V3_ENTRY_LABEL} €`,
     priceSmall: "netto einmalig",
     price2: { price: `+ ${V3_YEAR_LABEL} €`, small: "netto pro Jahr" },
-    brutto: `${V3_ENTRY_GROSS_LABEL} € + ${V3_YEAR_GROSS_LABEL} € pro Jahr brutto · zzgl. USt`,
+    brutto: `${V3_ENTRY_GROSS_LABEL} € + ${V3_YEAR_GROSS_LABEL} € pro Jahr brutto (${V3_ENTRY_WITH_YEAR_GROSS_LABEL} € im 1. Jahr, inkl. 19 % USt)`,
     bullets: [
       "Alles aus „Einmalig“",
       "Dauerhafter Zugang, solange das Jahrespaket läuft",
@@ -108,12 +109,12 @@ export const L3_STEPS = [
     text: "Machen Sie die GoBD-Ampel und blättern Sie im Muster. Beides ohne Anmeldung und ohne Download.",
   },
   {
-    title: "Stufe wählen und Angaben machen",
-    text: "Entweder ca. 6 Angaben für die Standardfassung oder der geführte Fragebogen für Ihren Betrieb.",
+    title: "Grunddaten eingeben und Paket wählen",
+    text: "Sie starten ohne Anmeldung mit den ersten Angaben zu Ihrem Betrieb und wählen dann Ihr Paket – Schnellversion, Einmalig oder Dauerhaft.",
   },
   {
-    title: "Bezahlen und herunterladen",
-    text: "Bezahlt wird erst vor der PDF-Erstellung. Danach laden Sie Ihr PDF herunter.",
+    title: "Bezahlen und Dokumentation erstellen",
+    text: "Nach der Zahlung erhalten Sie Zugang: In der Schnellversion laden Sie direkt Ihr PDF herunter, im Komplettpaket ergänzen Sie die weiteren Angaben Schritt für Schritt im Konto.",
   },
 ];
 
@@ -121,7 +122,7 @@ export const L3_STEPS = [
 export const L3_TRUST = [
   "Nur für Unternehmen",
   "Preise zzgl. 19 % USt",
-  "Bezahlt wird erst vor der PDF-Erstellung",
+  "Start ohne Anmeldung",
   "Keine Abo-Pflicht",
   "Keine Steuer- oder Rechtsberatung",
 ];

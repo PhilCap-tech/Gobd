@@ -41,10 +41,12 @@ import {
   MONTHLY_GROSS_LABEL,
   SETUP_EUR,
   SETUP_GROSS_LABEL,
+  SV_ENTRY_LABEL,
   TODAY_EUR,
   TODAY_GROSS_LABEL,
   V2_ENTRY_LABEL,
   V2_MEMBER_YEAR_LABEL,
+  V3_ENTRY_WITH_YEAR_LABEL,
 } from "@/lib/pricing";
 import {
   PLAN_B2B_NOTICE,
@@ -68,7 +70,7 @@ const HOME_AREAS_DETAIL = V2
   : ALL_AREAS_DETAIL;
 /** Phase 3: Kurzfassung unter den Modulgruppen, nur der erste Satz von HOME_AREAS_DETAIL (v3). */
 const HOME_AREAS_SHORT = HOME_AREAS_DETAIL.slice(0, HOME_AREAS_DETAIL.indexOf(". ") + 1);
-const V2_HEADLINE = `${V2_ENTRY_LABEL} € einmalig · Jahrespaket optional ${V2_MEMBER_YEAR_LABEL} €/Jahr`;
+const V2_HEADLINE = `Schnellversion ${SV_ENTRY_LABEL} € · Einmalig ${V2_ENTRY_LABEL} € · Dauerhaft ${V2_ENTRY_LABEL} € + ${V2_MEMBER_YEAR_LABEL} €/Jahr`;
 import { HOME_CRUMBS, HOME_FAQ } from "@/lib/home-faq";
 import { faqPageJsonLd, productOfferJsonLd } from "@/lib/jsonld";
 import {
@@ -326,26 +328,36 @@ export default function HomePage() {
                 <h3>Was ist der Unterschied?</h3>
               </summary>
               <p>
-                Beide Pakete liefern dieselbe Verfahrensdokumentation als PDF mit allen für Sie relevanten
-                Modulen. Der Unterschied ist, wie lange Sie danach Zugriff haben.
+                Die drei Pakete unterscheiden sich im Grad der Anpassung und darin, wie lange Sie danach
+                Zugriff auf Ihr Konto haben.
               </p>
               <ul>
                 <li>
-                  <strong>Einmalig:</strong> 30 Tage Zugang zum Dashboard. In dieser Zeit können Sie Angaben
-                  anpassen, das PDF neu erstellen und Personen einladen. Danach ist der Zugang gesperrt, auch
-                  der PDF-Download.
+                  <strong>Schnellversion ({SV_ENTRY_LABEL}&nbsp;€ netto einmalig):</strong> Standardfassung
+                  passend zu Ihrer Größe und Branche aus ca. 6 Angaben. Stellen zum Prüfen sind markiert;
+                  30 Tage Zugang zum PDF-Download.
                 </li>
                 <li>
-                  <strong>Dauerhaft:</strong> Ihr Zugang bleibt bestehen, solange das Jahrespaket läuft. Sie
-                  können Angaben jederzeit ändern, neue Versionen erstellen und Personen einladen. Jede
-                  Version wird mit Datum gespeichert, so sind alle Änderungen lückenlos dokumentiert. Die
-                  Änderungen pflegen Sie selbst ein.
+                  <strong>Einmalig ({V2_ENTRY_LABEL}&nbsp;€ netto einmalig):</strong> Geführter Fragebogen
+                  mit allen für Ihren Betrieb relevanten Modulen und 30 Tagen Zugang zum Dashboard. In dieser
+                  Zeit können Sie Angaben anpassen, das PDF neu erstellen und Personen einladen. Danach ist
+                  der Zugang gesperrt, auch der PDF-Download.
+                </li>
+                <li>
+                  <strong>
+                    Dauerhaft ({V2_ENTRY_LABEL}&nbsp;€ netto einmalig + {V2_MEMBER_YEAR_LABEL}&nbsp;€
+                    netto/Jahr, {V3_ENTRY_WITH_YEAR_LABEL}&nbsp;€ im 1. Jahr):
+                  </strong>{" "}
+                  Alles aus „Einmalig“, aber Ihr Zugang bleibt bestehen, solange das Jahrespaket läuft. Sie
+                  können Angaben jederzeit ändern, neue Versionen mit Datum erstellen und Personen einladen.
+                  Die Änderungen pflegen Sie selbst ein.
                 </li>
               </ul>
               <p>
-                <strong>Wann lohnt sich was?</strong> „Einmalig“ passt, wenn sich Ihre Abläufe selten ändern
-                und Sie das PDF selbst ablegen. „Dauerhaft“ lohnt sich, wenn sich Software, Belegwege oder
-                Zuständigkeiten in Ihrem Betrieb öfter ändern.
+                <strong>Wann lohnt sich was?</strong> Die „Schnellversion“ passt für einen schnellen
+                Einstieg mit Standardfassung zum Selbstprüfen. „Einmalig“ passt, wenn sich Ihre Abläufe
+                selten ändern und Sie das PDF selbst ablegen. „Dauerhaft“ lohnt sich, wenn sich Software,
+                Belegwege oder Zuständigkeiten in Ihrem Betrieb öfter ändern.
               </p>
             </details>
             <p className={styles.d2Foot}>{D2_FOOT}</p>
