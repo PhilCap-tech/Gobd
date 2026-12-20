@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { getSessionEmail, loginPath } from "@/lib/auth";
 import { isCompAccessEmail } from "@/lib/comp-access";
 import { getAppUrl, isStripeSecretConfigured } from "@/lib/env";
-import { resolveStripeCustomerForEmail } from "@/lib/store";
+import { isContributorBillingForbidden, resolveStripeCustomerForEmail } from "@/lib/store";
 import { loadCancellationPreview } from "@/lib/kuendigung-stripe";
 import {
   accountBillingPath,
@@ -46,7 +46,7 @@ async function requestedEntityId(request?: Request): Promise<string> {
 export async function resolvePortalRedirect(
   loginNext: string = "/portal",
   entityId: string = "",
-): Promise<{ location: string }> {
+): Promise<{ location: string; forbidden?: boolean }> {
   const email = await getSessionEmail();
   if (!email) {
     return { location: loginPath(loginNext) };
@@ -54,10 +54,16 @@ export async function resolvePortalRedirect(
   if (isCompAccessEmail(email)) {
     return { location: "/account" };
   }
+  if (entityId && (await isContributorBillingForbidden(email, entityId))) {
+    return { location: "/account", forbidden: true };
+  }
   if (!isStripeSecretConfigured()) {
     return { location: accountPortalPath("unavailable") };
   }
   const resolved = await resolveStripeCustomerForEmail(email, entityId ? { entityId } : {});
+  if (resolved.forbidden) {
+    return { location: "/account", forbidden: true };
+  }
   if (!resolved.customerId) {
     if (resolved.lookupFailed) {
       console.error("[portal] Customer-Lookup fehlgeschlagen");
@@ -129,8 +135,19 @@ export async function portalRedirectResponse(
   request: Request,
   loginNext: string = "/portal",
 ): Promise<NextResponse> {
-  const { location } = await resolvePortalRedirect(loginNext, await requestedEntityId(request));
-  const response = NextResponse.redirect(resolveLocation(location), 303);
+  const result = await resolvePortalRedirect(loginNext, await requestedEntityId(request));
+  if (result.forbidden) {
+    return NextResponse.json(
+      { error: "Nur der Kontoinhaber kann das Abrechnungsportal dieser Firma öffnen." },
+      {
+        status: 403,
+        headers: {
+          "Cache-Control": "private, no-store, max-age=0, must-revalidate",
+        },
+      },
+    );
+  }
+  const response = NextResponse.redirect(resolveLocation(result.location), 303);
   response.headers.set(
     "Cache-Control",
     "private, no-store, max-age=0, must-revalidate",

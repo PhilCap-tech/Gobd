@@ -14,6 +14,7 @@ import { listLifecycleByEmail } from "@/lib/kuendigung-store";
 import { firstQueryValue } from "@/lib/query";
 import { entityOptions } from "@/lib/customer-entity-option";
 import {
+  isContributorBillingForbidden,
   persistLinkedStripeCustomerId,
   resolveStripeCustomerForEmail,
 } from "@/lib/store";
@@ -42,6 +43,10 @@ export default async function AccountBillingPage({
   const compAccess = isCompAccessEmail(email);
 
   const params = await searchParams;
+  const requestedEntityId = firstQueryValue(params.entity_id)?.trim() ?? "";
+  if (requestedEntityId && (await isContributorBillingForbidden(email, requestedEntityId))) {
+    redirect("/account");
+  }
   const portalStatus = portalStatusFromQuery(firstQueryValue(params.portal));
   const portalCopy = portalStatus ? portalStatusCopy(portalStatus) : null;
 
@@ -83,6 +88,9 @@ export default async function AccountBillingPage({
       "[account] Abo nicht geladen",
       error instanceof Error ? error.name : "error",
     );
+  }
+  if (resolved.forbidden) {
+    redirect("/account");
   }
   const hasCustomer =
     Boolean(billing.resolvedCustomerId || resolved.customerId) &&

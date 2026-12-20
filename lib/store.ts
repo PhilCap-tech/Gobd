@@ -881,6 +881,7 @@ export async function persistLinkedStripeCustomerId(
 export type ResolvedStripeCustomer = {
   customerId: string | null;
   lookupFailed: boolean;
+  forbidden?: boolean;
 };
 
 /**
@@ -932,14 +933,22 @@ export type CustomerFirmAccessIo = {
 
 /**
  * B/C zu #455: Welche Regel gilt? Firmenregel mit Firma und Owner, oder die
- * bisherige Auswahl per E-Mail (legacy). Eine fremde oder unbekannte
- * Firmenangabe wird ignoriert.
+ * bisherige Auswahl per E-Mail (legacy). Bei ownerOnly (Default, für Portal,
+ * Billing und Kündigung) erhalten Mitwirkende keinen Zugriff auf den Customer
+ * des Inhabers (kind: "forbidden"). Eine fremde oder unbekannte Firmenangabe
+ * wird ignoriert.
  */
 export async function customerFirmForRequest(
   email: string,
   requestedEntityId: string,
   io: CustomerFirmAccessIo,
-): Promise<{ kind: "firm"; entityId: string; ownerEmail: string; count: number } | { kind: "legacy" }> {
+  options: { ownerOnly?: boolean } = {},
+): Promise<
+  | { kind: "firm"; entityId: string; ownerEmail: string; count: number }
+  | { kind: "legacy" }
+  | { kind: "forbidden" }
+> {
+  const ownerOnly = options.ownerOnly ?? true;
   const owned = await io.listEntitiesByEmail(email);
   const requested = requestedEntityId.trim();
   if (requested) {
@@ -949,7 +958,10 @@ export async function customerFirmForRequest(
       const membership = await io.findActiveMembership(email, requested);
       const entity = membership ? await io.getEntity(requested) : null;
       if (membership && entity && emailsEqual(entity.userEmail, membership.ownerEmail)) {
-        // Mitwirkende: nur der Customer genau dieser Firma, kein Alt-Customer-Fallback.
+        if (ownerOnly) {
+          return { kind: "forbidden" };
+        }
+        // Nur für Lese-Prüfungen (ownerOnly: false): Customer genau dieser Firma, kein Alt-Fallback.
         return { kind: "firm", entityId: entity.entityId, ownerEmail: entity.userEmail, count: 2 };
       }
     } catch {
@@ -963,15 +975,51 @@ export async function customerFirmForRequest(
 }
 
 /**
+ * Serverseitige Inhaber-Prüfung für Portal, Billing und Kündigung:
+ * true, wenn der angemeldete Nutzer bei dieser Firma nur Mitwirkender ist.
+ */
+export async function isContributorBillingForbidden(
+  email: string,
+  requestedEntityId: string,
+): Promise<boolean> {
+  const requested = requestedEntityId.trim();
+  if (!email.trim() || !requested) return false;
+  try {
+    const choice = await customerFirmForRequest(
+      email,
+      requested,
+      {
+        listEntitiesByEmail,
+        getEntity,
+        findActiveMembership: async (memberEmail, entityId) =>
+          (await import("@/lib/membership-store")).findActiveMembership(memberEmail, entityId),
+      },
+      { ownerOnly: true },
+    );
+    return choice.kind === "forbidden";
+  } catch (error) {
+    logError("[store] Inhaber-Prüfung für Abrechnung nicht lesbar", error, { level: "warn" });
+    return false;
+  }
+}
+
+/**
  * Portal, Billing, Kündigung, Abo-Prüfung: Customer pro Firma über
  * metadata.entityId (Option A zu #455, lib/stripe-customer-choice.ts).
- * Ohne Stripe bleibt die Sheet-ID wie bisher.
+ * Standardmäßig nur für den Inhaber (ownerOnly: true); Mitwirkende erhalten
+ * keinen Stripe-Customer des Inhabers. Ohne Stripe bleibt die Sheet-ID wie bisher.
  */
 export async function resolveStripeCustomerForEmail(
   email: string,
-  options: { entityId?: string } = {},
+  options: { entityId?: string; ownerOnly?: boolean } = {},
 ): Promise<ResolvedStripeCustomer> {
   if (!email.trim()) return { customerId: null, lookupFailed: false };
+  const ownerOnly = options.ownerOnly ?? true;
+  if (ownerOnly && (options.entityId ?? "").trim()) {
+    if (await isContributorBillingForbidden(email, options.entityId ?? "")) {
+      return { customerId: null, lookupFailed: false, forbidden: true };
+    }
+  }
   if (!isStripeSecretConfigured()) {
     const { rows } = await loadRows();
     return { customerId: candidateCustomerIdsFromRows(rows, email)[0] ?? null, lookupFailed: false };
@@ -985,16 +1033,22 @@ export async function resolveStripeCustomerForEmail(
 
   let choice: Awaited<ReturnType<typeof customerFirmForRequest>>;
   try {
-    choice = await customerFirmForRequest(email, options.entityId ?? "", {
-      listEntitiesByEmail,
-      getEntity,
-      findActiveMembership: async (memberEmail, entityId) =>
-        (await import("@/lib/membership-store")).findActiveMembership(memberEmail, entityId),
-    });
+    choice = await customerFirmForRequest(
+      email,
+      options.entityId ?? "",
+      {
+        listEntitiesByEmail,
+        getEntity,
+        findActiveMembership: async (memberEmail, entityId) =>
+          (await import("@/lib/membership-store")).findActiveMembership(memberEmail, entityId),
+      },
+      { ownerOnly },
+    );
   } catch (error) {
     logError("[store] Firmen für Customer-Auswahl nicht lesbar", error, { level: "warn" });
     return { customerId: null, lookupFailed: true };
   }
+  if (choice.kind === "forbidden") return { customerId: null, lookupFailed: false, forbidden: true };
   if (choice.kind === "legacy") return resolveLegacyStripeCustomerForEmail(email);
 
   const sheetIds = valid;

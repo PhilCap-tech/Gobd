@@ -122,8 +122,39 @@ async function main() {
     ok((await customerFirmForRequest(OWNER, "", access([]))).kind === "legacy", "Konto ohne Firma: alte Auswahl per E-Mail");
     const MEMBER = "mitglied@example.com";
     const m = access([], { "firma-a": OWNER }, [ent("firma-a", OWNER)]);
-    const mv = await customerFirmForRequest(MEMBER, "firma-a", m);
-    ok(mv.kind === "firm" && mv.ownerEmail === OWNER && mv.count !== 1, "aktive Mitwirkung: Firma gilt, Customer des Inhabers, kein Alt-Fallback");
+    const mvDefault = await customerFirmForRequest(MEMBER, "firma-a", m);
+    ok(mvDefault.kind === "forbidden", "aktive Mitwirkung (Standard ownerOnly): kein Zugriff auf Inhaber-Customer");
+    const mvExplicitOwner = await customerFirmForRequest(MEMBER, "firma-a", m, { ownerOnly: true });
+    ok(mvExplicitOwner.kind === "forbidden", "aktive Mitwirkung (ownerOnly: true): explizit verboten");
+    const mWithOwnFirm = access([ent("firma-eigen", MEMBER)], { "firma-a": OWNER }, [ent("firma-a", OWNER)]);
+    const mvOwn = await customerFirmForRequest(MEMBER, "firma-a", mWithOwnFirm);
+    ok(mvOwn.kind === "forbidden", "Mitwirkender mit eigener Firma: fremde Mitwirkungs-entity_id bleibt verboten");
+    const mvReadOnly = await customerFirmForRequest(MEMBER, "firma-a", m, { ownerOnly: false });
+    ok(mvReadOnly.kind === "firm" && mvReadOnly.ownerEmail === OWNER && mvReadOnly.count !== 1, "aktive Mitwirkung (ownerOnly: false, nur Lesen): Firma gilt, kein Alt-Fallback");
+
+    const portalLib = readFileSync("lib/portal.ts", "utf8");
+    ok(
+      portalLib.includes("isContributorBillingForbidden") && portalLib.includes("status: 403"),
+      "Portal-Route weist Mitwirkende serverseitig mit 403 ab",
+    );
+    const portalRouteSrc = readFileSync("app/api/stripe/portal/route.ts", "utf8");
+    ok(portalRouteSrc.includes("portalRedirectResponse"), "/api/stripe/portal nutzt serverseitige Portal-Prüfung");
+    const kuendRouteSrc = readFileSync("app/api/account/kuendigung/route.ts", "utf8");
+    ok(
+      kuendRouteSrc.includes("isContributorBillingForbidden") && kuendRouteSrc.includes("status: 403"),
+      "/api/account/kuendigung weist Mitwirkende serverseitig mit 403 ab",
+    );
+    const billingPageSrc = readFileSync("app/account/billing/page.tsx", "utf8");
+    ok(
+      billingPageSrc.includes("isContributorBillingForbidden") && billingPageSrc.includes('redirect("/account")'),
+      "/account/billing sperrt Mitwirkende serverseitig",
+    );
+    const kuendPageSrc = readFileSync("app/account/kuendigung/page.tsx", "utf8");
+    ok(
+      kuendPageSrc.includes("isContributorBillingForbidden") && kuendPageSrc.includes('redirect("/account")'),
+      "/account/kuendigung sperrt Mitwirkende serverseitig",
+    );
+
     const card = readFileSync("components/account-company-card.tsx", "utf8");
     ok(card.includes("/account/billing?entity_id=${encodeURIComponent(entity.entityId)}") && card.includes("/account/kuendigung?entity_id=${encodeURIComponent(entity.entityId)}"), "Firmenkarte verlinkt Billing und Kündigung mit entity_id");
     const billing = readFileSync("components/account-billing.tsx", "utf8");

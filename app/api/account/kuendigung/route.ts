@@ -8,7 +8,7 @@ import {
   periodEndIso,
   scheduleCancelAtPeriodEnd,
 } from "@/lib/kuendigung-stripe";
-import { resolveStripeCustomerForEmail } from "@/lib/store";
+import { isContributorBillingForbidden, resolveStripeCustomerForEmail } from "@/lib/store";
 import { accountBillingPath } from "@/lib/stripe";
 import { isTestEntity } from "@/lib/test-entities";
 import { loadPlanAccess } from "@/lib/plan-access";
@@ -32,15 +32,29 @@ export async function POST(request: Request) {
     return NextResponse.redirect(`${getAppUrl()}${loginPath("/account/kuendigung")}`, 303);
   }
   const form = await request.formData().catch(() => null);
+  const formEntityId = form?.get("entity_id");
+  const queryEntityId = new URL(request.url).searchParams.get("entity_id") ?? "";
+  const entityId =
+    (typeof formEntityId === "string" ? formEntityId.trim() : "") || queryEntityId.trim();
+  if (entityId && (await isContributorBillingForbidden(email, entityId))) {
+    return NextResponse.json(
+      { error: "Nur der Kontoinhaber kann das Abonnement dieser Firma kündigen." },
+      { status: 403, headers: { "Cache-Control": "private, no-store" } },
+    );
+  }
   if (form?.get("acknowledged") !== "yes") {
     return back("hinweis");
   }
   if (!isStripeSecretConfigured()) {
     return back("unverfuegbar");
   }
-  const formEntityId = form?.get("entity_id");
-  const entityId = typeof formEntityId === "string" ? formEntityId.trim() : "";
   const resolved = await resolveStripeCustomerForEmail(email, entityId ? { entityId } : {});
+  if (resolved.forbidden) {
+    return NextResponse.json(
+      { error: "Nur der Kontoinhaber kann das Abonnement dieser Firma kündigen." },
+      { status: 403, headers: { "Cache-Control": "private, no-store" } },
+    );
+  }
   if (!resolved.customerId) {
     return back(resolved.lookupFailed ? "fehler" : "keins");
   }

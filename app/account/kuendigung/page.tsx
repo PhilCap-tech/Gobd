@@ -19,7 +19,7 @@ import { listLifecycleByEmail } from "@/lib/kuendigung-store";
 import { MAIL_SUPPORT_EMAIL } from "@/lib/mail-layout";
 import { firstQueryValue } from "@/lib/query";
 import { entityOptions } from "@/lib/customer-entity-option";
-import { listDocumentsByEmail, resolveStripeCustomerForEmail } from "@/lib/store";
+import { isContributorBillingForbidden, listDocumentsByEmail, resolveStripeCustomerForEmail } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
@@ -69,12 +69,18 @@ export default async function KuendigungPage({
   const compAccess = compEmail || ds24Access;
 
   const params = await searchParams;
-  const firmEntityId = firstQueryValue(params.entity_id) ?? "";
+  const firmEntityId = (firstQueryValue(params.entity_id) ?? "").trim();
+  if (firmEntityId && (await isContributorBillingForbidden(email, firmEntityId))) {
+    redirect("/account");
+  }
   const status = firstQueryValue(params.status);
   const banner = status ? STATUS_COPY[status] : undefined;
   const stripeReady = isStripeSecretConfigured();
   const resolved =
     stripeReady && !compEmail ? await resolveStripeCustomerForEmail(email, entityOptions(params.entity_id)) : null;
+  if (resolved?.forbidden) {
+    redirect("/account");
+  }
   const preview =
     resolved?.customerId && !resolved.lookupFailed
       ? await loadCancellationPreview(resolved.customerId)
