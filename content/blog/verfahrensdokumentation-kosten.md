@@ -109,7 +109,7 @@ Unsicher, welche Themen bei Ihnen überhaupt anfallen, bevor Sie Aufwand schätz
 
 ## Verfahrensdokumentation online erstellen
 
-Wenn Sie den Entwurf nicht in eine leere Datei schreiben möchten: [GoBD-Verfahrensdokumentation erstellen](/). Der Einstieg ist der kurze Betriebs-Check; die Module füllen Sie danach in Etappen aus. Der Zwischenstand wird gespeichert, offene Module erscheinen als To-dos in Ihrem Konto, und „Später ausfüllen“ ist möglich. 99 € einmalig je Firma bzw. 99 € + 49 €/Jahr, netto zzgl. USt. Alle 24 Module inklusive · keine Zusatzmodule. Keine Steuerberatung.
+Wenn Sie den Entwurf nicht in eine leere Datei schreiben möchten: [GoBD-Verfahrensdokumentation erstellen](/). Der Einstieg ist der kurze Betriebs-Check; die Module füllen Sie danach in Etappen aus. Der Zwischenstand wird gespeichert, offene Module erscheinen als To-dos in Ihrem Konto, und „Später ausfüllen“ ist möglich. Unsere drei Pakete je Firma (netto zzgl. 19 % USt): Schnellversion (Standardfassung) 49 € einmalig, Paket „Einmalig“ 99 € einmalig (alle 24 Module inklusive, 30 Tage Zugang) oder Paket „Dauerhaft“ 99 € einmalig + 49 €/Jahr (148 € im ersten Jahr). Keine Zusatzmodule. Keine Steuerberatung.
 
 ## FAQ
 

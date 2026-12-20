@@ -125,12 +125,18 @@ function checkOffers() {
     priceSpecification: Array<{ price: string; priceCurrency: string; valueAddedTaxIncluded: boolean }>;
   }>;
   if (["v2", "v3"].includes((process.env.PRICING_MODEL ?? "").trim().toLowerCase())) {
-    // Neues Preismodell (28.10.): 99 € einmalig + 49 €/Jahr, netto.
+    // Drei Pakete (P0a): Schnellversion 49 €, Einmalig 99 €, Dauerhaft 148 € im 1. Jahr + 49 €/Jahr, netto.
+    const sv = offers.find((offer) => offer.price === "49.00" && String((offer as { name?: string }).name ?? "").includes("Schnellversion"));
     const entry = offers.find((offer) => offer.price === "99.00");
-    const year = offers.find((offer) => offer.price === "49.00");
+    const firstYear = offers.find((offer) => offer.price === "148.00");
+    const year = offers.find((offer) => offer.price === "49.00" && String((offer as { name?: string }).name ?? "").includes("Jahrespaket"));
+    ok(sv?.["@type"] === "Offer" && sv.priceCurrency === "EUR", "v3 schnellversion offer is 49.00 EUR");
     ok(entry?.["@type"] === "Offer" && entry.priceCurrency === "EUR", "v3 entry offer is 99.00 EUR");
+    ok(firstYear?.["@type"] === "Offer" && firstYear.priceCurrency === "EUR", "v3 dauerhaft first-year offer is 148.00 EUR");
     ok(year?.["@type"] === "Offer" && year.priceCurrency === "EUR", "v3 annual offer is 49.00 EUR");
     ok(!offers.some((offer) => offer.price === "149.00" || offer.price === "99.90"), "v3 no legacy/old-v2 price");
+    const auditFaq = HOME_FAQ.find((item) => /Prüfung verwendbar/i.test(item.question));
+    ok(auditFaq && !/^Nein/i.test(auditFaq.answer.trim()), "HOME_FAQ Prüfbarkeit beginnt nicht mit hartem Nein");
     ok(source("components/branchen-page.tsx").includes("productOfferJsonLd()"), "branch pages render the product offers");
     return;
   }

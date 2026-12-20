@@ -14,12 +14,12 @@ export const HOME_FAQ: FaqEntry[] = [
   {
     question: "Ist das für die Prüfung verwendbar?",
     answer:
-      "Nein — Sie erhalten PDF und offene Punkte aus Ihren Angaben. Sie prüfen und ergänzen vor der Verwendung. Die fachliche Prüfung bleibt bei Ihnen bzw. Ihrem Steuerberater.",
+      "Sie erhalten eine strukturierte Grundlage aus Ihren Angaben als PDF samt Liste offener Punkte, die Sie vor Verwendung prüfen und bei Bedarf mit Ihrem Steuerberater ergänzen. Die fachliche Prüfung und Verantwortung bleiben bei Ihnen bzw. Ihrem Steuerberater.",
   },
   {
     question: "Muss ich ein Abo abschließen?",
     answer:
-      "Nein. Mit dem Paket „Einmalig“ zahlen Sie 99 € je Firma und erhalten Ihre Dokumentation als PDF. Sie haben 30 Tage Zugang zum Dashboard, danach ist er gesperrt.",
+      "Nein. Ohne laufendes Paket wählen Sie entweder die Schnellversion (Standardfassung) für 49 € netto einmalig oder das Paket „Einmalig“ für 99 € netto je Firma mit 30 Tagen Zugang. Optional gibt es das Paket „Dauerhaft“ für 99 € netto einmalig plus 49 € netto pro Jahr (148 € netto im ersten Jahr).",
   },
   {
     question: "Deckt das auch Kasse, Warenwirtschaft oder Lohn ab?",
