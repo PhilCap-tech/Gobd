@@ -34,7 +34,7 @@ for (const text of strings) {
 assert.ok(landing.L3_HERO_HEADLINE.includes("Verfahrensdokumentation"), "H1 nennt Verfahrensdokumentation");
 assert.equal(landing.L3_HERO_EYEBROW, "Ihr Experte für Ihre Verfahrensdokumentation", "Eyebrow wie Mockup v1");
 assert.ok(landing.L3_HERO_LEAD.includes("49 €"), "Unterzeile nennt den Einstiegspreis");
-assert.ok(!/Anmelden/.test(landing.L3_HERO_LEAD + landing.L3_HERO_AMPEL_BUTTON + landing.L3_HERO_MUSTER_BUTTON), "Hero verlangt keine Anmeldung");
+assert.ok(!/Anmelden/.test(landing.L3_HERO_LEAD + landing.L3_HERO_START_BUTTON + landing.L3_HERO_AMPEL_BUTTON + landing.L3_HERO_MUSTER_LINK + landing.L3_HERO_TRUST_SUFFIX), "Hero verlangt keine Anmeldung");
 const home = read("app/page.tsx");
 const heroSection = read("components/landing-3stufen.tsx");
 assert.ok(heroSection.includes("<h1>{L3_HERO_HEADLINE}</h1>") && heroSection.includes("{L3_HERO_EYEBROW}"), "Hero nutzt H1 und Eyebrow aus der Copy-Datei");
@@ -42,13 +42,20 @@ assert.ok(home.includes("<Landing3Hero />"), "Startseite nutzt den Hero nach Moc
 assert.ok(!home.includes('title: "Anmelden"'), "keine Karte „Anmelden“ auf der Startseite");
 assert.ok(landing.L3_TIERS.find((tier) => tier.id === "einmalig")?.bullets.some((line) => line.includes("30 Tage Zugang")), "Kachel Einmalig nennt 30 Tage Zugang");
 
-// 3) Button-Reihenfolge im Hero: Ampel zuerst, dann Muster im Browser. Der Fragebogen startet über die Kacheln.
+// 3) Button-Reihenfolge im Hero: Dokumentation beginnen (Primary), GoBD-Status prüfen (Secondary), Muster-Link darunter.
 const hero = read("components/hero-start-ctas.tsx");
+const iStart = hero.indexOf('cta="hero_fragebogen" href="/fragebogen"');
 const iAmpel = hero.indexOf('cta="hero_ampel" href="/ampel-check"');
 const iMuster = hero.indexOf('cta="hero_muster" href="#muster"');
-assert.ok(iAmpel > 0 && iMuster > iAmpel, "Hero: Ampel zuerst, dann Muster");
-assert.ok(hero.includes("{L3_HERO_AMPEL_BUTTON}") && hero.includes("{L3_HERO_MUSTER_BUTTON}"), "Hero-Labels aus den Konstanten");
-assert.ok(!hero.includes("hero_checkout") && !hero.includes("hero_fragebogen"), "Hero sendet weder hero_checkout noch hero_fragebogen");
+assert.ok(iStart > 0 && iAmpel > iStart && iMuster > iAmpel, "Hero: Dokumentation beginnen zuerst, dann GoBD-Status prüfen, dann Muster");
+assert.ok(
+  hero.includes("{L3_HERO_START_BUTTON}") &&
+    hero.includes("{L3_HERO_AMPEL_BUTTON}") &&
+    hero.includes("{L3_HERO_MUSTER_LINK}") &&
+    hero.includes("{L3_HERO_TRUST_SUFFIX}"),
+  "Hero-Labels aus den Konstanten",
+);
+assert.ok(!hero.includes("hero_checkout"), "Hero sendet kein hero_checkout");
 
 // 4) Event-Name: neu im Hero, alter Name bleibt lesbar.
 assert.ok(!home.includes('cta="hero_checkout"'), "Startseite sendet hero_checkout nicht mehr");

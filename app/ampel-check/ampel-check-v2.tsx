@@ -480,6 +480,9 @@ export function AmpelCheckV2({ ctaPrice, pricingV3 = false }: { ctaPrice?: strin
       {mode === "result" && encoded ? (
         <div ref={resultRef} className="ampel-v2-result" data-ampel-variant="ohne-email">
           <AmpelResultNoEmail answers={answers} />
+          <div onClickCapture={onProductClick}>
+            {pricingV3 ? <AmpelProductOffer /> : <AmpelCta price={ctaPrice} />}
+          </div>
           {sent ? (
             <section className="card ampel-mail" role="status">
               <h2>{AMPEL_V2_COPY.sentHeading}</h2>
@@ -561,9 +564,6 @@ export function AmpelCheckV2({ ctaPrice, pricingV3 = false }: { ctaPrice?: strin
               Antworten ändern
             </button>
           </p>
-          <div onClickCapture={onProductClick}>
-            {pricingV3 ? <AmpelProductOffer /> : <AmpelCta price={ctaPrice} />}
-          </div>
         </div>
       ) : null}
 

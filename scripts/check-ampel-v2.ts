@@ -27,7 +27,7 @@ import {
 import { isPricingV2 } from "@/lib/pricing-model";
 import { deliverAmpelResult } from "@/lib/ampel-result-send";
 import { campaignTargetHref } from "@/lib/campaign-params";
-import { AMPEL_QUESTIONS } from "@/lib/ampel-questions";
+import { AMPEL_CTA, AMPEL_QUESTIONS } from "@/lib/ampel-questions";
 import { replaceCheckSearch } from "@/lib/campaign-params";
 
 const read = (path: string) => readFileSync(path, "utf8");
@@ -232,5 +232,13 @@ assert.ok(/<CampaignLink className="btn" href="\/fragebogen">\s*\{AMPEL_V2_PRODU
 assert.ok(read("components/ampel-result.tsx").includes('<CampaignLink className="btn" href="/fragebogen">'), "fallback CTA uses CampaignLink");
 assert.equal(campaignTargetHref("/checkout", "?ampel_v2=1&gclid=TEST&utm_source=t", true), "/checkout?gclid=TEST&utm_source=t");
 assert.equal(campaignTargetHref("/checkout", "?ampel_v2=1&gclid=TEST&utm_source=t", false), "/checkout", "no params without marketing consent");
+
+// Conversion Woche 1: direkter Produkt-CTA nach dem Ergebnis ohne E-Mail-Gate.
+assert.equal(AMPEL_V2_PRODUCT_OFFER.button, "Diese Bereiche jetzt dokumentieren");
+assert.equal(AMPEL_CTA.button, "Diese Bereiche jetzt dokumentieren");
+const resultIdx = v2.indexOf("<AmpelResultNoEmail answers={answers} />");
+const offerCtaIdx = v2.indexOf("{pricingV3 ? <AmpelProductOffer /> : <AmpelCta price={ctaPrice} />}");
+const mailFormIdx = v2.indexOf("ampel-report-offer");
+assert.ok(resultIdx > 0 && offerCtaIdx > resultIdx && mailFormIdx > offerCtaIdx, "Produkt-CTA erscheint direkt unter der Auswertung, vor dem optionalen E-Mail-Bericht (kein E-Mail-Gate)");
 
 console.log("check-ampel-v2: ok");

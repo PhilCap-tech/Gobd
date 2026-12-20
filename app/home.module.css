@@ -1934,6 +1934,9 @@
 .l3HeroLead { max-width: 68ch; margin: 0 0 22px; font-size: 1.1rem; line-height: 1.6; color: var(--muted); }
 .l3HeroBtns { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 10px; }
 .l3HeroBtns :global(a.btn) { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; text-align: center; text-decoration: none; }
+.l3HeroSubline { margin: 0 0 6px; font-size: 14px; line-height: 1.5; color: var(--ink); }
+.l3HeroMusterLink { color: var(--forest); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.l3HeroMusterLink:hover { text-decoration-thickness: 2px; }
 .l3Hint { margin: 0; font-size: 13px; color: var(--muted); }
 .l3SealRow { display: flex; align-items: center; gap: 14px; margin-top: 22px; }
 .l3SealRow svg { flex: none; }
