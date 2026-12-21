@@ -26,6 +26,7 @@ const STATIC_SOURCES: Record<(typeof INDEXABLE_STATIC_PATHS)[number], string> = 
   "/resources/10-offene-punkte": "lib/lead-magnet.ts",
   "/resources/inhalt-verfahrensdokumentation": "lib/lead-magnet-inhalt.ts",
   "/muster": "app/muster/page.tsx",
+  "/muster-gliederung": "app/muster-gliederung/page.tsx",
   "/steuerberater": "app/steuerberater/page.tsx",
   "/impressum": "content/legal/impressum.md",
   "/datenschutz": "content/legal/datenschutz.md",
