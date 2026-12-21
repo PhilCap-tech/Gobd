@@ -3,8 +3,20 @@
  * die Seite hält den Login-Nachweis der Session fest (danach führt die nackte
  * session_id nur noch zur Anmeldung) und stößt die eine Bestellmail mit Code an.
  * Webhook und Rückkehr teilen sich dieselbe Einmal-Sperre je Session.
+ *
+ * Paket A (21.12.2026): Bestätigte Zahlungen (paid & amount_total > 0, keine
+ * internen Tests / Comp-Konten) liefern minimale, PII-freie Conversion-Daten
+ * direkt an die Rückkehrseite, damit die Kauf-Conversion unabhängig vom
+ * späteren E-Mail-Anmeldecode erfasst wird.
  */
 import type { BuyerOnboardingInput, BuyerOnboardingStatus } from "@/lib/buyer-onboarding";
+import { isCompAccessEmail } from "@/lib/comp-access";
+import { countsInReporting } from "@/lib/test-entities";
+import {
+  funnelProductFromPlan,
+  purchaseSessionIdFromCheckout,
+  type FunnelProduct,
+} from "@/lib/tracking";
 import type { CheckoutIdentity } from "@/lib/types";
 
 export type GastReturnIo = {
@@ -14,7 +26,17 @@ export type GastReturnIo = {
   deliver: (input: BuyerOnboardingInput) => Promise<BuyerOnboardingStatus>;
 };
 
-export type GastReturnStep = { kind: "redirect"; to: string } | { kind: "code"; email: string; next: string };
+export type GastReturnStep =
+  | { kind: "redirect"; to: string }
+  | {
+      kind: "code";
+      email: string;
+      next: string;
+      /** Nur bei echter bezahlter Live-Session (paid, > 0 €, kein interner Test); sonst "". */
+      purchaseSessionId: string;
+      purchaseValueEur?: number;
+      product: FunnelProduct;
+    };
 
 function intakeFor(sessionId: string): string {
   return "/intake?session_id=" + encodeURIComponent(sessionId);
@@ -53,5 +75,21 @@ export async function gastReturnStep(
   } catch (error) {
     console.error("[gast-kauf] Bestellmail nicht ausgelöst", error instanceof Error ? error.name : "error");
   }
-  return { kind: "code", email, next: intakeFor(id) + "&grant=set" };
+  const reportable = countsInReporting(resolved.entityId) && !isCompAccessEmail(email);
+  const purchaseSessionId = reportable ? purchaseSessionIdFromCheckout(resolved) : "";
+  const purchaseValueEur =
+    purchaseSessionId &&
+    typeof resolved.purchaseValueEur === "number" &&
+    resolved.purchaseValueEur > 0
+      ? resolved.purchaseValueEur
+      : undefined;
+  const product = funnelProductFromPlan(resolved.guestOrder.plan);
+  return {
+    kind: "code",
+    email,
+    next: intakeFor(id) + "&grant=set",
+    purchaseSessionId,
+    ...(purchaseValueEur !== undefined ? { purchaseValueEur } : {}),
+    product,
+  };
 }

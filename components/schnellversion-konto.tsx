@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FunnelPdfLink } from "@/components/funnel-pdf-link";
 import { formatSvDate } from "@/lib/schnellversion-copy";
 import { creditHintVisible } from "@/lib/schnellversion-credit";
 import { anrechnungBis, downloadStillOpen, type SvPurchase } from "@/lib/schnellversion-record";
@@ -20,9 +21,15 @@ export function SchnellversionKonto({ rows }: { rows: SvPurchase[] }) {
               <>
                 <p>Ihre Standardfassung steht zum Download bereit.</p>
                 <p>
-                  <a className="btn" href={`/api/schnellversion/konto/download?id=${encodeURIComponent(row.id)}`}>
+                  <FunnelPdfLink
+                    className="btn"
+                    href={`/api/schnellversion/konto/download?id=${encodeURIComponent(row.id)}`}
+                    docKey={`sv:${row.id}`}
+                    product="schnell_49"
+                    context="schnellversion_konto"
+                  >
                     PDF herunterladen
-                  </a>
+                  </FunnelPdfLink>
                 </p>
                 <p className="hint">Download 30 Tage im Konto. Bitte speichern Sie das PDF selbst.</p>
                 {creditHintVisible(row, row.company, new Date()) ? (

@@ -61,6 +61,7 @@ import {
   type IntakeAnswers,
 } from "@/lib/types";
 import { answersForGesamt } from "@/lib/module/migration";
+import { countsInReporting } from "@/lib/test-entities";
 import { purchaseSessionIdFromCheckout } from "@/lib/tracking";
 import { IntakeForm } from "./intake-form";
 import { isPreviewSession } from "@/lib/preview-session";
@@ -772,7 +773,11 @@ async function IntakePage({
 
   const startQuestionnaire = firstQueryValue(params.fragebogen) === "1";
   const purchaseSessionId =
-    !("error" in session) && grantFlag === "set" && !startQuestionnaire
+    !("error" in session) &&
+    grantFlag === "set" &&
+    !startQuestionnaire &&
+    countsInReporting(session.entityId) &&
+    !isCompAccessEmail(session.email)
       ? purchaseSessionIdFromCheckout(session)
       : "";
   const continueQuery = new URLSearchParams();

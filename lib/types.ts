@@ -155,6 +155,10 @@ export type CheckoutIdentity = {
   livemode?: boolean;
   /** Gastkauf (GB-76): Bestelldaten, nur wenn die Session zur Gast-Rückkehrseite führt. */
   guestOrder?: import("@/lib/gast-kauf").GastOrder;
+  /** Stripe payment_status der Session (z. B. "paid", "no_payment_required"). */
+  paymentStatus?: string;
+  /** Produkt/Paket aus den Stripe-Metadaten für die Funnel-Zuordnung. */
+  plan?: "single" | "member" | "schnell";
 };
 
 export type SheetRow = {

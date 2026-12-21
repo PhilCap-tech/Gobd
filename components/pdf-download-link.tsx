@@ -3,14 +3,17 @@
 import { useState, type ReactNode } from "react";
 import { fetchRetrying503, isPdfResponse, SAVE_PENDING_LABEL } from "@/lib/fetch-retry";
 import { SHEETS_RETRY_MESSAGE } from "@/lib/sheets-unavailable";
+import { trackFirstPdfDownload, type FunnelProduct } from "@/lib/tracking";
 
 export function PdfDownloadLink({
   href,
   className,
+  product = "unbekannt",
   children,
 }: {
   href: string;
   className?: string;
+  product?: FunnelProduct;
   children: ReactNode;
 }) {
   const [pending, setPending] = useState(false);
@@ -40,6 +43,11 @@ export function PdfDownloadLink({
       const match = /filename="([^"]+)"/.exec(response.headers.get("content-disposition") ?? "");
       link.download = match?.[1] || "dokument.pdf";
       document.body.appendChild(link);
+      trackFirstPdfDownload({
+        docKey: href,
+        product,
+        context: "pdf_download",
+      });
       link.click();
       link.remove();
       URL.revokeObjectURL(url);

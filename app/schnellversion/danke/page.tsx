@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
+import { FunnelPdfLink } from "@/components/funnel-pdf-link";
 import { PurchaseConversion } from "@/components/purchase-conversion";
 import { SchnellversionDankeWarten } from "@/components/schnellversion-danke-warten";
 import { SchnellversionShell } from "@/components/schnellversion-shell";
 import { notFound } from "next/navigation";
 import { getSessionEmail } from "@/lib/auth";
+import { isCompAccessEmail } from "@/lib/comp-access";
 import { SV_ENTRY_CENTS } from "@/lib/pricing";
 import { SV_DOWNLOAD_COOKIE } from "@/lib/schnellversion-assign";
 import { schnellversionOffered } from "@/lib/schnellversion-flag";
@@ -36,7 +38,7 @@ export default async function SchnellversionDankePage({
     ? svDownloadAllowed(purchase, { email, token: cookie, now: new Date() })
     : false;
   const purchaseSessionId =
-    looked.state === "paid" && allowed
+    looked.state === "paid" && allowed && !isCompAccessEmail(purchase?.email)
       ? purchaseSessionIdFromCheckout({ stub: false, stripeSessionId: sessionId })
       : "";
   const draftHref = purchase?.email ? "/fragebogen" : "";
@@ -53,9 +55,15 @@ export default async function SchnellversionDankePage({
             ) : null}
             <h1>Ihre Standardfassung steht zum Download bereit.</h1>
             <p>
-              <a className="btn" href={pdfHref}>
+              <FunnelPdfLink
+                className="btn"
+                href={pdfHref}
+                docKey={`sv:${sessionId}`}
+                product="schnell_49"
+                context="schnellversion_danke"
+              >
                 PDF herunterladen
-              </a>
+              </FunnelPdfLink>
             </p>
             <p>Download 30 Tage im Konto. Bitte speichern Sie das PDF selbst.</p>
             {draftHref ? (
