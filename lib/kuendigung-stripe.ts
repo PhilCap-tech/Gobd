@@ -218,7 +218,7 @@ export async function reopenIfActiveCheckout(email: string, sessionId: string): 
     const session = await getStripe().checkout.sessions.retrieve(sessionId, {
       expand: ["subscription"],
     });
-    if (session.payment_status !== "paid") return;
+    if (session.payment_status !== "paid" && session.payment_status !== "no_payment_required") return;
     const subscription = session.subscription;
     if (!subscription || typeof subscription === "string") return;
     if (subscription.status !== "active" && subscription.status !== "trialing") return;
