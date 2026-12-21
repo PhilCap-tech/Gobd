@@ -43,10 +43,10 @@ export function ampelV2SentText(email: string): string {
 export const AMPEL_V2_PRODUCT_OFFER = {
   headline: "Die fehlenden Punkte in Ihrer eigenen Verfahrensdokumentation festhalten, einmalig 99 €",
   intro:
-    "Mit gobd-doku-erstellen.de beantworten Sie einen Fragebogen zu Ihrem Betrieb. Daraus wird Ihre Verfahrensdokumentation als PDF erstellt. Der Fragebogen ist kostenlos. Sie zahlen erst nach der letzten Frage, direkt vor der Erstellung.",
+    "Mit gobd-doku-erstellen.de starten Sie kostenlos mit den Grunddaten zu Ihrem Betrieb. Danach wählen Sie Ihr Paket und bezahlen; anschließend ergänzen Sie die Angaben zu Ihren Abläufen Schritt für Schritt und erstellen Ihre Verfahrensdokumentation als PDF.",
   bullets: [
     "Einmalig 99 € netto je Firma, keine Abo-Pflicht",
-    "Fragebogen kostenlos, in Etappen ausfüllbar",
+    "Einstieg mit Grunddaten kostenlos, weitere Angaben in Etappen ausfüllbar",
     "PDF mit allen für Sie relevanten Modulen und einer Liste offener Punkte",
     "30 Tage Dashboard zum Anpassen und neu Erstellen",
     "Optional dauerhaft: 99 € plus 49 € netto pro Jahr",

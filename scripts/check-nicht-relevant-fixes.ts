@@ -237,7 +237,7 @@ const dienst = getGesamtMuster("dienstleister")!.answers;
 {
   ok(INTAKE_REVIEW.stepLabel === "Angaben prüfen und absenden" && DASH_ABSENDEN_LABEL === "Angaben prüfen und absenden", "Beschriftung: Schritt und Dashboard-Knopf einheitlich");
   const form = readFileSync("app/intake/intake-form.tsx", "utf8");
-  ok(form.includes(": DASH_ABSENDEN_LABEL}") && !form.includes('"Fragebogen absenden"'), "Beschriftung: Knopf im Fragebogen „Angaben prüfen und absenden“");
+  ok(form.includes(": PDF_ERSTELLEN_LABEL}") && !form.includes('"Fragebogen absenden"'), "Beschriftung: Knopf im Fragebogen „Meine Verfahrensdokumentation als PDF erstellen“");
 }
 
 // ---- Nachtest 14.12.2026 (N-1 bis N-8, Prod-Recheck #456) -----------------------------------------

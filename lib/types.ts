@@ -155,6 +155,21 @@ export type CheckoutIdentity = {
   livemode?: boolean;
   /** Gastkauf (GB-76): Bestelldaten, nur wenn die Session zur Gast-Rückkehrseite führt. */
   guestOrder?: import("@/lib/gast-kauf").GastOrder;
+  /** Tatsächliche Stripe-Beträge in Cent (inkl. 0 bei 100-%-Gutschein / Rabatt). */
+  orderAmounts?: CheckoutOrderAmounts;
+};
+
+export type CheckoutOrderAmounts = {
+  /** Tatsächlicher Stripe-Gesamtbetrag brutto in Cent (0 bei 100-%-Gutschein). */
+  amountTotalCents: number;
+  /** Enthaltene USt in Cent, sofern von Stripe geliefert. */
+  taxCents?: number;
+  /** Rabattbetrag in Cent, sofern > 0 (z. B. Gutschein oder Anrechnung). */
+  discountCents?: number;
+  /** Zwischensumme vor Rabatt in Cent, sofern von Stripe geliefert. */
+  subtotalCents?: number;
+  /** Nettobetrag in Cent (amountTotalCents - taxCents), sofern USt bekannt. */
+  netCents?: number;
 };
 
 export type SheetRow = {

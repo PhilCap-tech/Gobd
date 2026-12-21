@@ -11,7 +11,7 @@ import {
   isStripeConfigured,
   isStripeSecretConfigured,
 } from "@/lib/env";
-import type { CheckoutBillingAddress, CheckoutIdentity } from "@/lib/types";
+import type { CheckoutBillingAddress, CheckoutIdentity, CheckoutOrderAmounts } from "@/lib/types";
 import { assertDataEnvironment } from "@/lib/data-env-guard";
 import {
   buildPlanCheckoutParams,
@@ -595,6 +595,44 @@ async function preparePlanCheckout(
  * und fällt sonst auf die Paket-Metadaten (99 € Einmalig, 148 € Dauerhaft 1. Jahr,
  * 49 € Jahrespaket-Addon) zurück. amount_total 0 (100-%-Gutschein) ergibt 0.
  */
+/**
+ * Tatsächliche Bestellbeträge in Cent aus einer Stripe-Checkout-Session.
+ * Bewahrt 0 Cent (z. B. 100-%-Gutschein GoBD100) ausdrücklich als echten Betrag.
+ * Gibt undefined zurück, wenn Stripe kein amount_total liefert.
+ */
+export function checkoutOrderAmountsFromSession(session: {
+  amount_total?: number | null;
+  amount_subtotal?: number | null;
+  total_details?: { amount_tax?: number | null; amount_discount?: number | null } | null;
+}): CheckoutOrderAmounts | undefined {
+  const total = session.amount_total;
+  if (typeof total !== "number" || !Number.isFinite(total) || total < 0) return undefined;
+  const amountTotalCents = Math.round(total);
+  const rawTax = session.total_details?.amount_tax;
+  const taxCents =
+    typeof rawTax === "number" && Number.isFinite(rawTax) && rawTax >= 0
+      ? Math.round(rawTax)
+      : undefined;
+  const rawDiscount = session.total_details?.amount_discount;
+  const discountCents =
+    typeof rawDiscount === "number" && Number.isFinite(rawDiscount) && rawDiscount > 0
+      ? Math.round(rawDiscount)
+      : undefined;
+  const rawSubtotal = session.amount_subtotal;
+  const subtotalCents =
+    typeof rawSubtotal === "number" && Number.isFinite(rawSubtotal) && rawSubtotal >= 0
+      ? Math.round(rawSubtotal)
+      : undefined;
+  const netCents = taxCents !== undefined ? Math.max(0, amountTotalCents - taxCents) : undefined;
+  return {
+    amountTotalCents,
+    ...(taxCents !== undefined ? { taxCents } : {}),
+    ...(discountCents !== undefined ? { discountCents } : {}),
+    ...(subtotalCents !== undefined ? { subtotalCents } : {}),
+    ...(netCents !== undefined ? { netCents } : {}),
+  };
+}
+
 export function netPurchaseValueEurFromStripeSession(session: {
   amount_total?: number | null;
   total_details?: { amount_tax?: number | null } | null;
@@ -687,6 +725,7 @@ export async function resolveCheckoutSession(
     const businessName = businessNameFromCustomerDetails(session.customer_details);
     const ustId = ustIdFromCustomerDetails(session.customer_details);
     const guestOrder = gastOrderFromSession(session);
+    const orderAmounts = checkoutOrderAmountsFromSession(session);
     const purchaseValueEur = netPurchaseValueEurFromStripeSession(session);
     return {
       email,
@@ -705,7 +744,8 @@ export async function resolveCheckoutSession(
       ...(businessName ? { businessName } : {}),
       ...(ustId ? { ustId } : {}),
       ...(guestOrder ? { guestOrder } : {}),
-      ...(purchaseValueEur ? { purchaseValueEur } : {}),
+      ...(orderAmounts ? { orderAmounts } : {}),
+      ...(purchaseValueEur !== undefined ? { purchaseValueEur } : {}),
     };
   } catch (error) {
     const kind = checkoutLookupError(error);

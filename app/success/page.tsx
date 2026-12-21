@@ -48,6 +48,12 @@ import {
   successPendingHref,
 } from "@/lib/success-session";
 import { findPlanByEmail } from "@/lib/plan-store";
+import {
+  formatSuccessOrderNote,
+  resolveOrderSessionId,
+  resolveSuccessOrderAmounts,
+} from "@/lib/success-order";
+import type { CheckoutOrderAmounts } from "@/lib/types";
 import { resolveCheckoutSession } from "@/lib/stripe";
 import { countsInReporting } from "@/lib/test-entities";
 import { purchaseSessionIdFromCheckout } from "@/lib/tracking";
@@ -59,15 +65,25 @@ export const dynamic = "force-dynamic";
 export function SuccessAccessNote({
   compAccess,
   memberPlan = false,
+  orderAmounts,
 }: {
   compAccess: boolean;
   /** v3: Jahrespaket gebucht (Option 2 oder Add-on). Sonst kein Jahrespaket-Satz. */
   memberPlan?: boolean;
+  /** Tatsächliche Stripe-Beträge (inkl. 0 € bei 100-%-Gutschein). Fehlt bei historischen Kunden: Fallback auf Tarifbetrag. */
+  orderAmounts?: CheckoutOrderAmounts | null;
 }) {
   if (compAccess) {
     return (
       <p className="hint">
         Kostenfreier Zugang. Sie können den Entwurf ohne Zahlung herunterladen.
+      </p>
+    );
+  }
+  if (orderAmounts != null && typeof orderAmounts.amountTotalCents === "number" && Number.isFinite(orderAmounts.amountTotalCents)) {
+    return (
+      <p className="hint" data-order-amount-cents={orderAmounts.amountTotalCents}>
+        {formatSuccessOrderNote(orderAmounts)}
       </p>
     );
   }
@@ -146,10 +162,11 @@ const loadSuccessPage = cache(async function loadSuccessPage(
   const visibleEmail = row ? emailShownToViewer(row.email, sessionEmail) : "";
   const ownerView = Boolean(visibleEmail && sessionEmail && visibleEmail === row?.email.trim().toLowerCase());
   const compAccess = isCompAccessEmail(row?.email) || isCompAccessEmail(sessionEmail);
-  const memberPlan =
+  const planRow =
     isPricingV2() && row && allowed
-      ? (await findPlanByEmail(row.email).catch(() => null))?.plan === "member"
-      : false;
+      ? await findPlanByEmail(row.email).catch(() => null)
+      : null;
+  const memberPlan = planRow?.plan === "member";
   const showSuccess = Boolean(row && allowed);
   // Live Stripe lookup only once the success view is stable (not the pending reload).
   const purchaseLookup =
@@ -165,6 +182,21 @@ const loadSuccessPage = cache(async function loadSuccessPage(
     purchaseSessionId && purchaseLookup && !("error" in purchaseLookup)
       ? purchaseLookup.purchaseValueEur
       : undefined;
+  const orderSessionId = showSuccess && !compAccess
+    ? resolveOrderSessionId({
+        sessionId,
+        rowStripeSessionId: row?.stripeSessionId,
+        processedSessions: planRow?.processedSessions,
+      })
+    : "";
+  const orderAmounts = showSuccess && !compAccess
+    ? await resolveSuccessOrderAmounts({
+        orderSessionId,
+        purchaseLookup,
+        purchaseLookupSessionId: sessionId,
+        resolve: resolveCheckoutSession,
+      })
+    : null;
 
   const sessionInvalid = isUnresolvableCheckoutSession(
     shouldProbeSuccessCheckout({
@@ -196,6 +228,7 @@ const loadSuccessPage = cache(async function loadSuccessPage(
     body,
     compAccess,
     memberPlan,
+    orderAmounts,
     documentId,
     family,
     mailReady,
@@ -236,6 +269,7 @@ export default async function SuccessPage({
     body,
     compAccess,
     memberPlan,
+    orderAmounts,
     family,
     mailReady,
     ownerView,
@@ -276,7 +310,7 @@ export default async function SuccessPage({
               PDF plus offene Punkte. Entwurf aus Ihren Angaben — keine
               Freigabe.
             </p>
-            <SuccessAccessNote compAccess={compAccess} memberPlan={memberPlan} />
+            <SuccessAccessNote compAccess={compAccess} memberPlan={memberPlan} orderAmounts={orderAmounts} />
             <div className="card">
               <p className="prose">
                 Kapitelgerüst aus Ihren Angaben im Fragebogen. Keine erfundenen
