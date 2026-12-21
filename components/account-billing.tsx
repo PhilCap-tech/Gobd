@@ -16,6 +16,7 @@ export function AccountBillingStatus({
   lookupFailed,
   notice = null,
   compAccess = false,
+  entityId = "",
 }: {
   status: BillingSubscriptionStatus;
   stripeReady: boolean;
@@ -23,6 +24,8 @@ export function AccountBillingStatus({
   lookupFailed: boolean;
   notice?: LifecycleNotice | null;
   compAccess?: boolean;
+  /** Firmenkarte: Firma für Portal und Kündigung. Leer = wie bisher. */
+  entityId?: string;
 }) {
   if (compAccess && !hasCustomer) {
     return (
@@ -85,12 +88,13 @@ export function AccountBillingStatus({
         {stripeReady && hasCustomer ? (
           <>
             <form action="/api/stripe/portal" method="post">
+              {entityId ? <input type="hidden" name="entity_id" value={entityId} /> : null}
               <button className="btn" type="submit">
                 Zahlungsmethode und Rechnungen im Stripe-Portal öffnen
               </button>
             </form>
             {notice?.phase !== "restore" && notice?.phase !== "purged" && (
-              <a className="btn ghost" href="/account/kuendigung">
+              <a className="btn ghost" href={entityId ? `/account/kuendigung?entity_id=${encodeURIComponent(entityId)}` : "/account/kuendigung"}>
                 Kündigen
               </a>
             )}

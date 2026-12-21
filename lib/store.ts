@@ -881,6 +881,7 @@ export async function persistLinkedStripeCustomerId(
 export type ResolvedStripeCustomer = {
   customerId: string | null;
   lookupFailed: boolean;
+  forbidden?: boolean;
 };
 
 /**
@@ -888,8 +889,11 @@ export type ResolvedStripeCustomer = {
  * Sheet/cache ids are verified (`customers.retrieve`). Missing, deleted, or
  * wrong-mode ids are skipped — then `customers.list` by e-mail. A recovered
  * Live id is persisted so later lookups do not keep serving the stale id.
+ *
+ * Bisherige Wahl per E-Mail. Weiter genutzt von findLatestStripeCustomerIdByEmail
+ * (Checkout, Intake, Konto-Bindung).
  */
-export async function resolveStripeCustomerForEmail(
+export async function resolveLegacyStripeCustomerForEmail(
   email: string,
 ): Promise<ResolvedStripeCustomer> {
   if (!email.trim()) return { customerId: null, lookupFailed: false };
@@ -921,6 +925,147 @@ export async function resolveStripeCustomerForEmail(
   return { customerId: null, lookupFailed: false };
 }
 
+export type CustomerFirmAccessIo = {
+  listEntitiesByEmail: (email: string) => Promise<Entity[]>;
+  getEntity: (entityId: string) => Promise<Entity | null>;
+  findActiveMembership: (email: string, entityId: string) => Promise<{ ownerEmail: string } | null>;
+};
+
+/**
+ * B/C zu #455: Welche Regel gilt? Firmenregel mit Firma und Owner, oder die
+ * bisherige Auswahl per E-Mail (legacy). Bei ownerOnly (Default, für Portal,
+ * Billing und Kündigung) erhalten Mitwirkende keinen Zugriff auf den Customer
+ * des Inhabers (kind: "forbidden"). Eine fremde oder unbekannte Firmenangabe
+ * wird ignoriert.
+ */
+export async function customerFirmForRequest(
+  email: string,
+  requestedEntityId: string,
+  io: CustomerFirmAccessIo,
+  options: { ownerOnly?: boolean } = {},
+): Promise<
+  | { kind: "firm"; entityId: string; ownerEmail: string; count: number }
+  | { kind: "legacy" }
+  | { kind: "forbidden" }
+> {
+  const ownerOnly = options.ownerOnly ?? true;
+  const owned = await io.listEntitiesByEmail(email);
+  const requested = requestedEntityId.trim();
+  if (requested) {
+    const own = owned.find((item) => item.entityId === requested);
+    if (own) return { kind: "firm", entityId: own.entityId, ownerEmail: email, count: owned.length };
+    try {
+      const membership = await io.findActiveMembership(email, requested);
+      const entity = membership ? await io.getEntity(requested) : null;
+      if (membership && entity && emailsEqual(entity.userEmail, membership.ownerEmail)) {
+        if (ownerOnly) {
+          return { kind: "forbidden" };
+        }
+        // Nur für Lese-Prüfungen (ownerOnly: false): Customer genau dieser Firma, kein Alt-Fallback.
+        return { kind: "firm", entityId: entity.entityId, ownerEmail: entity.userEmail, count: 2 };
+      }
+    } catch {
+      // Mitwirkung nicht lesbar: wie fremd behandeln
+    }
+  }
+  if (owned.length === 1 && (owned[0]?.entityId ?? "").trim()) {
+    return { kind: "firm", entityId: owned[0]!.entityId.trim(), ownerEmail: email, count: 1 };
+  }
+  return { kind: "legacy" };
+}
+
+/**
+ * Serverseitige Inhaber-Prüfung für Portal, Billing und Kündigung:
+ * true, wenn der angemeldete Nutzer bei dieser Firma nur Mitwirkender ist.
+ */
+export async function isContributorBillingForbidden(
+  email: string,
+  requestedEntityId: string,
+): Promise<boolean> {
+  const requested = requestedEntityId.trim();
+  if (!email.trim() || !requested) return false;
+  try {
+    const choice = await customerFirmForRequest(
+      email,
+      requested,
+      {
+        listEntitiesByEmail,
+        getEntity,
+        findActiveMembership: async (memberEmail, entityId) =>
+          (await import("@/lib/membership-store")).findActiveMembership(memberEmail, entityId),
+      },
+      { ownerOnly: true },
+    );
+    return choice.kind === "forbidden";
+  } catch (error) {
+    logError("[store] Inhaber-Prüfung für Abrechnung nicht lesbar", error, { level: "warn" });
+    return false;
+  }
+}
+
+/**
+ * Portal, Billing, Kündigung, Abo-Prüfung: Customer pro Firma über
+ * metadata.entityId (Option A zu #455, lib/stripe-customer-choice.ts).
+ * Standardmäßig nur für den Inhaber (ownerOnly: true); Mitwirkende erhalten
+ * keinen Stripe-Customer des Inhabers. Ohne Stripe bleibt die Sheet-ID wie bisher.
+ */
+export async function resolveStripeCustomerForEmail(
+  email: string,
+  options: { entityId?: string; ownerOnly?: boolean } = {},
+): Promise<ResolvedStripeCustomer> {
+  if (!email.trim()) return { customerId: null, lookupFailed: false };
+  const ownerOnly = options.ownerOnly ?? true;
+  if (ownerOnly && (options.entityId ?? "").trim()) {
+    if (await isContributorBillingForbidden(email, options.entityId ?? "")) {
+      return { customerId: null, lookupFailed: false, forbidden: true };
+    }
+  }
+  if (!isStripeSecretConfigured()) {
+    const { rows } = await loadRows();
+    return { customerId: candidateCustomerIdsFromRows(rows, email)[0] ?? null, lookupFailed: false };
+  }
+
+  const { rows } = await loadRows();
+  const valid: string[] = [];
+  for (const id of candidateCustomerIdsFromRows(rows, email)) {
+    if ((await verifyStripeCustomerId(id)) === "valid") valid.push(id);
+  }
+
+  let choice: Awaited<ReturnType<typeof customerFirmForRequest>>;
+  try {
+    choice = await customerFirmForRequest(
+      email,
+      options.entityId ?? "",
+      {
+        listEntitiesByEmail,
+        getEntity,
+        findActiveMembership: async (memberEmail, entityId) =>
+          (await import("@/lib/membership-store")).findActiveMembership(memberEmail, entityId),
+      },
+      { ownerOnly },
+    );
+  } catch (error) {
+    logError("[store] Firmen für Customer-Auswahl nicht lesbar", error, { level: "warn" });
+    return { customerId: null, lookupFailed: true };
+  }
+  if (choice.kind === "forbidden") return { customerId: null, lookupFailed: false, forbidden: true };
+  if (choice.kind === "legacy") return resolveLegacyStripeCustomerForEmail(email);
+
+  const sheetIds = valid;
+
+  const { chooseStripeCustomerForEmail, stripeCustomerChoiceIo } = await import("@/lib/stripe-customer-choice");
+  const { getStripe } = await import("@/lib/stripe");
+  return chooseStripeCustomerForEmail(
+    {
+      email: choice.ownerEmail,
+      sheetIds,
+      firms: { entityId: choice.entityId, count: choice.count },
+      legacyCustomerId: null,
+    },
+    stripeCustomerChoiceIo(getStripe()),
+  );
+}
+
 /**
  * Latest Stripe customer id for this e-mail that is valid in the current
  * Stripe mode. Prefers paid/intake rows, then any stored id, then Stripe list.
@@ -928,7 +1073,7 @@ export async function resolveStripeCustomerForEmail(
 export async function findLatestStripeCustomerIdByEmail(
   email: string,
 ): Promise<string | null> {
-  const resolved = await resolveStripeCustomerForEmail(email);
+  const resolved = await resolveLegacyStripeCustomerForEmail(email);
   return resolved.customerId;
 }
 
