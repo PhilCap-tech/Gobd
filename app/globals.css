@@ -4690,3 +4690,120 @@ body.consent-open .sticky-cta {
     content-visibility: visible;
   }
 }
+
+/* Personalisierte Modul-Übersicht im Erstkontakt auf /fragebogen (PR 5). */
+.basis-vorschau {
+  margin: 20px 0;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-alt, #faf8f4);
+}
+
+.basis-vorschau-eyebrow {
+  margin: 0 0 4px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.basis-vorschau-h2 {
+  margin: 0 0 6px;
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+
+.basis-vorschau-lead {
+  margin: 0 0 14px;
+}
+
+.basis-vorschau-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.basis-vorschau-gruppe {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.basis-vorschau-label {
+  font-size: 0.9rem;
+  font-weight: 600;
+  min-width: 120px;
+}
+
+.basis-vorschau-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.basis-pill {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: inherit;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 0.88rem;
+  cursor: pointer;
+  line-height: 1.2;
+}
+
+.basis-pill.aktiv {
+  border-color: var(--brass-btn, #a8843f);
+  background: var(--brass-btn, #a8843f);
+  color: #fff;
+  font-weight: 600;
+}
+
+.basis-vorschau-liste {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.basis-vorschau-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 0.94rem;
+}
+
+.basis-vorschau-item span {
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.basis-vorschau-alle summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+.basis-vorschau-alle-liste {
+  margin: 10px 0 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 6px;
+  font-size: 0.9rem;
+}
+
+.paket-schnell-hinweis {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}

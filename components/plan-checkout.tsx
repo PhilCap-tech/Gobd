@@ -29,13 +29,13 @@ import {
  * „jährlich kündbar“.
  */
 const ENTRY_POINTS = [
-  "PDF Ihrer Verfahrensdokumentation",
+  "Vollständig individuelle Verfahrensdokumentation als PDF",
   "30 Tage Zugang zum Ändern",
   "Personen einladen (in den 30 Tagen)",
 ];
 const MEMBER_POINTS = [
   "Alles aus „Einmalig“",
-  "Zugang und neue Versionen, solange das Jahrespaket läuft",
+  "Fortlaufende Updates & Änderungshistorie, solange das Jahrespaket läuft",
   "Kündbar laut AGB",
 ];
 

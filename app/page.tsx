@@ -334,12 +334,13 @@ export default function HomePage() {
               <ul>
                 <li>
                   <strong>Schnellversion ({SV_ENTRY_LABEL}&nbsp;€ netto einmalig):</strong> Standardfassung
-                  passend zu Ihrer Größe und Branche aus ca. 6 Angaben. Stellen zum Prüfen sind markiert;
-                  30 Tage Zugang zum PDF-Download.
+                  als sofort nutzbare Standard-Gliederung passend zu Ihrer Größe und Branche aus ca. 6 Angaben.
+                  Stellen zum Prüfen sind markiert; 30 Tage Zugang zum PDF-Download.
                 </li>
                 <li>
-                  <strong>Einmalig ({V2_ENTRY_LABEL}&nbsp;€ netto einmalig):</strong> Geführter Fragebogen
-                  mit allen für Ihren Betrieb relevanten Modulen und 30 Tagen Zugang zum Dashboard. In dieser
+                  <strong>Einmalig ({V2_ENTRY_LABEL}&nbsp;€ netto einmalig):</strong> Vollständig
+                  individuelle Dokumentation über den geführten Fragebogen mit allen für Ihren Betrieb
+                  relevanten Modulen und 30 Tagen Zugang zum Dashboard. In dieser
                   Zeit können Sie Angaben anpassen, das PDF neu erstellen und Personen einladen. Danach ist
                   der Zugang gesperrt, auch der PDF-Download.
                 </li>
@@ -348,8 +349,9 @@ export default function HomePage() {
                     Dauerhaft ({V2_ENTRY_LABEL}&nbsp;€ netto einmalig + {V2_MEMBER_YEAR_LABEL}&nbsp;€
                     netto/Jahr, {V3_ENTRY_WITH_YEAR_LABEL}&nbsp;€ im 1. Jahr):
                   </strong>{" "}
-                  Alles aus „Einmalig“, aber Ihr Zugang bleibt bestehen, solange das Jahrespaket läuft. Sie
-                  können Angaben jederzeit ändern, neue Versionen mit Datum erstellen und Personen einladen.
+                  Alles aus „Einmalig“, dazu fortlaufende Updates und eine nachvollziehbare
+                  Änderungshistorie, solange das Jahrespaket läuft. Sie können Angaben jederzeit ändern,
+                  neue Versionen mit Datum erstellen und Personen einladen.
                   Die Änderungen pflegen Sie selbst ein.
                 </li>
               </ul>

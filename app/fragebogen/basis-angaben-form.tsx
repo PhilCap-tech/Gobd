@@ -13,6 +13,7 @@ import {
 import { readIntakeDraftEntry } from "@/lib/browser-storage-expiry";
 import { guestLocalDraftKey } from "@/lib/guest-start";
 import { MITARBEITENDE_OPTIONS, RECHTSFORMEN, TAETIGKEITEN } from "@/lib/intake-present";
+import { BasisModulVorschau } from "@/components/basis-modul-vorschau";
 import type { IntakeDraftSnapshot } from "@/lib/intake-draft-shared";
 import type { IntakeAnswers } from "@/lib/types";
 
@@ -191,6 +192,11 @@ export function BasisAngabenForm({
           ))}
         </select>
       </div>
+      <BasisModulVorschau
+        rechtsform={felder.rechtsform}
+        branchen={felder.branchen}
+        mitarbeitende={felder.mitarbeitende}
+      />
       <div className="field">
         <label htmlFor="basis-email">E-Mail-Adresse der Person, die anlegt</label>
         <input id="basis-email" type="email" autoComplete="email" value={felder.email} onChange={(e) => set("email", e.target.value)} required />
