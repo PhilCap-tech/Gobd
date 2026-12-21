@@ -138,6 +138,7 @@ Ein PDF ist ein Format, keine Freigabe durch die Finanzverwaltung. Wir leisten k
 ## Weiterlesen
 
 - [GoBD Verfahrensdokumentation erstellen](/blog/gobd-verfahrensdokumentation-erstellen) — Aufbau und Vorgehen
+- [Verfahrensdokumentation Lexoffice](/blog/verfahrensdokumentation-lexoffice) — eigene Abläufe, wenn die Buchhaltung in Lexoffice (Lexware Office) liegt
 - [Verfahrensdokumentation bei der Betriebsprüfung](/blog/gobd-verfahrensdokumentation-betriebspruefung) — was Prüfer typischerweise ansehen
 - [Verfahrensdokumentation für die Kasse](/blog/verfahrensdokumentation-kasse) — TSE, offene Ladenkasse, Kassenbuch
 - [Verfahrensdokumentation für GmbH und UG](/blog/verfahrensdokumentation-gmbh) — Buchführungspflicht und Verantwortung der Geschäftsführung

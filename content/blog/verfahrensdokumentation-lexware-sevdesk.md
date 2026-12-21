@@ -128,6 +128,7 @@ Als Hinweis auf das System ja, als Beschreibung nein. Ergänzen Sie Personen, We
 ## Weiterlesen
 
 - [GoBD Verfahrensdokumentation erstellen](/blog/gobd-verfahrensdokumentation-erstellen) — Aufbau der gesamten Dokumentation
+- [Verfahrensdokumentation Lexoffice](/blog/verfahrensdokumentation-lexoffice) — Belegfluss, Rechte und eigene Abläufe in Lexoffice (Lexware Office)
 - [Verfahrensdokumentation Software](/blog/verfahrensdokumentation-software) — Werkzeug zum Schreiben, nicht die Buchhaltung
 - [Verfahrensdokumentation DATEV](/blog/verfahrensdokumentation-datev) — wenn die Übergabe über DATEV und die Kanzlei läuft
 
