@@ -181,7 +181,7 @@ try {
 
 // 4) Strenge Wortregel und Sie-Form für alle neuen/aktualisierten Texte.
 const FORBIDDEN =
-  /(^|[^a-zäöüß])(fertigw*|reichtw*|garantiert|garantiew*|rechtssicherw*|prüfsicherw*|prüfungssicherw*|gobd-konformw*|intakew*|zertifiziertw*|bestseller|minutew*)/i;
+  /(^|[^a-zäöüß])(fertig\w*|reicht\w*|garantiert|garantie\w*|rechtssicher\w*|prüfsicher\w*|prüfungssicher\w*|gobd-konform\w*|intake\w*|zertifiziert\w*|bestseller|minute\w*)/i;
 const textsToCheck: string[] = [
   soloDigital.ueberschrift,
   gastro.ueberschrift,
@@ -192,7 +192,7 @@ const textsToCheck: string[] = [
 ];
 for (const text of textsToCheck) {
   assert.ok(!FORBIDDEN.test(text), "Verbotenes Wort: " + text);
-  assert.ok(!/(du|deinw*|dir)/i.test(text), "Sie-Form verletzt: " + text);
+  assert.ok(!/\b(du|dein\w*|dir)\b/i.test(text), "Sie-Form verletzt: " + text);
   assert.ok(!/Readiness/i.test(text), "Kein sichtbares Readiness: " + text);
   assert.ok(!text.includes("≠"), "Kein ≠-Zeichen: " + text);
 }
