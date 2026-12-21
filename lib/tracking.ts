@@ -154,10 +154,22 @@ export function normalizeGoogleAdsSendTo(raw: string, adsId = ""): string {
  * Errors, stubs and mock_ ids yield nothing, so the conversion is not armed.
  */
 export function purchaseSessionIdFromCheckout(
-  resolved: { error: string } | { stub: boolean; stripeSessionId: string },
+  resolved:
+    | { error: string }
+    | {
+        stub: boolean;
+        stripeSessionId: string;
+        livemode?: boolean;
+        paymentStatus?: string;
+        purchaseValueEur?: number;
+      },
 ): string {
   if ("error" in resolved) return "";
   if (resolved.stub) return "";
+  // Testmodus (livemode === false), 0-€-Bestellungen (GoBD100) und unbezahlte Sessions ausschließen.
+  if (resolved.livemode === false) return "";
+  if (resolved.paymentStatus && resolved.paymentStatus !== "paid") return "";
+  if (typeof resolved.purchaseValueEur === "number" && !(resolved.purchaseValueEur > 0)) return "";
   const id = resolved.stripeSessionId.trim();
   if (!id || isStubCheckoutSessionId(id) || !id.startsWith("cs_")) return "";
   return id;
@@ -207,6 +219,7 @@ export function saveConsent(marketing: boolean): ConsentChoice {
     ampelStartTracked = false;
     ampelResultTracked = false;
     ampelSubmitTracked = false;
+    funnelDedupKeys.clear();
   }
   window.dispatchEvent(new Event(CONSENT_EVENT));
   emitBanner();
@@ -281,6 +294,7 @@ export function trackRoute(pathname: string): void {
   enableMarketingScripts(pathname);
   trackPageView(pathname);
   trackGooglePageView(pathname);
+  trackRouteFunnelStep(pathname);
   if (pathname === "/readiness") {
     trackReadinessStart();
   }
@@ -432,6 +446,12 @@ export function trackAmpelStart(): void {
   ampelStartTracked = true;
   trackAmpelGaEvent("ampel_start");
   trackAmpelPixel("AmpelStart");
+  trackFunnelEvent({
+    step: "flow_start",
+    product: "unbekannt",
+    dedupKey: "start:ampel",
+    context: "ampel",
+  });
 }
 
 /**
@@ -444,6 +464,12 @@ export function trackAmpelResult(): void {
   ampelResultTracked = true;
   trackAmpelGaEvent("ampel_result");
   trackAmpelPixel("AmpelResult");
+  trackFunnelEvent({
+    step: "personalized_result",
+    product: "unbekannt",
+    dedupKey: "result:ampel",
+    context: "ampel_result",
+  });
 }
 
 function trackAmpelGaEvent(name: "ampel_start" | "ampel_result"): void {
@@ -645,6 +671,7 @@ export function resetTrackingForChecks(): void {
   ampelResultTracked = false;
   consentDefaultSet = false;
   lastConsentGranted = null;
+  funnelDedupKeys.clear();
 }
 
 function trackGooglePageView(pathname: string): void {
@@ -718,4 +745,240 @@ function readCookie(name: string): string | null {
     return decodeURIComponent(part.slice(eq + 1));
   }
   return null;
+}
+
+// ---------------------------------------------------------------------------
+// Paket A (Live-Test 21.12.2026): Einheitliche 8-Stufen-Funnel-Events
+// (Produkt/Paket × Gerätetyp), strikt consent-gegatet, ohne PII.
+// ---------------------------------------------------------------------------
+
+export type FunnelProduct = "schnell_49" | "einmalig_99" | "dauerhaft_148" | "unbekannt";
+export type FunnelDevice = "desktop" | "mobile";
+
+export const FUNNEL_STEPS = [
+  "landing_view",
+  "cta_click",
+  "flow_start",
+  "personalized_result",
+  "package_select",
+  "checkout_start",
+  "payment_confirmed",
+  "first_pdf_download",
+] as const;
+
+export type FunnelStep = (typeof FUNNEL_STEPS)[number];
+
+export const FUNNEL_EVENT_NAMES: Record<FunnelStep, string> = {
+  landing_view: "funnel_landing_view",
+  cta_click: "funnel_cta_click",
+  flow_start: "funnel_flow_start",
+  personalized_result: "funnel_personalized_result",
+  package_select: "funnel_package_select",
+  checkout_start: "funnel_checkout_start",
+  payment_confirmed: "funnel_payment_confirmed",
+  first_pdf_download: "funnel_first_pdf_download",
+};
+
+export const FUNNEL_PAID_STORAGE_PREFIX = "gobd_funnel_paid:";
+export const FUNNEL_PDF_STORAGE_PREFIX = "gobd_funnel_pdf:";
+
+const funnelDedupKeys = new Set<string>();
+
+/** SSR-sichere Gerätetyp-Erkennung für Funnel-Events (desktop | mobile). */
+export function detectFunnelDevice(): FunnelDevice {
+  if (typeof window === "undefined") return "desktop";
+  try {
+    if (typeof window.matchMedia === "function") {
+      if (window.matchMedia("(max-width: 767px)").matches) return "mobile";
+      if (window.matchMedia("(pointer: coarse)").matches && (window.innerWidth || 0) < 1024) {
+        return "mobile";
+      }
+    }
+    if (typeof window.innerWidth === "number" && window.innerWidth > 0 && window.innerWidth < 768) {
+      return "mobile";
+    }
+  } catch {
+    /* matchMedia unavailable */
+  }
+  return "desktop";
+}
+
+export function funnelProductFromPlan(plan: string | null | undefined): FunnelProduct {
+  const key = (plan ?? "").trim().toLowerCase();
+  if (key === "schnell" || key === "schnell_49" || key === "sv49") return "schnell_49";
+  if (key === "member" || key === "mitglied" || key === "dauerhaft" || key === "dauerhaft_148") {
+    return "dauerhaft_148";
+  }
+  if (key === "single" || key === "einstieg" || key === "einmalig" || key === "einmalig_99") {
+    return "einmalig_99";
+  }
+  return "unbekannt";
+}
+
+export function funnelProductFromValueEur(valueEur: number | undefined): FunnelProduct {
+  if (valueEur === 49) return "schnell_49";
+  if (valueEur === 99) return "einmalig_99";
+  if (valueEur === 148) return "dauerhaft_148";
+  return "unbekannt";
+}
+
+export function funnelProductFromHref(href: string): FunnelProduct {
+  const raw = href.trim();
+  if (!raw) return "unbekannt";
+  try {
+    const parsed = new URL(raw, "https://gobd.invalid");
+    if (parsed.pathname.toLowerCase().includes("/schnellversion")) return "schnell_49";
+    return funnelProductFromPlan(parsed.searchParams.get("paket"));
+  } catch {
+    return raw.toLowerCase().includes("/schnellversion") ? "schnell_49" : "unbekannt";
+  }
+}
+
+function isArticlePath(pathname: string): boolean {
+  return (
+    pathname === "/blog" ||
+    pathname.startsWith("/blog/") ||
+    pathname === "/fragen" ||
+    pathname.startsWith("/fragen/") ||
+    pathname.startsWith("/branchen/") ||
+    pathname.startsWith("/resources/") ||
+    pathname === "/muster-gliederung"
+  );
+}
+
+function trackRouteFunnelStep(pathname: string): void {
+  if (pathname === "/") {
+    trackFunnelEvent({
+      step: "landing_view",
+      product: "unbekannt",
+      dedupKey: "landing:/",
+      context: "homepage",
+    });
+    return;
+  }
+  if (isArticlePath(pathname)) {
+    trackFunnelEvent({
+      step: "landing_view",
+      product: "unbekannt",
+      dedupKey: `landing:${pathname}`,
+      context: "article",
+    });
+    return;
+  }
+  if (pathname === "/fragebogen") {
+    trackFunnelEvent({
+      step: "flow_start",
+      product: "unbekannt",
+      dedupKey: "start:/fragebogen",
+      context: "fragebogen",
+    });
+    return;
+  }
+  if (pathname === "/schnellversion") {
+    trackFunnelEvent({
+      step: "flow_start",
+      product: "schnell_49",
+      dedupKey: "start:/schnellversion",
+      context: "schnellversion",
+    });
+  }
+}
+
+export type FunnelEventInput = {
+  step: FunnelStep;
+  product?: FunnelProduct;
+  device?: FunnelDevice;
+  /** Optionale In-Memory-Deduplizierung (bei payment_confirmed / first_pdf_download zusätzlich sessionStorage). */
+  dedupKey?: string;
+  /** Nur für payment_confirmed: Stripe-Session-ID (keine PII). */
+  transactionId?: string;
+  /** Kurzer technischer Kontext ohne PII (z. B. "homepage", "gast_checkout"). */
+  context?: string;
+};
+
+/**
+ * Einheitliches, consent-konformes GA4-Funnel-Event mit Produkt/Paket und Gerätetyp.
+ * Sendet ohne Marketing-Einwilligung, auf Token-Seiten oder ohne GA4-ID nichts.
+ */
+export function trackFunnelEvent(input: FunnelEventInput): boolean {
+  if (typeof window === "undefined") return false;
+  if (blockTokenLanding()) return false;
+  if (!hasMarketingConsent()) return false;
+
+  const dedup = input.dedupKey?.trim() ?? "";
+  if (dedup && funnelDedupKeys.has(dedup)) return false;
+
+  const storageKey =
+    input.step === "payment_confirmed" && input.transactionId?.trim()
+      ? `${FUNNEL_PAID_STORAGE_PREFIX}${input.transactionId.trim()}`
+      : input.step === "first_pdf_download" && dedup
+        ? `${FUNNEL_PDF_STORAGE_PREFIX}${dedup}`
+        : "";
+  if (storageKey && readStorageFlag(window.sessionStorage, storageKey)) {
+    if (dedup) funnelDedupKeys.add(dedup);
+    return false;
+  }
+
+  const gaId = getGaMeasurementId();
+  if (!gaId || !armGoogleTag() || !window.gtag) return false;
+
+  const product = input.product ?? "unbekannt";
+  const device = input.device ?? detectFunnelDevice();
+  const payload: Record<string, string> = {
+    send_to: gaId,
+    funnel_step: input.step,
+    product,
+    device,
+  };
+  if (input.step === "payment_confirmed" && input.transactionId?.trim()) {
+    payload.transaction_id = input.transactionId.trim();
+  }
+  if (input.context?.trim()) {
+    payload.funnel_context = input.context.trim().slice(0, 64);
+  }
+
+  window.gtag("event", FUNNEL_EVENT_NAMES[input.step], payload);
+  if (dedup) funnelDedupKeys.add(dedup);
+  if (storageKey) writeStorageFlag(window.sessionStorage, storageKey);
+  return true;
+}
+
+/**
+ * Funnel-Schritt 7 („bestätigte Zahlung“), ausgerichtet an trackPurchaseConversion:
+ * 0-€-Bestellungen (GoBD100), Stubs und fehlende Einwilligung werden ausgeschlossen;
+ * Deduplizierung über die Stripe-Session-ID verhindert Doppelzählung bei Login/Reload.
+ */
+export function trackConfirmedPaymentFunnel(
+  sessionId: string,
+  valueEur?: number,
+  product?: FunnelProduct,
+): boolean {
+  if (typeof valueEur === "number" && !(valueEur > 0)) return false;
+  const id = sessionId.trim();
+  if (!id || !id.startsWith("cs_") || isStubCheckoutSessionId(id)) return false;
+  return trackFunnelEvent({
+    step: "payment_confirmed",
+    product: product ?? funnelProductFromValueEur(valueEur),
+    dedupKey: `paid:${id}`,
+    transactionId: id,
+  });
+}
+
+/**
+ * Funnel-Schritt 8 („erster PDF-Download“): dedupliziert je Dokument/Session,
+ * damit mehrfache Downloads derselben Datei den Erst-Download nicht aufblähen.
+ */
+export function trackFirstPdfDownload(input: {
+  docKey: string;
+  product?: FunnelProduct;
+  context?: string;
+}): boolean {
+  const normalized = input.docKey.trim().replace(/[^A-Za-z0-9_.:/-]/g, "").slice(0, 120);
+  if (!normalized) return false;
+  return trackFunnelEvent({
+    step: "first_pdf_download",
+    product: input.product ?? "unbekannt",
+    dedupKey: normalized,
+    context: input.context,
+  });
 }

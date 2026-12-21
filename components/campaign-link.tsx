@@ -5,7 +5,12 @@ import { useCallback, useEffect, useState, type MouseEvent, type ReactNode } fro
 import { campaignTargetHref } from "@/lib/campaign-params";
 import { createHomeCtaGesture, sendHomeCta } from "@/lib/home-cta-beacon";
 import type { HomeCtaId } from "@/lib/home-cta-event";
-import { hasMarketingConsent, subscribeConsent } from "@/lib/tracking";
+import {
+  funnelProductFromHref,
+  hasMarketingConsent,
+  subscribeConsent,
+  trackFunnelEvent,
+} from "@/lib/tracking";
 
 /**
  * Server render keeps `href`. After hydration, and again on click, utm_* and
@@ -43,6 +48,11 @@ export function CampaignLink({
 
   function emit(): void {
     if (cta) sendHomeCta(cta);
+    trackFunnelEvent({
+      step: "cta_click",
+      product: funnelProductFromHref(href),
+      context: cta || href,
+    });
   }
 
   function onMouseDown(event: MouseEvent<HTMLAnchorElement>) {

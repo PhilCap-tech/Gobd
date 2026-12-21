@@ -1,26 +1,35 @@
 "use client";
 
 import { useEffect } from "react";
-import { subscribeConsent, trackPurchaseConversion } from "@/lib/tracking";
+import {
+  subscribeConsent,
+  trackConfirmedPaymentFunnel,
+  trackPurchaseConversion,
+  type FunnelProduct,
+} from "@/lib/tracking";
 
 /**
- * One Google Ads purchase conversion per paid Stripe checkout session.
- * Reloads are ignored via the session storage key. No send_to env, no consent,
- * or a session that is not paid: the tracker sends nothing.
+ * One Google Ads purchase conversion + GA4 funnel payment_confirmed per paid
+ * Stripe checkout session. Reloads and later login hops are ignored via the
+ * session-id dedup store. No consent, 0 € coupon, or unpaid session: sends nothing.
  */
 export function PurchaseConversion({
   sessionId,
   valueEur,
+  product,
 }: {
   sessionId: string;
   valueEur?: number;
+  product?: FunnelProduct;
 }) {
   useEffect(() => {
-    trackPurchaseConversion(sessionId, valueEur);
-    return subscribeConsent(() => {
+    function fire() {
       trackPurchaseConversion(sessionId, valueEur);
-    });
-  }, [sessionId, valueEur]);
+      trackConfirmedPaymentFunnel(sessionId, valueEur, product);
+    }
+    fire();
+    return subscribeConsent(fire);
+  }, [sessionId, valueEur, product]);
 
   return null;
 }

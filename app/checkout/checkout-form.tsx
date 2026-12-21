@@ -36,6 +36,7 @@ import {
 } from "@/lib/pricing";
 import { PAKET_KOSTENPFLICHTIG_BESTELLEN, readBasisEmail } from "@/lib/basis-angaben";
 import { GAST_KONTO_BESTEHT_CODE, GAST_KONTO_LOGIN } from "@/lib/gast-kauf";
+import { funnelProductFromPlan, subscribeConsent, trackFunnelEvent } from "@/lib/tracking";
 
 type CheckoutAudience = "kunde" | "steuerberater";
 
@@ -74,6 +75,29 @@ export function CheckoutForm({
   paketSeite = false,
 }: CheckoutFormProps) {
   const [paket, setPaket] = useState<PlanPackage>(planOffer?.initialPackage ?? "mitglied");
+  const hasPlanOffer = Boolean(planOffer);
+  useEffect(() => {
+    if (!hasPlanOffer) return;
+    function fire() {
+      trackFunnelEvent({
+        step: "package_select",
+        product: funnelProductFromPlan(paket),
+        dedupKey: `pkg:init:${paket}`,
+        context: paketSeite ? "paket_seite" : "checkout",
+      });
+    }
+    fire();
+    return subscribeConsent(fire);
+  }, [hasPlanOffer, paket, paketSeite]);
+
+  function onPaketChange(next: PlanPackage) {
+    setPaket(next);
+    trackFunnelEvent({
+      step: "package_select",
+      product: funnelProductFromPlan(next),
+      context: paketSeite ? "paket_seite" : "checkout",
+    });
+  }
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const partner = audience === "steuerberater";
   const includedFirmNote =
@@ -200,6 +224,11 @@ export function CheckoutForm({
         setAccountExists(data.code === GAST_KONTO_BESTEHT_CODE);
         return;
       }
+      trackFunnelEvent({
+        step: "checkout_start",
+        product: planOffer ? funnelProductFromPlan(paket) : "unbekannt",
+        context: gast ? "gast_checkout" : "account_checkout",
+      });
       window.location.href = data.url;
     } catch {
       setError("Netzwerkfehler. Bitte erneut versuchen.");
@@ -213,7 +242,7 @@ export function CheckoutForm({
     {planOffer ? (
       <div className="paket-oben">
         <p className="hint">{PLAN_B2B_NOTICE}</p>
-        <PlanPackageSelect value={paket} onChange={setPaket} texts={planOffer.packageTexts} />
+        <PlanPackageSelect value={paket} onChange={onPaketChange} texts={planOffer.packageTexts} />
       </div>
     ) : null}
     <div className="grid-2">
