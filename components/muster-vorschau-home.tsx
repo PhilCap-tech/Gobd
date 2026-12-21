@@ -13,6 +13,11 @@ import {
   MV_URLBAR,
   mvPageLine,
 } from "@/lib/muster-viewer-copy";
+import {
+  MUSTER_GLIEDERUNG_HOME_LEAD,
+  MUSTER_GLIEDERUNG_HOME_LINK_LABEL,
+  MUSTER_GLIEDERUNG_PATH,
+} from "@/lib/muster-gliederung-copy";
 
 /** Abschnitt #muster der Startseite (Mockup v1): Text links, Vorschau des Viewers rechts. Die Vorschau ist nur Ansicht, der Button führt auf /muster. */
 export function MusterVorschauHome() {
@@ -28,6 +33,12 @@ export function MusterVorschauHome() {
           <p>
             <Link className={`btn ${home.btnSec}`} href="/muster">
               {MV_BUTTON}
+            </Link>
+          </p>
+          <p style={{ marginTop: "12px", fontSize: "0.94rem" }}>
+            {MUSTER_GLIEDERUNG_HOME_LEAD}{" "}
+            <Link className={home.inlineLink} href={MUSTER_GLIEDERUNG_PATH}>
+              {MUSTER_GLIEDERUNG_HOME_LINK_LABEL}
             </Link>
           </p>
         </div>

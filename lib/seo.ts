@@ -86,6 +86,7 @@ export const INDEXABLE_STATIC_PATHS = [
   "/resources/10-offene-punkte",
   "/resources/inhalt-verfahrensdokumentation",
   "/muster",
+  "/muster-gliederung",
   "/steuerberater",
   "/impressum",
   "/datenschutz",
