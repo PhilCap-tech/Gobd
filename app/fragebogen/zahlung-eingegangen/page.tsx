@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { PurchaseConversion } from "@/components/purchase-conversion";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { LoginCodeForm } from "@/app/login/login-code-form";
@@ -39,6 +40,13 @@ export default async function GastZahlungPage({
     <>
       <SiteHeader backHref="/" backLabel="← Zur Startseite" />
       <main className="wrap page">
+        {step.purchaseSessionId ? (
+          <PurchaseConversion
+            sessionId={step.purchaseSessionId}
+            valueEur={step.purchaseValueEur}
+            product={step.product}
+          />
+        ) : null}
         <h1>Zahlung eingegangen</h1>
         <p className="lead">{gastZahlungText(step.email)}</p>
         <LoginCodeForm next={step.next} resolveOwner lead={GAST_CODE_HINWEIS} />

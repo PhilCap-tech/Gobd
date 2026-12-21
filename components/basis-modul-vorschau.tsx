@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { subscribeConsent, trackFunnelEvent } from "@/lib/tracking";
 import {
   berechneBasisModulVorschau,
   type BelegwegAuswahl,
@@ -35,6 +36,21 @@ export function BasisModulVorschau({
 }) {
   const [kasse, setKasse] = useState<KasseAuswahl>("auto");
   const [belegweg, setBelegweg] = useState<BelegwegAuswahl>("gemischt");
+  const hasSelection = Boolean(rechtsform.trim() || branchen.length > 0 || mitarbeitende.trim());
+
+  useEffect(() => {
+    if (!hasSelection) return;
+    function fire() {
+      trackFunnelEvent({
+        step: "personalized_result",
+        product: "unbekannt",
+        dedupKey: "result:fragebogen",
+        context: "modul_vorschau",
+      });
+    }
+    fire();
+    return subscribeConsent(fire);
+  }, [hasSelection]);
 
   const vorschau = useMemo(
     () =>

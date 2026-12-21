@@ -157,6 +157,10 @@ export type CheckoutIdentity = {
   guestOrder?: import("@/lib/gast-kauf").GastOrder;
   /** Tatsächliche Stripe-Beträge in Cent (inkl. 0 bei 100-%-Gutschein / Rabatt). */
   orderAmounts?: CheckoutOrderAmounts;
+  /** Stripe payment_status der Session (z. B. "paid", "no_payment_required"). */
+  paymentStatus?: string;
+  /** Produkt/Paket aus den Stripe-Metadaten für die Funnel-Zuordnung. */
+  plan?: "single" | "member" | "schnell";
 };
 
 export type CheckoutOrderAmounts = {

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, type MouseEvent, type ReactNode } from "react";
 import { createHomeCtaGesture, releaseHomeView, sendHomeCta, sendHomeView } from "@/lib/home-cta-beacon";
 import type { HomeCtaId } from "@/lib/home-cta-event";
+import { funnelProductFromHref, trackFunnelEvent } from "@/lib/tracking";
 
 /**
  * Homepage control that is not a campaign link. The beacon does not
@@ -24,6 +25,11 @@ export function HomeCtaLink({
 
   function emit(): void {
     sendHomeCta(cta);
+    trackFunnelEvent({
+      step: "cta_click",
+      product: funnelProductFromHref(href),
+      context: cta,
+    });
   }
 
   function onMouseDown(event: MouseEvent<HTMLAnchorElement>) {

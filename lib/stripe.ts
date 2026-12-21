@@ -727,6 +727,16 @@ export async function resolveCheckoutSession(
     const guestOrder = gastOrderFromSession(session);
     const orderAmounts = checkoutOrderAmountsFromSession(session);
     const purchaseValueEur = netPurchaseValueEurFromStripeSession(session);
+    const metaKind = session.metadata?.gobd_kind?.trim();
+    const metaPlan = session.metadata?.gobd_plan?.trim();
+    const plan: "single" | "member" | "schnell" | undefined =
+      session.metadata?.sv49 === "1"
+        ? "schnell"
+        : metaPlan === "member" || metaKind === "reactivate"
+          ? "member"
+          : metaPlan === "single" || metaKind === "entry"
+            ? "single"
+            : undefined;
     return {
       email,
       company: session.metadata?.company || "",
@@ -746,6 +756,8 @@ export async function resolveCheckoutSession(
       ...(guestOrder ? { guestOrder } : {}),
       ...(orderAmounts ? { orderAmounts } : {}),
       ...(purchaseValueEur !== undefined ? { purchaseValueEur } : {}),
+      ...(session.payment_status ? { paymentStatus: session.payment_status } : {}),
+      ...(plan ? { plan } : {}),
     };
   } catch (error) {
     const kind = checkoutLookupError(error);

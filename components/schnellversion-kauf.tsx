@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { subscribeConsent, trackFunnelEvent } from "@/lib/tracking";
 import styles from "@/components/schnellversion-ui.module.css";
 import {
   readSvAnswersSnapshot,
@@ -38,6 +39,21 @@ export function SchnellversionKauf() {
   const [agb, setAgb] = useState(false);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
+  const hasAnswers = Boolean(answers);
+
+  useEffect(() => {
+    if (!hasAnswers) return;
+    function fire() {
+      trackFunnelEvent({
+        step: "package_select",
+        product: "schnell_49",
+        dedupKey: "pkg:schnell_49",
+        context: "schnellversion_kauf",
+      });
+    }
+    fire();
+    return subscribeConsent(fire);
+  }, [hasAnswers]);
 
 
   async function buy() {
@@ -64,6 +80,11 @@ export function SchnellversionKauf() {
         setPending(false);
         return;
       }
+      trackFunnelEvent({
+        step: "checkout_start",
+        product: "schnell_49",
+        context: "schnellversion_checkout",
+      });
       window.location.assign(payload.url);
     } catch {
       setError(SV_CHECKOUT_START_FAILED);

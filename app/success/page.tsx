@@ -174,6 +174,7 @@ const loadSuccessPage = cache(async function loadSuccessPage(
       ? await lookupSuccessPurchase(sessionId, resolveCheckoutSession)
       : null;
   const purchaseSessionId =
+    !compAccess &&
     purchaseLookup &&
     ("error" in purchaseLookup || countsInReporting(purchaseLookup.entityId))
       ? purchaseSessionIdFromCheckout(purchaseLookup)
