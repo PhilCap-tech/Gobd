@@ -28,6 +28,7 @@ import { schnellversionOffered } from "@/lib/schnellversion-flag";
 import { creditHintVisible } from "@/lib/schnellversion-credit";
 import { anrechnungBis, listSvPurchases } from "@/lib/schnellversion-record";
 import { formatSvDate } from "@/lib/schnellversion-copy";
+import { SV_ENTRY_LABEL } from "@/lib/pricing";
 
 export const dynamic = "force-dynamic";
 
@@ -37,6 +38,19 @@ export const metadata: Metadata = {
 };
 
 /** Paketwahl + Zahlung nach der letzten Frage (Login zuerst). */
+
+function SchnellversionHinweis() {
+  if (!schnellversionOffered()) return null;
+  return (
+    <p className="hint paket-schnell-hinweis">
+      Nur eine sofort nutzbare Standard-Gliederung gesucht? Die{" "}
+      <strong>Standardfassung (Schnellversion, {SV_ENTRY_LABEL} € netto einmalig)</strong>{" "}
+      erhalten Sie nach ca. 6 Angaben:{" "}
+      <a href="/schnellversion">Zur Schnellversion ({SV_ENTRY_LABEL} € netto)</a>.
+    </p>
+  );
+}
+
 export default async function PaketPage({
   searchParams,
 }: {
@@ -68,6 +82,7 @@ export default async function PaketPage({
             }}
             paketSeite
           />
+          <SchnellversionHinweis />
         </main>
         <SiteFooter />
       </>
@@ -121,6 +136,7 @@ export default async function PaketPage({
             packageTexts: planPackageTextsV3(),
           }}
         />
+        <SchnellversionHinweis />
       </main>
       <SiteFooter />
     </>
