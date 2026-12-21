@@ -278,7 +278,8 @@ export function bereichQuestionLines(
   options: { skip?: string[]; title?: string; keepFiktiv?: boolean } = {},
 ): string[] {
   const pending = new Set(unconfirmedSuggestionKeys(entry));
-  const values = { ...(entry?.values ?? {}) };
+  const rawValues = { ...(entry?.values ?? {}) };
+  const values = { ...rawValues };
   let suppressed = false;
   for (const field of question.fields) {
     if (pending.has(field.key) || (!options.keepFiktiv && valueContainsFiktiv(values[field.key]))) {
@@ -297,18 +298,23 @@ export function bereichQuestionLines(
   }
   const title = options.title ?? question.title;
   const head = `**${title}:**`;
-  if (status === "bestaetigt") {
-    const visible = question.fields.filter((field) => !options.skip?.includes(field.key));
-    const parts = visible
+  const visible = question.fields.filter((field) => !options.skip?.includes(field.key));
+  const collectParts = (source: Record<string, unknown> | undefined) =>
+    visible
       .map((field) => {
-        const value = inline(shown(field, printable?.values?.[field.key]));
+        const raw = source?.[field.key];
+        if (!options.keepFiktiv && valueContainsFiktiv(raw)) return "";
+        const value = inline(shown(field, raw));
         if (!value) return "";
         const name = sentenceLabel(field.label);
-        const head = sentenceLabel(title);
-        if (visible.length === 1 && name && head.endsWith(` ${name}`)) return value;
+        const h = sentenceLabel(title);
+        if (visible.length === 1 && name && h.endsWith(` ${name}`)) return value;
         return prefixFieldLabel(field.label, value, title);
       })
       .filter(Boolean);
+
+  if (status === "bestaetigt") {
+    const parts = collectParts(printable?.values);
     if (!parts.length) {
       if (suppressed) return [`${head} noch zu klären. Siehe offene Punkte.`];
       return [`${head} ${question.id.startsWith("UO") ? M01_OFFEN_SATZ : "bestätigt, ohne nähere Angabe."}`];
@@ -321,6 +327,12 @@ export function bereichQuestionLines(
   if (storedEntfaelltStatus(status)) {
     const reason = clean(printable?.reason ?? "").replace(/\.+$/u, "");
     return [`${head} entfällt${reason ? `. Grund: ${reason}` : ""}.`];
+  }
+  if (!status) {
+    const unconfirmedParts = collectParts(printable?.values);
+    if (unconfirmedParts.length) {
+      return [`${head} bereits angegeben, noch nicht bestätigt (${unconfirmedParts.join(". ")}). Siehe offene Punkte.`];
+    }
   }
   const note = status === "unbekannt" ? klaerNotizSuffix(klaerNotizText(question.fields, printable?.values)) : "";
   return [`${head} noch zu klären. Siehe offene Punkte.${note}`];

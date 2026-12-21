@@ -73,6 +73,7 @@ export type FrageOpenPoint = {
   /** Legacy rule ids to skip once this question has any status. */
   suppress: string[];
   responsibility?: string;
+  source?: "fragebogen" | "pruefhinweis";
 };
 
 const FRAGE_OPEN: Record<FrageId, FrageOpenPoint> = {
@@ -705,8 +706,12 @@ export function documentAnswers(answers: IntakeAnswers): IntakeAnswers {
   return next;
 }
 
+function usesCatalogForOpenPoints(answers: IntakeAnswers): boolean {
+  return hasCatalogAnswers(answers) || (isGesamt(answers) && Object.keys(answers.katalog ?? {}).length > 0);
+}
+
 export function suppressRuleForFragen(ruleId: string, answers: IntakeAnswers): boolean {
-  if (hasCatalogAnswers(answers)) return catalogSuppressesRule(ruleId, answers);
+  if (usesCatalogForOpenPoints(answers)) return catalogSuppressesRule(ruleId, answers);
   if (!hasFrageStatuses(answers)) return false;
   for (const id of MVP_FRAGE_IDS) {
     const entry = answers.fragen?.[id];
@@ -717,7 +722,7 @@ export function suppressRuleForFragen(ruleId: string, answers: IntakeAnswers): b
 }
 
 export function openPointsFromFragen(answers: IntakeAnswers): FrageOpenPoint[] {
-  if (hasCatalogAnswers(answers)) return catalogOpenPoints(answers);
+  if (usesCatalogForOpenPoints(answers)) return catalogOpenPoints(answers);
   if (!hasFrageStatuses(answers)) return [];
   const points: FrageOpenPoint[] = [];
   for (const id of MVP_FRAGE_IDS) {

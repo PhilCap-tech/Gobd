@@ -79,6 +79,7 @@ import {
   statusMissingSummary,
   sameSuggestion,
   orderSuggestionKeys,
+  suggestionCountsAsAnswered,
   unconfirmedSuggestionKeys,
   valueContainsFiktiv,
   vorschlagOkAfterValueEdit,
@@ -598,6 +599,7 @@ export type CatalogOpenPoint = {
   suppress: string[];
   /** Rolle aus G05 oder AF03, soweit bestätigt. */
   responsibility?: string;
+  source?: "fragebogen" | "pruefhinweis";
 };
 
 export function catalogState(answers: IntakeAnswers): CatalogState {
@@ -1920,6 +1922,48 @@ function pointFor(id: string): CatalogOpenPoint {
   };
 }
 
+function unconfirmedValuePreview(
+  question: CatalogQuestion,
+  entry: CatalogState[string] | undefined,
+  answers: IntakeAnswers,
+): string {
+  if (!entry?.values) return "";
+  const bits = summaryBits(question, entry, answers);
+  if (!bits.length) return "";
+  const joined = bits.join(", ").replace(/\s+/g, " ").trim();
+  if (!joined) return "";
+  return joined.length > 110 ? `${joined.slice(0, 107).trimEnd()} …` : joined;
+}
+
+function withUnconfirmedValues(point: CatalogOpenPoint, preview: string): CatalogOpenPoint {
+  if (!preview) return point;
+  const base = point.text.trim();
+  const replacement = `bereits angegeben (${preview}), noch nicht bestätigt.`;
+  if (/,?\s+(ist|sind)\s+nicht\s+angegeben\.$/i.test(base)) {
+    return {
+      ...point,
+      text: base.replace(/,?\s+(ist|sind)\s+nicht\s+angegeben\.$/i, `: ${replacement}`),
+    };
+  }
+  if (/,?\s+(ist|sind)\s+nicht\s+als\s+gelebte\s+(?:Angabe|Praxis)\s+bestätigt\.$/i.test(base)) {
+    return {
+      ...point,
+      text: base.replace(
+        /,?\s+(ist|sind)\s+nicht\s+als\s+gelebte\s+(?:Angabe|Praxis)\s+bestätigt\.$/i,
+        `: ${replacement}`,
+      ),
+    };
+  }
+  return {
+    ...point,
+    text: `${base} Bereits angegeben (${preview}), noch nicht bestätigt.`,
+  };
+}
+
+function usesCatalogPoints(answers: IntakeAnswers): boolean {
+  return hasCatalogAnswers(answers) || (isGesamt(answers) && Object.keys(answers.katalog ?? {}).length > 0);
+}
+
 export function catalogOpenPoints(answers: IntakeAnswers): CatalogOpenPoint[] {
   const points: CatalogOpenPoint[] = [];
   if (kanzleiWiderspruch(answers)) {
@@ -1929,41 +1973,73 @@ export function catalogOpenPoints(answers: IntakeAnswers): CatalogOpenPoint[] {
       text: KANZLEI_WIDERSPRUCH_OFFEN,
       chapter: "modul-m01",
       suppress: [],
+      source: "pruefhinweis",
     });
   }
-  if (!hasCatalogAnswers(answers)) return points;
+  if (!usesCatalogPoints(answers)) return points;
   const state = catalogState(answers);
+  const gesamt = isGesamt(answers);
   const suggestionChannels = asList(valuesOf(state, "C01").kanaele);
   const suggestionScope = asList(valuesOf(state, "A02").belegartenScope);
+  const seenFragebogen = new Set<string>();
+
   for (const step of CATALOG_STEPS) {
+    if (step.id === BETRIEBS_CHECK_STEP_ID || step.id === MODUL_UEBERSICHT_STEP_ID) continue;
     if (!catalogStepApplies(step, answers)) continue;
     for (const question of step.questions) {
       if (!catalogQuestionApplies(question, answers)) continue;
       if (question.id === "BU07" && kanzleiAbgelehnt(answers)) continue;
-      const status = state[question.id]?.status;
-      if (!status && question.statusOptional) {
-        const needsPoint = m01StatusOptional(question.id)
-          ? m01NeedsOpenPoint(question.id, state[question.id])
-          : true;
-        if (needsPoint) {
-          const point = pointFor(question.id);
+      const entry = state[question.id];
+      const status = entry?.status;
+      const fieldKeys = question.fields.map((field) => field.key);
+      const alreadySeen = seenFragebogen.has(question.id);
+      seenFragebogen.add(question.id);
+
+      // 1. Questionnaire open items (1-to-1 with Web reviewOpenItems)
+      if (!alreadySeen) {
+        if (status === "unbekannt") {
+          const base: CatalogOpenPoint = { ...pointFor(question.id), source: "fragebogen" };
+          const hasSelectedSystems =
+            question.id === "B01" && asRows(entry?.values?.systeme).length > 0;
+          const preview = unconfirmedValuePreview(question, entry, answers);
+          const note = klaerNotizText(question.fields, entry?.values);
+          const point =
+            hasSelectedSystems && preview
+              ? withUnconfirmedValues(base, preview)
+              : note
+                ? withKlaerNotiz(base, note)
+                : withUnconfirmedValues(base, preview);
+          const existing = points.findIndex((item) => item.id === point.id);
+          if (existing === -1) points.push(point);
+          else if (points[existing].text !== point.text && points[existing].text === base.text) points[existing] = point;
+        } else if (status === "geplant") {
+          const point: CatalogOpenPoint = { ...pointFor(question.id), source: "fragebogen" };
           if (!points.some((item) => item.id === point.id)) points.push(point);
+        } else {
+          const answered = suggestionCountsAsAnswered(entry, fieldKeys);
+          const unconfirmedOpen =
+            !answered &&
+            (gesamt ||
+              status === "bestaetigt" ||
+              (question.statusOptional &&
+                (m01StatusOptional(question.id) ? m01NeedsOpenPoint(question.id, entry) : true)));
+          const m01Gap =
+            !unconfirmedOpen &&
+            Boolean(question.statusOptional) &&
+            m01NeedsOpenPoint(question.id, entry);
+          if (unconfirmedOpen || m01Gap) {
+            const preview = unconfirmedValuePreview(question, entry, answers);
+            const point: CatalogOpenPoint = {
+              ...withUnconfirmedValues(pointFor(question.id), preview),
+              source: unconfirmedOpen ? "fragebogen" : "pruefhinweis",
+            };
+            if (!points.some((item) => item.id === point.id)) points.push(point);
+          }
         }
-      } else if (question.statusOptional && m01NeedsOpenPoint(question.id, state[question.id])) {
-        const point = pointFor(question.id);
-        if (!points.some((item) => item.id === point.id)) points.push(point);
       }
-      if (
-        status === "bestaetigt" &&
-        unconfirmedSuggestionKeys(
-          state[question.id],
-          question.fields.map((field) => field.key),
-        ).length
-      ) {
-        const point = pointFor(question.id);
-        if (!points.some((item) => item.id === point.id)) points.push(point);
-      }
-      if (status === "bestaetigt" && !isMusterSample(answers) && valueContainsFiktiv(state[question.id]?.values)) {
+
+      // 2. Automated PDF cross-check / consistency notices (Prüfhinweise)
+      if (status === "bestaetigt" && !isMusterSample(answers) && valueContainsFiktiv(entry?.values)) {
         const base = pointFor(question.id);
         if (!points.some((item) => item.id === `op-beispielwert-${question.id.toLowerCase()}`)) {
           points.push({
@@ -1972,21 +2048,14 @@ export function catalogOpenPoints(answers: IntakeAnswers): CatalogOpenPoint[] {
             text: BEISPIELWERT_OFFEN,
             chapter: base.chapter,
             suppress: [],
+            source: "pruefhinweis",
           });
         }
       }
-      if (status === "unbekannt" || status === "geplant") {
-        const base = pointFor(question.id);
-        const point =
-          status === "unbekannt"
-            ? withKlaerNotiz(base, klaerNotizText(question.fields, state[question.id]?.values))
-            : base;
-        const existing = points.findIndex((item) => item.id === point.id);
-        if (existing === -1) points.push(point);
-        else if (points[existing].text !== point.text && points[existing].text === base.text) points[existing] = point;
-      }
       if (question.id === "H01" && status !== "bestaetigt") {
-        if (!points.some((point) => point.id === "op-h01")) points.push(pointFor("H01"));
+        if (!points.some((point) => point.id === "op-h01")) {
+          points.push({ ...pointFor("H01"), source: "pruefhinweis" });
+        }
       }
       if (
         question.id === "H01" &&
@@ -1994,7 +2063,7 @@ export function catalogOpenPoints(answers: IntakeAnswers): CatalogOpenPoint[] {
         !isKeineKontrolleValues(valuesOf(state, "H01"))
       ) {
         const rows = completeControls(asRows(valuesOf(state, "H01").kontrollen));
-        if (!rows.length) points.push(pointFor("H01"));
+        if (!rows.length) points.push({ ...pointFor("H01"), source: "pruefhinweis" });
       }
       if (
         status === "bestaetigt" &&
@@ -2007,6 +2076,7 @@ export function catalogOpenPoints(answers: IntakeAnswers): CatalogOpenPoint[] {
           id: `${base.id}-keine`,
           priority: "mittel",
           text: KEINE_KONTROLLE_SATZ,
+          source: "pruefhinweis",
         });
       }
       if (
@@ -2016,10 +2086,10 @@ export function catalogOpenPoints(answers: IntakeAnswers): CatalogOpenPoint[] {
           (key) => valuesOf(state, "A03")[key] === "unbekannt",
         )
       ) {
-        points.push(pointFor("A03"));
+        points.push({ ...pointFor("A03"), source: "pruefhinweis" });
       }
       if (question.id === "E02" && status === "bestaetigt" && asText(valuesOf(state, "E02").validierung) !== "ja_bestaetigt") {
-        points.push(pointFor("E02"));
+        points.push({ ...pointFor("E02"), source: "pruefhinweis" });
       }
       if (
         question.id === "G06" &&
@@ -2034,13 +2104,14 @@ export function catalogOpenPoints(answers: IntakeAnswers): CatalogOpenPoint[] {
           text: "Ein Wiederherstellungstest ist nicht angegeben.",
           chapter: "10-berechtigungen-sicherung",
           suppress: ["op-backup-test"],
+          source: "pruefhinweis",
         });
       }
       if (question.id === "H04" && status === "bestaetigt" && asText(valuesOf(state, "H04").status) !== "bestaetigt") {
-        points.push(pointFor("H04"));
+        points.push({ ...pointFor("H04"), source: "pruefhinweis" });
       }
       if (question.id === "F05" && status === "bestaetigt" && asText(valuesOf(state, "F05").nachweisVorhanden) !== "ja") {
-        points.push(pointFor("F05"));
+        points.push({ ...pointFor("F05"), source: "pruefhinweis" });
       }
       if (
         question.id === "A01" &&
@@ -2054,6 +2125,7 @@ export function catalogOpenPoints(answers: IntakeAnswers): CatalogOpenPoint[] {
             text: gap.text,
             chapter: "03-systeme-datenfluss",
             suppress: [],
+            source: "pruefhinweis",
           });
         }
       }
@@ -2066,6 +2138,7 @@ export function catalogOpenPoints(answers: IntakeAnswers): CatalogOpenPoint[] {
             text: "Mindestens eine mitgeltende Unterlage muss noch ergänzt werden.",
             chapter: "13-mitgeltende-unterlagen",
             suppress: [],
+            source: "pruefhinweis",
           });
         }
       }
@@ -2074,11 +2147,11 @@ export function catalogOpenPoints(answers: IntakeAnswers): CatalogOpenPoint[] {
         status === "bestaetigt" &&
         cardQuestionLacksFacts(question.id, valuesOf(state, question.id), suggestionChannels, suggestionScope)
       ) {
-        points.push(pointFor(question.id));
+        points.push({ ...pointFor(question.id), source: "pruefhinweis" });
       }
       if (question.id === "AF01" && !points.some((point) => point.id === "op-af01-liste")) {
         const liste = fristenlistePunkt(state);
-        if (liste) points.push(liste);
+        if (liste) points.push({ ...liste, source: "pruefhinweis" });
       }
       if (question.id === "G02" && status === "bestaetigt" && asText(valuesOf(state, "G02").berechtigungslisteVorhanden) !== "ja") {
         points.push({
@@ -2087,11 +2160,12 @@ export function catalogOpenPoints(answers: IntakeAnswers): CatalogOpenPoint[] {
           text: "Eine Berechtigungsliste ist nicht angegeben.",
           chapter: "10-berechtigungen-sicherung",
           suppress: [],
+          source: "pruefhinweis",
         });
       }
     }
   }
-  if (isGesamt(answers)) {
+  if (gesamt) {
     for (const modul of MODULE) {
       const eintrag = effectiveModulStatus(answers, modul.id);
       if (eintrag.status === "offen") {
@@ -2103,6 +2177,7 @@ export function catalogOpenPoints(answers: IntakeAnswers): CatalogOpenPoint[] {
             : `Modul ${modul.nr} „${modul.titel}“ hat den Status „${MODUL_STATUS_LABEL.offen}“.`,
           chapter: `modul-${modul.id}`,
           suppress: [],
+          source: "fragebogen",
         });
       }
       if (eintrag.status === "extern" && !eintrag.ref?.trim()) {
@@ -2112,6 +2187,7 @@ export function catalogOpenPoints(answers: IntakeAnswers): CatalogOpenPoint[] {
           text: `Für Modul ${modul.nr} „${modul.titel}“ fehlt der Verweis auf die bestehende Dokumentation.`,
           chapter: `modul-${modul.id}`,
           suppress: [],
+          source: "pruefhinweis",
         });
       }
     }
@@ -2120,18 +2196,23 @@ export function catalogOpenPoints(answers: IntakeAnswers): CatalogOpenPoint[] {
 }
 
 export function catalogSuppressesRule(ruleId: string, answers: IntakeAnswers): boolean {
-  if (!hasCatalogAnswers(answers)) return false;
+  if (!usesCatalogPoints(answers)) return false;
   const state = catalogState(answers);
+  const gesamt = isGesamt(answers);
   for (const step of CATALOG_STEPS) {
     if (!catalogStepApplies(step, answers)) continue;
     for (const question of step.questions) {
       if (!catalogQuestionApplies(question, answers)) continue;
       const status = state[question.id]?.status;
-      if (!status) continue;
+      if (!status && !gesamt) continue;
       const point = pointFor(question.id);
       if (point.id === ruleId) return true;
       const suppress = [...(SUPPRESS[question.id] ?? [])];
-      if (question.id === "G02" && asText(valuesOf(state, "G02").berechtigungslisteVorhanden) !== "ja") {
+      if (
+        question.id === "G02" &&
+        status === "bestaetigt" &&
+        asText(valuesOf(state, "G02").berechtigungslisteVorhanden) !== "ja"
+      ) {
         const index = suppress.indexOf("op-berechtigungsliste");
         if (index >= 0) suppress.splice(index, 1);
       }
@@ -2912,6 +2993,7 @@ function summaryBits(
   question: CatalogQuestion,
   entry: CatalogState[string] | undefined,
   answers: IntakeAnswers,
+  options: { includeUnconfirmed?: boolean } = {},
 ): string[] {
   if (isControlQuestionId(question.id) && isKeineKontrolleValues(entry?.values)) {
     return [KEINE_KONTROLLE_SATZ];
@@ -2933,7 +3015,7 @@ function summaryBits(
   const bits = question.fields.map((field) => {
     // Systemkarten stehen einmal, strukturiert, über presentationBits.
     if (question.id === "B01" && field.key === "systeme") return "";
-    if (pending.has(field.key)) return "";
+    if (!options.includeUnconfirmed && pending.has(field.key)) return "";
     if (!keepFiktiv && valueContainsFiktiv(shownValues[field.key])) return "";
     if (field.type === "date" && !entry?.status) return "";
     const shown = displayFieldValue(field.key, shownValues[field.key]);
@@ -3065,10 +3147,24 @@ export function catalogAnswerLine(
   const question = CATALOG_STEPS.flatMap((step) => step.questions).find((item) => item.id === id);
   if (!question) return null;
   const entry = catalogState(answers)[id];
+  const hasUnconfirmed =
+    !entry?.status ||
+    (entry.status === "bestaetigt" &&
+      unconfirmedSuggestionKeys(
+        entry,
+        question.fields.map((field) => field.key),
+      ).length > 0);
+  const details = summaryBits(question, entry, answers);
+  const status =
+    hasUnconfirmed && details.length > 0
+      ? "bereits angegeben, noch nicht bestätigt"
+      : entry?.status
+        ? PDF_STATUS_LABEL[entry.status]
+        : "offen";
   return {
     prompt: customerPrompt(question.id, question.prompt),
-    status: entry?.status ? PDF_STATUS_LABEL[entry.status] : "offen",
-    details: summaryBits(question, entry, answers),
+    status,
+    details,
     reason: entry?.status === "nicht_zutreffend" ? asText(entry.reason) : "",
   };
 }

@@ -386,21 +386,51 @@ export function renderTemplate(template: string, context: TemplateContext): stri
   return capitalizeSentenceStart(fragebogenStattIntake(stripInternalMarkers(renderValues(renderBlocks(template, context), context))));
 }
 
-function openPointsTable(points: DeliveryOpenPoint[]): string {
-  if (points.length === 0) {
-    return "Keine offenen Punkte. Das ist keine Freigabe durch die Geschäftsführung und kein Nachweis, dass der Prozess vollständig beschrieben ist.";
-  }
+function renderPointsRows(points: DeliveryOpenPoint[], prefix: "OP" | "PH"): string {
   const rows = points
     .map((point, index) => {
       const title = point.title.replaceAll("|", "\\|");
       const who = (point.responsibility || "—").replaceAll("|", "\\|");
       const due = (point.dueDate || "nicht festgelegt").replaceAll("|", "\\|");
-      return `| OP-${index + 1} | ${point.priority} | ${title} | ${who} | ${due} |`;
+      return `| ${prefix}-${index + 1} | ${point.priority} | ${title} | ${who} | ${due} |`;
     })
     .join("\n");
-  return fragebogenStattIntake(
-    `| Kennung | Priorität | Zu klären | Verantwortung | Zieltermin |\n| --- | --- | --- | --- | --- |\n${rows}`,
-  );
+  return `| Kennung | Priorität | Zu klären | Verantwortung | Zieltermin |\n| --- | --- | --- | --- | --- |\n${rows}`;
+}
+
+function openPointsTable(points: DeliveryOpenPoint[]): string {
+  if (points.length === 0) {
+    return "Keine offenen Punkte. Das ist keine Freigabe durch die Geschäftsführung und kein Nachweis, dass der Prozess vollständig beschrieben ist.";
+  }
+  const fragebogen = points.filter((point) => point.source === "fragebogen");
+  const hinweise = points.filter((point) => point.source !== "fragebogen");
+
+  // Legacy non-catalog documents only have rule-based points: keep classic OP-1..OP-N numbering.
+  if (fragebogen.length === 0) {
+    return fragebogenStattIntake(renderPointsRows(hinweise, "OP"));
+  }
+
+  const parts: string[] = [];
+  if (hinweise.length > 0) {
+    parts.push(
+      `Übersicht: **${fragebogen.length} offene Fragebogen-Punkte** (entspricht der Anzeige im Fragebogen) sowie **${hinweise.length} automatische Prüfhinweise** (gesamt: ${points.length}).`,
+      "",
+      renderPointsRows(fragebogen, "OP"),
+      "",
+      "### Automatische Prüfhinweise",
+      "",
+      "Zusätzliche automatische Konsistenz- und Vollständigkeitshinweise aus den gespeicherten Angaben (getrennt von den offenen Fragebogen-Punkten):",
+      "",
+      renderPointsRows(hinweise, "PH"),
+    );
+  } else {
+    parts.push(
+      `Übersicht: **${fragebogen.length} offene Fragebogen-Punkte** (entspricht der Anzeige im Fragebogen).`,
+      "",
+      renderPointsRows(fragebogen, "OP"),
+    );
+  }
+  return fragebogenStattIntake(parts.join("\n"));
 }
 
 function historyCell(value: string, fallback: string): string {

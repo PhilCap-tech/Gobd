@@ -433,24 +433,24 @@ function writeTitlePage(
 ) {
   const left = doc.page.margins.left;
   const width = contentWidth(doc);
-  const lockupHeight = 52;
-  drawBrandLockup(doc, left, 44, lockupHeight);
+  const lockupHeight = 40;
+  drawBrandLockup(doc, left, 32, lockupHeight);
   doc
     .font("Helvetica")
-    .fontSize(10)
+    .fontSize(9.5)
     .fillColor(BRAND_NAVY)
-    .text(coverLineText, left, 44 + lockupHeight + 10, {
+    .text(coverLineText, left, 32 + lockupHeight + 6, {
       width,
     });
 
-  doc.y = 130;
+  doc.y = 96;
   doc.x = left;
-  writeMarkdownish(doc, cover?.trim() ? cover : rendered.cover, width);
+  writeMarkdownish(doc, cover?.trim() ? cover : rendered.cover, width, 0.72, { compact: true });
   if (metaSentence) {
     doc
-      .moveDown(0.6)
+      .moveDown(0.4)
       .font("Helvetica")
-      .fontSize(10)
+      .fontSize(9.1)
       .fillColor(BRAND_INK)
       .text(metaSentence, { width });
   }
