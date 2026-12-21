@@ -102,7 +102,7 @@ export default async function FragebogenPage({
           <h1>Fragebogen kostenlos starten</h1>
           <p className="lead">
             Geben Sie Ihre E-Mail-Adresse ein. Sie erhalten einen Anmeldelink; damit speichern wir Ihre Angaben
-            in Ihrem Konto. Bezahlt wird erst, wenn Sie die Dokumentation erstellen lassen.
+            in Ihrem Konto. Bezahlt wird nach Grunddaten und Paketwahl.
           </p>
           <LoginForm
             next={withMemberChoice(fragebogenHref(requestedEntityId, { schritt: initialStepId, modul: focusModulId }), memberChosen)}

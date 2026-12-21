@@ -6,6 +6,10 @@
 export const ABSCHLUSS_SCHRITT = "abschluss";
 
 export const DASH_ABSENDEN_LABEL = "Angaben prüfen und absenden";
+export const PDF_ERSTELLEN_LABEL = "Meine Verfahrensdokumentation als PDF erstellen";
+export const PDF_ERSTELLEN_PENDING_LABEL = "Verfahrensdokumentation wird als PDF erstellt …";
+export const PDF_ERSTELLEN_STATUS_TEXT =
+  "Ihre Verfahrensdokumentation wird jetzt als PDF erstellt. Bitte bleiben Sie auf dieser Seite, bis der Vorgang abgeschlossen ist.";
 export const DASH_ABSENDEN_VORSCHAU = "In der Vorschau nicht verfügbar.";
 
 /** Bestehender Fragebogen-Link der Firma mit ?schritt=abschluss (andere Parameter bleiben). */

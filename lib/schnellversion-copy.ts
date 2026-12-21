@@ -9,7 +9,7 @@ import { SV_BASIS_SATZ } from "@/lib/schnellversion-neutral";
 export const SV_BUY_LABEL = "Direkt kaufen: Standard-PDF 49 €";
 
 export const SV_HERO_NOTE =
-  "Fragebogen: Ihre individuelle Dokumentation, 99 € erst vor der Erstellung. Direkt kaufen: Standardfassung aus Ihrer Branchenvorlage, bitte selbst prüfen. Preise netto zzgl. 19 % USt, nur für Unternehmen.";
+  "Fragebogen: Ihre individuelle Dokumentation, 99 € nach Grunddaten und Paketwahl. Direkt kaufen: Standardfassung aus Ihrer Branchenvorlage, bitte selbst prüfen. Preise netto zzgl. 19 % USt, nur für Unternehmen.";
 
 export const SV_FUNNEL_HEAD =
   "Schnellversion: 6 Fragen zu Ihrem Betrieb. Daraus erstellen wir eine Standardfassung aus der Vorlage Ihrer Branche.";
@@ -40,7 +40,7 @@ export const SV_KAUF_PFLICHT =
   "Preise netto zzgl. 19 % USt, nur für Unternehmen. Jede weitere Firma buchen Sie gesondert. Keine Steuer- oder Rechtsberatung.";
 
 export const SV_KAUF_WECHSEL =
-  "Ihre 6 Angaben übernehmen wir in den Fragebogen. Der Fragebogen ist kostenlos, Sie zahlen erst nach der letzten Frage.";
+  "Ihre 6 Angaben übernehmen wir in den Fragebogen. Sie prüfen dort Ihre Grunddaten, wählen Ihr Paket und bezahlen; die weiteren Angaben ergänzen Sie anschließend Schritt für Schritt.";
 
 export const SV_WECHSEL_LINK = "Jetzt doch direkt mit der kompletten Verfahrensdokumentation beginnen";
 

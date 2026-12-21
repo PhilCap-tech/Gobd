@@ -4,7 +4,12 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import Link from "next/link";
 import { AnkerSprung } from "@/components/anker-sprung";
 import { ModulSeitenLeiste } from "@/components/modul-seiten-leiste";
-import { ABSCHLUSS_SCHRITT, DASH_ABSENDEN_LABEL } from "@/lib/abschluss-schritt";
+import {
+  ABSCHLUSS_SCHRITT,
+  PDF_ERSTELLEN_LABEL,
+  PDF_ERSTELLEN_PENDING_LABEL,
+  PDF_ERSTELLEN_STATUS_TEXT,
+} from "@/lib/abschluss-schritt";
 import { useRouter } from "next/navigation";
 import { LoginForm } from "@/app/login/login-form";
 import { guestFlowLoginNext } from "@/lib/login-wait";
@@ -1508,6 +1513,13 @@ export function IntakeForm({
         </div>
       ) : null}
 
+      {step === INTAKE_STEPS.length && pending && !prepayHref ? (
+        <div className="banner" role="status" aria-live="polite" data-pdf-generating="true" style={{ marginTop: 14 }}>
+          <strong>{PDF_ERSTELLEN_PENDING_LABEL}</strong>{" "}
+          {PDF_ERSTELLEN_STATUS_TEXT}
+        </div>
+      ) : null}
+
       {step < INTAKE_STEPS.length + 1 && (
         <div className="actions intake-actions" style={{ marginTop: 18 }}>
           {onOverview ? (
@@ -1632,14 +1644,14 @@ export function IntakeForm({
           {step === INTAKE_STEPS.length && (
             <button type="button" className="btn" onClick={submit} disabled={pending || Boolean(offeneVorschlaege)}>
               {pending
-                ? isEdit
-                  ? "Erzeuge Version…"
-                  : SAVE_PENDING_LABEL
+                ? prepayHref
+                  ? SAVE_PENDING_LABEL
+                  : PDF_ERSTELLEN_PENDING_LABEL
                 : isEdit
                   ? "Neue Version erzeugen"
                   : prepayHref
                     ? einstiegWeiterLabel
-                    : DASH_ABSENDEN_LABEL}
+                    : PDF_ERSTELLEN_LABEL}
             </button>
           )}
         </div>
