@@ -132,6 +132,8 @@ export const FRAGEN_SEITEN_NR: Record<string, number> = {
   "pdf-rechnung-e-rechnung": 59,
   // Abgeleitete Frage, nicht im Katalog. 105 liegt außerhalb der Katalognummern 1–103 und sortiert in Belege und E-Rechnung hinter den Kurzlinks 60–63.
   "beleg-inhalt-gobd": 105,
+  // Abgeleitete Frage, nicht im Katalog. 114 liegt außerhalb der Katalognummern 1–103 und sortiert in Belege und E-Rechnung ans Ende.
+  "rechnungseingang-verfahrensdokumentation": 114,
   "verfahrensdokumentation-fuer-kasse": 64,
   "offene-ladenkasse-tse": 65,
   "was-ist-eine-tse": 66,

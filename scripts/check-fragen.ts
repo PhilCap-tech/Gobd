@@ -130,6 +130,7 @@ async function main() {
     { slug: "festschreibung-gobd", stand: "2026-12-18", gruppe: "grundlagen-gobd" },
     { slug: "maschinelle-auswertbarkeit-gobd", stand: "2026-12-19", gruppe: "aufbewahrung-archiv" },
     { slug: "kassenbuch-gobd-anforderungen", stand: "2026-12-20", gruppe: "kasse-tse-kassennachschau" },
+    { slug: "rechnungseingang-verfahrensdokumentation", stand: "2026-12-21", gruppe: "belege-e-rechnung" },
   ];
   const wave1Pages = seiten.filter((seite) => seite.welle === 1).length;
   const expectedLatestStand = explicitSeiten.reduce(
