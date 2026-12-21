@@ -18,7 +18,8 @@ import { loadCancellationPreview } from "@/lib/kuendigung-stripe";
 import { listLifecycleByEmail } from "@/lib/kuendigung-store";
 import { MAIL_SUPPORT_EMAIL } from "@/lib/mail-layout";
 import { firstQueryValue } from "@/lib/query";
-import { listDocumentsByEmail, resolveStripeCustomerForEmail } from "@/lib/store";
+import { entityOptions } from "@/lib/customer-entity-option";
+import { isContributorBillingForbidden, listDocumentsByEmail, resolveStripeCustomerForEmail } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
@@ -57,7 +58,7 @@ const STATUS_COPY: Record<string, { tone: "ok" | "warn"; text: string }> = {
 export default async function KuendigungPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string | string[] }>;
+  searchParams: Promise<{ status?: string | string[]; entity_id?: string | string[] }>;
 }) {
   const email = await getSessionEmail();
   if (!email) redirect(loginPath("/account/kuendigung"));
@@ -68,11 +69,18 @@ export default async function KuendigungPage({
   const compAccess = compEmail || ds24Access;
 
   const params = await searchParams;
+  const firmEntityId = (firstQueryValue(params.entity_id) ?? "").trim();
+  if (firmEntityId && (await isContributorBillingForbidden(email, firmEntityId))) {
+    redirect("/account");
+  }
   const status = firstQueryValue(params.status);
   const banner = status ? STATUS_COPY[status] : undefined;
   const stripeReady = isStripeSecretConfigured();
   const resolved =
-    stripeReady && !compEmail ? await resolveStripeCustomerForEmail(email) : null;
+    stripeReady && !compEmail ? await resolveStripeCustomerForEmail(email, entityOptions(params.entity_id)) : null;
+  if (resolved?.forbidden) {
+    redirect("/account");
+  }
   const preview =
     resolved?.customerId && !resolved.lookupFailed
       ? await loadCancellationPreview(resolved.customerId)
@@ -194,6 +202,7 @@ export default async function KuendigungPage({
             hasExport={hasExport}
             canConfirm={canConfirm}
             portalFallback={status === "portal" && canConfirm}
+            entityId={firmEntityId}
           />
         ) : (
           <section className="card">

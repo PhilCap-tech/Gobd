@@ -12,7 +12,9 @@ import { isStripeSecretConfigured } from "@/lib/env";
 import { lifecycleNotice } from "@/lib/kuendigung";
 import { listLifecycleByEmail } from "@/lib/kuendigung-store";
 import { firstQueryValue } from "@/lib/query";
+import { entityOptions } from "@/lib/customer-entity-option";
 import {
+  isContributorBillingForbidden,
   persistLinkedStripeCustomerId,
   resolveStripeCustomerForEmail,
 } from "@/lib/store";
@@ -32,7 +34,7 @@ export const metadata: Metadata = {
 export default async function AccountBillingPage({
   searchParams,
 }: {
-  searchParams: Promise<{ portal?: string | string[] }>;
+  searchParams: Promise<{ portal?: string | string[]; entity_id?: string | string[] }>;
 }) {
   const email = await getSessionEmail();
   if (!email) {
@@ -41,6 +43,10 @@ export default async function AccountBillingPage({
   const compAccess = isCompAccessEmail(email);
 
   const params = await searchParams;
+  const requestedEntityId = firstQueryValue(params.entity_id)?.trim() ?? "";
+  if (requestedEntityId && (await isContributorBillingForbidden(email, requestedEntityId))) {
+    redirect("/account");
+  }
   const portalStatus = portalStatusFromQuery(firstQueryValue(params.portal));
   const portalCopy = portalStatus ? portalStatusCopy(portalStatus) : null;
 
@@ -59,7 +65,7 @@ export default async function AccountBillingPage({
   try {
     resolved = compAccess
       ? { customerId: null, lookupFailed: false }
-      : await resolveStripeCustomerForEmail(email);
+      : await resolveStripeCustomerForEmail(email, entityOptions(params.entity_id));
     billing =
       stripeReady && resolved.customerId
         ? await loadCustomerBilling(resolved.customerId, { email })
@@ -82,6 +88,9 @@ export default async function AccountBillingPage({
       "[account] Abo nicht geladen",
       error instanceof Error ? error.name : "error",
     );
+  }
+  if (resolved.forbidden) {
+    redirect("/account");
   }
   const hasCustomer =
     Boolean(billing.resolvedCustomerId || resolved.customerId) &&
@@ -114,6 +123,7 @@ export default async function AccountBillingPage({
             lookupFailed={lookupFailed}
             notice={notice}
             compAccess={compAccess}
+            entityId={firstQueryValue(params.entity_id) ?? ""}
           />
           <AccountInvoiceList
             invoices={billing.invoices}

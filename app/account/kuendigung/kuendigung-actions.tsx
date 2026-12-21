@@ -6,10 +6,13 @@ export function KuendigungActions({
   hasExport,
   canConfirm,
   portalFallback,
+  entityId = "",
 }: {
   hasExport: boolean;
   canConfirm: boolean;
   portalFallback: boolean;
+  /** Firmenkarte: Firma für die Kündigung. Leer = wie bisher. */
+  entityId?: string;
 }) {
   const [zipStarted, setZipStarted] = useState(false);
   const portalReady = !hasExport || zipStarted;
@@ -40,6 +43,7 @@ export function KuendigungActions({
         <section className="card" aria-labelledby="portal-heading">
           <h2 id="portal-heading">Weiter zum Stripe-Portal</h2>
           <form method="post" action="/api/account/kuendigung/portal">
+            {entityId ? <input type="hidden" name="entity_id" value={entityId} /> : null}
             <label className="check">
               <input type="checkbox" name="acknowledged" value="yes" required />
               <span>Ich habe die Folgen der Kündigung gelesen.</span>
@@ -52,6 +56,7 @@ export function KuendigungActions({
           </form>
           {hasExport && !portalReady ? (
             <form method="post" action="/api/account/kuendigung/portal" style={{ marginTop: 16 }}>
+            {entityId ? <input type="hidden" name="entity_id" value={entityId} /> : null}
               <label className="check">
                 <input type="checkbox" name="acknowledged" value="yes" required />
                 <span>
@@ -76,6 +81,7 @@ export function KuendigungActions({
             hier zum Ende des bezahlten Zeitraums bestätigen.
           </p>
           <form method="post" action="/api/account/kuendigung">
+            {entityId ? <input type="hidden" name="entity_id" value={entityId} /> : null}
             <label className="check">
               <input type="checkbox" name="acknowledged" value="yes" required />
               <span>Ich habe die Folgen der Kündigung zur Kenntnis genommen.</span>
