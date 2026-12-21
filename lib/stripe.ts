@@ -593,7 +593,7 @@ async function preparePlanCheckout(
  * Netto-Kaufwert in EUR aus einer bezahlten Stripe-Checkout-Session.
  * Nutzt (amount_total - amount_tax) / 100, wenn Stripe beides liefert (nie Brutto),
  * und fällt sonst auf die Paket-Metadaten (99 € Einmalig, 148 € Dauerhaft 1. Jahr,
- * 49 € Jahrespaket-Addon) zurück.
+ * 49 € Jahrespaket-Addon) zurück. amount_total 0 (100-%-Gutschein) ergibt 0.
  */
 export function netPurchaseValueEurFromStripeSession(session: {
   amount_total?: number | null;
@@ -602,6 +602,8 @@ export function netPurchaseValueEurFromStripeSession(session: {
 }): number | undefined {
   const total = session.amount_total;
   const tax = session.total_details?.amount_tax;
+  // 100-%-Gutschein (z. B. GoBD100): echte 0 €, nie der Paket-Fallback.
+  if (typeof total === "number" && Number.isFinite(total) && total <= 0) return 0;
   if (typeof total === "number" && Number.isFinite(total) && typeof tax === "number" && Number.isFinite(tax)) {
     const netCents = total - tax;
     if (netCents > 0 && netCents < 1_000_000) {

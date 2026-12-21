@@ -294,6 +294,8 @@ export function trackRoute(pathname: string): void {
  */
 export function trackPurchaseConversion(sessionId: string, valueEur?: number): void {
   if (blockTokenLanding()) return;
+  // 0 € (100-%-Gutschein): keine bezahlte Conversion melden.
+  if (typeof valueEur === "number" && !(valueEur > 0)) return;
   const id = sessionId.trim();
   const sendTo = normalizeGoogleAdsSendTo(
     getGoogleAdsPurchaseSendTo(),

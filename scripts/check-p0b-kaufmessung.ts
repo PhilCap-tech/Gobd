@@ -245,6 +245,10 @@ try {
 
     const sent = conversions();
     assert.equal(sent.length, 3, "genau 3 Conversions (je 1 pro Paket)");
+    // 0 € (100-%-Gutschein, z. B. GoBD100): keine bezahlte Conversion
+    trackPurchaseConversion("cs_live_gobd100_1", 0);
+    trackPurchaseConversion("cs_live_gobd100_2", netPurchaseValueEurFromStripeSession({ amount_total: 0, total_details: { amount_tax: 0 }, metadata: { gobd_kind: "entry", gobd_plan: "single" } }));
+    assert.equal(conversions().length, 3, "0-€-Kauf meldet keine Conversion");
     for (let i = 0; i < cases.length; i += 1) {
       const [id, expected] = cases[i]!;
       const payload = sent[i]![2] as Record<string, unknown>;
@@ -262,5 +266,29 @@ try {
   if (savedEnv.purchase === undefined) delete process.env.NEXT_PUBLIC_GOOGLE_ADS_PURCHASE_SEND_TO;
   else process.env.NEXT_PUBLIC_GOOGLE_ADS_PURCHASE_SEND_TO = savedEnv.purchase;
 }
+
+// --- Promotion-Codes & 0-€-Kauf ---
+check("Checkout-Sessions: allow_promotion_codes nur ohne discounts", () => {
+  const plan = readFileSync("lib/plan-checkout.ts", "utf8");
+  assert.match(plan, /\.\.\.\(input\.svCoupon\s*\?\s*\{\s*discounts: \[\{ coupon: input\.svCoupon \}\],[\s\S]*?\}\s*:\s*\{ allow_promotion_codes: true \}\)/);
+  assert.equal((plan.match(/allow_promotion_codes/g) ?? []).length, 1);
+  assert.equal((plan.match(/discounts:/g) ?? []).length, 1);
+  const legacy = readFileSync("lib/stripe.ts", "utf8");
+  assert.ok(legacy.includes("allow_promotion_codes: true,"));
+  assert.equal(/discounts:/.test(legacy), false);
+  const sv = readFileSync("lib/schnellversion-checkout.ts", "utf8");
+  assert.equal(/allow_promotion_codes|discounts:/.test(sv), false, "Schnellversion bleibt ohne Gutscheine");
+});
+
+check("0 € (100-%-Gutschein) ergibt Kaufwert 0, kein Paket-Fallback", () => {
+  for (const metadata of [
+    { gobd_kind: "entry", gobd_plan: "single" },
+    { gobd_kind: "entry", gobd_plan: "member" },
+    { gobd_kind: "addon" },
+  ]) {
+    assert.equal(netPurchaseValueEurFromStripeSession({ amount_total: 0, total_details: { amount_tax: 0 }, metadata }), 0);
+    assert.equal(netPurchaseValueEurFromStripeSession({ amount_total: 0, metadata }), 0);
+  }
+});
 
 console.log(`check:p0b-kaufmessung ${passed} Prüfungen ok`);
