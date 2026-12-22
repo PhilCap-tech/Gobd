@@ -20,6 +20,7 @@ import type { ModulTeil } from "@/lib/module/typen";
 import { moduleIdList } from "@/lib/memberships";
 import type { IntakeAnswers } from "@/lib/types";
 import { offeneVorschlaegeAnzahl } from "@/lib/vorschlag-status";
+import { KERN_MODULE_IDS, openItemsProgress, type OpenItemsProgress } from "@/lib/intake-offene-punkte";
 
 import { type DashFilter, type DashKategorie } from "@/lib/account-dashboard-filter";
 
@@ -86,6 +87,8 @@ export type Dashboard = {
   teile: DashTeil[];
   metrics: DashMetrics;
   filterCounts: Record<DashFilter, number>;
+  /** Priorisierte Offene-Punkte-Führung (exakt konsistent mit reviewOpenItems). */
+  fuehrung: OpenItemsProgress;
 };
 
 export function dashKategorie(item: { beantwortet: number; gesamt: number; extern: boolean }): DashKategorie {
@@ -301,6 +304,7 @@ export function buildDashboard(
       extern: metrics.extern,
       abgeschlossen: metrics.abgeschlossen,
     },
+    fuehrung: openItemsProgress(answers),
   };
 }
 
@@ -376,7 +380,9 @@ export function dashNext(
       action: "Weiter ausfüllen",
     };
   }
-  const open = board.module.find((item) => item.kategorie === "offen" && !item.nichtVorhanden);
+  const open =
+    board.module.find((item) => item.kategorie === "offen" && !item.nichtVorhanden && KERN_MODULE_IDS.has(item.modul)) ??
+    board.module.find((item) => item.kategorie === "offen" && !item.nichtVorhanden);
   if (open) {
     return {
       title: `Modul ${open.nr} „${open.titel}“ beginnen`,
