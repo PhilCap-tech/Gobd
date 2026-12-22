@@ -78,10 +78,10 @@ ok(
 );
 ok(
   !soloDigital.module.some((m) => m.id === "m08") &&
-    !soloDigital.module.some((m) => m.id === "m06") &&
+    soloDigital.module.some((m) => m.id === "m06") &&
     !soloDigital.module.some((m) => m.id === "m12") &&
     soloDigital.module.some((m) => m.id === "m05"),
-  "Solo digital: m05 (E-Rechnung) enthalten; m06 (Papier), m08 (Kasse), m12 (Personal) nicht enthalten",
+  "Solo überwiegend digital: m05 (E-Rechnung) und m06 (Papierbelege) enthalten; m08 (Kasse), m12 (Personal) nicht enthalten",
 );
 ok(
   gastro.kasseAktiv &&

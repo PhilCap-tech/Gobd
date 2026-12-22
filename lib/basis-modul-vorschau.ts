@@ -1,21 +1,32 @@
 /**
  * Personalisierte Modul-Übersicht für den Erstkontakt auf /fragebogen.
  * Berechnet direkt aus dem realen 24-Module-Katalog (lib/module/katalog.ts),
- * welche Module auf Basis der ersten Betriebsdaten (Rechtsform, Branche,
- * Mitarbeitende, Kasse/Bargeld, Belegweg) relevant sind – ohne E-Mail-Hürde.
+ * welche Module auf Basis der ersten Betriebsdaten (Branche, Mitarbeitende,
+ * Rechtsform, Kasse/Bargeld, Belegweg) voraussichtlich relevant sind – ohne E-Mail-Hürde.
  */
 import { MODULE } from "@/lib/module/katalog";
-import type { ModulTeil, ModulTyp } from "@/lib/module/typen";
+import type {
+  CheckAntwort,
+  CheckKey,
+  EinstiegBelegweg,
+  EinstiegKasse,
+  EinstiegSoftware,
+  EinstiegVorschlag,
+  ModulTeil,
+  ModulTyp,
+} from "@/lib/module/typen";
 
-export type KasseAuswahl = "auto" | "ja" | "nein";
-export type BelegwegAuswahl = "gemischt" | "digital" | "papier";
+export type KasseAuswahl = EinstiegKasse;
+export type BelegwegAuswahl = EinstiegBelegweg;
+export type SoftwareAuswahl = EinstiegSoftware;
 
 export type BasisModulEingabe = {
   rechtsform?: string;
   branchen?: string[];
   mitarbeitende?: string;
   kasse?: KasseAuswahl;
-  belegweg?: BelegwegAuswahl;
+  belegweg?: BelegwegAuswahl | "";
+  buchhaltungssoftware?: SoftwareAuswahl;
 };
 
 export type RelevantesModul = {
@@ -96,6 +107,20 @@ function branchenBeispiele(branchen: string[]): string {
   return hits.slice(0, 3).join(", ");
 }
 
+/**
+ * Erst wenn mindestens Branche oder Betriebsgröße gewählt wurden,
+ * wird eine persönliche, vorläufige Modul-Übersicht angezeigt.
+ */
+export function hatBasisModulAuswahl(
+  eingabe: Pick<BasisModulEingabe, "branchen" | "mitarbeitende">,
+): boolean {
+  const branchen = Array.isArray(eingabe.branchen)
+    ? eingabe.branchen.filter((b): b is string => typeof b === "string" && b.trim() !== "")
+    : [];
+  const mitarbeitende = (eingabe.mitarbeitende ?? "").trim();
+  return branchen.length > 0 || mitarbeitende !== "";
+}
+
 function begruendungFuerModul(
   id: string,
   kurz: string,
@@ -117,9 +142,13 @@ function begruendungFuerModul(
         ? "Schwerpunkt digitale Belege: Empfang, Prüfung, Verarbeitung und Archivierung von E-Rechnungen und digitalen Dokumenten."
         : "Empfang, Prüfung, Verarbeitung und Aufbewahrung von E-Rechnungen und digitalen Belegen.";
     case "m06":
-      return ctx.belegweg === "papier"
-        ? "Schwerpunkt Papierbelege: Annahme, Scannen, Qualitätskontrolle, Originalaufbewahrung und dokumentierte Vernichtung."
-        : "Digitalisierung eingehender Papierbelege, Qualitätskontrolle und Übergabe ins Archiv.";
+      if (ctx.belegweg === "papier") {
+        return "Schwerpunkt Papierbelege: Annahme, Scannen, Qualitätskontrolle, Originalaufbewahrung und dokumentierte Vernichtung.";
+      }
+      if (ctx.belegweg === "digital") {
+        return "Auch bei überwiegend digitalem Belegweg bleiben gelegentliche Papierbelege relevant: Annahme, Scannen und Ablage.";
+      }
+      return "Digitalisierung eingehender Papierbelege, Qualitätskontrolle und Übergabe ins Archiv.";
     case "m08":
       return "Kasse und Bargeld: elektronische Kasse mit TSE oder offene Ladenkasse, Einzelaufzeichnungen, Tagesabschluss und Kassensturz.";
     case "m09":
@@ -150,6 +179,8 @@ function begruendungFuerModul(
 /**
  * Ermittelt die für den Betrieb relevanten Module aus dem 24-Module-Katalog.
  * Rein deterministisch, ohne Netzwerk, ohne E-Mail-Angabe.
+ * Fachliche Regel: Auch bei „überwiegend digital“ bleibt Modul 6 (Papierbelege)
+ * enthalten, da „überwiegend“ einzelne Papierbelege nicht ausschließt.
  */
 export function berechneBasisModulVorschau(eingabe: BasisModulEingabe): BasisModulVorschauResult {
   const rechtsform = (eingabe.rechtsform ?? "").trim();
@@ -158,7 +189,10 @@ export function berechneBasisModulVorschau(eingabe: BasisModulEingabe): BasisMod
     : [];
   const mitarbeitende = (eingabe.mitarbeitende ?? "").trim();
   const kasse: KasseAuswahl = eingabe.kasse ?? "auto";
-  const belegweg: BelegwegAuswahl = eingabe.belegweg ?? "gemischt";
+  const belegweg: BelegwegAuswahl =
+    eingabe.belegweg === "digital" || eingabe.belegweg === "papier" || eingabe.belegweg === "gemischt"
+      ? eingabe.belegweg
+      : "gemischt";
   const kasseAktiv = kasseIstAktiv(branchen, kasse);
   const personalAktiv = hatPersonal(mitarbeitende);
   const lagerAktiv = hatBranche(branchen, LAGER_BRANCHEN);
@@ -171,7 +205,8 @@ export function berechneBasisModulVorschau(eingabe: BasisModulEingabe): BasisMod
 
   const aktivNachId: Record<string, boolean> = {
     m05: true,
-    m06: belegweg !== "digital",
+    // Überwiegend digital schließt Papierbelege nicht aus; m06 bleibt relevant.
+    m06: true,
     m08: kasseAktiv,
     m10: lagerAktiv,
     m11: anlagenAktiv,
@@ -222,4 +257,69 @@ export function berechneBasisModulVorschau(eingabe: BasisModulEingabe): BasisMod
     module: relevant,
     schwerpunkte,
   };
+}
+
+export type BetriebsCheckEinstiegVorschlaege = {
+  check: Partial<Record<CheckKey, CheckAntwort>>;
+  softwareId: SoftwareAuswahl;
+  hinweise: string[];
+  papierHinweisBeiDigital: boolean;
+};
+
+const SOFTWARE_LABELS: Record<Exclude<SoftwareAuswahl, "">, string> = {
+  datev: "DATEV",
+  lexoffice: "lexoffice",
+  sevdesk: "sevDesk",
+};
+
+/**
+ * Leitet aus den optionalen Einstiegs-Hinweisen (/fragebogen) unverbindliche
+ * Vorschläge für den Betriebs-Check ab. Erst durch Bestätigung im Betriebs-Check
+ * werden sie als verbindliche Antworten übernommen.
+ */
+export function einstiegVorschlaegeFuerBetriebsCheck(
+  vorschlag: EinstiegVorschlag | undefined,
+): BetriebsCheckEinstiegVorschlaege {
+  const check: Partial<Record<CheckKey, CheckAntwort>> = {};
+  const hinweise: string[] = [];
+  let softwareId: SoftwareAuswahl = "";
+  let papierHinweisBeiDigital = false;
+
+  if (!vorschlag) {
+    return { check, softwareId, hinweise, papierHinweisBeiDigital };
+  }
+
+  if (vorschlag.kasse === "ja") {
+    check.bargeld = "ja";
+    hinweise.push("Kasse / Bargeld: Ja");
+  } else if (vorschlag.kasse === "nein") {
+    check.bargeld = "nein";
+    hinweise.push("Kasse / Bargeld: Nein");
+  }
+
+  if (vorschlag.belegweg === "digital") {
+    check.erechnung = "ja";
+    // Überwiegend digital schließt einzelne Papierbelege nicht aus.
+    check.papier = "ja";
+    papierHinweisBeiDigital = true;
+    hinweise.push("Belegweg: Überwiegend digital (elektronische Belege und gelegentliche Papierbelege)");
+  } else if (vorschlag.belegweg === "gemischt") {
+    check.erechnung = "ja";
+    check.papier = "ja";
+    hinweise.push("Belegweg: Digital und Papier");
+  } else if (vorschlag.belegweg === "papier") {
+    check.papier = "ja";
+    hinweise.push("Belegweg: Viele Papierbelege");
+  }
+
+  if (
+    vorschlag.buchhaltungssoftware === "datev" ||
+    vorschlag.buchhaltungssoftware === "lexoffice" ||
+    vorschlag.buchhaltungssoftware === "sevdesk"
+  ) {
+    softwareId = vorschlag.buchhaltungssoftware;
+    hinweise.push(`Buchhaltungssoftware: ${SOFTWARE_LABELS[softwareId]}`);
+  }
+
+  return { check, softwareId, hinweise, papierHinweisBeiDigital };
 }

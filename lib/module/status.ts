@@ -16,6 +16,7 @@ import type {
   BuchfuehrungArt,
 } from "@/lib/module/typen";
 import { BUCHFUEHRUNG_ARTEN, CHECK_KEYS, MODUL_STATUSES } from "@/lib/module/typen";
+import { einstiegVorschlaegeFuerBetriebsCheck } from "@/lib/basis-modul-vorschau";
 import {
   KANZLEI_HILFE,
   KANZLEI_LABEL,
@@ -1149,4 +1150,27 @@ export function modulFortschritt(answers: IntakeAnswers, modulId: string): { bea
     if (suggestionCountsAsAnswered(entry, fieldKeys.get(id))) beantwortet += 1;
   }
   return { beantwortet, gesamt: ids.length, offen };
+}
+
+/**
+ * Übernimmt unbestätigte Einstiegs-Vorschläge (/fragebogen) erst nach
+ * ausdrücklicher Bestätigung durch den Nutzer in den Betriebs-Check.
+ * Bereits beantwortete Betriebs-Check-Fragen bleiben unverändert.
+ */
+export function uebernehmeEinstiegVorschlaege(answers: IntakeAnswers): IntakeAnswers {
+  const vorschlaege = einstiegVorschlaegeFuerBetriebsCheck(answers.module?.einstiegVorschlag);
+  let next = ensureGesamt(answers);
+  const currentCheck = modulZustand(next).check;
+  for (const [key, value] of Object.entries(vorschlaege.check) as Array<[CheckKey, CheckAntwort]>) {
+    if (!currentCheck[key]) {
+      next = setCheckAntwort(next, key, value);
+    }
+  }
+  if (vorschlaege.softwareId) {
+    const currentSoftware = modulZustand(next).software ?? [];
+    if (!currentSoftware.includes(vorschlaege.softwareId)) {
+      next = toggleSoftwarePreset(next, vorschlaege.softwareId);
+    }
+  }
+  return next;
 }

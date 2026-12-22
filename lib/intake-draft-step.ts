@@ -10,6 +10,7 @@ import {
   nextApplicableStep,
 } from "@/lib/intake-catalog";
 import { M01_PAGE_IDS } from "@/lib/intake-m01";
+import { betriebsCheckVollstaendig, isGesamt } from "@/lib/module/status";
 import type { IntakeAnswers } from "@/lib/types";
 
 export const LEGACY_INTAKE_STEP_IDS = [
@@ -96,4 +97,21 @@ export function resumeIntakeStep(input: { step: number; stepId?: string; answers
   if (!legacyId) return nextApplicableStep(-1, input.answers);
   if (legacyId === "step-M01") return clampApplicable(indexOfStep(m01ResumeStepId(input.answers)), input.answers);
   return clampApplicable(indexOfStep(legacyId), input.answers);
+}
+
+/**
+ * Nächster sinnvoller Schritt nach Checkout oder Basisangaben (Gesamt-Fragebogen):
+ * 1) Solange der Betriebs-Check noch nicht abgeschlossen ist -> direkt in step-BC.
+ * 2) Ist der Betriebs-Check erledigt -> erstes anwendbares Modul mit offenen Fragen
+ *    (sonst m01ResumeStepId als sicherer Fallback).
+ */
+export function nextPostCheckoutStepId(answers: IntakeAnswers): string {
+  if (answers.bereich && !isGesamt(answers)) return "step-A";
+  if (!betriebsCheckVollstaendig(answers)) return "step-BC";
+  for (const step of CATALOG_STEPS) {
+    if (step.id === "step-BC" || step.id === MODUL_UEBERSICHT_STEP_ID) continue;
+    if (!catalogStepApplies(step, answers)) continue;
+    if (!pageAnswered(step.id, answers)) return step.id;
+  }
+  return m01ResumeStepId(answers);
 }

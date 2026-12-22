@@ -1,42 +1,42 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { subscribeConsent, trackFunnelEvent } from "@/lib/tracking";
 import {
   berechneBasisModulVorschau,
+  hatBasisModulAuswahl,
   type BelegwegAuswahl,
   type KasseAuswahl,
+  type SoftwareAuswahl,
 } from "@/lib/basis-modul-vorschau";
 
-const KASSE_OPTIONEN: Array<{ value: KasseAuswahl; label: string }> = [
-  { value: "auto", label: "Nach Branche" },
-  { value: "ja", label: "Ja (Kasse / Bargeld)" },
-  { value: "nein", label: "Nein" },
-];
-
-const BELEGWEG_OPTIONEN: Array<{ value: BelegwegAuswahl; label: string }> = [
-  { value: "gemischt", label: "Digital & Papier" },
-  { value: "digital", label: "Überwiegend digital" },
-  { value: "papier", label: "Viele Papierbelege" },
-];
+const SOFTWARE_NAMEN: Record<Exclude<SoftwareAuswahl, "">, string> = {
+  datev: "DATEV",
+  lexoffice: "lexoffice",
+  sevdesk: "sevDesk",
+};
 
 /**
  * Live-Vorschau der relevanten GoBD-Module direkt im Einstieg auf /fragebogen.
- * Sichtbar ohne E-Mail-Adresse und ohne Anmeldung; aktualisiert sich sofort mit
- * Rechtsform, Branche, Größe, Kasse/Bargeld und Belegweg.
+ * Sichtbar ohne E-Mail-Adresse und ohne Anmeldung; erscheint erst, sobald mindestens
+ * Branche oder Betriebsgröße gewählt wurden (keine pauschale Modulanzahl im Leerzustand).
  */
 export function BasisModulVorschau({
   rechtsform,
   branchen,
   mitarbeitende,
+  kasse = "auto",
+  belegweg = "",
+  buchhaltungssoftware = "",
 }: {
   rechtsform: string;
   branchen: string[];
   mitarbeitende: string;
+  kasse?: KasseAuswahl;
+  belegweg?: BelegwegAuswahl | "";
+  buchhaltungssoftware?: SoftwareAuswahl;
 }) {
-  const [kasse, setKasse] = useState<KasseAuswahl>("auto");
-  const [belegweg, setBelegweg] = useState<BelegwegAuswahl>("gemischt");
-  const hasSelection = Boolean(rechtsform.trim() || branchen.length > 0 || mitarbeitende.trim());
+  const hasSelection = hatBasisModulAuswahl({ branchen, mitarbeitende });
 
   useEffect(() => {
     if (!hasSelection) return;
@@ -54,66 +54,56 @@ export function BasisModulVorschau({
 
   const vorschau = useMemo(
     () =>
-      berechneBasisModulVorschau({
-        rechtsform,
-        branchen,
-        mitarbeitende,
-        kasse,
-        belegweg,
-      }),
-    [rechtsform, branchen, mitarbeitende, kasse, belegweg],
+      hasSelection
+        ? berechneBasisModulVorschau({
+            rechtsform,
+            branchen,
+            mitarbeitende,
+            kasse,
+            belegweg,
+            buchhaltungssoftware,
+          })
+        : null,
+    [hasSelection, rechtsform, branchen, mitarbeitende, kasse, belegweg, buchhaltungssoftware],
   );
+
+  if (!vorschau) {
+    return (
+      <section
+        className="basis-vorschau basis-vorschau-leer"
+        aria-live="polite"
+        data-basis-modul-vorschau="empty"
+      >
+        <p className="basis-vorschau-eyebrow">
+          Ihre persönliche, vorläufige Modul-Übersicht (ohne E-Mail-Adresse)
+        </p>
+        <h2 className="basis-vorschau-h2">Modul-Übersicht erscheint nach Ihrer Auswahl</h2>
+        <p className="hint basis-vorschau-lead">
+          Wählen Sie oben mindestens Ihre Branche oder Betriebsgröße aus. Anschließend sehen Sie hier
+          direkt Ihre persönliche, vorläufige Modul-Übersicht – komplett ohne E-Mail-Adresse.
+        </p>
+      </section>
+    );
+  }
 
   return (
     <section
       className="basis-vorschau"
       aria-live="polite"
-      data-basis-modul-vorschau=""
+      data-basis-modul-vorschau="ready"
     >
       <div className="basis-vorschau-kopf">
         <p className="basis-vorschau-eyebrow">
-          Ihre persönliche Modul-Übersicht (ohne E-Mail-Adresse)
+          Ihre persönliche, vorläufige Modul-Übersicht (ohne E-Mail-Adresse)
         </p>
         <h2 className="basis-vorschau-h2">{vorschau.ueberschrift}</h2>
         <p className="hint basis-vorschau-lead">
-          Ermittelt aus {vorschau.gesamt} GoBD-Modulen auf Basis Ihrer Angaben zu Rechtsform,
-          Branche und Betriebsgröße. Verfeinern Sie die Vorschau optional nach Kasse und Belegweg:
+          Vorläufig ermittelt aus {vorschau.gesamt} GoBD-Modulen auf Basis Ihrer Angaben zu Branche
+          und Betriebsgröße
+          {buchhaltungssoftware ? ` (Software-Hinweis: ${SOFTWARE_NAMEN[buchhaltungssoftware]})` : ""}.
+          Ihre optionalen Hinweise zu Kasse, Belegweg und Buchhaltungssoftware übernehmen wir als
+          Vorschlag in den späteren Betriebs-Check.
         </p>
-      </div>
-
-      <div className="basis-vorschau-filter">
-        <div className="basis-vorschau-gruppe" role="group" aria-label="Kasse oder Bargeld">
-          <span className="basis-vorschau-label">Kasse / Bargeld:</span>
-          <div className="basis-vorschau-pills">
-            {KASSE_OPTIONEN.map((opt) => (
-              <button
-                key={opt.value}
-                type="button"
-                className={`basis-pill${kasse === opt.value ? " aktiv" : ""}`}
-                aria-pressed={kasse === opt.value}
-                onClick={() => setKasse(opt.value)}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="basis-vorschau-gruppe" role="group" aria-label="Belegweg">
-          <span className="basis-vorschau-label">Belegweg:</span>
-          <div className="basis-vorschau-pills">
-            {BELEGWEG_OPTIONEN.map((opt) => (
-              <button
-                key={opt.value}
-                type="button"
-                className={`basis-pill${belegweg === opt.value ? " aktiv" : ""}`}
-                aria-pressed={belegweg === opt.value}
-                onClick={() => setBelegweg(opt.value)}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-        </div>
       </div>
 
       <ul className="basis-vorschau-liste">
