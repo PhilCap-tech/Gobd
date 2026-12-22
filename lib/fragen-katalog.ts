@@ -144,6 +144,8 @@ export const FRAGEN_SEITEN_NR: Record<string, number> = {
   // Abgeleitete Frage, nicht im Katalog. 113 liegt außerhalb der Katalognummern 1–103 und sortiert in Kasse und Kassennachschau ans Ende.
   "kassenbuch-gobd-anforderungen": 113,
   "verfahrensdokumentation-betriebspruefung-vorlegen": 78,
+  // Abgeleitete Frage, nicht im Katalog. 115 liegt außerhalb der Katalognummern 1–103 und sortiert in IT, Cloud und Systemwechsel.
+  "cloud-software-verfahrensdokumentation": 115,
   "verfahrensdokumentation-aktualisieren-wann": 84,
   "verfahrensdokumentation-fehlt-was-tun": 85,
   "versionierung-verfahrensdokumentation": 87,
