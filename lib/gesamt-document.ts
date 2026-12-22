@@ -31,6 +31,8 @@ import {
   TEIL_KURZ,
   TEIL_TITEL,
   modulById,
+  modulFragen,
+  modulProzess,
   gruppenFragen,
 } from "@/lib/module/katalog";
 import type { ModulDef } from "@/lib/module/typen";
@@ -508,21 +510,87 @@ function anhangProzessmatrix(answers: IntakeAnswers): RenderedChapter {
   const lines = [
     "# Anhang C — Prozessmatrix",
     "",
-    `Überblick der Prozessschritte aller Module mit Status „${STATUS_LABEL.tool}“.`,
+    `Überblick der bestätigten Prozessschritte aller Module mit Status „${STATUS_LABEL.tool}“.`,
     "",
   ];
+  const openMatrixModules: Array<{ nr: number; titel: string; missing: string[] }> = [];
+  let confirmedModuleCount = 0;
+
   for (const modul of activeModules(answers)) {
     if (effectiveModulStatus(answers, modul.id).status !== "tool") continue;
+    const defined = modulProzess(modul);
     const prozess = livedProzess(modul, answers);
-    if (!prozess.length) continue;
-    lines.push(`## Modul ${modul.nr} ${modul.titel}`, "");
+    const confirmedFragen = new Set(prozess.map((step) => step.frage).filter(Boolean));
+    const fragenById = new Map(modulFragen(modul).map((q) => [q.id, q.title]));
+    const seenMissing = new Set<string>();
+    const missing: string[] = [];
+    for (const step of defined) {
+      if (!step.frage || confirmedFragen.has(step.frage) || seenMissing.has(step.frage)) continue;
+      seenMissing.add(step.frage);
+      missing.push(fragenById.get(step.frage) || step.schritt);
+    }
+
+    if (prozess.length > 0) {
+      confirmedModuleCount += 1;
+      lines.push(`## Modul ${modul.nr} ${modul.titel}`, "");
+      lines.push(
+        "| Nr. | Schritt | Nachweis |",
+        "| --- | --- | --- |",
+        ...prozess.map((step, index) => `| ${index + 1} | ${cell(step.schritt)} | ${cell(step.nachweis)} |`),
+        "",
+      );
+      if (missing.length > 0) {
+        const preview = missing.slice(0, 4).map(cell).join(", ");
+        const rest = missing.length > 4 ? ` sowie ${missing.length - 4} weitere` : "";
+        lines.push(
+          `Noch nicht bestätigte Prozessschritte in diesem Modul (${missing.length}): ${preview}${rest}. Nach Bestätigung der jeweiligen Angaben im Fragebogen werden sie in die Prozessmatrix aufgenommen.`,
+          "",
+        );
+      }
+    } else if (missing.length > 0) {
+      openMatrixModules.push({ nr: modul.nr, titel: modul.titel, missing });
+    }
+  }
+
+  if (confirmedModuleCount === 0) {
     lines.push(
-      "| Nr. | Schritt | Nachweis |",
+      "Eine Prozessmatrix wird ausschließlich aus im Fragebogen als gelebte Praxis bestätigten Prozessschritten erzeugt. In dieser Arbeitsfassung liegen für die aktiven Module noch keine bestätigten Prozessangaben vor; nach Bestätigung der jeweiligen Prozessfragen im Fragebogen wird die Matrix in der nächsten Fassung automatisch aufgebaut.",
+      "",
+    );
+    if (openMatrixModules.length > 0) {
+      lines.push(
+        "| Modul | Status | Fehlende Bestätigungen |",
+        "| --- | --- | --- |",
+        ...openMatrixModules.map((item) => {
+          const preview = item.missing.slice(0, 3).map(cell).join(", ");
+          const rest = item.missing.length > 3 ? ` (+${item.missing.length - 3} weitere)` : "";
+          return `| Modul ${item.nr} ${cell(item.titel)} | Bestätigung ausstehend | ${preview}${rest} |`;
+        }),
+        "",
+      );
+    } else {
+      lines.push(
+        "Für die aktuell aktiven Module sind derzeit keine bestätigten Prozessschritte hinterlegt.",
+        "",
+      );
+    }
+  } else if (openMatrixModules.length > 0) {
+    lines.push(
+      "## Noch nicht bestätigte Module für die Prozessmatrix",
+      "",
+      "Für die folgenden aktiven Module liegen noch keine als gelebte Praxis bestätigten Prozessschritte vor. Sobald die genannten Angaben im Fragebogen bestätigt werden, erscheinen auch diese Module in der Prozessmatrix:",
+      "",
+      "| Modul | Status | Fehlende Bestätigungen |",
       "| --- | --- | --- |",
-      ...prozess.map((step, index) => `| ${index + 1} | ${cell(step.schritt)} | ${cell(step.nachweis)} |`),
+      ...openMatrixModules.map((item) => {
+        const preview = item.missing.slice(0, 3).map(cell).join(", ");
+        const rest = item.missing.length > 3 ? ` (+${item.missing.length - 3} weitere)` : "";
+        return `| Modul ${item.nr} ${cell(item.titel)} | Bestätigung ausstehend | ${preview}${rest} |`;
+      }),
       "",
     );
   }
+
   return { id: "anhang-c", title: "Anhang C — Prozessmatrix", body: lines.join("\n").trim() };
 }
 
@@ -602,7 +670,9 @@ export function renderGesamtChapters(
     out.map((chapter) => ({
       ...chapter,
       body:
-        chapter.id === "vollstaendigkeit"
+        // Anhang A zeigt dieselben offenen Fragen wie der Fragebogen (OP-1..N); redactDenied würde
+        // offene Fragen zu unbestätigten Themen (Kreditkarte, Vier-Augen, Lohn) nach der Nummerierung streichen.
+        chapter.id === "vollstaendigkeit" || chapter.id === "anhang-a"
           ? rewriteChapterRefs(chapter.body, present)
           : istNichtRelevantKapitel(answers, chapter.id)
             ? // Fester Satz und Grund des Kunden: redactDenied darf die Begründung nicht streichen (F-F1).
