@@ -42,6 +42,12 @@ function buildIncompleteDraft(): IntakeAnswers {
   return answers;
 }
 
+function assertGaplessOp(body: string, expected: number, label: string) {
+  const ids = [...body.matchAll(/^\| OP-(\d+) \|/gm)].map((m) => Number(m[1]));
+  assert.equal(ids.length, expected, `${label}: Anhang A prints ${ids.length} OP rows, expected ${expected}`);
+  ids.forEach((n, i) => assert.equal(n, i + 1, `${label}: OP numbering gap at row ${i + 1} (OP-${n})`));
+}
+
 async function main() {
   const answers = buildIncompleteDraft();
 
@@ -88,6 +94,10 @@ async function main() {
   }
   assert.ok(anhangA.body.includes(`| OP-${webOpen.length} |`), "Anhang A must number OP-1..OP-N");
   assert.ok(!anhangA.body.includes(`| OP-${webOpen.length + 1} |`), "Anhang A must not exceed OP-N");
+  assertGaplessOp(anhangA.body, webOpen.length, "unconfirmed draft");
+  for (const term of ["Geschäftskonten und Kreditkarten", "Vier-Augen-Prinzip", "Kreditkartenabrechnungen", "Personal und Lohnabrechnung"]) {
+    assert.ok(anhangA.body.includes(term), `Anhang A must not redact open item containing "${term}"`);
+  }
 
   // 3) lexoffice unconfirmed value distinction (chapter + open point)
   const m17 = rendered.chapters.find((c) => c.id === "modul-m17");
@@ -129,6 +139,12 @@ async function main() {
   partial = setCatalogStatus(partial, "VK02", "bestaetigt");
   const partialDoc = renderDeliveryDocument({ answers: partial, identity, documentId: "qa-paket-c-partial", version: 1 });
   const partialC = partialDoc.chapters.find((c) => c.id === "anhang-c");
+  const partialA = partialDoc.chapters.find((c) => c.id === "anhang-a");
+  assert.ok(partialA, "Partial Anhang A must exist");
+  const partialWeb = reviewOpenItems(partial).length;
+  assert.equal(partialWeb, webOpen.length - 1, "VK02 confirmation must close exactly one open item");
+  assert.ok(partialA.body.includes(`**${partialWeb} offene Fragebogen-Punkte**`), "Partial Anhang A summary must match Web");
+  assertGaplessOp(partialA.body, partialWeb, "VK02 confirmed");
   assert.ok(partialC, "Partial Anhang C must exist");
   assert.ok(
     partialC.body.includes("## Modul 2 Verkauf und Leistungserbringung") &&
@@ -181,6 +197,11 @@ async function main() {
       pdftotext.stdout.includes(`OP-${webOpen.length}`),
       `PDF text must contain single-line OP-${webOpen.length}`,
     );
+    const pdfOps = [...pdftotext.stdout.matchAll(/\bOP-(\d+)\b/g)].map((m) => Number(m[1]));
+    for (let n = 1; n <= webOpen.length; n += 1) assert.ok(pdfOps.includes(n), `PDF text misses OP-${n}`);
+    assert.ok(!pdfOps.some((n) => n > webOpen.length), "PDF text must not exceed OP-N");
+    const anhangCPage = pages.find((p) => p.includes("Anhang C — Prozessmatrix") && p.includes("Fehlende Bestätigungen"));
+    assert.ok(anhangCPage, "Anhang C heading must share its page with the table start");
     const brokenOp = pdftotext.stdout
       .split("\n")
       .filter((line) => /\bOP-\d{1,2}\s*$/.test(line.trim()) || /^\s*\d\s*$/.test(line));

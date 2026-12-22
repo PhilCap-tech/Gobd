@@ -288,6 +288,14 @@ function nextNonEmptyLine(lines: string[], from: number): string {
   return "";
 }
 
+/** Erste nicht leere Zeile nach dem ersten Absatz ab `from`. */
+function lineAfterParagraph(lines: string[], from: number): string {
+  let i = from;
+  while (i < lines.length && !(lines[i] ?? "").trim()) i += 1;
+  while (i < lines.length && (lines[i] ?? "").trim()) i += 1;
+  return nextNonEmptyLine(lines, i);
+}
+
 export function writeMarkdownish(
   doc: PDFKit.PDFDocument,
   text: string,
@@ -329,7 +337,10 @@ export function writeMarkdownish(
     }
     if (line.startsWith("# ")) {
       const next = nextNonEmptyLine(lines, index + 1);
-      const follow = compact ? 28 : next.startsWith("|") ? 76 : 52;
+      // Kurzer Einleitungssatz vor Tabelle/Unterüberschrift: Überschrift, Satz und deren Beginn zusammenhalten.
+      const afterIntro = next && !next.startsWith("|") && !next.startsWith("#") ? lineAfterParagraph(lines, index + 1) : "";
+      const introLead = afterIntro.startsWith("|") || afterIntro.startsWith("#");
+      const follow = compact ? 28 : next.startsWith("|") ? 76 : introLead ? 130 : 52;
       writeHeading(doc, unwrapLinks(line.slice(2)), width, h1Size, spacing, true, follow);
       index += 1;
       continue;

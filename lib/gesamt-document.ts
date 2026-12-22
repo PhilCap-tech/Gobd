@@ -670,7 +670,9 @@ export function renderGesamtChapters(
     out.map((chapter) => ({
       ...chapter,
       body:
-        chapter.id === "vollstaendigkeit"
+        // Anhang A zeigt dieselben offenen Fragen wie der Fragebogen (OP-1..N); redactDenied würde
+        // offene Fragen zu unbestätigten Themen (Kreditkarte, Vier-Augen, Lohn) nach der Nummerierung streichen.
+        chapter.id === "vollstaendigkeit" || chapter.id === "anhang-a"
           ? rewriteChapterRefs(chapter.body, present)
           : istNichtRelevantKapitel(answers, chapter.id)
             ? // Fester Satz und Grund des Kunden: redactDenied darf die Begründung nicht streichen (F-F1).
