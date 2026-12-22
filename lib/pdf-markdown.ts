@@ -347,14 +347,18 @@ export function writeMarkdownish(
     }
     if (line.startsWith("### ")) {
       const next = nextNonEmptyLine(lines, index + 1);
-      const follow = compact ? 24 : next.startsWith("|") ? 72 : 46;
+      const afterIntro = next && !next.startsWith("|") && !next.startsWith("#") ? lineAfterParagraph(lines, index + 1) : "";
+      const introLead = afterIntro.startsWith("|") || afterIntro.startsWith("#");
+      const follow = compact ? 24 : next.startsWith("|") ? 72 : introLead ? 145 : 46;
       writeHeading(doc, unwrapLinks(line.slice(4)), width, h3Size, spacing, false, follow);
       index += 1;
       continue;
     }
     if (line.startsWith("## ")) {
       const next = nextNonEmptyLine(lines, index + 1);
-      const follow = compact ? 26 : next.startsWith("|") ? 74 : 50;
+      const afterIntro = next && !next.startsWith("|") && !next.startsWith("#") ? lineAfterParagraph(lines, index + 1) : "";
+      const introLead = afterIntro.startsWith("|") || afterIntro.startsWith("#");
+      const follow = compact ? 26 : next.startsWith("|") ? 74 : introLead ? 145 : 50;
       writeHeading(doc, unwrapLinks(line.slice(3)), width, h2Size, spacing, false, follow);
       index += 1;
       continue;

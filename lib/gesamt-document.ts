@@ -104,8 +104,21 @@ function templateSections(): Map<string, string> {
 
 const TEMPLATES = templateSections();
 
-function vorlageLookup(path: string, answers: IntakeAnswers): unknown {
+export type GesamtVersionContext = {
+  version?: string;
+  validFrom?: string;
+  changeSummary?: string;
+  historyRows?: string;
+};
+
+function vorlageLookup(path: string, answers: IntakeAnswers, meta?: GesamtVersionContext): unknown {
   const parts = path.split(".").filter(Boolean);
+  if (parts.length === 1) {
+    if (parts[0] === "version") return meta?.version?.trim() || "1.0";
+    if (parts[0] === "validFrom") return meta?.validFrom?.trim() ?? "";
+    if (parts[0] === "changeSummary") return meta?.changeSummary?.trim() ?? "";
+    if (parts[0] === "historyRows") return meta?.historyRows ?? "";
+  }
   if (parts[0] !== "answers" || !parts[1]) return undefined;
   return (answers as Record<string, unknown>)[parts[1]];
 }
@@ -169,11 +182,11 @@ function vorlageFilters(value: unknown, filters: string[]): string {
   return current == null ? "" : String(current);
 }
 
-function renderVorlageValues(template: string, answers: IntakeAnswers): string {
+function renderVorlageValues(template: string, answers: IntakeAnswers, meta?: GesamtVersionContext): string {
   return template.replace(/\{\{\s*([^}#/][^}]*?)\s*\}\}/g, (_, expr: string) => {
     const pieces = expr.split("|").map((part) => part.trim());
     const path = pieces[0] ?? "";
-    return vorlageFilters(vorlageLookup(path, answers), pieces.slice(1));
+    return vorlageFilters(vorlageLookup(path, answers, meta), pieces.slice(1));
   });
 }
 
@@ -210,9 +223,14 @@ function renderVorlageBlocks(template: string, answers: IntakeAnswers, facts: Be
  * Bedingungen werden ausgewertet, Platzhalter ersetzt.
  * „Kap. 14“ der Belegfluss-Vorlage ist dort der offene-Punkte-Teil, im Gesamtdokument Anhang A.
  */
-function prepareVorlage(raw: string, answers: IntakeAnswers, facts: BetriebFacts): string {
+function prepareVorlage(
+  raw: string,
+  answers: IntakeAnswers,
+  facts: BetriebFacts,
+  meta?: GesamtVersionContext,
+): string {
   const referred = raw.replace(/Kap(?:itel)?\.?\s*14\b/gi, "Anhang A");
-  let rendered = renderVorlageValues(renderVorlageBlocks(referred, answers, facts), answers).trim();
+  let rendered = renderVorlageValues(renderVorlageBlocks(referred, answers, facts), answers, meta).trim();
   rendered = rendered
     .split("\n")
     .filter((line) => {
@@ -251,7 +269,7 @@ function statusBlock(status: ModulStatus, detail: string): string[] {
   return lines;
 }
 
-function renderModulChapter(modul: ModulDef, answers: IntakeAnswers): RenderedChapter {
+function renderModulChapter(modul: ModulDef, answers: IntakeAnswers, meta?: GesamtVersionContext): RenderedChapter {
   const eintrag = effectiveModulStatus(answers, modul.id);
   const state: State = answers.katalog ?? {};
   const facts = betriebFacts(answers);
@@ -312,7 +330,7 @@ function renderModulChapter(modul: ModulDef, answers: IntakeAnswers): RenderedCh
     : modul.vorlagen
         .map((key) => TEMPLATES.get(key))
         .filter((item): item is string => Boolean(item))
-        .map((block) => prepareVorlage(block, answers, facts))
+        .map((block) => prepareVorlage(block, answers, facts, meta))
         .filter(Boolean);
   if (embedded.length) {
     heading("Ergänzende Beschreibung");
@@ -621,14 +639,14 @@ function anhangBegriffe(answers: IntakeAnswers): RenderedChapter {
 export function renderGesamtChapters(
   answers: IntakeAnswers,
   openPointsTable: string,
-  options: { onlyModul?: string } = {},
+  options: { onlyModul?: string; versionContext?: GesamtVersionContext } = {},
 ): RenderedChapter[] {
   if (!isGesamt(answers)) return [];
   if (options.onlyModul) {
     const modul = modulById(options.onlyModul);
     if (!modul) return [];
     return stripFiktivFromChapters(
-      [uebersichtChapter(answers), renderModulChapter(modul, answers)],
+      [uebersichtChapter(answers), renderModulChapter(modul, answers, options.versionContext)],
       isMusterSample(answers),
     );
   }
@@ -642,7 +660,7 @@ export function renderGesamtChapters(
       out.push(teilIntro(modul.teil));
       lastTeil = modul.teil;
     }
-    out.push(renderModulChapter(modul, answers));
+    out.push(renderModulChapter(modul, answers, options.versionContext));
   }
   out.push(anhangOffenePunkte(answers, openPointsTable));
   out.push({

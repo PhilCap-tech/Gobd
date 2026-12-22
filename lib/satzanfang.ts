@@ -32,6 +32,14 @@ function afterAbbreviation(before: string): boolean {
 /** Kundentext: „Intake“ wird „Fragebogen“. Der Fragebogen selbst bleibt unverändert. */
 export function fragebogenStattIntake(text: string): string {
   return text
+    .replaceAll("des Kunden-Intakes", "des Fragebogens")
+    .replaceAll("des Kunden-Intake", "des Fragebogens")
+    .replaceAll("Kunden-Intakes", "Fragebogens")
+    .replaceAll("aus dem Kunden-Intake", "aus dem Fragebogen")
+    .replaceAll("im Kunden-Intake", "im Fragebogen")
+    .replaceAll("vom Kunden-Intake", "vom Fragebogen")
+    .replaceAll("zum Kunden-Intake", "zum Fragebogen")
+    .replaceAll("beim Kunden-Intake", "beim Fragebogen")
     .replaceAll("Kunden-Intake", "dem Fragebogen")
     .replaceAll("im Intake bestätigten", "im Fragebogen bestätigten")
     .replaceAll("im Intake bestätigte", "im Fragebogen bestätigte")
