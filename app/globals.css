@@ -4842,3 +4842,117 @@ body.consent-open .sticky-cta {
   border-style: dashed;
   background: var(--surface-alt, #faf8f4);
 }
+
+/* Paket E: Offene-Punkte-Führung / Kernfragen zuerst */
+.open-points-guide {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin: 14px 0 18px;
+}
+
+.open-points-guide-card {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px 14px;
+  background: var(--surface, #fff);
+}
+
+.open-points-guide-next {
+  border-color: var(--accent, #1f3a5f);
+}
+
+.open-points-guide-kicker {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.open-points-guide-title {
+  margin: 0 0 4px;
+  font-weight: 650;
+}
+
+.open-points-guide-text {
+  margin: 0 0 10px;
+  font-size: 14px;
+}
+
+.open-points-progress-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 14px;
+}
+
+.open-points-progress-list li {
+  margin: 4px 0;
+}
+
+.open-points-prio-badge,
+.open-points-resp {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.open-points-priority {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 2px solid var(--line);
+}
+
+.open-points-priority-head h3 {
+  margin: 0 0 4px;
+  font-size: 16px;
+}
+
+.open-points-priority-head .hint,
+.open-points-empty {
+  margin: 0 0 8px;
+}
+
+.dash-fuehrung {
+  margin-bottom: 18px;
+}
+
+.dash-fuehrung-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-bottom: 12px;
+}
+
+.dash-fuehrung-head h3 {
+  margin: 0 0 4px;
+  font-size: 16px;
+}
+
+.dash-fuehrung-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.dash-fuehrung-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+.dash-fuehrung-counts {
+  font-size: 14px;
+  font-weight: 600;
+}

@@ -156,7 +156,7 @@ function clean(text: string, where: string) {
   ok(summaryRows.length === visibleIds.size, "S13: die Übersicht nennt jede Frage einmal (keine doppelten Abschnitte)");
 
   const form = readFileSync("app/intake/intake-form.tsx", "utf8");
-  ok(form.includes("<IntakeOffenePunkte items={openItems} onOpen={openItem} />") && form.includes("goToStep(item.stepIndex)"), "S13: Prüfen-Seite zeigt die Liste und springt in den Abschnitt");
+  ok(form.includes("<IntakeOffenePunkte") && form.includes("items={openItems}") && form.includes("onOpen={openItem}") && form.includes("goToStep(item.stepIndex)"), "S13: Prüfen-Seite zeigt die Liste und springt in den Abschnitt");
   ok(form.includes("angabe-${jumpQuestion}") || form.includes("`angabe-${jumpQuestion}`"), "S13: Sprung scrollt zur Frage");
 }
 

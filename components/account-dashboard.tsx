@@ -7,6 +7,7 @@ import { INVITE_BLOCKED } from "@/lib/invite-copy";
 import { moduleSummary } from "@/lib/membership-summary";
 import { lastLoginText } from "@/lib/login-verlauf";
 import { vorschlaegeOffenText } from "@/lib/vorschlag-status";
+import { EARLY_DRAFT_HINT, OPEN_ITEM_PRIORITIES, OPEN_ITEM_PRIORITY_META } from "@/lib/intake-offene-punkte";
 import { AccountVersionen } from "@/components/account-versionen";
 import type { DashboardVersionen } from "@/lib/account-versionen";
 
@@ -186,6 +187,51 @@ export function AccountDashboard({
           </li>
         </ul>
       </div>
+
+      {board.fuehrung && board.fuehrung.totalQuestions > 0 ? (
+        <section
+          className="dash-card dash-fuehrung"
+          aria-labelledby={`dash-fuehrung-${entityId}`}
+          data-offene-punkte-fuehrung
+          data-offene-punkte-total={board.fuehrung.openTotal}
+        >
+          <div className="dash-fuehrung-head">
+            <div>
+              <h3 id={`dash-fuehrung-${entityId}`}>
+                Offene Punkte nach Priorität &amp; Zuständigkeit ({board.fuehrung.openTotal} offen)
+              </h3>
+              <p className="hint dash-small" data-early-draft-hint>
+                {EARLY_DRAFT_HINT}
+              </p>
+            </div>
+            {absendenHref && !previewReadOnly ? (
+              <a className="btn ghost btn-sm" href={absendenHref} data-fuehrung-entwurf-link>
+                Ersten Entwurf prüfen
+              </a>
+            ) : null}
+          </div>
+          <div className="dash-fuehrung-grid">
+            {OPEN_ITEM_PRIORITIES.map((priority) => {
+              const bucket = board.fuehrung.byPriority[priority];
+              const meta = OPEN_ITEM_PRIORITY_META[priority];
+              return (
+                <div
+                  key={priority}
+                  className="dash-fuehrung-item"
+                  data-dash-priority={priority}
+                  data-dash-priority-open={bucket.open}
+                >
+                  <strong>{meta.title}</strong>
+                  <span className="dash-fuehrung-counts">
+                    {bucket.done} von {bucket.total} erledigt · {bucket.open} offen
+                  </span>
+                  <span className="hint dash-small">{meta.subtitle}</span>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
 
       <div className="dash-layout">
         <div id={listId}>

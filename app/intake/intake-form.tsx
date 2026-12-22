@@ -53,7 +53,7 @@ import { BereichSelect } from "@/components/bereich-select";
 import { FirmaSelect } from "@/components/firma-select";
 import { IntakeProgress } from "@/components/intake-progress";
 import { IntakeOffenePunkte } from "@/components/intake-offene-punkte";
-import { reviewOpenItems, type ReviewOpenItem } from "@/lib/intake-offene-punkte";
+import { openItemsProgress, reviewOpenItems, type ReviewOpenItem } from "@/lib/intake-offene-punkte";
 import { vorschlagSperre } from "@/lib/vorschlag-status";
 import { IntakeQuestionnaire, StepError } from "@/components/intake-questionnaire";
 import { IntakeStepHeading, useIntakeStepFocus } from "@/components/intake-step-heading";
@@ -1150,6 +1150,7 @@ export function IntakeForm({
     [answers, liveFacts],
   );
   const openItems = useMemo(() => (step === INTAKE_STEPS.length ? reviewOpenItems(answers) : []), [answers, step]);
+  const openItemsSummary = useMemo(() => (step === INTAKE_STEPS.length ? openItemsProgress(answers) : null), [answers, step]);
   const offeneVorschlaege = useMemo(() => (step === INTAKE_STEPS.length ? vorschlagSperre(answers) : null), [answers, step]);
   const [jumpQuestion, setJumpQuestion] = useState("");
   const [modulSaving, setModulSaving] = useState(false);
@@ -1446,7 +1447,7 @@ export function IntakeForm({
               {offeneVorschlaege.text} Mit „Alle Vorschläge übernehmen“ im jeweiligen Modul bestätigen Sie sie auf einmal.
             </p>
           ) : null}
-          <IntakeOffenePunkte items={openItems} onOpen={openItem} />
+          <IntakeOffenePunkte items={openItems} progress={openItemsSummary} onOpen={openItem} />
           <div className="card">
             <dl className="summary">
               {summary.map(([label, value]) => (
