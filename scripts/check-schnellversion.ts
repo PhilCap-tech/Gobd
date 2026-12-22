@@ -1800,6 +1800,23 @@ function agbOhneGestricheneAbschnitte(text: string): string {
   // Paketnamen (Philip 13.12. 12:26, GLD-10): nur die Klammerzusätze in § 4 Abs. 2 a/b entfallen.
   drop("Option 1 („Einmalig (30 Tage Zugang)“)", "Option 1 („Einmalig“)");
   drop("Option 2 („Dauerhaft (mit Jahrespaket)“)", "Option 2 („Dauerhaft“)");
+  // Freigegebene Änderung 22.12.2026 (Philip t2546u „AGB passt“): Zahlungszeitpunkt nach Grunddaten & Paketwahl.
+  drop(
+    "**Das Ausfüllen des Fragebogens ist ohne Zahlung und begründet noch keinen Vertrag.**",
+    "**Die Eingabe der Grunddaten ist ohne Zahlung und begründet noch keinen Vertrag.**",
+  );
+  drop(
+    "Nach vollständigem Ausfüllen des Fragebogens und vor der Erstellung der Dokumentation wählen Sie Option 1 oder Option 2",
+    "Nach Eingabe der Grunddaten wählen Sie Option 1 oder Option 2",
+  );
+  drop(
+    "also nach dem Fragebogen und vor der Erstellung der Dokumentation,",
+    "also nach Grunddaten und Paketwahl und vor den weiteren Angaben im Fragebogen,",
+  );
+  drop(
+    "(1) Nach Abschluss des Fragebogens und anschließender Zahlung erzeugen wir aus den Angaben des Kunden einen Entwurf der Verfahrensdokumentation als PDF samt Liste offener Punkte und stellen ihn im Kundenkonto zum Download bereit. Die Bereitstellung erfolgt in der Regel innerhalb weniger Minuten nach der Zahlung.",
+    "(1) Nach der Zahlung ergänzen Sie die weiteren Angaben im Fragebogen Schritt für Schritt in Ihrem Kundenkonto. Aus Ihren Angaben erzeugen wir einen Entwurf der Verfahrensdokumentation als PDF samt Liste offener Punkte und stellen ihn im Kundenkonto zum Download bereit.",
+  );
   return next;
 }
 

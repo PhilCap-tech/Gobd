@@ -37,9 +37,9 @@ und dem Kunden („Kunde“, „Sie“).
 
 ## § 3 Vertragsschluss
 
-(1) Die Darstellung auf der Website ist unverbindlich. **Das Ausfüllen des Fragebogens ist ohne Zahlung und begründet noch keinen Vertrag.**
+(1) Die Darstellung auf der Website ist unverbindlich. **Die Eingabe der Grunddaten ist ohne Zahlung und begründet noch keinen Vertrag.**
 
-(2) Nach vollständigem Ausfüllen des Fragebogens und vor der Erstellung der Dokumentation wählen Sie Option 1 oder Option 2 und schließen den Bestellvorgang über Stripe Checkout ab; damit geben Sie ein verbindliches Angebot ab. Vor der Zahlung bestätigen Sie, dass Sie diese AGB akzeptieren. Der Vertrag kommt zustande mit erfolgreicher Zahlungsbestätigung bzw. Annahme durch den Anbieter (z. B. Bestätigung per E-Mail oder Freischaltung).
+(2) Nach Eingabe der Grunddaten wählen Sie Option 1 oder Option 2 und schließen den Bestellvorgang über Stripe Checkout ab; damit geben Sie ein verbindliches Angebot ab. Vor der Zahlung bestätigen Sie, dass Sie diese AGB akzeptieren. Der Vertrag kommt zustande mit erfolgreicher Zahlungsbestätigung bzw. Annahme durch den Anbieter (z. B. Bestätigung per E-Mail oder Freischaltung).
 
 (3) Maßgeblich sind diese AGB sowie die bei Bestellung angezeigten Leistungsbeschreibungen.
 
@@ -63,7 +63,7 @@ f) Upgrade aus der Schnellversion (§ 12d Abs. 6): innerhalb von 30 Tagen nach d
 <!-- endif -->
 Im Bestellvorgang ist Option 1 vorausgewählt; Sie können stattdessen Option 2 wählen. Rufen Sie die Paketwahl über „Jetzt kompletten Zugang buchen“ in Ihrem Kundenkonto auf, ist Option 2 vorausgewählt; auch dann können Sie vor der Bestellung auf Option 1 wechseln. Weitere Firmen regelt § 12c.
 
-(3) Die Zahlung erfolgt über den Zahlungsdienstleister Stripe mit den im Checkout angebotenen Zahlungsarten. Rechnungen werden elektronisch im Kundenkonto unter „Abo & Rechnungen“ bereitgestellt (Stripe-Rechnung mit Link und PDF). Das Entgelt für die Erstellung ist mit Vertragsschluss fällig, also nach dem Fragebogen und vor der Erstellung der Dokumentation, der Beitrag für das Jahrespaket zu Beginn des jeweiligen Jahres.
+(3) Die Zahlung erfolgt über den Zahlungsdienstleister Stripe mit den im Checkout angebotenen Zahlungsarten. Rechnungen werden elektronisch im Kundenkonto unter „Abo & Rechnungen“ bereitgestellt (Stripe-Rechnung mit Link und PDF). Das Entgelt für die Erstellung ist mit Vertragsschluss fällig, also nach Grunddaten und Paketwahl und vor den weiteren Angaben im Fragebogen, der Beitrag für das Jahrespaket zu Beginn des jeweiligen Jahres.
 
 (4) Bei Zahlungsausfall können wir den Zugang zum Konto nach vorheriger Mahnung mit einer Frist von 14 Tagen sperren. Die Pflicht zur Zahlung bleibt davon unberührt.
 
@@ -71,7 +71,7 @@ Im Bestellvorgang ist Option 1 vorausgewählt; Sie können stattdessen Option 2 
 
 ## § 5 Leistung und Bereitstellung
 
-(1) Nach Abschluss des Fragebogens und anschließender Zahlung erzeugen wir aus den Angaben des Kunden einen Entwurf der Verfahrensdokumentation als PDF samt Liste offener Punkte und stellen ihn im Kundenkonto zum Download bereit. Die Bereitstellung erfolgt in der Regel innerhalb weniger Minuten nach der Zahlung. **Bitte laden Sie jedes bereitgestellte PDF herunter und speichern Sie es in Ihrem eigenen Archiv (§ 12b).**
+(1) Nach der Zahlung ergänzen Sie die weiteren Angaben im Fragebogen Schritt für Schritt in Ihrem Kundenkonto. Aus Ihren Angaben erzeugen wir einen Entwurf der Verfahrensdokumentation als PDF samt Liste offener Punkte und stellen ihn im Kundenkonto zum Download bereit. **Bitte laden Sie jedes bereitgestellte PDF herunter und speichern Sie es in Ihrem eigenen Archiv (§ 12b).**
 
 (2) Die Leistung umfasst die vom Kunden gewählten Module/Bereiche gemäß § 2 Abs. 1 und 2.
 
@@ -177,7 +177,7 @@ Da unser Angebot ausschließlich an Unternehmer gerichtet ist und Verbraucher vo
 
 (3) Vertragsschluss und Preis. Abweichend von § 3 Abs. 2 und § 4 Abs. 2 bestellen Sie die Schnellversion nach Eingabe der 6 Angaben auf der Bestellseite. Vor der Zahlung bestätigen Sie, dass Sie als Unternehmer (§ 14 BGB) für Ihre gewerbliche oder selbstständige berufliche Tätigkeit bestellen, dass Ihnen der Leistungsumfang nach Abs. 1 und 2 bekannt ist und dass Sie diese AGB akzeptieren. Danach schließen Sie den Bestellvorgang über Stripe Checkout ab. Der Vertrag kommt mit der erfolgreichen Zahlungsbestätigung zustande. Der Preis beträgt einmalig 49 € (58,31 € brutto) je Firma. Ein Abonnement entsteht nicht. § 4 Abs. 1 und 3 gelten.
 
-(4) Bereitstellung und Download für 30 Tage. Nach der Zahlungsbestätigung erzeugen wir das PDF und stellen es zum Download bereit, im Kundenkonto (Anmeldung per Magic-Link mit der E-Mail-Adresse der Bestellung). Zusätzlich können Sie das PDF über den persönlichen Download-Link in Ihrer Kaufbestätigung per E-Mail ohne Anmeldung herunterladen; bitte geben Sie diesen Link nicht weiter. § 5 Abs. 1 Satz 2 gilt für die Schnellversion nicht. Der Download ist 30 Tage ab dem Kauf möglich; das Ende sehen Sie im Kundenkonto. Danach ist der Download gesperrt; eine Reaktivierung der Schnellversion gibt es nicht. Bitte laden Sie das PDF innerhalb der 30 Tage herunter und speichern Sie es selbst; § 12b gilt. Wie lange wir Ihre Angaben und das PDF danach noch speichern, regelt die Datenschutzerklärung.
+(4) Bereitstellung und Download für 30 Tage. Nach der Zahlungsbestätigung erzeugen wir das PDF und stellen es zum Download bereit, im Kundenkonto (Anmeldung per Magic-Link mit der E-Mail-Adresse der Bestellung). Zusätzlich können Sie das PDF über den persönlichen Download-Link in Ihrer Kaufbestätigung per E-Mail ohne Anmeldung herunterladen; bitte geben Sie diesen Link nicht weiter. Der Download ist 30 Tage ab dem Kauf möglich; das Ende sehen Sie im Kundenkonto. Danach ist der Download gesperrt; eine Reaktivierung der Schnellversion gibt es nicht. Bitte laden Sie das PDF innerhalb der 30 Tage herunter und speichern Sie es selbst; § 12b gilt. Wie lange wir Ihre Angaben und das PDF danach noch speichern, regelt die Datenschutzerklärung.
 
 (5) Nutzungsrecht. § 6 Abs. 1 gilt für die Standardfassung Ihrer Firma. Sie dürfen das PDF an Ihre Berater und Prüfer weitergeben. Eine Weitergabe der Standardfassung oder der ihr zugrunde liegenden Branchenvorlage als Vorlage für andere Unternehmen ist nicht gestattet (§ 6 Abs. 2).
 

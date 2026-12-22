@@ -645,6 +645,12 @@ export function renderDeliveryDocument(input: {
       cover: renderTemplate(coverSource, base).trim(),
       chapters: renderGesamtChapters(answers, openPointsTable(openPoints), {
         onlyModul: (input as { onlyModul?: string }).onlyModul,
+        versionContext: {
+          version: versionLabel,
+          validFrom,
+          changeSummary,
+          historyRows: base.historyRows,
+        },
       }),
       openPoints,
       generatedAt,

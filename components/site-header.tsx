@@ -64,7 +64,7 @@ export function SiteHeader({
   return (
     <>
       <header className="site-header">
-        <div className={`shell header-bar${showCrumbs ? " header-bar-crumbs" : ""}`}>
+        <div className={`shell header-bar${showCrumbs ? " header-bar-crumbs" : backHref ? " header-bar-back" : ""}`}>
           <Link className="logo" href="/">
             <Logo />
           </Link>

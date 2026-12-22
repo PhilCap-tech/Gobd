@@ -205,6 +205,18 @@ async function main() {
     assert.ok(!pdfOps.some((n) => n > webOpen.length), "PDF text must not exceed OP-N");
     const anhangCPage = pages.find((p) => p.includes("Anhang C — Prozessmatrix") && p.includes("Fehlende Bestätigungen"));
     assert.ok(anhangCPage, "Anhang C heading must share its page with the table start");
+    // Grammar & Kap. 24.5 Änderungshistorie + Prüfhinweise keep-with-next guards
+    assert.ok(!pdftotext.stdout.includes("des dem Fragebogens"), "Deckblatt must not contain 'des dem Fragebogens'");
+    assert.ok(pages[0].includes("des Fragebogens"), "Deckblatt S. 1 must contain 'des Fragebogens'");
+    assert.ok(!pdftotext.stdout.includes("*(von GF festzulegen)*"), "PDF must not contain raw markdown '*(von GF festzulegen)*'");
+    const histPage = pages.find((p) => p.includes("Änderungshistorie") && p.includes("Gültig ab"));
+    assert.ok(histPage, "Kap. 24.5 Änderungshistorie table must exist");
+    assert.ok(
+      histPage.includes("2.0") && histPage.includes(versionMeta.validFrom),
+      "Kap. 24.5 Änderungshistorie must populate Version (2.0) and Gültig ab",
+    );
+    const phPage = pages.find((p) => p.includes("Automatische Prüfhinweise") && p.includes("PH-1"));
+    assert.ok(phPage, "Automatische Prüfhinweise heading+intro must share its page with PH-1");
     const brokenOp = pdftotext.stdout
       .split("\n")
       .filter((line) => /\bOP-\d{1,2}\s*$/.test(line.trim()) || /^\s*\d\s*$/.test(line));
