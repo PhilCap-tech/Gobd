@@ -50,6 +50,21 @@ export type AngabenVorschlagFeldStand = {
   dismissed?: string;
 };
 
+export type EinstiegKasse = "auto" | "ja" | "nein";
+export type EinstiegBelegweg = "gemischt" | "digital" | "papier";
+export type EinstiegSoftware = "" | "datev" | "lexoffice" | "sevdesk";
+
+/**
+ * Optionale Hinweise aus dem Einstieg auf /fragebogen.
+ * Werden im Betriebs-Check als Vorschlag angezeigt und erst nach
+ * ausdrücklicher Bestätigung übernommen.
+ */
+export type EinstiegVorschlag = {
+  kasse?: EinstiegKasse;
+  belegweg?: EinstiegBelegweg;
+  buchhaltungssoftware?: EinstiegSoftware;
+};
+
 export type ModulEintrag = {
   status: ModulStatus;
   /** Begründung bei „nicht vorhanden“, optionaler Kurzgrund bei „nicht relevant“. */
@@ -116,6 +131,8 @@ export type ModulZustand = {
   stammdaten?: Stammdaten;
   /** Optionale Angabe zur laufenden Buchführung (selbst / Kanzlei / beides). */
   buchfuehrung?: BuchfuehrungArt;
+  /** Optionale Einstiegs-Hinweise von /fragebogen (Vorschläge für den Betriebs-Check, noch unbestätigt). */
+  einstiegVorschlag?: EinstiegVorschlag;
   /**
    * UI-Stand der Angaben-Vorschläge (übernommen / verworfen).
    * Der Generator und das PDF lesen diesen Block nicht als Antwort.

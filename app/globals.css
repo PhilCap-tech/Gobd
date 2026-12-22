@@ -4807,3 +4807,38 @@ body.consent-open .sticky-cta {
   padding-top: 12px;
   border-top: 1px solid var(--line);
 }
+
+/* Paket D: Wert-zuerst-Einstieg & Betriebs-Check-Vorschläge. */
+.basis-angaben-abschnitt {
+  margin: 18px 0 10px;
+}
+
+.basis-angaben-abschnitt:first-child {
+  margin-top: 0;
+}
+
+.basis-angaben-abschnitt h2 {
+  margin: 0 0 4px;
+  font-size: 1.15rem;
+}
+
+.basis-vorschau-leer {
+  border-style: dashed;
+}
+
+.betriebs-check-vorschlag {
+  border-left: 3px solid var(--brass-btn, #a8843f);
+  background: var(--surface-alt, #faf8f4);
+}
+
+.betriebs-check-vorschlag-liste {
+  margin: 8px 0 14px;
+  padding-left: 18px;
+  font-size: 0.94rem;
+}
+
+.chip.suggested {
+  border-color: var(--brass-btn, #a8843f);
+  border-style: dashed;
+  background: var(--surface-alt, #faf8f4);
+}

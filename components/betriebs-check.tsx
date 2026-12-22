@@ -13,6 +13,7 @@ import {
 } from "@/lib/modul-verstaendnis";
 import {
   toggleSoftwarePreset,
+  uebernehmeEinstiegVorschlaege,
   BRANCHEN_VORLAGEN,
   CHECK_FRAGEN,
   modulFortschritt,
@@ -24,6 +25,7 @@ import {
   STATUS_OPTION_LABEL,
   vollstaendigkeitsZeilen,
 } from "@/lib/module/status";
+import { einstiegVorschlaegeFuerBetriebsCheck } from "@/lib/basis-modul-vorschau";
 import {
   BUCHFUEHRUNG_HINWEIS,
   BUCHFUEHRUNG_LABEL,
@@ -67,6 +69,13 @@ export function BetriebsCheckStep({
   const stammdaten = answers.module?.stammdaten ?? {};
   const vorlage = answers.module?.vorlage ?? "";
   const software = answers.module?.software ?? [];
+  const einstiegVorschlaege = einstiegVorschlaegeFuerBetriebsCheck(answers.module?.einstiegVorschlag);
+  const offeneCheckVorschlaege = Object.entries(einstiegVorschlaege.check).filter(
+    ([key]) => !check[key as keyof typeof check],
+  );
+  const offenerSoftwareVorschlag =
+    Boolean(einstiegVorschlaege.softwareId) && !software.includes(einstiegVorschlaege.softwareId);
+  const hatOffeneEinstiegVorschlaege = offeneCheckVorschlaege.length > 0 || offenerSoftwareVorschlag;
 
   return (
     <section>
@@ -101,6 +110,27 @@ export function BetriebsCheckStep({
           ))}
         </div>
       </details>
+      {hatOffeneEinstiegVorschlaege ? (
+        <div className="card betriebs-check-vorschlag" data-einstieg-vorschlag="">
+          <h2>Vorschläge aus Ihrem Einstieg</h2>
+          <p className="hint">
+            Ihre optionalen Angaben aus dem ersten Schritt sind hier als Vorschlag hinterlegt. Erst mit Ihrer
+            Bestätigung werden sie in den Betriebs-Check übernommen:
+          </p>
+          <ul className="betriebs-check-vorschlag-liste">
+            {einstiegVorschlaege.hinweise.map((text) => (
+              <li key={text}>{text}</li>
+            ))}
+          </ul>
+          <button
+            type="button"
+            className="btn ghost"
+            onClick={() => onChange(prefillKnownFacts(uebernehmeEinstiegVorschlaege(answers)))}
+          >
+            Vorschläge übernehmen
+          </button>
+        </div>
+      ) : null}
       <div className="card">
         <h2>Betriebs-Check</h2>
         {Object.values(answers.module?.status ?? {}).some((eintrag) => eintrag?.status === "nicht_relevant") ? (
@@ -138,17 +168,33 @@ export function BetriebsCheckStep({
                 </div>
               </div>
             ) : null}
+            {!check[frage.key] && einstiegVorschlaege.check[frage.key] ? (
+              <p className="hint" data-einstieg-frage-vorschlag={frage.key}>
+                Vorschlag aus Ihrem Einstieg:{" "}
+                <strong>
+                  {ANTWORTEN.find((o) => o.value === einstiegVorschlaege.check[frage.key])?.label}
+                </strong>
+                {frage.key === "papier" && einstiegVorschlaege.papierHinweisBeiDigital
+                  ? " („Überwiegend digital“ schließt gelegentliche Papierbelege nicht aus)"
+                  : ""}
+                {" – bitte bestätigen oder anpassen."}
+              </p>
+            ) : null}
             <div className="chips">
-              {ANTWORTEN.map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  className={check[frage.key] === option.value ? "chip on" : "chip"}
-                  onClick={() => onChange(setCheckAntwort(answers, frage.key, option.value))}
-                >
-                  {option.label}
-                </button>
-              ))}
+              {ANTWORTEN.map((option) => {
+                const isSelected = check[frage.key] === option.value;
+                const isSuggested = !check[frage.key] && einstiegVorschlaege.check[frage.key] === option.value;
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    className={isSelected ? "chip on" : isSuggested ? "chip suggested" : "chip"}
+                    onClick={() => onChange(setCheckAntwort(answers, frage.key, option.value))}
+                  >
+                    {option.label}
+                  </button>
+                );
+              })}
             </div>
           </div>
           );
@@ -157,18 +203,31 @@ export function BetriebsCheckStep({
       <div className="card">
         <h2>Software-Vorlagen (optional)</h2>
         <p className="hint">Trägt vorgeschlagene Systemnamen ein — den Status setzen Sie selbst.</p>
+        {offenerSoftwareVorschlag ? (
+          <p className="hint" data-einstieg-software-vorschlag={einstiegVorschlaege.softwareId}>
+            Vorschlag aus Ihrem Einstieg:{" "}
+            <strong>
+              {SOFTWARE_PRESETS.find((p) => p.id === einstiegVorschlaege.softwareId)?.label}
+            </strong>{" "}
+            – klicken Sie zum Übernehmen auf die Vorlage.
+          </p>
+        ) : null}
         <div className="chips">
-          {SOFTWARE_PRESETS.map((preset) => (
-            <button
-              key={preset.id}
-              type="button"
-              className={software.includes(preset.id) ? "chip on" : "chip"}
-              aria-pressed={software.includes(preset.id)}
-              onClick={() => onChange(prefillKnownFacts(toggleSoftwarePreset(answers, preset.id)))}
-            >
-              {preset.label}
-            </button>
-          ))}
+          {SOFTWARE_PRESETS.map((preset) => {
+            const isSelected = software.includes(preset.id);
+            const isSuggested = offenerSoftwareVorschlag && preset.id === einstiegVorschlaege.softwareId;
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                className={isSelected ? "chip on" : isSuggested ? "chip suggested" : "chip"}
+                aria-pressed={software.includes(preset.id)}
+                onClick={() => onChange(prefillKnownFacts(toggleSoftwarePreset(answers, preset.id)))}
+              >
+                {preset.label}
+              </button>
+            );
+          })}
         </div>
       </div>
       <div className="card">

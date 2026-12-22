@@ -8,6 +8,7 @@
  */
 import type { IntakeDraft } from "@/lib/intake-draft-shared";
 import { draftIsEmpty, normalizeDraftKey } from "@/lib/intake-draft-shared";
+import { nextPostCheckoutStepId } from "@/lib/intake-draft-step";
 import type { CheckoutIdentity } from "@/lib/types";
 
 export type PrepayDraftIo = {
@@ -38,8 +39,10 @@ export async function adoptPaidDraft(
     await io.save({ ...source, stripeSessionId: sessionId });
   }
   if (existing && !draftIsEmpty(existing)) return "exists";
+  const nextStepId = modus === "gesamt" ? nextPostCheckoutStepId(source.answers) : source.stepId;
   const copy: IntakeDraft = {
     ...source,
+    stepId: nextStepId,
     draftKey: targetKey,
     email: login,
     stripeSessionId: sessionId,
