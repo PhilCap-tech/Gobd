@@ -16,11 +16,10 @@ import styles from "../home.module.css";
 import { MerkblattForm } from "./merkblatt-form";
 import { PartnerInquiryForm } from "./partner-inquiry-form";
 
-const PAGE_TITLE =
-  "Für Steuerberater: kostenloser Kanzleizugang | GoBD Verfahrensdoku";
+const PAGE_TITLE = "Verfahrensdokumentation Steuerberater: Kanzleizugang";
 // Neutral (Philip 29.10.): keine Kanzlei-Preise, keine Konditionen, keine Provision.
 const PAGE_DESCRIPTION =
-  "Kostenloser Kanzleizugang: Ihr Mandant lädt die Kanzlei als Mitwirkende ein. Die Kanzlei sieht die freigegebenen Module und füllt offene Angaben aus. Mit Mandanten-Merkblatt als PDF. Keine Steuerberatung.";
+  "Verfahrensdokumentation Steuerberater: kostenloser Kanzleizugang für freigegebene Mandanten-Module inkl. Merkblatt-PDF. Jetzt informieren.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(LEGAL_OPERATOR.siteUrl),

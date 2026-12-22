@@ -1,8 +1,8 @@
 ---
 title: "Verfahrensdokumentation Betriebsprüfung: Ablauf und Unterlagen"
 slug: "betriebspruefung-ablauf-unterlagen"
-metaTitle: "Verfahrensdokumentation Betriebsprüfung: Ablauf und Unterlagen"
-metaDescription: "Verfahrensdokumentation Betriebsprüfung: Ablauf von der Prüfungsanordnung bis zum Bericht und welche Unterlagen KMU bereithalten. Keine Steuerberatung."
+metaTitle: "Verfahrensdokumentation Betriebsprüfung: Ablauf"
+metaDescription: "Verfahrensdokumentation Betriebsprüfung: Ablauf von der Prüfungsanordnung bis zum Bericht und wichtige Unterlagen für KMU. Jetzt vorbereiten."
 h1: "Verfahrensdokumentation Betriebsprüfung: Ablauf und angeforderte Unterlagen"
 primaryKeyword: "Verfahrensdokumentation Betriebsprüfung"
 secondaryKeywords:

@@ -6,6 +6,8 @@ gruppe: erstellen-vorlage-muster
 welle: 1
 stand: 2026-11-11
 kurzantwort: "Ja, Sie können die Steuerberatung oder andere Dienstleister mit dem Entwurf beauftragen. Die Angaben zu Ihren Abläufen müssen aber aus Ihrem Betrieb kommen, und die Verantwortung für die Ordnungsmäßigkeit bleibt nach den GoBD beim Unternehmen."
+metaTitle: "Verfahrensdokumentation erstellen lassen: Optionen"
+metaDescription: "Verfahrensdokumentation erstellen lassen: Rolle von Steuerberatung, Dienstleistern und Ihren Betriebsdaten im Überblick. Jetzt informieren."
 interneLinks:
   - /
   - /steuerberater

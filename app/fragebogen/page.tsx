@@ -33,7 +33,9 @@ function withMemberChoice(href: string, memberChosen: boolean): string {
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Fragebogen starten",
+  title: { absolute: "Verfahrensdokumentation Fragebogen: kostenlos starten" },
+  description:
+    "Verfahrensdokumentation Fragebogen: Grunddaten kostenlos erfassen, Paket wählen (99 € einmalig zzgl. USt), keine Abo-Pflicht. Jetzt starten.",
   robots: { index: false, follow: false },
 };
 

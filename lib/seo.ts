@@ -18,12 +18,11 @@ export const HOME_CANONICAL_URL = `${SITE_ORIGIN}/`;
 export const SITE_NAME = "GoBD Verfahrensdoku";
 
 /** Default document title. Same string the homepage has used as its title. */
-export const HOME_TITLE =
-  "GoBD-Verfahrensdokumentation online erstellen | GoBD Verfahrensdoku";
+export const HOME_TITLE = "GoBD-Verfahrensdokumentation online erstellen";
 
 /** Default meta description. Same string the homepage has used. */
 export const HOME_DESCRIPTION =
-  "GoBD-Verfahrensdokumentation online erstellen: strukturierte digitale Dokumentation für KMU & Handwerk — PDF plus offene Punkte. Kein Steuerberatungsersatz.";
+  "GoBD-Verfahrensdokumentation strukturiert erstellen: Grunddaten kostenlos, 99 € einmalig zzgl. USt, keine Abo-Pflicht. Jetzt kostenlos starten.";
 
 /** Static Open Graph image served by `app/opengraph-image.tsx` (1200×630). */
 export const OG_IMAGE = {

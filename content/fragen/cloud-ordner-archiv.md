@@ -6,6 +6,8 @@ gruppe: aufbewahrung-archiv
 welle: 2
 stand: 2026-11-23
 kurzantwort: "Ein einfacher Cloud-Ordner reicht als Archiv in der Regel nicht aus. Nach den GoBD erfüllt die Ablage von Dokumenten in einem Dateisystem die Anforderung der Unveränderbarkeit regelmäßig nicht, solange keine zusätzlichen Maßnahmen wie Versionierung, Sperren, Protokollierung oder Zugriffsberechtigungen sie sicherstellen. Außerdem müssen die Daten gegen Verlust gesichert, während der Aufbewahrungsfrist jederzeit verfügbar und maschinell auswertbar sein, und die Ablage gehört in die Verfahrensdokumentation."
+metaTitle: "GoBD Cloud-Archiv: Genügt ein normaler Cloud-Ordner?"
+metaDescription: "GoBD Cloud-Archiv: Warum ein normaler Cloud-Ordner ohne Unveränderbarkeit und Zugriffsregeln oft nicht genügt. Jetzt Antwort lesen."
 interneLinks:
   - /
   - /ampel-check

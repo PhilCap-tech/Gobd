@@ -6,6 +6,8 @@ gruppe: kasse-tse-kassennachschau
 welle: 2
 stand: 2026-12-20
 kurzantwort: "Ein GoBD-konformes Kassenbuch hält Kasseneinnahmen und Kassenausgaben täglich, einzeln, vollständig, richtig und geordnet fest (§ 146 Abs. 1 Satz 1 und 2 AO). Es bleibt kassensturzfähig: Der rechnerische Sollbestand muss sich mit dem gezählten Istbestand vergleichen lassen. Ein rechnerischer Kassenminusbestand lässt sich mit gezähltem Bargeld nicht vereinbaren. Jede Ein- und Auszahlung braucht einen Beleg oder einen Eigenbeleg, auch bei Privatentnahme und Privateinlage (GoBD Rz. 61). Eintragungen dürfen nicht so verändert werden, dass der ursprüngliche Inhalt nicht mehr feststellbar ist (§ 146 Abs. 4 AO, § 239 Abs. 3 HGB); eine ungeschützte Tabelle wie Excel genügt dafür nicht. Bücher und Aufzeichnungen, auch das Kassenbuch, sind zehn Jahre aufzubewahren, Buchungsbelege acht Jahre (§ 147 Abs. 1 und Abs. 3 AO). Ob Ihr Kassenbuch im Einzelfall genügt, klären Sie mit Ihrer Steuerberatung."
+metaTitle: "Kassenbuch GoBD: Welche Anforderungen gelten?"
+metaDescription: "Kassenbuch GoBD: Anforderungen an tägliche Aufzeichnung, Unveränderbarkeit, Kassensturz und Belegbezug kompakt erklärt. Jetzt nachlesen."
 interneLinks:
   - /ampel-check
   - /fragen/was-ist-gobd

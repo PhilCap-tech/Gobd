@@ -10,9 +10,9 @@ import { gesamtMusterPath, getGesamtMuster, MUSTER_VORLAGEN } from "@/lib/module
 import { canonicalUrl, withOgImage } from "@/lib/seo";
 import { MUSTER_INDEX_PATH } from "@/lib/bereich-muster";
 
-const PAGE_TITLE = "Muster ansehen: Gesamtdokument im Browser (fiktiv) | GoBD Verfahrensdoku";
+const PAGE_TITLE = "Muster-Verfahrensdokumentation im Browser ansehen";
 const PAGE_DESCRIPTION =
-  "Muster-Verfahrensdokumentation im Browser ansehen, Seite für Seite, für Dienstleister, Handel, E-Commerce, Gastronomie und Handwerk/Bau. Fiktive Beispiele, kein Download, keine Steuerberatung.";
+  "Muster-Verfahrensdokumentation Seite für Seite im Browser prüfen: fiktive Beispiele für Handwerk, Handel & Gastronomie. Jetzt Muster ansehen.";
 const DEFAULT_VORLAGE = "dienstleister";
 
 export const metadata: Metadata = {

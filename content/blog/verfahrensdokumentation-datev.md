@@ -1,8 +1,8 @@
 ---
 title: "Verfahrensdokumentation DATEV"
 slug: "verfahrensdokumentation-datev"
-metaTitle: "Verfahrensdokumentation DATEV: Abläufe im Unternehmen"
-metaDescription: "Verfahrensdokumentation DATEV: Belegeingang, Belegbilder, Übergabe an die Kanzlei, Rechte und Aufbewahrung. DATEV ersetzt die eigene Dokumentation nicht. Keine Steuerberatung."
+metaTitle: "Verfahrensdokumentation DATEV: Abläufe im Betrieb"
+metaDescription: "Verfahrensdokumentation DATEV: Belegeingang, Belegbilder, Übergabe an die Kanzlei und Rechte sauber festhalten. Keine Steuerberatung. Jetzt lesen."
 h1: "Verfahrensdokumentation DATEV: Was das Unternehmen selbst beschreibt"
 primaryKeyword: "Verfahrensdokumentation DATEV"
 secondaryKeywords:

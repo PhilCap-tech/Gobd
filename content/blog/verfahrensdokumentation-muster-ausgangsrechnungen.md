@@ -1,8 +1,8 @@
 ---
 title: "Verfahrensdokumentation Muster: Ausgangsrechnungen und Korrekturen"
 slug: "verfahrensdokumentation-muster-ausgangsrechnungen"
-metaTitle: "Verfahrensdokumentation Muster und Verfahrensdokumentation Vorlage: Ausgangsrechnungen"
-metaDescription: "Verfahrensdokumentation Muster und Verfahrensdokumentation Vorlage für Ausgangsrechnungen: Nummer, Storno, Gutschrift, Berichtigung und Archiv. Keine Steuerberatung."
+metaTitle: "Verfahrensdokumentation Ausgangsrechnungen: Muster"
+metaDescription: "Verfahrensdokumentation Ausgangsrechnungen: Nummernkreis, Storno, Gutschrift, Berichtigung und Archiv als Muster. Jetzt Beispiel ansehen."
 h1: "Verfahrensdokumentation Muster für Ausgangsrechnungen und Korrekturen"
 primaryKeyword: "Verfahrensdokumentation Muster"
 secondaryKeywords:

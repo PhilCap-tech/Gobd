@@ -1,8 +1,8 @@
 ---
 title: "Verfahrensdokumentation Muster zur Belegablage"
 slug: "verfahrensdokumentation-belegablage"
-metaTitle: "Verfahrensdokumentation Muster: Belegablage & Belegfluss"
-metaDescription: "Verfahrensdokumentation Muster und Verfahrensdokumentation Vorlage für die Belegablage: Belegfluss Eingangsrechnungen, fiktives Beispiel. Keine Steuerberatung."
+metaTitle: "Verfahrensdokumentation Belegablage: Muster & Ablauf"
+metaDescription: "Verfahrensdokumentation Belegablage: Eingangsrechnungen, Belegfluss und Ablage mit fiktivem Muster dokumentieren. Jetzt Beispiel ansehen."
 h1: "Verfahrensdokumentation Muster zur Belegablage"
 primaryKeyword: "Verfahrensdokumentation Muster"
 secondaryKeywords:

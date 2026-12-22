@@ -1,8 +1,8 @@
 ---
 title: "Verfahrensdokumentation Muster für Einzelunternehmer"
 slug: "verfahrensdokumentation-muster-einzelunternehmer"
-metaTitle: "Verfahrensdokumentation Muster und Vorlage für Einzelunternehmer"
-metaDescription: "Verfahrensdokumentation Muster und Verfahrensdokumentation Vorlage für Einzelunternehmer: vier Teile kurz halten, Beispieltexte, Vertretung und Pflege. Keine Steuerberatung."
+metaTitle: "Verfahrensdokumentation Muster für Einzelunternehmer"
+metaDescription: "Verfahrensdokumentation Muster für Einzelunternehmer: 4 Teile kompakt aufbauen, Beispieltexte anpassen und pflegen. Jetzt Muster prüfen."
 h1: "Verfahrensdokumentation Muster für Einzelunternehmer"
 primaryKeyword: "Verfahrensdokumentation Muster"
 secondaryKeywords:

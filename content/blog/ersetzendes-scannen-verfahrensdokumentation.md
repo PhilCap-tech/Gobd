@@ -1,8 +1,8 @@
 ---
 title: "Verfahrensdokumentation ersetzendes Scannen"
 slug: "ersetzendes-scannen-verfahrensdokumentation"
-metaTitle: "Ersetzendes Scannen: Was in die Verfahrensdokumentation gehört"
-metaDescription: "Ersetzendes Scannen in der Verfahrensdokumentation: Scan-Prozess, Qualitätskontrolle, Vernichtungsfreigabe und Ausnahmen — praxisnahe Checkliste. Keine Steuerberatung."
+metaTitle: "Ersetzendes Scannen: Verfahrensdokumentation im Griff"
+metaDescription: "Ersetzendes Scannen dokumentieren: Scan-Ablauf, Qualitätskontrolle, Vernichtungsfreigabe und Ausnahmen für KMU. Jetzt Checkliste lesen."
 h1: "Verfahrensdokumentation ersetzendes Scannen"
 primaryKeyword: "ersetzendes Scannen Verfahrensdokumentation"
 secondaryKeywords:

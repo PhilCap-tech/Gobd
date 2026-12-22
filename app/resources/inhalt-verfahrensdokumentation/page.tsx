@@ -19,9 +19,9 @@ import {
 } from "@/lib/lead-magnet-inhalt";
 
 export const metadata: Metadata = {
-  title: "Inhalt einer Verfahrensdokumentation — Mini-Gliederung für KMU",
+  title: { absolute: "Inhalt Verfahrensdokumentation: 7 Bausteine für KMU" },
   description:
-    "Mini-Gliederung für KMU: sieben Bausteine, die typischerweise in eine Verfahrensdokumentation gehören. Keine Steuerberatung.",
+    "Inhalt Verfahrensdokumentation: Die 7 zentralen Bausteine kompakt als Mini-Gliederung für KMU und Handwerk. Keine Steuerberatung. Jetzt ansehen.",
   alternates: {
     canonical: canonicalUrl("/resources/inhalt-verfahrensdokumentation"),
   },

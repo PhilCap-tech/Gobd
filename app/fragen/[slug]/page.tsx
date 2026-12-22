@@ -33,8 +33,8 @@ export async function generateMetadata({
   const seite = await getFragenSeite(slug);
   if (!seite) return { title: "Frage" };
   return {
-    title: seite.frage,
-    description: exactMetaDescription(seite.kurzantwort),
+    title: seite.metaTitle ? { absolute: seite.metaTitle } : seite.frage,
+    description: seite.metaDescription ?? exactMetaDescription(seite.kurzantwort),
     robots: { index: true, follow: true },
     alternates: { canonical: canonicalUrl(seite.route) },
   };

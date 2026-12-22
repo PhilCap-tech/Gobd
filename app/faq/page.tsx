@@ -8,9 +8,9 @@ import { LegalMarkdown } from "@/lib/legal-markdown";
 import { canonicalUrl } from "@/lib/seo";
 
 export const metadata: Metadata = {
-  title: "FAQ",
+  title: { absolute: "Verfahrensdokumentation FAQ: Ablauf, Preise & Updates" },
   description:
-    "Antworten zu Lieferumfang, Ablauf, Updates, Support und Disclaimer der GoBD-Verfahrensdokumentation. Keine Steuerberatung und keine Rechtsberatung.",
+    "Verfahrensdokumentation FAQ: Antworten zu Ablauf, 99 € einmalig zzgl. USt, optional 49 €/Jahr und PDF-Entwurf. Keine Steuerberatung. Jetzt lesen.",
   alternates: { canonical: canonicalUrl("/faq") },
 };
 

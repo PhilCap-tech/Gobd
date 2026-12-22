@@ -1,8 +1,8 @@
 ---
 title: "Verfahrensdokumentation Lexware und sevdesk"
 slug: "verfahrensdokumentation-lexware-sevdesk"
-metaTitle: "Verfahrensdokumentation Lexware und sevdesk: eigene Abläufe"
-metaDescription: "Verfahrensdokumentation Lexware und sevdesk: Was die Software abdeckt und was Sie für die GoBD Verfahrensdokumentation selbst beschreiben. Keine Steuerberatung."
+metaTitle: "Verfahrensdokumentation Lexware & sevdesk: Abläufe"
+metaDescription: "Verfahrensdokumentation Lexware & sevdesk: Was die Software abdeckt und welche Betriebsprozesse Sie selbst beschreiben. Jetzt nachlesen."
 h1: "Verfahrensdokumentation Lexware und sevdesk: Was das Unternehmen selbst beschreibt"
 primaryKeyword: "Verfahrensdokumentation Lexware"
 secondaryKeywords:

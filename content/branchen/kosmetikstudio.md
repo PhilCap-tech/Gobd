@@ -2,8 +2,8 @@
 slug: "kosmetikstudio"
 route: "/verfahrensdokumentation-kosmetikstudio"
 branche: "Kosmetikstudios"
-metaTitle: "Verfahrensdokumentation Kosmetikstudio: Kasse, Termine, Belege"
-metaDescription: "Verfahrensdokumentation für Kosmetik- und Nagelstudios: Kassensystem mit TSE, Terminbuchung, Gutscheine, Produktverkauf, Belegfluss und typische Lücken. Keine Steuerberatung."
+metaTitle: "Verfahrensdokumentation Kosmetikstudio: Kasse & Belege"
+metaDescription: "Verfahrensdokumentation Kosmetikstudio: Kasse mit TSE, Terminbuchung, Gutscheine und Produktverkauf sauber dokumentieren. Jetzt starten."
 h1: "Verfahrensdokumentation für Kosmetikstudios: Kasse, Termine und Belege"
 primaryKeyword: "Verfahrensdokumentation Kosmetikstudio"
 secondaryKeywords:

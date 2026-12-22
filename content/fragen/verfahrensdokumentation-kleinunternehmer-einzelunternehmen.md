@@ -6,6 +6,8 @@ gruppe: pflicht-adressaten
 welle: 1
 stand: 2026-11-11
 kurzantwort: "In der Regel ja, soweit Aufzeichnungspflichten bestehen und dafür ein Programm, eine Kasse oder eine digitale Belegablage genutzt wird. Die Kleinunternehmerregelung betrifft nur die Umsatzsteuer und nimmt die GoBD nicht zurück; die Verfahrensdokumentation darf in einem einfachen Betrieb aber kurz sein."
+metaTitle: "Verfahrensdokumentation Kleinunternehmer: Pflicht?"
+metaDescription: "Verfahrensdokumentation Kleinunternehmer & Einzelunternehmen: Wann sie bei Software, Kasse oder digitaler Ablage nötig ist. Jetzt prüfen."
 interneLinks:
   - /
   - /muster/gesamt/dienstleister

@@ -93,7 +93,7 @@ export const AMPEL_V2_COPY = {
   h1: "GoBD-Ampel: Ihre Ersteinschätzung zur Verfahrensdokumentation",
   title: "GoBD-Ampel: kostenlose Ersteinschätzung in 10 Fragen",
   description:
-    "Beantworten Sie 10 Ja/Nein-Fragen zu Verfahrensdokumentation, Aufbewahrung, Kasse und Belegfluss und erhalten Sie direkt eine Ampel-Ersteinschätzung, ohne E-Mail-Adresse. Keine Steuer- oder Rechtsberatung.",
+    "GoBD-Ampel: 10 Ja/Nein-Fragen zu Belegfluss, Kasse und Aufbewahrung – direkte Auswertung ohne E-Mail. Keine Steuerberatung. Jetzt testen.",
   shareMessage:
     "Wie steht es um die Verfahrensdokumentation in Ihrem Unternehmen? Mit der kostenlosen GoBD-Ampel beantworten Sie 10 Ja/Nein-Fragen und erhalten eine Ersteinschätzung (keine Steuer- oder Rechtsberatung durch den Anbieter des Tools). Gerne besprechen wir das Ergebnis anschließend gemeinsam: {link}",
   disclaimerShort: "Ersteinschätzung auf Grundlage Ihrer Angaben, keine Prüfung. Keine Steuer- oder Rechtsberatung.",
