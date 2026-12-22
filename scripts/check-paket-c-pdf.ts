@@ -34,6 +34,9 @@ function buildIncompleteDraft(): IntakeAnswers {
     branchenFreitext: "",
     mitarbeitende: "2–5",
     email: identity.email,
+    buchhaltungssoftware: "",
+    kasse: "auto",
+    belegweg: "",
   });
   // Select lexoffice without confirming status (live-test bug reproduction)
   answers = setCatalogValue(answers, "B01", "systeme", [
