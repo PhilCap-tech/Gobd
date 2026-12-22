@@ -84,6 +84,8 @@ function ruleAppliesToArea(rule: { id: string; chapter?: unknown }, answers: Int
 export type OpenPointPriority = "hoch" | "mittel" | "niedrig";
 
 /** Outline v4 customer shape, plus the older fields the UI already reads. */
+export type OpenPointSource = "fragebogen" | "pruefhinweis";
+
 export type DeliveryOpenPoint = {
   id: string;
   priority: OpenPointPriority;
@@ -96,6 +98,8 @@ export type DeliveryOpenPoint = {
   status: "open";
   chapter?: string;
   field?: string;
+  /** Trennt Fragebogen-Punkte (identisch zur Web-Anzeige) von automatischen Prüfhinweisen. */
+  source?: OpenPointSource;
 };
 
 function priorityFromSeverity(severity: string): OpenPointPriority {
@@ -303,6 +307,7 @@ export function evaluateOpenPoints(input: {
       status: "open",
       chapter: "chapter" in rule ? String(rule.chapter) : undefined,
       field,
+      source: "pruefhinweis",
     });
   }
   for (const extra of openPointsFromFragen(input.answers)) {
@@ -318,6 +323,7 @@ export function evaluateOpenPoints(input: {
       severity,
       status: "open",
       chapter: extra.chapter,
+      source: extra.source ?? "fragebogen",
     });
   }
   return points;
