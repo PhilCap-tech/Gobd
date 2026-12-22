@@ -1,8 +1,8 @@
 ---
 title: "Verfahrensdokumentation Software"
 slug: "verfahrensdokumentation-software"
-metaTitle: "Verfahrensdokumentation Software — geführt, Vorlage oder Berater"
-metaDescription: "Verfahrensdokumentation Software: sachlicher Vergleich von geführtem Tool, Blanko-Vorlage und Steuerberater. Orientierung für KMU. Keine Steuerberatung."
+metaTitle: "Verfahrensdokumentation Software: Tool vs. Vorlage"
+metaDescription: "Verfahrensdokumentation Software im Vergleich: geführter PDF-Entwurf, Blanko-Vorlage oder Steuerberatung für KMU. Jetzt Optionen prüfen."
 h1: "Verfahrensdokumentation Software"
 primaryKeyword: "Verfahrensdokumentation Software"
 secondaryKeywords:

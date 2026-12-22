@@ -7,9 +7,9 @@ import { formatBlogDate, listPublishedPosts } from "@/lib/blog";
 import { canonicalUrl } from "@/lib/seo";
 
 export const metadata: Metadata = {
-  title: "Blog",
+  title: { absolute: "GoBD-Verfahrensdokumentation Blog: Ratgeber für KMU" },
   description:
-    "Ratgeber zur GoBD-Verfahrensdokumentation für KMU und Handwerk. Arbeitshilfen, keine Steuerberatung.",
+    "GoBD-Verfahrensdokumentation Blog: Praxis-Ratgeber zu Belegablage, Kasse, DATEV und Betriebsprüfung für KMU. Keine Steuerberatung. Jetzt lesen.",
   alternates: { canonical: canonicalUrl("/blog") },
 };
 

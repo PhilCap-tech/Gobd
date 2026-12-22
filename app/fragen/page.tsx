@@ -8,6 +8,8 @@ import { listBranchenFooterLinks } from "@/lib/branchen";
 import {
   FRAGEN_INDEX_H1,
   FRAGEN_INDEX_INTRO,
+  FRAGEN_INDEX_META_DESCRIPTION,
+  FRAGEN_INDEX_META_TITLE,
   FRAGEN_INDEX_PATH,
   exactMetaDescription,
   fragenZielLabel,
@@ -21,8 +23,8 @@ import { canonicalUrl } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
   return {
-    title: FRAGEN_INDEX_H1,
-    description: exactMetaDescription(FRAGEN_INDEX_INTRO),
+    title: { absolute: FRAGEN_INDEX_META_TITLE },
+    description: FRAGEN_INDEX_META_DESCRIPTION,
     robots: { index: true, follow: true },
     alternates: { canonical: canonicalUrl(FRAGEN_INDEX_PATH) },
   };

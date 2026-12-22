@@ -1,8 +1,8 @@
 ---
 title: "Verfahrensdokumentation Vorlage"
 slug: "verfahrensdokumentation-vorlage"
-metaTitle: "Verfahrensdokumentation Vorlage — Struktur statt Blanko-Download"
-metaDescription: "Verfahrensdokumentation Vorlage richtig nutzen: Muster als Gerüst, typische Lücken, Alternative mit geführt PDF und Offene-Punkte-Liste. Keine Steuerberatung."
+metaTitle: "Verfahrensdokumentation Vorlage: Struktur statt Blanko"
+metaDescription: "Verfahrensdokumentation Vorlage sinnvoll nutzen: Aufbau, typische Lücken und strukturierter PDF-Entwurf ab 99 € zzgl. USt. Jetzt vergleichen."
 h1: "Verfahrensdokumentation Vorlage"
 primaryKeyword: "Verfahrensdokumentation Vorlage"
 secondaryKeywords:

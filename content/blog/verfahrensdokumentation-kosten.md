@@ -1,8 +1,8 @@
 ---
 title: "Verfahrensdokumentation Kosten: Jahreslizenz oder Beratung"
 slug: "verfahrensdokumentation-kosten"
-metaTitle: "Verfahrensdokumentation Kosten: Lizenz, Abo, Beratung"
-metaDescription: "Verfahrensdokumentation Kosten: Umfang, Systeme, Eigenleistung, Pflege und Vertragsmodell — Jahreslizenz oder Beratung. Keine Steuerberatung."
+metaTitle: "Verfahrensdokumentation Kosten: 99 € vs. Beratung"
+metaDescription: "Verfahrensdokumentation Kosten im Überblick: Eigenleistung, Steuerberatung oder geführter Entwurf ab 99 € einmalig zzgl. USt. Jetzt vergleichen."
 h1: "Verfahrensdokumentation Kosten: Jahreslizenz oder Beratung — was die Kosten treibt"
 primaryKeyword: "Verfahrensdokumentation Kosten"
 secondaryKeywords:

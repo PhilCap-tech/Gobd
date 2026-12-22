@@ -1,8 +1,8 @@
 ---
 title: "Verfahrensdokumentation GoBD Pflicht"
 slug: "verfahrensdokumentation-pflicht"
-metaTitle: "Verfahrensdokumentation GoBD Pflicht — wer sie braucht"
-metaDescription: "Verfahrensdokumentation GoBD Pflicht: für wen sie gilt, was die GoBD dazu sagen und was ohne Dokumentation folgen kann. Für KMU. Keine Steuerberatung."
+metaTitle: "Verfahrensdokumentation Pflicht: Wer sie braucht"
+metaDescription: "Verfahrensdokumentation Pflicht nach GoBD: Für welche Betriebe sie gilt und was bei einer Prüfung zählt. Keine Steuerberatung. Jetzt prüfen."
 h1: "Verfahrensdokumentation GoBD Pflicht"
 primaryKeyword: "Verfahrensdokumentation GoBD Pflicht"
 secondaryKeywords:

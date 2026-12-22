@@ -2,8 +2,8 @@
 slug: "apotheke"
 route: "/verfahrensdokumentation-apotheke"
 branche: "Apotheken"
-metaTitle: "Verfahrensdokumentation Apotheke: Kasse, Rezepte, Belege"
-metaDescription: "Verfahrensdokumentation für Apotheken: Kasse mit TSE, Warenwirtschaft, Rezeptabrechnung, Zuzahlungen, Belegfluss und typische Lücken. Keine Steuerberatung."
+metaTitle: "Verfahrensdokumentation Apotheke: Kasse & Rezepte"
+metaDescription: "Verfahrensdokumentation Apotheke: Kasse mit TSE, Warenwirtschaft, Rezeptabrechnung, Zuzahlungen und Belegfluss festhalten. Jetzt starten."
 h1: "Verfahrensdokumentation für Apotheken: Kasse, Warenwirtschaft und Belege"
 primaryKeyword: "Verfahrensdokumentation Apotheke"
 secondaryKeywords:

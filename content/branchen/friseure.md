@@ -3,7 +3,7 @@ slug: "friseure"
 route: "/verfahrensdokumentation-friseure"
 branche: "Friseure"
 metaTitle: "Verfahrensdokumentation Friseur: Kasse, Termine, Belege"
-metaDescription: "Verfahrensdokumentation für Friseursalons: Kassensystem mit TSE, Terminbuchung, Gutscheine, Trinkgeld, Produktverkauf und Belegfluss. Keine Steuerberatung."
+metaDescription: "Verfahrensdokumentation Friseur: Kasse mit TSE, Terminbuchung, Trinkgeld, Gutscheine und Produktverkauf dokumentieren. Jetzt starten."
 h1: "Verfahrensdokumentation für Friseure: Kasse, Termine und Belege im Salon"
 primaryKeyword: "Verfahrensdokumentation Friseur"
 secondaryKeywords:

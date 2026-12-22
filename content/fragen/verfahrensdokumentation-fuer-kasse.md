@@ -6,6 +6,8 @@ gruppe: kasse-tse-kassennachschau
 welle: 1
 stand: 2026-11-11
 kurzantwort: "Ja, wer Bargeld einnimmt, beschreibt die Kassenführung in der Verfahrensdokumentation, bei einer elektronischen Kasse ebenso wie bei einer offenen Ladenkasse. Dazu gehören System und Sicherheitseinrichtung oder Zählprotokoll, Zuständigkeiten, Tagesabschluss, Bargeldbewegungen, Aufbewahrung und der Umgang mit einem Kassenausfall."
+metaTitle: "Verfahrensdokumentation Kasse: Wann ist sie nötig?"
+metaDescription: "Verfahrensdokumentation Kasse: Was bei elektronischer Kasse mit TSE und offener Ladenkasse dokumentiert werden muss. Jetzt Antwort lesen."
 interneLinks:
   - /kassen-check
   - /muster/modul/m08/fragebogen

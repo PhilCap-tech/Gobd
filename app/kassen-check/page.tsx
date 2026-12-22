@@ -8,8 +8,9 @@ import { canonicalUrl } from "@/lib/seo";
 import { KassenCheck } from "./kassen-check";
 
 export const metadata: Metadata = {
-  title: "Kassen- und TSE-Meldecheck",
-  description: KASSEN_INTRO,
+  title: { absolute: "Kassen- und TSE-Meldecheck für das Finanzamt" },
+  description:
+    "Kassen- und TSE-Meldecheck: Prüfen Sie in 6 Ja/Nein-Fragen Ihre Kassenmeldung ans Finanzamt. Orientierung, keine Steuerberatung. Jetzt starten.",
   robots: { index: true, follow: true },
   alternates: { canonical: canonicalUrl(KASSEN_CHECK_PATH) },
 };

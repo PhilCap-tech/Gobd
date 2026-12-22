@@ -12,6 +12,9 @@ export const FRAGEN_INDEX_PATH = "/fragen";
 export const FRAGEN_INDEX_H1 = "Fragen zu GoBD und Verfahrensdokumentation";
 export const FRAGEN_INDEX_INTRO =
   "Hier beantworten wir häufige Fragen zu den GoBD und zur Verfahrensdokumentation, kurz und mit Verweisen auf ausführliche Beiträge. Die Antworten sind allgemeine Arbeitshilfen und ersetzen keine Steuerberatung.";
+export const FRAGEN_INDEX_META_TITLE = "GoBD-Verfahrensdokumentation Fragen & Antworten";
+export const FRAGEN_INDEX_META_DESCRIPTION =
+  "GoBD-Verfahrensdokumentation Fragen & Antworten: kurz erklärt zu Pflicht, Fristen, Kasse und Belegfluss. Keine Steuerberatung. Jetzt nachlesen.";
 
 /** Friseur-Fassung, verbatim, directly under the H1 in every published body. */
 export const FRAGEN_DISCLAIMER =
@@ -34,6 +37,8 @@ export type FragenSeite = {
   welle: number;
   stand: string;
   kurzantwort: string;
+  metaTitle?: string;
+  metaDescription?: string;
   interneLinks: string[];
   quellen: FragenQuelle[];
   /** Repo-relative markdown path. */
@@ -168,6 +173,8 @@ function toSeite(fileName: string, raw: string): FragenSeite {
   if (!STAND.test(stand)) fail(`${fileName}: stand muss ein ISO-Datum sein`);
 
   const kurzantwort = asString(fields, "kurzantwort", fileName);
+  const metaTitle = typeof fields.metaTitle === "string" && fields.metaTitle.trim() ? fields.metaTitle.trim() : undefined;
+  const metaDescription = typeof fields.metaDescription === "string" && fields.metaDescription.trim() ? fields.metaDescription.trim() : undefined;
   if (kurzantwort.includes("# intern")) fail(`${fileName}: Kurzantwort enthält einen internen Kommentar`);
   const firstLine = body.split(/\r?\n/, 1)[0];
   if (firstLine !== `# ${frage}`) fail(`${fileName}: die erste Zeile muss die Frage als H1 sein`);
@@ -182,6 +189,8 @@ function toSeite(fileName: string, raw: string): FragenSeite {
     welle,
     stand,
     kurzantwort,
+    ...(metaTitle ? { metaTitle } : {}),
+    ...(metaDescription ? { metaDescription } : {}),
     interneLinks: asStringList(fields, "interneLinks", fileName),
     quellen: asStringList(fields, "quellen", fileName).map((item) => parseQuelle(item, fileName)),
     sourceFile: `content/fragen/${fileName}`,

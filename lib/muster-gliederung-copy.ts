@@ -8,10 +8,9 @@ export const MUSTER_GLIEDERUNG_PATH = "/muster-gliederung";
 export const MUSTER_GLIEDERUNG_DOCX_PATH = "/api/muster-gliederung/docx";
 export const MUSTER_GLIEDERUNG_FILENAME = "GoBD-Verfahrensdokumentation-Gliederung.docx";
 
-export const MUSTER_GLIEDERUNG_TITLE =
-  "Kostenlose GoBD-Muster-Gliederung (Word .docx) | GoBD Verfahrensdoku";
+export const MUSTER_GLIEDERUNG_TITLE = "GoBD-Muster-Gliederung: kostenlose Word-Vorlage";
 export const MUSTER_GLIEDERUNG_DESCRIPTION =
-  "Kostenlose Struktur-Vorlage der GoBD-Verfahrensdokumentation nach GoBD Rz. 153 als Word-Datei (.docx) ohne E-Mail-Eingabe herunterladen — alle 4 Teile und 24 Module im Überblick.";
+  "GoBD-Muster-Gliederung als Word-Datei (.docx) ohne E-Mail laden: alle 4 Teile und 24 Module nach GoBD Rz. 153 im Überblick. Jetzt laden.";
 
 /** Dezenter Link-Text im #muster-Abschnitt der Startseite (ohne das englische Wort „Download“). */
 export const MUSTER_GLIEDERUNG_HOME_LEAD = "Oder direkt als Struktur-Vorlage:";

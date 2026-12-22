@@ -6,6 +6,8 @@ gruppe: pflicht-adressaten
 welle: 2
 stand: 2026-11-14
 kurzantwort: "Eine feste Schwelle nach Umsatz, Gewinn oder Zahl der Beschäftigten gibt es nicht. Die GoBD sehen für jedes DV-System, mit dem steuerlich relevante Bücher oder Aufzeichnungen geführt werden, eine Verfahrensdokumentation vor; sie ist also ab dem Einsatz eines solchen Systems nötig, bei einer Gründung in der Regel ab dem ersten Beleg."
+metaTitle: "Verfahrensdokumentation ab wann? Regeln ab Gründung"
+metaDescription: "Verfahrensdokumentation ab wann nötig? Keine Umsatzgrenze – entscheidend ist der Einsatz digitaler Systeme im Betrieb. Jetzt nachlesen."
 interneLinks:
   - /
   - /ampel-check

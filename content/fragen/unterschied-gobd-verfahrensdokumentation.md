@@ -6,6 +6,8 @@ gruppe: grundlagen-gobd
 welle: 1
 stand: 2026-11-11
 kurzantwort: "Die GoBD sind ein Schreiben des Bundesministeriums der Finanzen, das die Anforderungen an elektronische Buchführung und Aufbewahrung für alle Unternehmen beschreibt. Die Verfahrensdokumentation ist das Dokument Ihres Unternehmens, in dem Sie beschreiben, wie Sie diese Anforderungen in Ihren eigenen Abläufen umsetzen."
+metaTitle: "GoBD Verfahrensdokumentation: Was ist der Unterschied?"
+metaDescription: "GoBD Verfahrensdokumentation einfach erklärt: Was die GoBD fordern und was Ihre Verfahrensdokumentation beschreibt. Jetzt Antwort lesen."
 interneLinks:
   - /ampel-check
   - /muster

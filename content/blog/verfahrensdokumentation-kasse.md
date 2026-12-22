@@ -1,8 +1,8 @@
 ---
 title: "GoBD Verfahrensdokumentation für die Kasse"
 slug: "verfahrensdokumentation-kasse"
-metaTitle: "GoBD Verfahrensdokumentation Kasse: TSE und Kassenbuch"
-metaDescription: "GoBD Verfahrensdokumentation für die Kasse: TSE, offene Ladenkasse, Kassenbuch und was der Kassenteil beschreiben sollte. Keine Steuerberatung."
+metaTitle: "Verfahrensdokumentation Kasse: TSE & Kassenbuch"
+metaDescription: "Verfahrensdokumentation Kasse: TSE, offene Ladenkasse, Kassenbuch und Zählprotokoll nachvollziehbar dokumentieren. Jetzt Leitfaden lesen."
 h1: "GoBD Verfahrensdokumentation für die Kasse"
 primaryKeyword: "GoBD Verfahrensdokumentation"
 secondaryKeywords:

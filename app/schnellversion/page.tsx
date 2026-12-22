@@ -7,7 +7,11 @@ import { schnellversionPageMetadata } from "@/lib/schnellversion-meta";
 export const dynamic = "force-dynamic";
 
 export function generateMetadata(): Metadata {
-  return schnellversionPageMetadata("Schnellversion");
+  return schnellversionPageMetadata(
+    { absolute: "Verfahrensdokumentation Schnellversion für KMU" },
+    process.env,
+    "Verfahrensdokumentation Schnellversion: kompakte Standardfassung für KMU und Handwerk – 6 Angaben, 49 € einmalig zzgl. USt. Jetzt prüfen.",
+  );
 }
 
 export default async function SchnellversionPage({

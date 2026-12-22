@@ -2,8 +2,8 @@
 slug: "hotel"
 route: "/verfahrensdokumentation-hotel"
 branche: "Hotels und Pensionen"
-metaTitle: "Verfahrensdokumentation Hotel: Hotelsoftware, Kasse, Belege"
-metaDescription: "Verfahrensdokumentation für Hotels und Pensionen: Hotelsoftware mit Kassenfunktion, TSE, Buchungsportale, Anzahlungen, Belegfluss und typische Lücken. Keine Steuerberatung."
+metaTitle: "Verfahrensdokumentation Hotel: PMS, Kasse & Belege"
+metaDescription: "Verfahrensdokumentation Hotel: Hotelsoftware mit Kasse und TSE, Buchungsportale, Anzahlungen und Belegfluss beschreiben. Jetzt starten."
 h1: "Verfahrensdokumentation für Hotels und Pensionen: Hotelsoftware, Kasse und Belege"
 primaryKeyword: "Verfahrensdokumentation Hotel"
 secondaryKeywords:

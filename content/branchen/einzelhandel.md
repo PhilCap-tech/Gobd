@@ -2,8 +2,8 @@
 slug: "einzelhandel"
 route: "/verfahrensdokumentation-einzelhandel"
 branche: "Einzelhandel"
-metaTitle: "Verfahrensdokumentation Einzelhandel: Kasse, Ware, Belege"
-metaDescription: "Verfahrensdokumentation für den stationären Einzelhandel: Kassensystem mit TSE, Warenwirtschaft, Retouren, Gutscheine, Kassenbuch und Belegfluss. Keine Steuerberatung."
+metaTitle: "Verfahrensdokumentation Einzelhandel: Kasse & Belege"
+metaDescription: "Verfahrensdokumentation Einzelhandel: Kasse mit TSE, Warenwirtschaft, Retouren, Gutscheine und Belegfluss strukturieren. Jetzt starten."
 h1: "Verfahrensdokumentation im Einzelhandel: Kasse, Ware und Belege nachvollziehbar beschreiben"
 primaryKeyword: "Verfahrensdokumentation Einzelhandel"
 secondaryKeywords:
