@@ -1,3 +1,4 @@
+import { nextPostCheckoutStepId } from "@/lib/intake-draft-step";
 /**
  * Gaststart (Variante A), nur bei INTAKE_GUEST_START_ENABLED.
  * Antworten bleiben im Browser, bis eine bestätigte Sitzung sie übernimmt.
@@ -185,7 +186,10 @@ export function guestAdoptPutBody(input: {
     entityId: input.entityId,
     modus: input.modus,
     step: input.snapshot.step,
-    stepId: input.snapshot.stepId,
+    stepId:
+      input.sessionId && input.modus === "gesamt"
+        ? nextPostCheckoutStepId(input.snapshot.answers)
+        : input.snapshot.stepId,
     answers: input.snapshot.answers,
     revision: guestAdoptRevision(draftRevision(input.snapshot), input.serverRevision),
     change: input.snapshot.change,

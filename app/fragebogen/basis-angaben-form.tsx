@@ -2,6 +2,9 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import {
+  BASIS_BELEGWEG_OPTIONEN,
+  BASIS_KASSE_OPTIONEN,
+  BASIS_SOFTWARE_OPTIONEN,
   BASIS_WEITER_BESTELLUNG,
   BASIS_WEITER_PAKETAUSWAHL,
   antwortenMitBasis,
@@ -12,14 +15,18 @@ import {
 } from "@/lib/basis-angaben";
 import { readIntakeDraftEntry } from "@/lib/browser-storage-expiry";
 import { guestLocalDraftKey } from "@/lib/guest-start";
+import { nextPostCheckoutStepId } from "@/lib/intake-draft-step";
 import { MITARBEITENDE_OPTIONS, RECHTSFORMEN, TAETIGKEITEN } from "@/lib/intake-present";
+import { ensureGesamt } from "@/lib/module/status";
 import { BasisModulVorschau } from "@/components/basis-modul-vorschau";
 import type { IntakeDraftSnapshot } from "@/lib/intake-draft-shared";
 import type { IntakeAnswers } from "@/lib/types";
 
 /**
- * Philip 17.12. 11:26: einzige Seite vor der Zahlung. Gast: nur im Browser (gobd-intake-draft:guest).
- * Angemeldet unbezahlt: Browser-Entwurf und Server-Entwurf des Kontos (PUT /api/intake/draft), damit die Paketseite die Firma liest.
+ * Wert-zuerst-Einstieg vor der Zahlung:
+ * 1) Branche, Betriebsgröße sowie optional Buchhaltungssoftware, Kasse und Belegweg.
+ * 2) Sofortige persönliche, vorläufige Modul-Übersicht ohne E-Mail-Hürde.
+ * 3) Erst danach Firmendaten, Anschrift und E-Mail-Adresse.
  */
 export function BasisAngabenForm({
   gast,
@@ -88,12 +95,13 @@ export function BasisAngabenForm({
       setError("Bitte wählen Sie mindestens eine Tätigkeit.");
       return;
     }
-    const next = antwortenMitBasis(answers, felder);
+    const next = ensureGesamt(antwortenMitBasis(answers, felder));
+    const nextStepId = nextPostCheckoutStepId(next);
     const nextRevision = revision + 1;
     const snapshot: IntakeDraftSnapshot = {
       answers: next,
       step: 0,
-      stepId: "step-M01",
+      stepId: nextStepId,
       savedAt: new Date().toISOString(),
       revision: nextRevision,
     };
@@ -120,7 +128,7 @@ export function BasisAngabenForm({
           entityId,
           modus: "gesamt",
           step: 0,
-          stepId: "step-M01",
+          stepId: nextStepId,
           answers: next,
           revision: nextRevision,
         }),
@@ -137,6 +145,111 @@ export function BasisAngabenForm({
 
   return (
     <form className="card basis-angaben" onSubmit={onSubmit}>
+      <div className="basis-angaben-abschnitt">
+        <h2>1. Ihr Betrieb im Überblick</h2>
+        <p className="hint">
+          Wählen Sie Branche und Betriebsgröße, um sofort Ihre persönliche, vorläufige Modul-Übersicht zu sehen.
+        </p>
+      </div>
+
+      <fieldset className="field">
+        <legend>Branche (Tätigkeiten)</legend>
+        {TAETIGKEITEN.map((option) => (
+          <label className="check" key={option}>
+            <input
+              type="checkbox"
+              checked={felder.branchen.includes(option)}
+              onChange={(e) =>
+                set("branchen", e.target.checked ? [...felder.branchen, option] : felder.branchen.filter((item) => item !== option))
+              }
+            />
+            <span>{option}</span>
+          </label>
+        ))}
+        {felder.branchen.includes("Sonstiges") ? (
+          <>
+            <label htmlFor="basis-branche-frei">Welche sonstige Tätigkeit?</label>
+            <input id="basis-branche-frei" value={felder.branchenFreitext} onChange={(e) => set("branchenFreitext", e.target.value)} />
+          </>
+        ) : null}
+      </fieldset>
+
+      <div className="field">
+        <label htmlFor="basis-mitarbeitende">Größe (Mitarbeitende)</label>
+        <select id="basis-mitarbeitende" value={felder.mitarbeitende} onChange={(e) => set("mitarbeitende", e.target.value)}>
+          <option value="">Bitte wählen</option>
+          {MITARBEITENDE_OPTIONS.map((option) => (
+            <option key={option} value={option}>{option}</option>
+          ))}
+        </select>
+      </div>
+
+      <div className="field">
+        <label htmlFor="basis-software">Buchhaltungssoftware (optional)</label>
+        <select
+          id="basis-software"
+          value={felder.buchhaltungssoftware}
+          onChange={(e) => set("buchhaltungssoftware", e.target.value as BasisFelder["buchhaltungssoftware"])}
+        >
+          {BASIS_SOFTWARE_OPTIONEN.map((opt) => (
+            <option key={opt.value || "none"} value={opt.value}>
+              {opt.label}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div className="basis-vorschau-filter">
+        <div className="basis-vorschau-gruppe" role="group" aria-label="Kasse oder Bargeld (optional)">
+          <span className="basis-vorschau-label">Kasse / Bargeld (optional):</span>
+          <div className="basis-vorschau-pills">
+            {BASIS_KASSE_OPTIONEN.map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                className={`basis-pill${felder.kasse === opt.value ? " aktiv" : ""}`}
+                aria-pressed={felder.kasse === opt.value}
+                onClick={() => set("kasse", opt.value)}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="basis-vorschau-gruppe" role="group" aria-label="Belegweg (optional)">
+          <span className="basis-vorschau-label">Belegweg (optional):</span>
+          <div className="basis-vorschau-pills">
+            {BASIS_BELEGWEG_OPTIONEN.map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                className={`basis-pill${felder.belegweg === opt.value ? " aktiv" : ""}`}
+                aria-pressed={felder.belegweg === opt.value}
+                onClick={() => set("belegweg", felder.belegweg === opt.value ? "" : opt.value)}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <BasisModulVorschau
+        rechtsform={felder.rechtsform}
+        branchen={felder.branchen}
+        mitarbeitende={felder.mitarbeitende}
+        kasse={felder.kasse}
+        belegweg={felder.belegweg}
+        buchhaltungssoftware={felder.buchhaltungssoftware}
+      />
+
+      <div className="basis-angaben-abschnitt">
+        <h2>2. Firmendaten, Anschrift und E-Mail</h2>
+        <p className="hint">
+          Diese Angaben werden direkt in Ihre Dokumentation übernommen und nicht erneut abgefragt.
+        </p>
+      </div>
+
       <div className="field">
         <label htmlFor="basis-company">Firmenname</label>
         <input id="basis-company" autoComplete="organization" value={felder.company} onChange={(e) => set("company", e.target.value)} required />
@@ -162,41 +275,6 @@ export function BasisAngabenForm({
         <label htmlFor="basis-city">Ort</label>
         <input id="basis-city" autoComplete="address-level2" value={felder.city} onChange={(e) => set("city", e.target.value)} required />
       </div>
-      <fieldset className="field">
-        <legend>Branche (Tätigkeiten)</legend>
-        {TAETIGKEITEN.map((option) => (
-          <label className="check" key={option}>
-            <input
-              type="checkbox"
-              checked={felder.branchen.includes(option)}
-              onChange={(e) =>
-                set("branchen", e.target.checked ? [...felder.branchen, option] : felder.branchen.filter((item) => item !== option))
-              }
-            />
-            <span>{option}</span>
-          </label>
-        ))}
-        {felder.branchen.includes("Sonstiges") ? (
-          <>
-            <label htmlFor="basis-branche-frei">Welche sonstige Tätigkeit?</label>
-            <input id="basis-branche-frei" value={felder.branchenFreitext} onChange={(e) => set("branchenFreitext", e.target.value)} />
-          </>
-        ) : null}
-      </fieldset>
-      <div className="field">
-        <label htmlFor="basis-mitarbeitende">Größe (Mitarbeitende)</label>
-        <select id="basis-mitarbeitende" value={felder.mitarbeitende} onChange={(e) => set("mitarbeitende", e.target.value)}>
-          <option value="">Bitte wählen</option>
-          {MITARBEITENDE_OPTIONS.map((option) => (
-            <option key={option} value={option}>{option}</option>
-          ))}
-        </select>
-      </div>
-      <BasisModulVorschau
-        rechtsform={felder.rechtsform}
-        branchen={felder.branchen}
-        mitarbeitende={felder.mitarbeitende}
-      />
       <div className="field">
         <label htmlFor="basis-email">E-Mail-Adresse der Person, die anlegt</label>
         <input id="basis-email" type="email" autoComplete="email" value={felder.email} onChange={(e) => set("email", e.target.value)} required />
