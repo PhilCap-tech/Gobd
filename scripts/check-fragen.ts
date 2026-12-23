@@ -132,6 +132,7 @@ async function main() {
     { slug: "kassenbuch-gobd-anforderungen", stand: "2026-12-20", gruppe: "kasse-tse-kassennachschau" },
     { slug: "rechnungseingang-verfahrensdokumentation", stand: "2026-12-21", gruppe: "belege-e-rechnung" },
     { slug: "cloud-software-verfahrensdokumentation", stand: "2026-12-22", gruppe: "it-cloud-systeme" },
+    { slug: "revisionssichere-archivierung-gobd", stand: "2026-12-23", gruppe: "aufbewahrung-archiv" },
   ];
   const wave1Pages = seiten.filter((seite) => seite.welle === 1).length;
   const expectedLatestStand = explicitSeiten.reduce(
