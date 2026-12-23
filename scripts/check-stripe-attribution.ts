@@ -19,7 +19,7 @@ import {
   sanitizeAttribution,
   syncAttributionWithConsent,
 } from "../lib/stripe-attribution";
-import { hasMarketingConsent, resetTrackingForChecks, saveConsent } from "../lib/tracking";
+import { hasMarketingConsent, readConsent, resetTrackingForChecks, saveConsent } from "../lib/tracking";
 
 function ok(condition: unknown, label: string): asserts condition {
   assert.ok(condition, label);
@@ -184,6 +184,25 @@ try {
   assert.equal(dom1.session.peek(ATTRIBUTION_STORAGE_KEY), null);
   ok(true, "consent revocation immediately clears storage & blocks checkout attribution");
 
+  // 5b. Regression: first-visit mount sequence with undecided consent (MarketingPixel).
+  resetTrackingForChecks();
+  resetAttributionForChecks();
+  const domR = installDom("/?gclid=FIRST_1&utm_source=google&utm_campaign=pilot_r");
+  assert.equal(readConsent(), null, "consent undecided");
+  captureAttributionFromLocation(hasMarketingConsent());
+  syncAttributionWithConsent(readConsent()?.marketing ?? null); // mount sync()
+  assert.equal(domR.session.writes + domR.local.writes + domR.getCookieWrites(), 0, "0 writes before decision");
+  saveConsent(true);
+  assert.ok(domR.session.peek(ATTRIBUTION_STORAGE_KEY), "persisted after first-visit grant");
+  assert.deepEqual(readCheckoutAttribution(true), { gclid: "FIRST_1", utm_source: "google", utm_campaign: "pilot_r", landing_path: "/" });
+  saveConsent(false);
+  assert.equal(domR.session.peek(ATTRIBUTION_STORAGE_KEY), null);
+  assert.equal(readCheckoutAttribution(false), undefined);
+  const pixelSrc = readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), "..", "components/marketing-pixel.tsx"), "utf8");
+  assert.ok(pixelSrc.includes("syncAttributionWithConsent(readConsent()?.marketing ?? null)"), "MarketingPixel passes undecided consent as null");
+  assert.ok(!pixelSrc.includes("syncAttributionWithConsent(hasMarketingConsent())"), "MarketingPixel never clears on undecided consent");
+  ok(true, "first visit: undecided mount keeps RAM capture, grant persists, revoke clears");
+
   // 6. Sanitization, allowlist, PII stripping, length limits, no overwrite, <= 50 keys.
   const longVal = "x".repeat(600);
   const dirty = sanitizeAttribution({
@@ -282,6 +301,8 @@ try {
     assert.equal(dauerWith.metadata?.[key], sampleAttr[key]);
     assert.equal(dauerWith.subscription_data?.metadata?.[key], sampleAttr[key]);
   }
+  assert.equal(dauerWith.metadata?.gobd_kind, "entry");
+  for (const key of ATTRIBUTION_ALL_KEYS) assert.ok(dauerWith.subscription_data?.metadata?.[key], "v3-entry subscription_data has " + key);
   ok(true, "Dauerhaft (subscription): attribution in session & subscription_data metadata");
 
   // 7c. Legacy Checkout (mode: subscription)

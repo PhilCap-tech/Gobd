@@ -10,6 +10,7 @@ import {
 } from "@/lib/stripe-attribution";
 import {
   hasMarketingConsent,
+  readConsent,
   removeLegacyFirstTouchUtm,
   subscribeConsent,
   trackRoute,
@@ -34,7 +35,7 @@ export function MarketingPixel() {
     captureAttributionFromLocation(hasMarketingConsent());
 
     function sync() {
-      syncAttributionWithConsent(hasMarketingConsent());
+      syncAttributionWithConsent(readConsent()?.marketing ?? null);
       trackRoute(pathname);
     }
 

@@ -167,7 +167,9 @@ export function captureAttributionFromLocation(
  * - Granted: persists any in-memory landing attribution immediately.
  * - Declined/Revoked: clears both memory and sessionStorage immediately.
  */
-export function syncAttributionWithConsent(marketingConsent: boolean): void {
+export function syncAttributionWithConsent(marketingConsent: boolean | null): void {
+  // null = noch keine Entscheidung: RAM-Erfassung behalten, nichts speichern.
+  if (marketingConsent === null) return;
   if (!marketingConsent) {
     clearStoredAttribution();
     return;
