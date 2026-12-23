@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { subscribeConsent, trackFunnelEvent } from "@/lib/tracking";
+import { readCheckoutAttribution } from "@/lib/stripe-attribution";
+import { hasMarketingConsent, subscribeConsent, trackFunnelEvent } from "@/lib/tracking";
 import styles from "@/components/schnellversion-ui.module.css";
 import {
   readSvAnswersSnapshot,
@@ -64,10 +65,17 @@ export function SchnellversionKauf() {
     setError("");
     setPending(true);
     try {
+      const attribution = readCheckoutAttribution(hasMarketingConsent());
       const response = await fetch("/api/schnellversion/checkout", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ answers, unternehmer: true, bewusst: true, agb: true }),
+        body: JSON.stringify({
+          answers,
+          unternehmer: true,
+          bewusst: true,
+          agb: true,
+          ...(attribution ? { attribution } : {}),
+        }),
       });
       if (!response.ok) {
         setError(SV_CHECKOUT_START_FAILED);

@@ -5,6 +5,11 @@ import { usePathname } from "next/navigation";
 import { installSensitiveQueryStrip, stripSensitiveQueryFromAddressBar } from "@/lib/tag-page-url";
 import { isTokenLandingPath } from "@/lib/token-pages";
 import {
+  captureAttributionFromLocation,
+  syncAttributionWithConsent,
+} from "@/lib/stripe-attribution";
+import {
+  hasMarketingConsent,
   removeLegacyFirstTouchUtm,
   subscribeConsent,
   trackRoute,
@@ -26,7 +31,10 @@ export function MarketingPixel() {
     stripSensitiveQueryFromAddressBar();
     if (pathname.startsWith("/auth/invite") || isTokenLandingPath(pathname)) return;
 
+    captureAttributionFromLocation(hasMarketingConsent());
+
     function sync() {
+      syncAttributionWithConsent(hasMarketingConsent());
       trackRoute(pathname);
     }
 

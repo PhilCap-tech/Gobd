@@ -36,7 +36,8 @@ import {
 } from "@/lib/pricing";
 import { PAKET_KOSTENPFLICHTIG_BESTELLEN, readBasisEmail } from "@/lib/basis-angaben";
 import { GAST_KONTO_BESTEHT_CODE, GAST_KONTO_LOGIN } from "@/lib/gast-kauf";
-import { funnelProductFromPlan, subscribeConsent, trackFunnelEvent } from "@/lib/tracking";
+import { readCheckoutAttribution } from "@/lib/stripe-attribution";
+import { funnelProductFromPlan, hasMarketingConsent, subscribeConsent, trackFunnelEvent } from "@/lib/tracking";
 
 type CheckoutAudience = "kunde" | "steuerberater";
 
@@ -194,6 +195,7 @@ export function CheckoutForm({
     }
     setPending(true);
     try {
+      const attribution = readCheckoutAttribution(hasMarketingConsent());
       const response = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -212,6 +214,7 @@ export function CheckoutForm({
           ...(planOffer ? { paket, acceptedTerms } : {}),
           ...(draftKey ? { draftKey } : {}),
           ...(gast ? { gast: true } : {}),
+          ...(attribution ? { attribution } : {}),
         }),
       });
       const data = (await response.json()) as {

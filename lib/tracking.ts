@@ -17,6 +17,7 @@ import { readAdsPurchaseFlag, writeAdsPurchaseFlag } from "@/lib/browser-storage
 import { isStubCheckoutSessionId } from "@/lib/checkout-stub";
 import { stripSensitiveQueryFromAddressBar, tagHitFields } from "@/lib/tag-page-url";
 import { isTokenLandingPath } from "@/lib/token-pages";
+import { syncAttributionWithConsent } from "@/lib/stripe-attribution";
 
 export type ConsentChoice = {
   essential: true;
@@ -221,6 +222,7 @@ export function saveConsent(marketing: boolean): ConsentChoice {
     ampelSubmitTracked = false;
     funnelDedupKeys.clear();
   }
+  syncAttributionWithConsent(marketing);
   window.dispatchEvent(new Event(CONSENT_EVENT));
   emitBanner();
   return choice;

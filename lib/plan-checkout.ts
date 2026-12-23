@@ -27,6 +27,7 @@ import { V2_MEMBER_FIRM_YEAR_CENTS } from "@/lib/pricing";
 import { V3_YEAR_CENTS } from "@/lib/pricing";
 import { addMonthsIso } from "@/lib/plan";
 import { v2FirmPriceIds, v2PriceIds } from "@/lib/pricing-model";
+import { mergeAttributionMetadata, type StripeAttribution } from "@/lib/stripe-attribution";
 
 /**
  * Neues Modell (28.10.): `entry` (Option 1 bzw. mit `member` Option 2),
@@ -66,6 +67,8 @@ export type PlanCheckoutInput = {
   svPurchaseId?: string;
   /** Gastkauf (GB-76): Rückkehr auf die Code-Seite. */
   guestReturn?: boolean;
+  /** Consent-konforme Kampagnen-Attribution (nur nach Marketing-Consent). */
+  attribution?: StripeAttribution;
 };
 
 /** Metadaten: Entwurf aus dem Fragebogen (Login zuerst), wird nach Zahlung übernommen. */
@@ -147,19 +150,22 @@ export function buildPlanCheckoutParams(
     console.warn("[stripe] STRIPE_TAX_RATE_ID fehlt — v2-Checkout ohne Umsatzsteuer.");
   }
   const taxRates = taxRateId ? { tax_rates: [taxRateId] } : {};
-  const metadata: Record<string, string> = {
-    company: input.company,
-    product: PLAN_PRODUCT,
-    audience,
-    [PLAN_METADATA_KIND]: kind,
-    [PLAN_METADATA_PLAN]: member ? "member" : "single",
-    ...(kind === "firm" ? { [PLAN_METADATA_FIRM]: input.memberFirm ? "member" : "single" } : {}),
-    ...(entityId ? { entity_id: entityId } : {}),
-    ...(input.agbAcceptedAt ? { [PLAN_METADATA_AGB_ACCEPTED_AT]: input.agbAcceptedAt } : {}),
-    ...(input.offerOptOut ? { [PLAN_METADATA_OFFER_OPTOUT]: "1" } : {}),
-    ...(input.draftKey ? { [PLAN_METADATA_DRAFT_KEY]: input.draftKey.slice(0, 450) } : {}),
-    ...(input.svPurchaseId ? { sv_purchase_id: input.svPurchaseId } : {}),
-  };
+  const metadata: Record<string, string> = mergeAttributionMetadata(
+    {
+      company: input.company,
+      product: PLAN_PRODUCT,
+      audience,
+      [PLAN_METADATA_KIND]: kind,
+      [PLAN_METADATA_PLAN]: member ? "member" : "single",
+      ...(kind === "firm" ? { [PLAN_METADATA_FIRM]: input.memberFirm ? "member" : "single" } : {}),
+      ...(entityId ? { entity_id: entityId } : {}),
+      ...(input.agbAcceptedAt ? { [PLAN_METADATA_AGB_ACCEPTED_AT]: input.agbAcceptedAt } : {}),
+      ...(input.offerOptOut ? { [PLAN_METADATA_OFFER_OPTOUT]: "1" } : {}),
+      ...(input.draftKey ? { [PLAN_METADATA_DRAFT_KEY]: input.draftKey.slice(0, 450) } : {}),
+      ...(input.svPurchaseId ? { sv_purchase_id: input.svPurchaseId } : {}),
+    },
+    input.attribution,
+  );
 
   const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [];
   let trialEnd: number | null = null;

@@ -17,6 +17,7 @@ import { automatedRunForbidsLiveWrites } from "@/lib/live-write-guard";
 import { generateStandardPdf } from "@/lib/schnellversion-pdf";
 import { draftFromSchnellversion, mergeEmptyDraftFields } from "@/lib/schnellversion-draft";
 import { createSchnellversionTestSession, svValidEmail } from "@/lib/schnellversion-checkout";
+import { sanitizeAttribution } from "@/lib/stripe-attribution";
 import { getSvJson, putSvJson, svBlobEnabled, svPendingBlobPath, svPendingSessionBlobPath } from "@/lib/schnellversion-persist";
 import { claimSvSession, completeSvPurchase, newDownloadToken, releaseSvSession, saveSvPurchase, type SvPurchase } from "@/lib/schnellversion-record";
 
@@ -142,6 +143,8 @@ export async function openSchnellversionCheckout(input: {
   agb: boolean;
   email: string;
   arm?: "" | "control" | "test";
+  /** Consent-konforme Kampagnen-Attribution (nur nach Marketing-Consent). */
+  attribution?: unknown;
   /** Nur der Check übergibt eine eigene Umgebung. Die Route lässt sie weg. */
   env?: Record<string, string | undefined>;
 }): Promise<{ ok: false; status: number } | { ok: true; sessionId: string; url: string; downloadToken: string }> {
@@ -168,6 +171,7 @@ export async function openSchnellversionCheckout(input: {
   const thanks = (sessionId: string) =>
     `/schnellversion/danke?session_id=${encodeURIComponent(sessionId)}`;
   if (plan === "test" || plan === "live") {
+    const attribution = sanitizeAttribution(input.attribution);
     const created = await createSchnellversionTestSession(
       {
         pendingId: id,
@@ -175,6 +179,7 @@ export async function openSchnellversionCheckout(input: {
         company: answers.firma,
         downloadToken: download.token,
         email: pending.email,
+        ...(attribution ? { attribution } : {}),
       },
       env,
     );

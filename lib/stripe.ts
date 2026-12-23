@@ -28,6 +28,7 @@ import {
 } from "@/lib/pricing-model";
 import { logError } from "@/lib/log-error";
 import { withStammdatenCustomer } from "@/lib/checkout-stammdaten";
+import { mergeAttributionMetadata, type StripeAttribution } from "@/lib/stripe-attribution";
 
 const CUSTOMER_LIST_TTL_MS = 60_000;
 const CUSTOMER_LIST_EMPTY_TTL_MS = 5_000;
@@ -350,6 +351,8 @@ export type CheckoutSessionInput = {
   route?: string;
   /** Preismodell v2 (nur bei PRICING_MODEL=v2 gesetzt). Ohne: bisheriger Checkout. */
   plan?: PlanInput;
+  /** Consent-konforme Kampagnen-Attribution (nur nach Marketing-Consent). */
+  attribution?: StripeAttribution;
 };
 
 type PlanInput = {
@@ -388,6 +391,7 @@ export function planParamsFromCheckoutInput(
       : {}),
     ...(plan.guestReturn ? { guestReturn: true } : {}),
     ...(plan.svCoupon ? { svCoupon: plan.svCoupon, svPurchaseId: plan.svPurchaseId } : {}),
+    ...(input.attribution ? { attribution: input.attribution } : {}),
   });
 }
 
@@ -490,20 +494,26 @@ export function buildCheckoutSessionParams(
     ],
     success_url: successUrl,
     cancel_url: cancelUrl,
-    metadata: {
-      company: input.company,
-      product: "gobd-verfahrensdoku",
-      audience,
-      ...(entityId ? { entity_id: entityId } : {}),
-    },
-    subscription_data: {
-      ...(taxRates ? { default_tax_rates: taxRates } : {}),
-      metadata: {
+    metadata: mergeAttributionMetadata(
+      {
         company: input.company,
         product: "gobd-verfahrensdoku",
         audience,
         ...(entityId ? { entity_id: entityId } : {}),
       },
+      input.attribution,
+    ),
+    subscription_data: {
+      ...(taxRates ? { default_tax_rates: taxRates } : {}),
+      metadata: mergeAttributionMetadata(
+        {
+          company: input.company,
+          product: "gobd-verfahrensdoku",
+          audience,
+          ...(entityId ? { entity_id: entityId } : {}),
+        },
+        input.attribution,
+      ),
     },
   };
 }

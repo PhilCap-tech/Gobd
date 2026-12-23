@@ -25,6 +25,7 @@ export async function POST(request: NextRequest): Promise<Response> {
     agb: record.agb === true,
     email,
     arm: "",
+    attribution: record.attribution,
   });
   if (!opened.ok) return new Response(null, { status: opened.status });
   return Response.json(

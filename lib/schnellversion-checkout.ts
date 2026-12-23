@@ -5,6 +5,7 @@
  */
 
 import { checkoutReturnBaseUrl, getStripeTaxRateId } from "@/lib/env";
+import { mergeAttributionMetadata, type StripeAttribution } from "@/lib/stripe-attribution";
 import { CREDIT_RESERVE_MS } from "@/lib/schnellversion-credit";
 import {
   schnellversionCheckoutPlan,
@@ -25,14 +26,18 @@ export function schnellversionCheckoutMetadata(input: {
   pendingId: string;
   consentAt: string;
   company: string;
+  attribution?: StripeAttribution;
 }): Record<string, string> {
-  return {
-    sv49: "1",
-    sv_pending: input.pendingId,
-    sv_consent_at: input.consentAt,
-    company: input.company.slice(0, 450),
-    product: "schnellversion-49",
-  };
+  return mergeAttributionMetadata(
+    {
+      sv49: "1",
+      sv_pending: input.pendingId,
+      sv_consent_at: input.consentAt,
+      company: input.company.slice(0, 450),
+      product: "schnellversion-49",
+    },
+    input.attribution,
+  );
 }
 
 /**
@@ -41,7 +46,7 @@ export function schnellversionCheckoutMetadata(input: {
  * am Preis, nicht hier.
  */
 export function schnellversionSessionParams(
-  input: { pendingId: string; consentAt: string; company: string; downloadToken: string; email: string },
+  input: { pendingId: string; consentAt: string; company: string; downloadToken: string; email: string; attribution?: StripeAttribution },
   env: Record<string, string | undefined> = process.env,
 ): import("stripe").Stripe.Checkout.SessionCreateParams | null {
   const plan = schnellversionCheckoutPlan(env);
@@ -87,7 +92,7 @@ export function schnellversionSessionParams(
  * Der Kauf entsteht erst, wenn die Session `paid` ist.
  */
 export async function createSchnellversionTestSession(
-  input: { pendingId: string; consentAt: string; company: string; downloadToken: string; email: string },
+  input: { pendingId: string; consentAt: string; company: string; downloadToken: string; email: string; attribution?: StripeAttribution },
   env: Record<string, string | undefined> = process.env,
 ): Promise<{ sessionId: string; url: string } | null> {
   const params = schnellversionSessionParams(input, env);
