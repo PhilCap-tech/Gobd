@@ -505,15 +505,12 @@ export function buildCheckoutSessionParams(
     ),
     subscription_data: {
       ...(taxRates ? { default_tax_rates: taxRates } : {}),
-      metadata: mergeAttributionMetadata(
-        {
-          company: input.company,
-          product: "gobd-verfahrensdoku",
-          audience,
-          ...(entityId ? { entity_id: entityId } : {}),
-        },
-        input.attribution,
-      ),
+      metadata: {
+        company: input.company,
+        product: "gobd-verfahrensdoku",
+        audience,
+        ...(entityId ? { entity_id: entityId } : {}),
+      },
     },
   };
 }

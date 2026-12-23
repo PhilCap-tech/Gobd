@@ -150,8 +150,7 @@ export function buildPlanCheckoutParams(
     console.warn("[stripe] STRIPE_TAX_RATE_ID fehlt — v2-Checkout ohne Umsatzsteuer.");
   }
   const taxRates = taxRateId ? { tax_rates: [taxRateId] } : {};
-  const metadata: Record<string, string> = mergeAttributionMetadata(
-    {
+  const metadata: Record<string, string> = {
       company: input.company,
       product: PLAN_PRODUCT,
       audience,
@@ -163,9 +162,9 @@ export function buildPlanCheckoutParams(
       ...(input.offerOptOut ? { [PLAN_METADATA_OFFER_OPTOUT]: "1" } : {}),
       ...(input.draftKey ? { [PLAN_METADATA_DRAFT_KEY]: input.draftKey.slice(0, 450) } : {}),
       ...(input.svPurchaseId ? { sv_purchase_id: input.svPurchaseId } : {}),
-    },
-    input.attribution,
-  );
+  };
+  // Variante A: Marketing-Attribution nur in der Session-Metadata, nicht in Abo/Zahlung/Rechnung.
+  const sessionMetadata = mergeAttributionMetadata(metadata, input.attribution);
 
   const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [];
   let trialEnd: number | null = null;
@@ -235,7 +234,7 @@ export function buildPlanCheckoutParams(
         ? `${checkoutReturnBaseUrl()}/fragebogen/bezahlt?session_id={CHECKOUT_SESSION_ID}`
         : successUrl(kind, entityId),
     cancel_url: cancelUrl(kind, audience, input.svPurchaseId ?? ""),
-    metadata,
+    metadata: sessionMetadata,
   };
 
   if (member) {

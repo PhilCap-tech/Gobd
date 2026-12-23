@@ -38,7 +38,7 @@ Unsere eigene Schrittzählung (z. B. Klicks auf Schaltflächen, Schritte im Ampe
 
 ## Kampagnenparameter (UTM)
 
-Kampagnenparameter in der Adresse (UTM) speichern wir nicht auf Ihrem Endgerät.
+Kampagnenparameter (UTM) und Klick-Kennungen von Google Ads speichern wir nur nach Ihrer Einwilligung („Marketing erlauben“) bis zum Ende der Browsersitzung und übermitteln sie bei einer Bestellung an Stripe. Ohne Einwilligung speichern wir sie nicht auf Ihrem Endgerät. Bei Widerruf löschen wir den Eintrag.
 
 ## Übersicht der eingesetzten Cookies und ähnlichen Technologien
 
@@ -56,6 +56,7 @@ Kampagnenparameter in der Adresse (UTM) speichern wir nicht auf Ihrem Endgerät.
 | `_ga_RJ4KLBP1SF` | Google Ireland Ltd. | GA4: Sitzungsstatus zur Mess-ID G-RJ4KLBP1SF | Marketing (nur nach Einwilligung) | typischerweise 2 Jahre; genaue Laufzeit im Browser nach Einwilligung sichtbar |
 | `_gcl_au` | Google Ireland Ltd. | Google Ads: Zuordnung von Kaufabschlüssen und Ampel-Bericht-Anforderungen zu Anzeigen (Ads-ID AW-586367190) | Marketing (nur nach Einwilligung) | typischerweise 90 Tage; genaue Laufzeit im Browser nach Einwilligung sichtbar |
 | `gobd_ads_purchase:<Checkout-Session>` (Local und Session Storage) | IKAT GmbH | Vermerkt, dass ein Kauf bereits als Conversion gemeldet wurde, damit er nicht doppelt gezählt wird | Marketing (nur nach Einwilligung) | 90 Tage |
+| gobd_checkout_attribution_v1 (Session Storage) | IKAT GmbH | Merkt sich Kampagnenwerte (UTM), Klick-Kennungen von Google Ads (gclid, gbraid, wbraid) und die Einstiegsseite, damit wir eine Bestellung bei Stripe einer Kampagne zuordnen können | Marketing (nur nach Einwilligung) | Ende der Browsersitzung; wird beim Widerruf gelöscht |
 | `gobd_kassen_check_submit` (Session Storage) | IKAT GmbH | Verhindert, dass das Absenden des Kassen-Checks in GA4 doppelt gezählt wird | Marketing (nur nach Einwilligung) | Ende der Browsersitzung |
 | `_fbp` | Meta Platforms Ireland Ltd. | Meta Pixel: Browser-Kennung für Werbemessung, nur wenn eine Pixel-ID konfiguriert ist | Marketing (nur nach Einwilligung) | typischerweise 90 Tage; genaue Laufzeit im Browser nach Einwilligung sichtbar |
 <!-- if:schnellversion -->
@@ -66,7 +67,7 @@ Kampagnenparameter in der Adresse (UTM) speichern wir nicht auf Ihrem Endgerät.
 
 ## Verwaltung / Ablehnung
 
-Technisch notwendige Cookies können in der Regel nicht abgewählt werden, ohne Funktion oder Checkout zu beeinträchtigen. Marketing können Sie jederzeit über „Cookie-Einstellungen“ widerrufen. Die Ablehnung wird gespeichert; Marketing-Skripte werden danach nicht mehr geladen. Bereits gesetzte Marketing-Cookies (`_ga`, `_gcl_au`, `_fbp` und ähnliche) entfernt der Widerruf nicht automatisch. Sie können sie in den Einstellungen Ihres Browsers löschen.<!-- if:schnellversion --> Das Cookie sv49_arm löschen wir beim Widerruf.<!-- endif -->
+Technisch notwendige Cookies können in der Regel nicht abgewählt werden, ohne Funktion oder Checkout zu beeinträchtigen. Marketing können Sie jederzeit über „Cookie-Einstellungen“ widerrufen. Die Ablehnung wird gespeichert; Marketing-Skripte werden danach nicht mehr geladen. Bereits gesetzte Marketing-Cookies (`_ga`, `_gcl_au`, `_fbp` und ähnliche) entfernt der Widerruf nicht automatisch. Sie können sie in den Einstellungen Ihres Browsers löschen.<!-- if:schnellversion --> Das Cookie sv49_arm löschen wir beim Widerruf.<!-- endif --> Den Eintrag `gobd_checkout_attribution_v1` löschen wir beim Widerruf.
 
 ## Weitere Informationen
 

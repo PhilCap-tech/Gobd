@@ -60,7 +60,9 @@ export function schnellversionSessionParams(
   if (plan === "test" && !secret.startsWith("sk_test_")) return null;
   if (plan === "live" && !secret.startsWith("sk_live_")) return null;
   const tax = (env.STRIPE_TAX_RATE_ID ?? getStripeTaxRateId()).trim();
-  const metadata = schnellversionCheckoutMetadata(input);
+  // Variante A: Marketing-Attribution nur in der Session-Metadata.
+  const metadata = schnellversionCheckoutMetadata({ ...input, attribution: undefined });
+  const sessionMetadata = schnellversionCheckoutMetadata(input);
   const email = svValidEmail(input.email);
   return {
     mode: "payment",
@@ -79,7 +81,7 @@ export function schnellversionSessionParams(
       },
     ],
     invoice_creation: { enabled: true, invoice_data: { metadata } },
-    metadata,
+    metadata: sessionMetadata,
     payment_intent_data: { metadata },
     expires_at: expiresAt,
     success_url: `${thanks}?session_id={CHECKOUT_SESSION_ID}`,

@@ -281,10 +281,10 @@ try {
   assert.equal(einmWith.subscription_data, undefined);
   for (const key of ATTRIBUTION_ALL_KEYS) {
     assert.equal(einmWith.metadata?.[key], sampleAttr[key]);
-    assert.equal(einmWith.payment_intent_data?.metadata?.[key], sampleAttr[key]);
-    assert.equal(einmWith.invoice_creation?.invoice_data?.metadata?.[key], sampleAttr[key]);
+    assert.equal(einmWith.payment_intent_data?.metadata?.[key], undefined, "Variante A: kein Marketing-Key verschachtelt");
+    assert.equal(einmWith.invoice_creation?.invoice_data?.metadata?.[key], undefined, "Variante A: kein Marketing-Key verschachtelt");
   }
-  ok(true, "Einmalig (payment): attribution in session, payment_intent_data & invoice metadata only with consent");
+  ok(true, "Einmalig (payment): attribution in session, session metadata only; nested PI/invoice without marketing keys");
 
   // 7b. Main Checkout Dauerhaft (mode: subscription)
   const dauerWith = buildPlanCheckoutParams({
@@ -299,11 +299,14 @@ try {
   assert.equal(dauerWith.payment_intent_data, undefined);
   for (const key of ATTRIBUTION_ALL_KEYS) {
     assert.equal(dauerWith.metadata?.[key], sampleAttr[key]);
-    assert.equal(dauerWith.subscription_data?.metadata?.[key], sampleAttr[key]);
+    assert.equal(dauerWith.subscription_data?.metadata?.[key], undefined, "Variante A: kein Marketing-Key verschachtelt");
   }
   assert.equal(dauerWith.metadata?.gobd_kind, "entry");
-  for (const key of ATTRIBUTION_ALL_KEYS) assert.ok(dauerWith.subscription_data?.metadata?.[key], "v3-entry subscription_data has " + key);
-  ok(true, "Dauerhaft (subscription): attribution in session & subscription_data metadata");
+  for (const key of ATTRIBUTION_ALL_KEYS) assert.equal(dauerWith.subscription_data?.metadata?.[key], undefined, "v3-entry subscription_data ohne " + key);
+  assert.equal(dauerWith.subscription_data?.metadata?.gobd_kind, "entry", "Business-Keys im Abo bleiben");
+  assert.equal(einmWith.payment_intent_data?.metadata?.gobd_kind, "entry", "Business-Keys in PI bleiben");
+  assert.equal(einmWith.invoice_creation?.invoice_data?.metadata?.company, "Muster GmbH", "Business-Keys in Rechnung bleiben");
+  ok(true, "Dauerhaft (subscription): attribution in session metadata only; subscription_data without marketing keys");
 
   // 7c. Legacy Checkout (mode: subscription)
   const legacyWith = buildCheckoutSessionParams({
@@ -314,9 +317,10 @@ try {
   assert.equal(legacyWith.mode, "subscription");
   for (const key of ATTRIBUTION_ALL_KEYS) {
     assert.equal(legacyWith.metadata?.[key], sampleAttr[key]);
-    assert.equal(legacyWith.subscription_data?.metadata?.[key], sampleAttr[key]);
+    assert.equal(legacyWith.subscription_data?.metadata?.[key], undefined, "Variante A: kein Marketing-Key verschachtelt");
   }
-  ok(true, "Legacy checkout (subscription): attribution in session & subscription_data metadata");
+  assert.equal(legacyWith.subscription_data?.metadata?.product, "gobd-verfahrensdoku", "Legacy-Abo Business-Keys bleiben");
+  ok(true, "Legacy checkout (subscription): attribution in session metadata only; subscription_data without marketing keys");
 
   // 7d. Schnellversion 49 € (mode: payment)
   const svEnv = {
@@ -355,10 +359,12 @@ try {
   assert.equal(svWith.mode, "payment");
   for (const key of ATTRIBUTION_ALL_KEYS) {
     assert.equal(svWith.metadata?.[key], sampleAttr[key]);
-    assert.equal(svWith.payment_intent_data?.metadata?.[key], sampleAttr[key]);
-    assert.equal(svWith.invoice_creation?.invoice_data?.metadata?.[key], sampleAttr[key]);
+    assert.equal(svWith.payment_intent_data?.metadata?.[key], undefined, "Variante A: kein Marketing-Key verschachtelt");
+    assert.equal(svWith.invoice_creation?.invoice_data?.metadata?.[key], undefined, "Variante A: kein Marketing-Key verschachtelt");
   }
-  ok(true, "Schnellversion 49 € (payment): attribution in session, payment_intent_data & invoice metadata only with consent");
+  assert.equal(svWith.payment_intent_data?.metadata?.sv49, "1");
+  assert.equal(svWith.invoice_creation?.invoice_data?.metadata?.product, "schnellversion-49");
+  ok(true, "Schnellversion 49 € (payment): attribution in session, session metadata only; nested PI/invoice without marketing keys");
 
   // 8. Static wiring assertions
   const root = path.join(path.dirname(new URL(import.meta.url).pathname), "..");
