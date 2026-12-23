@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { readCheckoutAttribution } from "@/lib/stripe-attribution";
+import { hasMarketingConsent } from "@/lib/tracking";
 
 /** Änderung (49 €) oder Mitgliedschaft nachträglich: nur aus dem Konto. */
 export function PlanBuyButton({
@@ -19,10 +21,11 @@ export function PlanBuyButton({
     setPending(true);
     setError("");
     try {
+      const attribution = readCheckoutAttribution(hasMarketingConsent());
       const response = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ kind }),
+        body: JSON.stringify({ kind, ...(attribution ? { attribution } : {}) }),
       });
       const data = (await response.json()) as { url?: string; error?: string };
       if (!response.ok || !data.url) {

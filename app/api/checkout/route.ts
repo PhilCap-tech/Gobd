@@ -29,6 +29,7 @@ import {
   memberPreselected,
 } from "@/lib/pricing-model";
 import { logError } from "@/lib/log-error";
+import { sanitizeAttribution, type StripeAttribution } from "@/lib/stripe-attribution";
 import { openCredit, schnellversionCouponId } from "@/lib/schnellversion-credit";
 import { schnellversion49Enabled } from "@/lib/schnellversion-flag";
 import {
@@ -79,6 +80,8 @@ export async function POST(request: Request) {
     draftKey?: string;
     /** Gastkauf (GB-76): Paketseite ohne Anmeldung. */
     gast?: boolean;
+    /** Consent-konforme Kampagnen-Attribution (nur nach Marketing-Consent). */
+    attribution?: unknown;
   };
   try {
     body = await request.json();
@@ -91,9 +94,10 @@ export async function POST(request: Request) {
   const requestedEntityId = body.entityId?.trim() ?? "";
   const sessionEmail = await sessionEmailFromRequest(request);
   const v2 = isPricingV2();
+  const attribution = sanitizeAttribution(body.attribution);
   const kind: PlanCheckoutKind = v2 ? planCheckoutKind(body.kind) : "entry";
   if (v2 && (kind === "addon" || kind === "reactivate")) {
-    return accountV3Checkout(kind, sessionEmail);
+    return accountV3Checkout(kind, sessionEmail, attribution);
   }
   if (v2 && kind !== "entry") {
     // Neues Modell (28.10.): 49-€-Änderung, 99,90-€-Mitgliedschaft und weitere Firmen sind abgeschaltet.
@@ -267,6 +271,7 @@ export async function POST(request: Request) {
       audience: body.audience === "steuerberater" ? "steuerberater" : "kunde",
       customerId: guestReturn ? undefined : await reusableCustomerId(email),
       route: CHECKOUT_SESSION_ROUTE,
+      ...(attribution ? { attribution } : {}),
       ...(v2
         ? {
             plan: {
@@ -317,6 +322,7 @@ function ownLoginDraftKey(raw: unknown, sessionEmail: string | null): string | u
 async function accountV3Checkout(
   kind: "addon" | "reactivate",
   sessionEmail: string | null,
+  attribution?: StripeAttribution,
 ): Promise<NextResponse> {
   if (!sessionEmail) {
     return NextResponse.json({ error: "Bitte melden Sie sich an." }, { status: 401 });
@@ -352,6 +358,7 @@ async function accountV3Checkout(
       company: "",
       customerId: loaded.row.stripeCustomerId || (await reusableCustomerId(sessionEmail)),
       route: CHECKOUT_SESSION_ROUTE,
+      ...(attribution ? { attribution } : {}),
       plan: { kind, member: true, firstPurchasedAt: loaded.row.purchasedAt },
     });
     return NextResponse.json(session);
