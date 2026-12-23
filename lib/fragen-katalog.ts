@@ -127,6 +127,8 @@ export const FRAGEN_SEITEN_NR: Record<string, number> = {
   "cloud-ordner-archiv": 55,
   // Abgeleitete Frage, nicht im Katalog. 112 liegt außerhalb der Katalognummern 1–103 und sortiert in Aufbewahrung und Archiv ans Ende.
   "maschinelle-auswertbarkeit-gobd": 112,
+  // Abgeleitete Frage, nicht im Katalog. 116 liegt außerhalb der Katalognummern 1–103 und sortiert in Aufbewahrung und Archiv hinter 112.
+  "revisionssichere-archivierung-gobd": 116,
   "belegablage-dokumentieren": 56,
   "e-rechnung-aufbewahren": 58,
   "pdf-rechnung-e-rechnung": 59,
