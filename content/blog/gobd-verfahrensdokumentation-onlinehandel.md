@@ -185,6 +185,7 @@ Sie beschreiben, was in Ihrem Betrieb geschieht, bis die Datei die Kanzlei errei
 - [GoBD Verfahrensdokumentation erstellen](/blog/gobd-verfahrensdokumentation-erstellen) — Aufbau der gesamten Dokumentation
 - [Verfahrensdokumentation Belegablage](/blog/verfahrensdokumentation-belegablage) — Eingang, Prüfung und Ablage der Belege
 - [Verfahrensdokumentation Software](/blog/verfahrensdokumentation-software) — Werkzeug, Vorlage oder Beratung beim Erstellen
+- [GoBD Verfahrensdokumentation JTL](/blog/gobd-verfahrensdokumentation-jtl) — Warenwirtschaft, Kanäle und Kasse
 
 ## Disclaimer
 
