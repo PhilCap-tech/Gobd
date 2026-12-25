@@ -131,6 +131,7 @@ Für das vollständige Ausfüllen der bei Ihnen aktiven Module rechnen Sie orien
 - [Verfahrensdokumentation Muster für Einzelunternehmer](/blog/verfahrensdokumentation-muster-einzelunternehmer) — die schlanke Fassung für eine Person, Ausgangsrechnungen dort nur kurz
 - [Verfahrensdokumentation Belegablage](/blog/verfahrensdokumentation-belegablage) — Empfang und Ablage der Eingangsrechnungen
 - [GoBD Verfahrensdokumentation erstellen](/blog/gobd-verfahrensdokumentation-erstellen) — Aufbau der gesamten Dokumentation
+- [Verfahrensdokumentation Eingangsrechnungen](/blog/verfahrensdokumentation-eingangsrechnungen) — Eingang, Prüfung, Freigabe und Ablage der eingehenden Rechnung
 
 ## Disclaimer
 
