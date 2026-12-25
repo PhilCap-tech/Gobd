@@ -150,6 +150,8 @@ export const FRAGEN_SEITEN_NR: Record<string, number> = {
   "verfahrensdokumentation-betriebspruefung-vorlegen": 78,
   // Abgeleitete Frage, nicht im Katalog. 115 liegt außerhalb der Katalognummern 1–103 und sortiert in IT, Cloud und Systemwechsel.
   "cloud-software-verfahrensdokumentation": 115,
+  // Abgeleitete Frage, nicht im Katalog. 118 liegt außerhalb der Katalognummern 1–103 und sortiert in IT, Cloud und Systemwechsel hinter 115.
+  "buchfuehrung-im-ausland-gobd": 118,
   "verfahrensdokumentation-aktualisieren-wann": 84,
   "verfahrensdokumentation-fehlt-was-tun": 85,
   "versionierung-verfahrensdokumentation": 87,
