@@ -125,6 +125,7 @@ Das hängt davon ab, ob Sie nur eine Arbeitskopie erzeugen oder ersetzend scanne
 - [Verfahrensdokumentation Checkliste](/blog/verfahrensdokumentation-checkliste) — Abgleich, bevor der Entwurf als fertig gilt
 - [Verfahrensdokumentation Checkliste: E-Mail-Postfach und Portalrechnungen](/blog/verfahrensdokumentation-checkliste-e-mail-portalrechnungen) — Eingang per E-Mail und Download aus Portalen festhalten
 - [Verfahrensdokumentation E-Rechnung](/blog/verfahrensdokumentation-e-rechnung) — Empfang, Validierung, Ausstellung und Aufbewahrung von XRechnung und ZUGFeRD
+- [Verfahrensdokumentation Eingangsrechnungen](/blog/verfahrensdokumentation-eingangsrechnungen) — Eingang, Prüfung, Freigabe und Ablage der eingehenden Rechnung
 
 ## Disclaimer
 
