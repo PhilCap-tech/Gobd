@@ -135,6 +135,7 @@ async function main() {
     { slug: "revisionssichere-archivierung-gobd", stand: "2026-12-23", gruppe: "aufbewahrung-archiv" },
     { slug: "e-mail-archivierung-gobd", stand: "2026-12-24", gruppe: "aufbewahrung-archiv" },
     { slug: "buchfuehrung-im-ausland-gobd", stand: "2026-12-25", gruppe: "it-cloud-systeme" },
+    { slug: "schaetzung-finanzamt-buchfuehrung-maengel", stand: "2026-12-26", gruppe: "betriebspruefung-datenzugriff" },
   ];
   const wave1Pages = seiten.filter((seite) => seite.welle === 1).length;
   const expectedLatestStand = explicitSeiten.reduce(
