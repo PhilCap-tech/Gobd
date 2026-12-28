@@ -178,6 +178,7 @@ Nein. Das PDF aus dem geführten Intake ist ein Entwurf auf Basis Ihrer Angaben.
 
 ## Weiterlesen
 
+- [IKS Checkliste: Internes Kontrollsystem in der Verfahrensdokumentation](/blog/iks-checkliste-verfahrensdokumentation) — Prüffragen und Nachweise zu den Kontrollen
 - [Verfahrensdokumentation Checkliste DATEV Unternehmen online](/blog/verfahrensdokumentation-checkliste-datev-unternehmen-online)
 - [Checkliste: Zuständigkeiten und Vertretung festhalten](/blog/verfahrensdokumentation-checkliste-zustaendigkeiten-vertretung)
 - [Vorlage: Kapitel Datensicherung und Archivierung](/blog/verfahrensdokumentation-vorlage-datensicherung-archivierung)
