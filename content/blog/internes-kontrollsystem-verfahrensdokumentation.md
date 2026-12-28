@@ -167,6 +167,7 @@ Nein. Sie hält fest, welche Kontrollen Sie eingerichtet haben und welche noch o
 
 ## Weiterlesen
 
+- [IKS Checkliste: Internes Kontrollsystem in der Verfahrensdokumentation](/blog/iks-checkliste-verfahrensdokumentation) — Prüffragen und Nachweise zum Abhaken
 - [GoBD Verfahrensdokumentation erstellen](/blog/gobd-verfahrensdokumentation-erstellen) — Aufbau der gesamten Dokumentation
 - [Verfahrensdokumentation Checkliste](/blog/verfahrensdokumentation-checkliste) — der Rahmen, dieser Artikel ist nur das IKS
 - [Datenzugriff in der Betriebsprüfung](/blog/datenzugriff-betriebspruefung) — Lesezugang, Export und wer ihn einrichtet
