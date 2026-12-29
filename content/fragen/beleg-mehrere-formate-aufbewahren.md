@@ -43,7 +43,7 @@ Nach § 147 Abs. 1 AO sind unter anderem empfangene Handels- oder Geschäftsbrie
 
 Die GoBD sprechen von identischen Mehrstücken derselben Belegart, wenn neben einer bildhaften Urschrift auch elektronische Meldungen oder Datensätze ausgestellt werden (Rz. 76). Für diesen Fall gilt:
 
-- Es reicht, die tatsächlich weiterverarbeiteten Formate (buchungsbegründende Belege) aufzubewahren, sofern diese über die höchste maschinelle Auswertbarkeit verfügen.
+- Es genügt, die tatsächlich weiterverarbeiteten Formate (buchungsbegründende Belege) aufzubewahren, sofern diese über die höchste maschinelle Auswertbarkeit verfügen.
 - Das Format mit der höchsten maschinellen Auswertbarkeit erfüllt dann mit seinem vollständigen Dateninhalt die Belegfunktion und muss mit seinem vollständigen Inhalt gespeichert werden.
 - Andernfalls sind beide Formate aufzubewahren.
 - Das gilt entsprechend, wenn mehrere elektronische Meldungen oder Datensätze ohne bildhafte Urschrift ausgestellt werden.
