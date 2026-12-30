@@ -135,3 +135,4 @@ Die Branchenseite für Friseure gibt den Überblick über Systeme, Kasse und typ
 - [Verfahrensdokumentation für Friseure](/verfahrensdokumentation-friseure)
 - [GoBD Verfahrensdokumentation für die Kasse](/blog/verfahrensdokumentation-kasse)
 - [Verfahrensdokumentation erstellen: Welche Informationen brauche ich vorher?](/blog/verfahrensdokumentation-erstellen-vorbereitung)
+- [Verfahrensdokumentation Nagelstudio](/blog/verfahrensdokumentation-nagelstudio)
