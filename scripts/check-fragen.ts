@@ -140,6 +140,7 @@ async function main() {
     { slug: "automatische-buchungen-beleg-gobd", stand: "2026-12-28", gruppe: "belege-e-rechnung" },
     { slug: "beleg-mehrere-formate-aufbewahren", stand: "2026-12-29", gruppe: "belege-e-rechnung" },
     { slug: "verschluesselte-aufbewahrung-gobd", stand: "2026-12-30", gruppe: "aufbewahrung-archiv" },
+    { slug: "freiwillige-buchfuehrung-gobd", stand: "2026-12-31", gruppe: "pflicht-adressaten" },
   ];
   const wave1Pages = seiten.filter((seite) => seite.welle === 1).length;
   const expectedLatestStand = explicitSeiten.reduce(
