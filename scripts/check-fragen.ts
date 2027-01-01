@@ -141,6 +141,7 @@ async function main() {
     { slug: "beleg-mehrere-formate-aufbewahren", stand: "2026-12-29", gruppe: "belege-e-rechnung" },
     { slug: "verschluesselte-aufbewahrung-gobd", stand: "2026-12-30", gruppe: "aufbewahrung-archiv" },
     { slug: "freiwillige-buchfuehrung-gobd", stand: "2026-12-31", gruppe: "pflicht-adressaten" },
+    { slug: "kosten-datenzugriff-betriebspruefung", stand: "2027-01-01", gruppe: "betriebspruefung-datenzugriff" },
   ];
   const wave1Pages = seiten.filter((seite) => seite.welle === 1).length;
   const expectedLatestStand = explicitSeiten.reduce(
