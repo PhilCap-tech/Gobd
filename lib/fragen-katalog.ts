@@ -109,6 +109,8 @@ export const FRAGEN_SEITEN_NR: Record<string, number> = {
   "finanzamt-verlangt-verfahrensdokumentation": 18,
   // Abgeleitete Frage, nicht im Katalog. 124 liegt außerhalb der Katalognummern 1–103 und sortiert in Pflicht, Unternehmensgröße und Rechtsform hinter 123.
   "freiwillige-buchfuehrung-gobd": 124,
+  // Abgeleitete Frage, nicht im Katalog. 126 liegt außerhalb der Katalognummern 1–103 und sortiert in Pflicht, Unternehmensgröße und Rechtsform hinter 124.
+  "zusammengefasste-aufzeichnungen-gobd": 126,
   "was-ist-eine-verfahrensdokumentation": 19,
   "was-gehoert-in-verfahrensdokumentation": 20,
   "wie-sieht-verfahrensdokumentation-aus": 21,
